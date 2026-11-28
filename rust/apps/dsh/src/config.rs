@@ -1,12 +1,15 @@
 use dsh_host::HostOptions;
 use std::net::IpAddr;
 
-pub const USAGE: &str = "Usage: dsh [--profile] web [--host <ip>] [--port <port>] [--no-open]";
+pub const USAGE: &str =
+    "Usage: dsh [--profile] web [--host <ip>] [--port <port>] [--no-open]\n       dsh desktop-host";
 
 #[derive(Debug)]
 pub enum Command {
     Help,
     Serve(HostOptions),
+    /// Host child of the native desktop shell; arguments are fixed.
+    DesktopHost,
 }
 
 /// Resolve the Rust Host's supported listener options before acquiring resources.
@@ -14,7 +17,12 @@ pub enum Command {
 /// and its bundle patch. No browser is launched by this binary.
 pub fn parse(args: impl IntoIterator<Item = String>) -> anyhow::Result<Command> {
     let mut options = HostOptions::default();
-    let mut args = args.into_iter();
+    let mut args = args.into_iter().peekable();
+    if args.peek().map(String::as_str) == Some("desktop-host") {
+        args.next();
+        anyhow::ensure!(args.next().is_none(), "desktop-host takes no arguments");
+        return Ok(Command::DesktopHost);
+    }
     let mut profile = None;
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -100,5 +108,10 @@ mod tests {
             assert!(args(input).is_err(), "{input:?}");
         }
         assert!(matches!(args(&["--help"]).unwrap(), Command::Help));
+        assert!(matches!(
+            args(&["desktop-host"]).unwrap(),
+            Command::DesktopHost
+        ));
+        assert!(args(&["desktop-host", "--port", "1"]).is_err());
     }
 }

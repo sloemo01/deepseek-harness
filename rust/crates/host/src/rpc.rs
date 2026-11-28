@@ -45,7 +45,7 @@ impl Invocation {
         let mut host = self.host.clone();
         tokio::select! {
             _ = request.changed() => {},
-            _ = host.wait_for(|phase| matches!(phase, Phase::Stopping | Phase::Stopped)) => {},
+            _ = host.wait_for(|phase| phase.is_ending()) => {},
         }
     }
 }
@@ -100,6 +100,10 @@ impl std::fmt::Display for RpcRegistrationError {
 impl std::error::Error for RpcRegistrationError {}
 
 impl RpcRouter {
+    pub fn admission(&self) -> Option<&Arc<dyn Admission>> {
+        self.admission.as_ref()
+    }
+
     pub fn new(admission: Arc<dyn Admission>) -> Self {
         Self {
             admission: Some(admission),
@@ -215,8 +219,8 @@ pub(crate) async fn handle(State(state): State<Arc<HostState>>, request: Request
             vec![],
         );
     }
-    let host = state.phase.subscribe();
-    if matches!(*host.borrow(), Phase::Stopping | Phase::Stopped) {
+    let host = state.lifecycle.subscribe();
+    if host.borrow().is_ending() {
         return (StatusCode::SERVICE_UNAVAILABLE, "service unavailable").into_response();
     }
     let payload = message
