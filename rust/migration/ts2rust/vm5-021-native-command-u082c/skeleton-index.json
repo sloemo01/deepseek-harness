@@ -1,0 +1,98 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/native-command/src/desktop-entry.ts",
+      "lines": 77,
+      "bytes": 3311
+    },
+    {
+      "path": "packages/util/native-command/src/file-applications-linux.ts",
+      "lines": 67,
+      "bytes": 3376
+    },
+    {
+      "path": "packages/util/native-command/src/file-applications-windows.ts",
+      "lines": 277,
+      "bytes": 13510
+    },
+    {
+      "path": "packages/util/native-command/src/file-applications.ts",
+      "lines": 201,
+      "bytes": 9981
+    },
+    {
+      "path": "packages/util/native-command/src/host-environment.ts",
+      "lines": 22,
+      "bytes": 898
+    },
+    {
+      "path": "packages/util/native-command/src/index.ts",
+      "lines": 28,
+      "bytes": 849
+    },
+    {
+      "path": "packages/util/native-command/src/path-opener.ts",
+      "lines": 309,
+      "bytes": 13395
+    },
+    {
+      "path": "packages/util/native-command/src/runner.ts",
+      "lines": 45,
+      "bytes": 1479
+    },
+    {
+      "path": "packages/util/native-command/src/types.ts",
+      "lines": 35,
+      "bytes": 1657
+    }
+  ],
+  "interfaces": [
+    "DesktopIcon",
+    "MacApplication",
+    "HostEnvironmentFacts",
+    "PathOpenerInternals",
+    "NativeFileApplication"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PathOpenerRunner",
+    "PathOpenIntent",
+    "NativeFileManager",
+    "NativeCommandRunner"
+  ],
+  "functions": [
+    "desktopEntryFields",
+    "desktopDataDirectories",
+    "readIcon",
+    "desktopApplicationIcon",
+    "desktopFile",
+    "linuxFileApplications",
+    "windowsFileApplications",
+    "nativeFileApplications",
+    "queryFileApplications",
+    "parseMacApplications",
+    "macField",
+    "dedupeMacApplications",
+    "compareVersions",
+    "openNativeFileApplication",
+    "desktopTarget",
+    "isWsl",
+    "macBundleForHttps",
+    "openInBrowser",
+    "present",
+    "explorerTarget",
+    "runExplorer",
+    "openWindowsPath",
+    "openWslPath",
+    "openNativePathWithIntent",
+    "canOpenNativePath",
+    "openNativePath",
+    "openNativeAssociatedPath",
+    "openNativeTextFile",
+    "nativeFileManager",
+    "revealNativePath",
+    "parseNativeFileApplications"
+  ],
+  "jsxRoots": 0
+}
