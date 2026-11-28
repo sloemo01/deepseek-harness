@@ -1,0 +1,80 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/sandbox/sandbox/src/diagnostics.ts",
+      "lines": 101,
+      "bytes": 4608,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/escalation.ts",
+      "lines": 264,
+      "bytes": 12928,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/index.ts",
+      "lines": 231,
+      "bytes": 10085,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/locales.ts",
+      "lines": 61,
+      "bytes": 2652,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/sandbox/sandbox/src/roots.ts",
+      "lines": 107,
+      "bytes": 5305,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "RunnerFailureMatch",
+    "EscalationApprover",
+    "EscalationApproval",
+    "EscalationRequest",
+    "SandboxExecutionPolicy",
+    "SandboxPolicy",
+    "RunnerFailureRule",
+    "ConfinedArgv"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SandboxEscalationErrorCode",
+    "EscalationOutcome",
+    "SandboxMode",
+    "ConfinedSandboxMode",
+    "SandboxEnforcement",
+    "SandboxPreparationErrorCode"
+  ],
+  "classes": [
+    "SandboxEscalationError",
+    "SandboxUnavailableError",
+    "SandboxPreparationError",
+    "SandboxProvider",
+    "SandboxInvalidRootError"
+  ],
+  "functions": [
+    "isUsableWorkdir",
+    "isRunnerSpawnFailure",
+    "classifyRunnerFailure",
+    "matchesSignature",
+    "validateEscalationArgs",
+    "sandboxDenialMarker",
+    "escalationHintMarker",
+    "sandboxPermissionsDescription",
+    "approveEscalation",
+    "en_escalation",
+    "escalationDisplayReason",
+    "additionalRoot",
+    "canonicalPath",
+    "workspaceWritableRoots",
+    "writableRoots"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 3
+}

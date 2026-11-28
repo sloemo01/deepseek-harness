@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "vm5_deepen_followon-012-sandbox-sandbox",
+  "file_count": 5,
+  "files": [
+    "packages/sandbox/sandbox/src/diagnostics.ts",
+    "packages/sandbox/sandbox/src/escalation.ts",
+    "packages/sandbox/sandbox/src/index.ts",
+    "packages/sandbox/sandbox/src/locales.ts",
+    "packages/sandbox/sandbox/src/roots.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
