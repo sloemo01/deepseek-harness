@@ -14,9 +14,75 @@ pub struct TurnProcessViewEntry {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChatStoreState {
     pub turn_processes: Vec<TurnProcessViewEntry>,
+    /// Explicitly opened process groups. Group disclosure is intentionally local
+    /// to the visible seat, so absence means collapsed.
+    pub open_process_groups: Vec<String>,
+    /// Explicitly opened reasoning rows, keyed by stable node key.
+    pub open_reasoning_rows: Vec<String>,
+    /// Turn-usage dialogs currently open.
+    pub open_turn_usage: Vec<u32>,
 }
 
 impl ChatStoreState {
+    /// Store a process group's explicit disclosure state.
+    pub fn set_process_group_open(&mut self, key: &str, open: bool) {
+        if open {
+            if !self
+                .open_process_groups
+                .iter()
+                .any(|candidate| candidate == key)
+            {
+                self.open_process_groups.push(key.to_owned());
+            }
+        } else {
+            self.open_process_groups
+                .retain(|candidate| candidate != key);
+        }
+    }
+
+    pub fn process_group_open(&self, key: &str) -> bool {
+        self.open_process_groups
+            .iter()
+            .any(|candidate| candidate == key)
+    }
+
+    /// Store a turn-usage details dialog state.
+    pub fn set_turn_usage_open(&mut self, turn: u32, open: bool) {
+        if open {
+            if !self.open_turn_usage.contains(&turn) {
+                self.open_turn_usage.push(turn);
+            }
+        } else {
+            self.open_turn_usage.retain(|candidate| *candidate != turn);
+        }
+    }
+
+    pub fn turn_usage_open(&self, turn: u32) -> bool {
+        self.open_turn_usage.contains(&turn)
+    }
+
+    /// Store a reasoning row's explicit disclosure state.
+    pub fn set_reasoning_open(&mut self, key: &str, open: bool) {
+        if open {
+            if !self
+                .open_reasoning_rows
+                .iter()
+                .any(|candidate| candidate == key)
+            {
+                self.open_reasoning_rows.push(key.to_owned());
+            }
+        } else {
+            self.open_reasoning_rows
+                .retain(|candidate| candidate != key);
+        }
+    }
+
+    pub fn reasoning_open(&self, key: &str) -> bool {
+        self.open_reasoning_rows
+            .iter()
+            .any(|candidate| candidate == key)
+    }
+
     /// Store the reader's explicit disclosure choice for the current answer generation.
     pub fn set_turn_process_open(&mut self, turn: u32, answer_step: u32, open: bool) {
         let next = TurnProcessViewEntry {
