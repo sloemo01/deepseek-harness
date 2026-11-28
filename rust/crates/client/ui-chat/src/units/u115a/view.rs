@@ -14,7 +14,7 @@ use dsh_ui_prelude::{ActiveTheme, FluentBuilder, FocusRing, Locale, icon};
 
 use crate::units::u115a::format::{
     format_cache_hit_percent, format_exact_tokens, format_message_clock, format_run_duration,
-    format_tokens, format_tokens_per_second, reasoning_text,
+    format_tokens, reasoning_text,
 };
 use crate::units::u115a::locale::{plural_key, t, t_with};
 use crate::units::u115a::markdown_view::{MarkdownLinkHandler, markdown_document};
@@ -1889,55 +1889,6 @@ fn settings_choice_row(
                 })),
         )
         .into_any_element()
-}
-
-/// Pure derivation used by composer statistics pills.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct WindowStats {
-    pub turns: u32,
-    pub steps: u32,
-    pub llm_ms: u64,
-    pub tool_ms: u64,
-    pub ttft_ms: u64,
-    pub ttft_steps: u32,
-    pub decode_ms: u64,
-    pub decode_tokens: u64,
-}
-
-pub fn decode_speed(stats: WindowStats, locale: Locale) -> Option<String> {
-    if stats.decode_ms == 0 {
-        return None;
-    }
-    let tps = stats.decode_tokens as f64 / (stats.decode_ms as f64 / 1000.0);
-    Some(t_with(
-        locale,
-        "message.tokensPerSecond",
-        &[("tps", format_tokens_per_second(tps))],
-    ))
-}
-
-/// Compact duration: 45.2s under a minute, 2m42s from there on.
-pub fn format_compact_duration(ms: u64, locale: Locale) -> String {
-    let seconds = ms as f64 / 1000.0;
-    if seconds < 60.0 {
-        let rounded = (seconds * 10.0).round() / 10.0;
-        let text = if rounded.fract() == 0.0 {
-            format!("{}", rounded as u64)
-        } else {
-            format!("{rounded:.1}")
-        };
-        t_with(locale, "duration.compactSeconds", &[("seconds", text)])
-    } else {
-        let whole = seconds.round() as u64;
-        t_with(
-            locale,
-            "duration.compactMinutes",
-            &[
-                ("minutes", (whole / 60).to_string()),
-                ("seconds", (whole % 60).to_string()),
-            ],
-        )
-    }
 }
 
 pub fn format_clock(time_ms: i64, now_ms: i64, locale: Locale) -> String {

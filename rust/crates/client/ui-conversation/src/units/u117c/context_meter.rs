@@ -3,8 +3,9 @@
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, Hsla, InteractiveElement, IntoElement, ParentElement, PathBuilder,
-    StatefulInteractiveElement, Styled, Window, canvas, div, point, px,
+    AnyElement, App, AppContext, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
+    PathBuilder, Render, SharedString, StatefulInteractiveElement, Styled, Window, canvas,
+    deferred, div, point, px, relative,
 };
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, FocusRing};
 
@@ -12,21 +13,12 @@ use crate::units::u117a::l10n::t as translate;
 
 use super::styles::context_meter as metrics;
 
-/// Latest token-meter pressure projection needed by the meter.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ContextPressureProjection {
-    pub pressure_tokens: Option<u64>,
-    pub projected_tokens: Option<u64>,
-    pub context_window: Option<u64>,
-}
+/// Canonical token-meter pressure projection needed by the meter. The UI uses
+/// the wire type directly so there is exactly one projection representation.
+pub type ContextPressureProjection = dsh_llm_token_meter::units::u090b::ContextPressureProjection;
 
-/// Heuristic context composition in token counts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct ContextBreakdown {
-    pub system_tokens: u64,
-    pub tools_tokens: u64,
-    pub message_tokens: u64,
-}
+/// Canonical heuristic context composition in token counts.
+pub type ContextBreakdown = dsh_llm_token_meter::units::u090b::ContextBreakdownProjection;
 
 /// Context usage rendered by conversation and Chat status surfaces.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -288,9 +280,26 @@ fn row_color(color: Option<ContextBreakdownColor>, cx: &App) -> Hsla {
     }
 }
 
-/// Render the compact occupancy trigger and, while open, its breakdown panel.
-/// The panel is returned as a sibling in the same native tree; shell layering
-/// supplies the portal/z-order seat that GPUI owns outside this component.
+struct ContextMeterTooltip(SharedString);
+
+impl Render for ContextMeterTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let palette = cx.theme().palette;
+        div()
+            .px(px(7.0))
+            .py(px(3.0))
+            .rounded(px(6.0))
+            .bg(palette.alias_tooltip_bg)
+            .text_color(palette.alias_tooltip_label)
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .child(self.0.clone())
+    }
+}
+
+/// Render the compact occupancy trigger and, while open, its trigger-anchored
+/// deferred breakdown panel. Outside-pointer and Escape gestures are routed
+/// through the shell-owned close reducer.
 pub fn render_context_meter(
     state: &ContextMeterState,
     language: &str,
@@ -301,7 +310,11 @@ pub fn render_context_meter(
     let reading = format!("{}%", occupancy.percent);
     let aria = translate(language, "context.aria", &[("percent", &reading)]);
     let palette = &cx.theme().palette;
-    let click = dispatch.clone();
+    let toggle = dispatch.clone();
+    let close = dispatch.clone();
+    let tooltip_label = SharedString::from(aria.clone());
+    let hover_bg = palette.alias_interactive_bg_hover;
+    let hover_label = palette.alias_label_secondary;
     let trigger = div()
         .id("context-meter-trigger")
         .flex()
@@ -311,6 +324,7 @@ pub fn render_context_meter(
         .py(px(metrics::TRIGGER_PADDING_Y))
         .rounded(px(8.0))
         .cursor_pointer()
+        .hover(move |style| style.bg(hover_bg).text_color(hover_label))
         .focusable()
         .tab_index(0)
         .focus_ring(cx)
@@ -325,15 +339,28 @@ pub fn render_context_meter(
         .text_size(px(metrics::TRIGGER_FONT_SIZE))
         .line_height(px(metrics::TRIGGER_LINE_HEIGHT))
         .whitespace_nowrap()
-        .on_click(move |_, window, cx| click(ContextMeterGesture::Toggle, window, cx))
+        .on_click(move |_, window, cx| toggle(ContextMeterGesture::Toggle, window, cx))
+        .on_key_down(move |event, window, cx| {
+            if event.keystroke.key == "escape" {
+                close(ContextMeterGesture::Close, window, cx);
+            }
+        })
         .child(occupancy_ring(
             occupancy.percent,
             palette.alias_border_l3.into(),
             palette.alias_label_tertiary.into(),
         ))
         .child(reading.clone());
+    let trigger = if state.open {
+        trigger
+    } else {
+        trigger.tooltip(move |_, cx| {
+            cx.new(|_| ContextMeterTooltip(tooltip_label.clone()))
+                .into()
+        })
+    };
 
-    let mut root = div().flex().flex_none().child(trigger);
+    let mut root = div().relative().flex().flex_none().child(trigger);
     if state.open {
         let (before, percent, after) = state.headline_parts(language);
         let figures = format!(
@@ -439,19 +466,26 @@ pub fn render_context_meter(
             });
             panel_children.push(div().mt(px(6.0)).children(rows).into_any_element());
         }
+        let close = dispatch.clone();
         let panel = div()
+            .id("context-meter-panel")
+            .absolute()
+            .bottom(relative(1.0))
+            .left_0()
+            .mb(px(8.0))
             .w(px(metrics::PANEL_WIDTH))
             .max_w(px(metrics::PANEL_WIDTH))
             .p(px(metrics::PANEL_PADDING))
             .rounded(px(metrics::PANEL_RADIUS))
             .bg(palette.specific_menu)
+            .shadow(cx.theme().elevation_prominent(palette.alias_border_l1))
             .text_size(px(metrics::PANEL_FONT_SIZE))
             .line_height(px(metrics::PANEL_LINE_HEIGHT))
             .text_color(palette.alias_label_secondary)
-            .children(panel_children);
-        root = root.child(panel);
+            .children(panel_children)
+            .on_mouse_down_out(move |_, window, cx| close(ContextMeterGesture::Close, window, cx));
+        root = root.child(deferred(panel));
     }
-    let _ = aria;
     Some(root.into_any_element())
 }
 
