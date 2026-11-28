@@ -60,6 +60,7 @@ pub use slots::{
 pub use status::{CordisVisibleStatus, cordis_visible_status, package_of};
 pub use ui::{
     BusinessViewRenderer, CordisActionRowView, CordisDefineRowView, CordisPanelView,
-    CordisPreparingRowView, CordisRunRowView, PanelAction, PanelIntent, SourceTab,
-    configure_panel_view, panel_actions_for_model,
+    CordisPreparingRowView, CordisRunRowView, PanelAction, PanelIntent, SourceTab, action_row_view,
+    configure_panel_view, define_row_view_from_face, panel_actions_for_model,
+    run_row_view_from_face,
 };

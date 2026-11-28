@@ -1985,3 +1985,73 @@ pub fn configure_panel_view(
         }
     }
 }
+
+/// Build the read-only Define row exactly from its injected face and frozen
+/// tool block. Reactive snapshots are sampled by the caller at render
+/// invalidation boundaries.
+pub fn define_row_view_from_face(
+    face: &super::slots::CordisCardFace,
+    block: &super::card_model::ToolCallBlock,
+    call_id: impl Into<String>,
+    language: CordisLanguage,
+) -> CordisDefineRowView {
+    let card = super::card_model::cordis_define_card(block);
+    let inventory = face.hooks.inventory.snapshot();
+    let loaded = face.hooks.loaded.snapshot();
+    let reading = super::readings::define_card_reading(&card, &inventory, &loaded);
+    CordisDefineRowView::new(card, reading, call_id, language)
+}
+
+/// Build the Run row, publish its ownership pointer, derive supersession and
+/// failure state, and attach the already-resolved native business-view slot.
+pub fn run_row_view_from_face(
+    face: &super::slots::CordisRunCardFace,
+    block: &super::card_model::ToolCallBlock,
+    call_id: impl Into<String>,
+    language: CordisLanguage,
+    business_view: Option<BusinessViewRenderer>,
+) -> CordisRunRowView {
+    let call_id = call_id.into();
+    let card = super::card_model::cordis_run_card(block);
+    if let Some(pointer) = super::readings::run_card_pointer(&card, &call_id) {
+        (face.on_observe_run_card)(pointer);
+    }
+    let inventory = face.hooks.inventory.snapshot();
+    let loaded = face.hooks.loaded.snapshot();
+    let latest = face.hooks.run_cards.snapshot();
+    let active_runs = face
+        .hooks
+        .active_runs
+        .snapshot()
+        .iter()
+        .cloned()
+        .collect::<HashMap<_, _>>();
+    let reading = super::readings::run_card_reading(
+        &card,
+        &call_id,
+        &inventory,
+        &loaded,
+        &latest,
+        &active_runs,
+    );
+    let mut view = CordisRunRowView::new(card.clone(), reading, call_id, language);
+    view.failure_message = super::readings::run_attempt_failure_message(&card, &inventory);
+    view.business_view = business_view;
+    view
+}
+
+/// Build one Stop/Remove row from its frozen block.
+pub fn action_row_view(
+    block: &super::card_model::ToolCallBlock,
+    tool_name: impl Into<String>,
+    call_id: impl Into<String>,
+    language: CordisLanguage,
+) -> CordisActionRowView {
+    CordisActionRowView {
+        card: super::card_model::cordis_action_card(block),
+        tool_name: tool_name.into(),
+        call_id: call_id.into(),
+        language,
+        on_inspect: None,
+    }
+}
