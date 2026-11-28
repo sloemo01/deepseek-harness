@@ -1,0 +1,18 @@
+[package]
+name = "dsh-asset-parity"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "webp", "jpeg", "gif", "bmp", "ico", "tiff"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+ttf-parser = "0.25"
+usvg = { version = "0.45", default-features = false }
+woff2-patched = "0.4"
