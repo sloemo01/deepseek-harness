@@ -2166,6 +2166,8 @@ dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
  "jiff",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

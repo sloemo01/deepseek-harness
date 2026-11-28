@@ -57,6 +57,13 @@ pub fn parse_instant_ms(value: &str) -> Option<i64> {
     }
 }
 
+/// Lenient instant parsing for comparisons: Date.parse semantics on canonical
+/// stored text; out-of-range or malformed text compares as `i64::MIN` so a
+/// missing floor never wins a later-than comparison.
+pub fn parse_instant_ms_lenient(value: &str) -> i64 {
+    parse_instant_ms(value).unwrap_or(i64::MIN)
+}
+
 /// Exact calendar fields of one local wall-clock value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalCalendarTime {

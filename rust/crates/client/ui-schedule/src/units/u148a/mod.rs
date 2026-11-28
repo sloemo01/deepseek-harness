@@ -3,7 +3,14 @@
 //! relative-time formatting, editor timing projections, catalog sources and the
 //! native GPUI task-management views.
 
+pub mod copy;
 pub mod cron;
+#[rustfmt::skip]
+pub mod locales_data;
+pub mod model;
 pub mod rrule;
+pub mod task_cron;
+pub mod task_record;
+pub mod text;
 
 pub use cron::{Cron, CronFields, format_four_digit_year_instant, parse_instant_ms};
