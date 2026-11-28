@@ -1,0 +1,112 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-user-questions/src/client/PlanReviewPanel.tsx",
+      "lines": 92,
+      "bytes": 3854
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/QuestionComposer.tsx",
+      "lines": 730,
+      "bytes": 33208
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/QuestionReplyView.tsx",
+      "lines": 63,
+      "bytes": 2969
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/contract/slots.ts",
+      "lines": 575,
+      "bytes": 21984
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/draft-store.ts",
+      "lines": 65,
+      "bytes": 2371
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/index.ts",
+      "lines": 405,
+      "bytes": 17870
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/locales.ts",
+      "lines": 285,
+      "bytes": 13809
+    },
+    {
+      "path": "packages/client/ui-user-questions/src/client/question-reply.ts",
+      "lines": 288,
+      "bytes": 12012
+    }
+  ],
+  "interfaces": [
+    "ExpandedCopy",
+    "AnswerFieldProps",
+    "PlanReview",
+    "QuestionWaterfallChannel",
+    "QuestionRpcChannel",
+    "QuestionSeat",
+    "QuestionWaterfallRequest",
+    "QuestionCardSnapshot",
+    "QuestionDraftAnswer",
+    "QuestionDraftProgress",
+    "QuestionDraftState",
+    "QuestionCard",
+    "QuestionReplyQuestion",
+    "QuestionReplyAnswer",
+    "QuestionReplyData",
+    "QuestionReplyState",
+    "AnsweredQuestionState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PlanReviewPanelProps",
+    "Feedback",
+    "QuestionFlowProps",
+    "QuestionReplyViewProps",
+    "QuestionAnswer",
+    "QuestionItem",
+    "QuestionOption",
+    "QuestionRejectionCode",
+    "QuestionWait",
+    "QuestionComposerProps",
+    "QuestionDraftActions",
+    "QuestionListener",
+    "ClientQuestionRequest",
+    "ClientQuestionNext",
+    "ClientQuestionAnswer",
+    "QuestionKey"
+  ],
+  "functions": [
+    "tooltip",
+    "PlanReviewPanel",
+    "parseRecommendedLabel",
+    "recommendedOptions",
+    "isQuestionDraftProgress",
+    "isComposing",
+    "AnswerField",
+    "QuestionComposer",
+    "QuestionFlow",
+    "QuestionReplyBubble",
+    "settlePendingComposer",
+    "planReviewOf",
+    "questionError",
+    "createWaterfallRequest",
+    "createQuestionDraftStore",
+    "answerQuestion",
+    "publishContinuedQuestions",
+    "apply",
+    "isRecord",
+    "replyPairsOf",
+    "replyAnswerValues",
+    "replyClipboardText",
+    "replySource",
+    "jsonRecord",
+    "callQuestions",
+    "resultReply"
+  ],
+  "jsxRoots": 7
+}
