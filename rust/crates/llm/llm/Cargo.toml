@@ -7,8 +7,10 @@ publish = false
 
 [dependencies]
 async-stream = "0.3"
+async-trait.workspace = true
 dsh-prelude = { path = "../../prelude" }
 eventsource-stream = "0.2"
+regex = "1"
 futures.workspace = true
 httpdate = "1"
 rand = "0.9"

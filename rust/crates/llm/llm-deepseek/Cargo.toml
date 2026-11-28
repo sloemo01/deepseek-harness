@@ -7,3 +7,13 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-llm-llm = { path = "../llm" }
+async-trait.workspace = true
+async-stream = "0.3"
+eventsource-stream = "0.2"
+futures.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util = "0.7"
