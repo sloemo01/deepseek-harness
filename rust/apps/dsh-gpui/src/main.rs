@@ -44,6 +44,10 @@ use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
     SettingsSectionRow, SettingsShellState,
 };
+use dsh_client_ui_settings_general::units::u158b::{
+    composition as settings_composition, shell_runtime::ConnectionIndicatorRuntime,
+    views as settings_views,
+};
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
@@ -80,7 +84,7 @@ use dsh_client_ui_workspace::units::u163a::tree::{SearchResultNode, SessionNode}
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
 };
-use dsh_host::supervisor::{BackendController, ProcessBackend};
+use dsh_host::supervisor::{BackendController, BackendState, ProcessBackend};
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
@@ -400,6 +404,13 @@ struct HarnessShell {
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
+    settings_sections: settings_composition::SettingsSectionRegistry,
+    settings_section_registrations: Vec<settings_composition::SettingsSectionRegistration>,
+    settings_panel_focus: FocusHandle,
+    settings_trigger_focus: FocusHandle,
+    settings_focus_pending: bool,
+    connection_runtime: ConnectionIndicatorRuntime,
+    connection_clock: std::time::Instant,
     host_bridge: HostBridge,
     host_events: mpsc::Sender<HostEvent>,
     settings_values: BTreeMap<String, Value>,
@@ -469,12 +480,101 @@ struct HarnessShell {
     _subscriptions: Vec<Subscription>,
 }
 
+fn register_settings_sections(
+    registry: &settings_composition::SettingsSectionRegistry,
+) -> Vec<settings_composition::SettingsSectionRegistration> {
+    use settings_composition::{
+        SettingsSectionContribution, SettingsSectionFactory, SettingsSectionIcon,
+        SettingsSectionLabel,
+    };
+
+    let simple_factory = |id: &'static str| -> SettingsSectionFactory {
+        Rc::new(move |host, _window, cx| {
+            let shell = host
+                .downcast_mut::<HarnessShell>()
+                .expect("settings section host type");
+            let cx = cx
+                .downcast_mut::<Context<HarnessShell>>()
+                .expect("settings section context type");
+            shell.simple_settings_body(id, cx).into_any_element()
+        })
+    };
+    let localized = |key: &'static str| {
+        SettingsSectionLabel::Localized(Rc::new(move |locale| {
+            settings_shell::copy(locale, key).to_owned()
+        }))
+    };
+    let account_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
+        account_copy(locale, "nav").unwrap_or("Account").to_owned()
+    }));
+    let models_label =
+        SettingsSectionLabel::Localized(Rc::new(|locale| ModelsCopy(locale).text("nav")));
+    let presets_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
+        AgentPresetCopy::new(locale).t("nav").to_string()
+    }));
+    let plugins_label = SettingsSectionLabel::Localized(Rc::new(|locale| {
+        plugin_copy(locale.code(), "settingsEntry", &[])
+    }));
+
+    vec![
+        registry.register(
+            SettingsSectionContribution::new(
+                "account",
+                -10,
+                account_label,
+                simple_factory("account"),
+            )
+            .icon(SettingsSectionIcon::Glyph("user-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "general",
+                0,
+                localized("general.nav"),
+                Rc::new(|host, _window, cx| {
+                    let shell = host
+                        .downcast_mut::<HarnessShell>()
+                        .expect("settings section host type");
+                    let cx = cx
+                        .downcast_mut::<Context<HarnessShell>>()
+                        .expect("settings section context type");
+                    shell.general_settings_body(cx).into_any_element()
+                }),
+            )
+            .icon(SettingsSectionIcon::Glyph("settings-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new("models", 10, models_label, simple_factory("models"))
+                .icon(SettingsSectionIcon::Glyph("data-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "agent-presets",
+                20,
+                presets_label,
+                simple_factory("agent-presets"),
+            )
+            .icon(SettingsSectionIcon::Glyph("agent-preset-outline")),
+        ),
+        registry.register(
+            SettingsSectionContribution::new(
+                "plugins",
+                30,
+                plugins_label,
+                simple_factory("plugins"),
+            )
+            .icon(SettingsSectionIcon::Glyph("personalization-outline")),
+        ),
+    ]
+}
+
 impl HarnessShell {
     fn new(
         window: &mut Window,
         cx: &mut Context<Self>,
         runtime: Entity<ChatRuntime>,
         host_bridge: HostBridge,
+        backend_states: tokio::sync::watch::Receiver<BackendState>,
     ) -> Self {
         let runtime_handle = host_bridge.runtime.clone();
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
@@ -544,9 +644,10 @@ impl HarnessShell {
             let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
         });
         let settings_entity = entity;
-        let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, _window, cx| {
-            let _ =
-                settings_entity.update(cx, |this, cx| this.handle_settings_gesture(gesture, cx));
+        let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
+            let _ = settings_entity.update(cx, |this, cx| {
+                this.handle_settings_gesture(gesture, window, cx)
+            });
         });
         let locale = cx.global::<Catalog>().locale();
 
@@ -628,6 +729,8 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let settings_sections = settings_composition::SettingsSectionRegistry::new();
+        let settings_section_registrations = register_settings_sections(&settings_sections);
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -639,6 +742,13 @@ impl HarnessShell {
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
+            settings_sections,
+            settings_section_registrations,
+            settings_panel_focus: cx.focus_handle().tab_index(6).tab_stop(false),
+            settings_trigger_focus: cx.focus_handle().tab_index(3).tab_stop(true),
+            settings_focus_pending: false,
+            connection_runtime: ConnectionIndicatorRuntime::default(),
+            connection_clock: std::time::Instant::now(),
             host_bridge,
             host_events,
             settings_values: BTreeMap::new(),
@@ -719,6 +829,8 @@ impl HarnessShell {
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        this.start_backend_state_listener(backend_states, cx);
+        this.start_connection_clock(cx);
         this.request_settings_describe();
         this
     }
@@ -744,6 +856,99 @@ impl HarnessShell {
         .detach();
     }
 
+    fn connection_now_ms(&self) -> u64 {
+        self.connection_clock.elapsed().as_millis() as u64
+    }
+
+    fn start_backend_state_listener(
+        &mut self,
+        mut states: tokio::sync::watch::Receiver<BackendState>,
+        cx: &mut Context<Self>,
+    ) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                let state = states.borrow().clone();
+                if entity
+                    .update(cx, |this, cx| {
+                        this.apply_backend_state(&state, cx);
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+                if states.changed().await.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn start_connection_clock(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                Timer::after(Duration::from_millis(100)).await;
+                if entity
+                    .update(cx, |this, cx| {
+                        this.refresh_connection_indicator(cx);
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn apply_backend_state(&mut self, state: &BackendState, cx: &mut Context<Self>) {
+        use dsh_client_ui_settings_general::units::u158a::ConnectionState;
+        let connection = match state {
+            BackendState::Starting => ConnectionState::Connecting,
+            BackendState::Ready => ConnectionState::Connected,
+            BackendState::Error { .. } => ConnectionState::Disconnected,
+        };
+        self.connection_runtime
+            .transition(connection, self.connection_now_ms());
+        self.refresh_connection_indicator(cx);
+    }
+
+    fn refresh_connection_indicator(&mut self, cx: &mut Context<Self>) {
+        let visible = self.visible_connection_indicator();
+        if visible != self.connection_indicator {
+            self.connection_indicator = visible;
+            cx.notify();
+        }
+    }
+
+    fn visible_connection_indicator(&self) -> Option<ConnectionIndicatorState> {
+        let installing = self
+            .settings_desktop_update
+            .presentation
+            .as_ref()
+            .is_some_and(|presentation| {
+                presentation.phase == settings_shell::DesktopUpdatePhase::Installing
+            });
+        (!installing).then(|| self.connection_runtime.indicator(self.connection_now_ms()))?
+    }
+
+    fn reconnect_backend(&mut self, cx: &mut Context<Self>) {
+        self.connection_runtime.transition(
+            dsh_client_ui_settings_general::units::u158a::ConnectionState::Connecting,
+            self.connection_now_ms(),
+        );
+        self.connection_indicator = self.visible_connection_indicator();
+        if let Some(backend) = self.host_bridge.backend.clone() {
+            self.runtime_handle.spawn(async move {
+                let _ = backend.stop().await;
+                let _ = backend.start(async { Ok(()) }).await;
+            });
+        } else {
+            self.request_settings_describe();
+        }
+        cx.notify();
+    }
+
     fn request_settings_describe(&mut self) {
         if self.settings_loading {
             return;
@@ -759,11 +964,9 @@ impl HarnessShell {
                 self.settings_loading = false;
                 match event.result {
                     Ok(value) => {
-                        self.connection_indicator = None;
                         self.apply_settings_describe(&value, cx);
                     }
                     Err(error) => {
-                        self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
                         self.settings_error = Some(error.clone());
                         self.settings_document.apply_describe(None, Some(error));
                     }
@@ -914,15 +1117,17 @@ impl HarnessShell {
     fn handle_settings_gesture(
         &mut self,
         gesture: settings_shell::Gesture,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         use settings_shell::Gesture as G;
         match gesture {
             G::Open => {
                 self.settings_state.open();
+                self.settings_focus_pending = true;
                 self.request_settings_describe();
             }
-            G::Close => self.settings_state.close(),
+            G::Close => self.close_settings(window, cx),
             G::SelectSection(id) => {
                 self.settings_state.select(id.clone());
                 self.request_section_data(&id);
@@ -950,17 +1155,26 @@ impl HarnessShell {
             | G::OpenDesktopUpdate
             | G::DismissReleasePrompt
             | G::ReloadPage => {}
-            G::Reconnect => {
-                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
-                self.request_settings_describe();
-            }
+            G::Reconnect => self.reconnect_backend(cx),
         }
         cx.notify();
     }
 
-    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
-        self.settings_state.open();
-        self.request_settings_describe();
+    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_state.open {
+            self.close_settings(window, cx);
+        } else {
+            self.settings_state.open();
+            self.settings_focus_pending = true;
+            self.request_settings_describe();
+        }
+        cx.notify();
+    }
+
+    fn close_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.settings_state.close();
+        self.settings_focus_pending = false;
+        window.focus(&self.settings_trigger_focus);
         cx.notify();
     }
 
@@ -2431,11 +2645,20 @@ impl HarnessShell {
     }
 
     fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
+        let shortcut = settings_shell::SettingsShortcutPresentation {
+            keys: if cx.theme().platform == Platform::MacOs {
+                vec!["⌘".into(), ",".into()]
+            } else {
+                vec!["Ctrl".into(), ",".into()]
+            },
+            aria: None,
+        };
         settings_shell::render_trigger(
             wide,
             self.settings_state.open,
             self.connection_indicator,
             &self.settings_desktop_update,
+            Some(&shortcut),
             cx.global::<Catalog>().locale(),
             &self.settings_dispatch,
             cx,
@@ -2549,7 +2772,13 @@ impl HarnessShell {
                                 .child(self.workspace_browser.clone()),
                         ),
                 )
-                .child(self.settings_trigger(true, cx))
+                .child(
+                    div()
+                        .id("settings-trigger-focus")
+                        .track_focus(&self.settings_trigger_focus)
+                        .focus_ring(cx)
+                        .child(self.settings_trigger(true, cx)),
+                )
         } else {
             div()
                 .flex()
@@ -2570,7 +2799,13 @@ impl HarnessShell {
                 .child(self.new_session_button(false, cx))
                 .child(self.panel_navigation(false, cx))
                 .child(div().flex_1())
-                .child(self.settings_trigger(false, cx))
+                .child(
+                    div()
+                        .id("settings-trigger-focus")
+                        .track_focus(&self.settings_trigger_focus)
+                        .focus_ring(cx)
+                        .child(self.settings_trigger(false, cx)),
+                )
         };
         root.child(content)
     }
@@ -2993,35 +3228,15 @@ impl HarnessShell {
 
     fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
         let locale = cx.global::<Catalog>().locale();
-        let language = locale.code();
-        let models = ModelsCopy::current(cx);
-        vec![
-            SettingsSectionRow {
-                id: "account".into(),
-                order: -10,
-                label: account_copy(locale, "nav").unwrap_or("Account").into(),
-            },
-            SettingsSectionRow {
-                id: "general".into(),
-                order: 0,
-                label: settings_shell::copy(locale, "general.nav").into(),
-            },
-            SettingsSectionRow {
-                id: "models".into(),
-                order: 10,
-                label: models.text("nav"),
-            },
-            SettingsSectionRow {
-                id: "agent-presets".into(),
-                order: 20,
-                label: AgentPresetCopy::new(locale).t("nav").to_string(),
-            },
-            SettingsSectionRow {
-                id: "plugins".into(),
-                order: 30,
-                label: plugin_copy(language, "settingsEntry", &[]),
-            },
-        ]
+        self.settings_sections
+            .rows(locale)
+            .iter()
+            .map(|row| SettingsSectionRow {
+                id: row.id.clone(),
+                order: row.order,
+                label: row.label.clone(),
+            })
+            .collect()
     }
 
     fn settings_row(
@@ -3441,12 +3656,13 @@ impl HarnessShell {
     fn settings_section_body(
         &mut self,
         active: Option<&str>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
-        match active.unwrap_or("general") {
-            "general" => self.general_settings_body(cx).into_any_element(),
-            other => self.simple_settings_body(other, cx).into_any_element(),
-        }
+        let registry = self.settings_sections.clone();
+        registry
+            .render_in_context(active.unwrap_or("general"), self, window, cx)
+            .unwrap_or_else(|| div().into_any_element())
     }
 
     fn workspace_panel(
@@ -4141,18 +4357,27 @@ impl Render for HarnessShell {
                 .settings_state
                 .resolved_active(&rows)
                 .map(str::to_owned);
-            let body = self.settings_section_body(active.as_deref(), cx);
-            root = root.child(settings_shell::render_settings_modal(
+            let body = self.settings_section_body(active.as_deref(), window, cx);
+            let focus_panel = self.settings_focus_pending;
+            self.settings_focus_pending = false;
+            let panel_focus = self.settings_panel_focus.clone();
+            root = root.child(settings_views::render_settings_panel(
+                &self.settings_sections,
                 &rows,
                 active.as_deref(),
                 Some(&self.settings_document),
                 &self.settings_nav_scroll,
                 &self.settings_options_scroll,
                 body,
+                f32::from(window.viewport_size().width),
+                &panel_focus,
                 cx.global::<Catalog>().locale(),
                 &self.settings_dispatch,
                 cx,
             ));
+            if focus_panel {
+                window.focus(&self.settings_panel_focus);
+            }
         }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
@@ -4234,12 +4459,25 @@ fn apply_sidebar_vibrancy_material() {
 #[cfg(not(target_os = "macos"))]
 fn apply_sidebar_vibrancy_material() {}
 
-fn open_main_window(runtime: Entity<ChatRuntime>, host_bridge: HostBridge, cx: &mut App) {
+fn open_main_window(
+    runtime: Entity<ChatRuntime>,
+    host_bridge: HostBridge,
+    backend_states: tokio::sync::watch::Receiver<BackendState>,
+    cx: &mut App,
+) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
     cx.open_window(options, |window, cx| {
-        cx.new(|cx| HarnessShell::new(window, cx, runtime.clone(), host_bridge.clone()))
+        cx.new(|cx| {
+            HarnessShell::new(
+                window,
+                cx,
+                runtime.clone(),
+                host_bridge.clone(),
+                backend_states.clone(),
+            )
+        })
     })
     .expect("open main window");
     apply_sidebar_vibrancy_material();
@@ -4250,6 +4488,7 @@ fn focus_primary_window(
     launch: &launch::Launch,
     runtime: Entity<ChatRuntime>,
     host_bridge: HostBridge,
+    backend_states: tokio::sync::watch::Receiver<BackendState>,
     cx: &mut App,
 ) {
     if launch.is_quitting() {
@@ -4259,7 +4498,7 @@ fn focus_primary_window(
         Some(window) => {
             let _ = window.update(cx, |_, window, _| window.activate_window());
         }
-        None => open_main_window(runtime, host_bridge, cx),
+        None => open_main_window(runtime, host_bridge, backend_states, cx),
     }
     cx.activate(true);
 }
@@ -4271,6 +4510,7 @@ fn main() {
     };
     let activations = launch.activations();
     let backend_states = launch.backend_states();
+    let (backend_state_tx, backend_state_rx) = tokio::sync::watch::channel(BackendState::Starting);
     let launch = std::rc::Rc::new(launch);
     let host_bridge = HostBridge {
         backend: launch.backend(),
@@ -4286,11 +4526,18 @@ fn main() {
         let launch = launch.clone();
         let runtime_slot = runtime_slot.clone();
         let host_bridge = host_bridge.clone();
+        let backend_state_rx = backend_state_rx.clone();
         application.on_reopen(move |cx| {
             if cx.windows().is_empty()
                 && let Some(runtime) = runtime_slot.borrow().clone()
             {
-                focus_primary_window(&launch, runtime, host_bridge.clone(), cx);
+                focus_primary_window(
+                    &launch,
+                    runtime,
+                    host_bridge.clone(),
+                    backend_state_rx.clone(),
+                    cx,
+                );
             }
         });
     }
@@ -4326,13 +4573,23 @@ fn main() {
             let launch = launch.clone();
             let runtime = runtime.clone();
             let host_bridge = host_bridge.clone();
+            let backend_state_rx = backend_state_rx.clone();
             cx.spawn(async move |cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
                     let runtime = runtime.clone();
                     let host_bridge = host_bridge.clone();
+                    let backend_state_rx = backend_state_rx.clone();
                     if cx
-                        .update(|cx| focus_primary_window(&launch, runtime, host_bridge, cx))
+                        .update(|cx| {
+                            focus_primary_window(
+                                &launch,
+                                runtime,
+                                host_bridge,
+                                backend_state_rx,
+                                cx,
+                            )
+                        })
                         .is_err()
                     {
                         break;
@@ -4340,6 +4597,11 @@ fn main() {
                 }
             })
             .detach();
+        }
+        if backend_states.is_none() {
+            let _ = backend_state_tx.send(BackendState::Error {
+                message: "desktop backend is unavailable".into(),
+            });
         }
         if let Some(mut states) = backend_states {
             let backend = launch.backend();
@@ -4353,6 +4615,7 @@ fn main() {
                         state = states.recv() => {
                             let Some(state) = state else { break };
                             eprintln!("dsh-gpui: backend {state:?}");
+                            let _ = backend_state_tx.send(state.clone());
                             if state == launch::BackendState::Ready && !connecting {
                                 connecting = true;
                                 let Some(backend) = backend.clone() else { continue };
@@ -4399,7 +4662,12 @@ fn main() {
             .detach();
         }
         launch.start_backend();
-        open_main_window(runtime.clone(), host_bridge.clone(), cx);
+        open_main_window(
+            runtime.clone(),
+            host_bridge.clone(),
+            backend_state_rx.clone(),
+            cx,
+        );
         cx.activate(true);
     });
 }

@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::{Rc, Weak};
 
-use dsh_ui_prelude::gpui::{AnyElement, Window};
+use dsh_ui_prelude::gpui::{AnyElement, Context, Window};
 use dsh_ui_prelude::{Locale, icon};
 
 use super::super::u158a::nav_icon_glyph;
@@ -311,6 +311,22 @@ impl SettingsSectionRegistry {
                 .map(|entry| entry.factory.clone())
         }?;
         Some(factory(host, window, cx))
+    }
+
+    /// Render through GPUI's typed entity context. GPUI context references carry
+    /// a borrow lifetime, while the feature-factory boundary is type-erased. The
+    /// lifetime is erased only for the synchronous factory call; factories must
+    /// not retain the reference, and all registered factories in the shell are
+    /// immediate render callbacks.
+    pub fn render_in_context<T: 'static>(
+        &self,
+        id: &str,
+        host: &mut T,
+        window: &mut Window,
+        cx: &mut Context<'_, T>,
+    ) -> Option<AnyElement> {
+        let cx = unsafe { &mut *(cx as *mut Context<'_, T> as *mut Context<'static, T>) };
+        self.render(id, host, window, cx)
     }
 
     /// Subscribe to ledger mutations. The returned handle owns the subscription.
