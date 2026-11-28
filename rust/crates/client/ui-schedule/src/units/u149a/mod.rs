@@ -44,9 +44,9 @@ pub use task_editor::{
 pub use task_menu::catalog_menu;
 
 pub use task_manager::{
-    ClearEndedEffect, ClearEndedEvent, ClearEndedState, StatusFilter, TaskManagerGesture,
-    TaskSearchIndex, empty_title, ended_count, render_task_manager_list, show_recommendations,
-    task_name,
+    ClearEndedEffect, ClearEndedEvent, ClearEndedState, StatusFilter, TaskManagerDispatch,
+    TaskManagerGesture, TaskSearchIndex, empty_title, ended_count, render_task_manager_list,
+    show_recommendations, task_name,
 };
 pub use wire::{
     RemoteResult, ScheduleCreateRequest, ScheduleDeliveryHistoryMiss,

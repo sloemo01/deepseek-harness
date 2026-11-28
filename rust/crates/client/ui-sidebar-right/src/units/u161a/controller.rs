@@ -115,6 +115,34 @@ impl SidebarRightController {
         self.layout.expanded = !self.layout.expanded;
         self.hidden = !self.layout.expanded;
     }
+    pub fn toggle_fullscreen(&mut self) {
+        self.layout.fullscreen = !self.layout.fullscreen;
+        self.layout.revision += 1;
+    }
+
+    /// Open the guide doorway in one pane. The guide is unique per pane in the
+    /// oracle and cannot be split or floated.
+    pub fn open_guide(&mut self) -> String {
+        if let Some(existing) = self
+            .layout
+            .primary
+            .tabs
+            .iter()
+            .find(|tab| tab.guide)
+            .map(super::model::occurrence_key)
+        {
+            self.layout.primary.active = Some(existing.clone());
+            self.layout.revision += 1;
+            return existing;
+        }
+        let mut tab = super::model::SidebarTabState::new("guide", "guide", None);
+        tab.guide = true;
+        let key = super::model::open_tab(&mut self.layout.primary, tab);
+        self.layout.expanded = true;
+        self.hidden = false;
+        self.layout.revision += 1;
+        key
+    }
     pub fn is_expanded(&self) -> bool {
         self.layout.expanded && !self.hidden
     }

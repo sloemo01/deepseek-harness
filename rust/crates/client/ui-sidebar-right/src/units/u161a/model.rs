@@ -100,6 +100,9 @@ pub fn occurrence_key(tab: &SidebarTabState) -> String {
 #[serde(rename_all = "camelCase")]
 pub struct SidebarRightLayout {
     pub expanded: bool,
+    /// Whether the drawn panel fills the viewport while retaining its track.
+    #[serde(default)]
+    pub fullscreen: bool,
     pub width: f32,
     pub primary: SidebarPaneState,
     pub secondary: Option<SidebarPaneState>,
@@ -112,6 +115,7 @@ impl Default for SidebarRightLayout {
     fn default() -> Self {
         Self {
             expanded: true,
+            fullscreen: false,
             width: DEFAULT_WIDTH,
             primary: SidebarPaneState::new("primary", SidebarPaneKind::Primary),
             secondary: None,
