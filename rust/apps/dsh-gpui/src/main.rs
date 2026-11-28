@@ -161,6 +161,25 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
     }
 }
 
+/// Completed-turn boundaries of the durable journal. The simple assembler
+/// consumes `turn/end` as stream state, so the transcript re-reads these
+/// envelopes to project branch-capable turn footers.
+fn turn_end_markers(entries: &[api::SessionEventLikeEntry]) -> Vec<TurnEnd> {
+    entries
+        .iter()
+        .filter_map(|entry| match entry {
+            api::SessionEventLikeEntry::Event(event) if event.event_type == "turn/end" => {
+                Some(TurnEnd {
+                    turn: event.data.get("turn").and_then(Value::as_u64).unwrap_or(0),
+                    seq: event.seq.max(0) as u64,
+                    time: event.time,
+                })
+            }
+            _ => None,
+        })
+        .collect()
+}
+
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     let event = runtime_event(entry);
     CentralEvent {
@@ -3841,6 +3860,11 @@ impl HarnessShell {
         let runtime_state = self.runtime.read(cx);
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
+        let turn_ends = turn_end_markers(&runtime_state.entries);
+        // The desktop client drives its own embedded backend through the owner
+        // credential; the access service always allows owner calls, so a live
+        // session binding is the exact `session/fork` grant.
+        let fork_allowed = runtime_state.session.is_some();
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank = snapshot.nodes.is_empty()
             && snapshot.streaming.is_none()
@@ -3971,11 +3995,6 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let turn_ends = turn_end_markers(&runtime_state.entries);
-            // The desktop client drives its own embedded backend through the
-            // owner credential; the access service always allows owner calls,
-            // so a live session binding is the exact `session/fork` grant.
-            let fork_allowed = runtime_state.session.is_some();
             let branch_shell = cx.entity();
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
@@ -4014,9 +4033,7 @@ impl HarnessShell {
                         Row::TurnTail(tail) => {
                             let copy_text = tail.text.clone();
                             let copy_action: RowCallback = std::rc::Rc::new(move |_, cx| {
-                                cx.write_to_clipboard(ClipboardItem::new_string(
-                                    copy_text.clone(),
-                                ));
+                                cx.write_to_clipboard(ClipboardItem::new_string(copy_text.clone()));
                             });
                             let shell = branch_shell.clone();
                             let at_seq = tail.seq;
@@ -4074,32 +4091,34 @@ impl HarnessShell {
                 ))
                 .when_some(self.branch_feedback.clone(), |column, feedback| {
                     column.child(
-                        div()
-                            .flex()
-                            .justify_center()
-                            .w_full()
-                            .pb(px(4.0))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_row()
-                                    .items_center()
-                                    .gap(px(8.0))
-                                    .px(px(12.0))
-                                    .py(px(6.0))
-                                    .rounded(px(radius::XL))
-                                    .bg(p.alias_state_warn_tertiary)
-                                    .text_color(p.alias_state_warn_primary)
-                                    .text_size(px(12.0))
-                                    .child(feedback)
-                                    .child(
-                                        icon_button("dismiss-branch-feedback", "close-outline", 12.0, cx)
-                                            .on_click(cx.listener(|this, _, _, cx| {
-                                                this.branch_feedback = None;
-                                                cx.notify();
-                                            })),
-                                    ),
-                            ),
+                        div().flex().justify_center().w_full().pb(px(4.0)).child(
+                            div()
+                                .flex()
+                                .flex_row()
+                                .items_center()
+                                .gap(px(8.0))
+                                .px(px(12.0))
+                                .py(px(6.0))
+                                .rounded(px(radius::XL))
+                                .bg(p.alias_state_warn_tertiary)
+                                .text_color(p.alias_state_warn_primary)
+                                .text_size(px(12.0))
+                                .child(feedback)
+                                .child(
+                                    icon_button(
+                                        "dismiss-branch-feedback",
+                                        "close-outline",
+                                        12.0,
+                                        cx,
+                                    )
+                                    .on_click(cx.listener(
+                                        |this, _, _, cx| {
+                                            this.branch_feedback = None;
+                                            cx.notify();
+                                        },
+                                    )),
+                                ),
+                        ),
                     )
                 })
                 .child(

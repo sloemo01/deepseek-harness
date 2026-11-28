@@ -122,9 +122,9 @@ pub fn turn_tail_rows(snapshot: &ConversationSnapshot, turn_ends: &[TurnEnd]) ->
                 _ => None,
             })
             .filter(|(_, blocks)| {
-                blocks
-                    .iter()
-                    .any(|block| matches!(block, AssistantBlock::Text(text) if !text.trim().is_empty()))
+                blocks.iter().any(
+                    |block| matches!(block, AssistantBlock::Text(text) if !text.trim().is_empty()),
+                )
             })
             .max_by_key(|(seq, _)| *seq);
         if let Some((closing_seq, closing_blocks)) = closing {
@@ -316,7 +316,7 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
                 .try_global::<dsh_ui_prelude::locale::Catalog>()
                 .map_or(Locale::En, |catalog| catalog.locale());
             render_turn_tail_row(
-                "static",
+                &format!("static-{}-{}", tail.turn, tail.seq),
                 tail,
                 false,
                 std::rc::Rc::new(|_: &mut gpui::Window, _: &mut App| {}),
