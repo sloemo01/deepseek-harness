@@ -2255,6 +2255,7 @@ dependencies = [
 name = "dsh-client-ui-chat"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-session-controller",
  "dsh-client-store",
  "dsh-client-ui-conversation",
  "dsh-prelude",

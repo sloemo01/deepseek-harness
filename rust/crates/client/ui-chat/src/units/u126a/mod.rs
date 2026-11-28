@@ -8,6 +8,7 @@
 //! native port exposes a narrow trait or callback facade in this scope rather
 //! than editing another lane.
 
+pub mod controller;
 pub mod approval;
 pub mod aside;
 pub mod commands;
@@ -47,3 +48,5 @@ pub use system_prompt::*;
 pub use turn_process_view::*;
 pub use turn_trigger::*;
 pub use user_content::*;
+
+pub use controller::ControllerSessionDirectory;
