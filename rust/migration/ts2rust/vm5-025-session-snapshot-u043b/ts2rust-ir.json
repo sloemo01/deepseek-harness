@@ -1,0 +1,1754 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:44.883Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/test-support/session-snapshot/src/normalize.ts",
+      "bytes": 31440,
+      "lines": 695,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "decodeSeqRanges",
+                "local": "decodeSeqRanges"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm-replay",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "prepareSessionSnapshotFixtureForComparison",
+                "local": "prepareSessionSnapshotFixtureForComparison"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./identity.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "redactSessionSnapshotIds",
+                "local": "redactSessionSnapshotIds"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-files.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sessionHeaderVersion",
+                "local": "sessionHeaderVersion"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "extractSnapshotSpillPaths",
+        "NormalizeContext",
+        "CwdPathMode",
+        "NormalizeOptions",
+        "SessionSnapshotComparisonOptions",
+        "tokenizeSessionFixtureCwd",
+        "normalizeStdout",
+        "normalizeSessionLog",
+        "normalizeSessionSnapshot",
+        "normalizeSessionSnapshots",
+        "normalizeSessionFormatMetadata",
+        "scrubSystemPrompts",
+        "scrubToolSchemas",
+        "scrubModelRequestBulk",
+        "scrubSessionSnapshot"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SESSION_ID = '{{sessionId}}'",
+          "variables": [
+            {
+              "name": "SESSION_ID",
+              "type": null,
+              "initializer": "'{{sessionId}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MESSAGE_ID = '{{messageId}}'",
+          "variables": [
+            {
+              "name": "MESSAGE_ID",
+              "type": null,
+              "initializer": "'{{messageId}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const USED_TOKENS = '{{usedTokens}}'",
+          "variables": [
+            {
+              "name": "USED_TOKENS",
+              "type": null,
+              "initializer": "'{{usedTokens}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CWD = '{{cwd}}'",
+          "variables": [
+            {
+              "name": "CWD",
+              "type": null,
+              "initializer": "'{{cwd}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SYSTEM = '{{system}}'",
+          "variables": [
+            {
+              "name": "SYSTEM",
+              "type": null,
+              "initializer": "'{{system}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TOOLS = '{{tools}}'",
+          "variables": [
+            {
+              "name": "TOOLS",
+              "type": null,
+              "initializer": "'{{tools}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EVENT_TIME = '{{eventTime}}'",
+          "variables": [
+            {
+              "name": "EVENT_TIME",
+              "type": null,
+              "initializer": "'{{eventTime}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EVENT_OMITTED_BYTES = '{{eventOmittedBytes}}'",
+          "variables": [
+            {
+              "name": "EVENT_OMITTED_BYTES",
+              "type": null,
+              "initializer": "'{{eventOmittedBytes}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SOURCE_SESSION_FORMAT = '{{sourceSessionFormatVersion}}'",
+          "variables": [
+            {
+              "name": "SOURCE_SESSION_FORMAT",
+              "type": null,
+              "initializer": "'{{sourceSessionFormatVersion}}'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PACKED_CHUNK_ROW_TYPES = new Set(['text-chunks', 'reasoning-chunks', 'tool-call-chunks'])",
+          "variables": [
+            {
+              "name": "PACKED_CHUNK_ROW_TYPES",
+              "type": null,
+              "initializer": "new Set(['text-chunks', 'reasoning-chunks', 'tool-call-chunks'])"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isPackedFixtureRow",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isPackedFixtureRow(record: Record<string, unknown>): boolean {\n  return typeof record.type === 'string' && PACKED_CHUNK_ROW_TYPES.has(record.type)\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return typeof record.type === 'string' && PACKED_CHUNK_ROW_TYPES.has(record.type)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "omitFixtureEnvelope",
+          "exported": false,
+          "modifiers": [],
+          "text": "function omitFixtureEnvelope(record: Record<string, unknown>): void {\n  delete record.seq\n  delete record.time\n  delete record.seq0\n  delete record.time0\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  delete record.seq\n  delete record.time\n  delete record.seq0\n  delete record.time0\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CWD_ROOTED_PATH_RE = /\\{\\{cwd\\}\\}(?:[\\\\/][^\\s<>\"'`]+)+/g",
+          "variables": [
+            {
+              "name": "CWD_ROOTED_PATH_RE",
+              "type": null,
+              "initializer": "/\\{\\{cwd\\}\\}(?:[\\\\/][^\\s<>\"'`]+)+/g"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PATH_TAG_RE = /(<path>)([^<]*)(<\\/path>)/g",
+          "variables": [
+            {
+              "name": "PATH_TAG_RE",
+              "type": null,
+              "initializer": "/(<path>)([^<]*)(<\\/path>)/g"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ADDITIONAL_INSTRUCTIONS_PATH_RE = /(Additional instructions from: )([^\\r\\n]+)/g",
+          "variables": [
+            {
+              "name": "ADDITIONAL_INSTRUCTIONS_PATH_RE",
+              "type": null,
+              "initializer": "/(Additional instructions from: )([^\\r\\n]+)/g"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EMBEDDED_EVENT_TIME_RE = /^(  \"time\": )\\d+(?=,\\r?$)/gm",
+          "variables": [
+            {
+              "name": "EMBEDDED_EVENT_TIME_RE",
+              "type": null,
+              "initializer": "/^(  \"time\": )\\d+(?=,\\r?$)/gm"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EVENT_READ_OMITTED_BYTES_RE = /(\\r?\\n\\r?\\n\\(Omitted )\\d+( bytes\\.)/g",
+          "variables": [
+            {
+              "name": "EVENT_READ_OMITTED_BYTES_RE",
+              "type": null,
+              "initializer": "/(\\r?\\n\\r?\\n\\(Omitted )\\d+( bytes\\.)/g"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EVENT_READ_TARGET_REGION_RE\n  = /^Session [^\\r\\n]+ — [^\\r\\n]+\\r?\\nTarget event seq \\d+:\\r?\\n```json\\r?\\n\\{\\r?\\n[\\s\\S]*?(?=\\r?\\n```(?:\\r?\\n|$)|\\r?\\n\\r?\\n\\(Omitted )/",
+          "variables": [
+            {
+              "name": "EVENT_READ_TARGET_REGION_RE",
+              "type": null,
+              "initializer": "/^Session [^\\r\\n]+ — [^\\r\\n]+\\r?\\nTarget event seq \\d+:\\r?\\n```json\\r?\\n\\{\\r?\\n[\\s\\S]*?(?=\\r?\\n```(?:\\r?\\n|$)|\\r?\\n\\r?\\n\\(Omitted )/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PATH_TEXT_BOUNDARY_RE = /[\\s<>'\"`()\\[\\]{},;:!?=]/",
+          "variables": [
+            {
+              "name": "PATH_TEXT_BOUNDARY_RE",
+              "type": null,
+              "initializer": "/[\\s<>'\"`()\\[\\]{},;:!?=]/"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FILE_URI_PATH_PREFIX_RE = /(?:^|[^a-z0-9+.-])file:\\/\\/\\/?$/i",
+          "variables": [
+            {
+              "name": "FILE_URI_PATH_PREFIX_RE",
+              "type": null,
+              "initializer": "/(?:^|[^a-z0-9+.-])file:\\/\\/\\/?$/i"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi",
+          "variables": [
+            {
+              "name": "UUID_RE",
+              "type": null,
+              "initializer": "/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SHORT_JOB_ID_RE = /-[0-9a-f]{16}$/i",
+          "variables": [
+            {
+              "name": "SHORT_JOB_ID_RE",
+              "type": null,
+              "initializer": "/-[0-9a-f]{16}$/i"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOCAL_SPILL_PATH_RE = new RegExp(\n  String.raw`\\{\\{cwd\\}\\}[\\\\/]+\\.spill[\\\\/]+session-[0-9a-f]{12}[\\\\/]+[0-9a-f]{12}-([A-Za-z0-9._~-]+?)`\n  + String.raw`(?=\\. Use read with offset/limit|[\\s)\"]|\\\\+\"|$)`,\n  'g',\n)",
+          "variables": [
+            {
+              "name": "LOCAL_SPILL_PATH_RE",
+              "type": null,
+              "initializer": "new RegExp(\n  String.raw`\\{\\{cwd\\}\\}[\\\\/]+\\.spill[\\\\/]+session-[0-9a-f]{12}[\\\\/]+[0-9a-f]{12}-([A-Za-z0-9._~-]+?)`\n  + String.raw`(?=\\. Use read with offset/limit|[\\s)\"]|\\\\+\"|$)`,\n  'g',\n)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SNAPSHOT_SPILL_PATH_RE = new RegExp(\n  String.raw`(?:[A-Za-z]:)?[\\\\/]+(?:tmp|t)[\\\\/]+(?:dsh-acp-snap-[0-9a-f]{9}|dsh-acp-snapshot-spill)[\\\\/]+session-[0-9a-f]{12}[\\\\/]+[0-9a-f]{12}-([A-Za-z0-9._~-]+?)`\n  + String.raw`(?=\\. Use read with offset/limit|[\\s)\"]|\\\\+\"|$)`,\n  'g',\n)",
+          "variables": [
+            {
+              "name": "SNAPSHOT_SPILL_PATH_RE",
+              "type": null,
+              "initializer": "new RegExp(\n  String.raw`(?:[A-Za-z]:)?[\\\\/]+(?:tmp|t)[\\\\/]+(?:dsh-acp-snap-[0-9a-f]{9}|dsh-acp-snapshot-spill)[\\\\/]+session-[0-9a-f]{12}[\\\\/]+[0-9a-f]{12}-([A-Za-z0-9._~-]+?)`\n  + String.raw`(?=\\. Use read with offset/limit|[\\s)\"]|\\\\+\"|$)`,\n  'g',\n)"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "extractSnapshotSpillPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function extractSnapshotSpillPaths(content: string): Map<string, string> {\n  const result = new Map<string, string>()\n  for (const match of content.matchAll(SNAPSHOT_SPILL_PATH_RE)) {\n    const name = match[1]\n    /* v8 ignore next -- the filename capture is required and non-empty whenever the spill regex matches */\n    if (name === undefined) continue\n    result.set(name, match[0])\n  }\n  return result\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Map<string, string>",
+          "body": "{\n  const result = new Map<string, string>()\n  for (const match of content.matchAll(SNAPSHOT_SPILL_PATH_RE)) {\n    const name = match[1]\n    /* v8 ignore next -- the filename capture is required and non-empty whenever the spill regex matches */\n    if (name === undefined) continue\n    result.set(name, match[0])\n  }\n  return result\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canonicalizeEmbeddedPaths",
+          "exported": false,
+          "modifiers": [],
+          "text": "function canonicalizeEmbeddedPaths(value: string): string {\n  return value\n    .replace(PATH_TAG_RE, (_match, open: string, path: string, close: string) =>\n      `${open}${path.replaceAll('\\\\', '/')}${close}`)\n    .replace(ADDITIONAL_INSTRUCTIONS_PATH_RE, (_match, prefix: string, path: string) =>\n      `${prefix}${path.replaceAll('\\\\', '/')}`)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return value\n    .replace(PATH_TAG_RE, (_match, open: string, path: string, close: string) =>\n      `${open}${path.replaceAll('\\\\', '/')}${close}`)\n    .replace(ADDITIONAL_INSTRUCTIONS_PATH_RE, (_match, prefix: string, path: string) =>\n      `${prefix}${path.replaceAll('\\\\', '/')}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NormalizeContext",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface NormalizeContext {\n  /** The session id(s) the run issued — replaced with `{{sessionId}}`. */\n  sessionIds: string[]\n  /** The generated cwd the run used — replaced with `{{cwd}}`. */\n  cwd: string\n  /** Other filesystem spellings of the same cwd (for example Windows short and long paths). */\n  cwdAliases?: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionIds",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwdAliases",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CwdPathMode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type CwdPathMode = 'canonical' | 'native'",
+          "aliasType": "'canonical' | 'native'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NormalizeOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface NormalizeOptions {\n  /** Use `/` for shared goldens, or preserve captured separators for a platform-specific golden. */\n  cwdPathMode?: CwdPathMode\n  /** Keep already-redacted typed ids and arbitrary UUID-like prose unchanged. */\n  identityMode?: 'legacy' | 'preserve'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwdPathMode",
+              "modifiers": [],
+              "type": "CwdPathMode",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "identityMode",
+              "modifiers": [],
+              "type": "'legacy' | 'preserve'",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSnapshotComparisonOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSnapshotComparisonOptions extends Omit<NormalizeOptions, 'identityMode'> {\n  /** Inputs are captured native writer output, rather than source-versus-migrated-artifact comparisons. */\n  nativeWriterOutput?: true\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Omit<NormalizeOptions, 'identityMode'>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "nativeWriterOutput",
+              "modifiers": [],
+              "type": "true",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cwdSpellings",
+          "exported": false,
+          "modifiers": [],
+          "text": "function cwdSpellings(ctx: NormalizeContext): string[] {\n  const spellings = [...new Set([ctx.cwd, ...ctx.cwdAliases ?? []])]\n    .filter(spelling => spelling.length > 0)\n  const macAliases = spellings\n    .filter(spelling => spelling.startsWith('/') && !spelling.startsWith('/private/'))\n    .map(spelling => `/private${spelling}`)\n  return [...new Set([...spellings, ...macAliases])]\n    .sort((left, right) => right.length - left.length)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const spellings = [...new Set([ctx.cwd, ...ctx.cwdAliases ?? []])]\n    .filter(spelling => spelling.length > 0)\n  const macAliases = spellings\n    .filter(spelling => spelling.startsWith('/') && !spelling.startsWith('/private/'))\n    .map(spelling => `/private${spelling}`)\n  return [...new Set([...spellings, ...macAliases])]\n    .sort((left, right) => right.length - left.length)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isCwdMatch",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isCwdMatch(value: string, start: number, length: number): boolean {\n  const before = value[start - 1]\n  const after = value[start + length]\n  const afterPunctuation = value[start + length + 1]\n  const startsAtBoundary = before === undefined\n    || PATH_TEXT_BOUNDARY_RE.test(before)\n    || FILE_URI_PATH_PREFIX_RE.test(value.slice(0, start))\n  const endsAtBoundary = after === undefined\n    || after === '/'\n    || after === '\\\\'\n    || PATH_TEXT_BOUNDARY_RE.test(after)\n    || after === '.' && (afterPunctuation === undefined || PATH_TEXT_BOUNDARY_RE.test(afterPunctuation))\n  return startsAtBoundary && endsAtBoundary\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "length",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const before = value[start - 1]\n  const after = value[start + length]\n  const afterPunctuation = value[start + length + 1]\n  const startsAtBoundary = before === undefined\n    || PATH_TEXT_BOUNDARY_RE.test(before)\n    || FILE_URI_PATH_PREFIX_RE.test(value.slice(0, start))\n  const endsAtBoundary = after === undefined\n    || after === '/'\n    || after === '\\\\'\n    || PATH_TEXT_BOUNDARY_RE.test(after)\n    || after === '.' && (afterPunctuation === undefined || PATH_TEXT_BOUNDARY_RE.test(afterPunctuation))\n  return startsAtBoundary && endsAtBoundary\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "replaceCwdSpelling",
+          "exported": false,
+          "modifiers": [],
+          "text": "function replaceCwdSpelling(value: string, spelling: string, replacement: string): string {\n  let cursor = 0\n  let out = ''\n  while (cursor < value.length) {\n    const match = value.indexOf(spelling, cursor)\n    if (match < 0) return out + value.slice(cursor)\n    const end = match + spelling.length\n    if (isCwdMatch(value, match, spelling.length)) {\n      out += value.slice(cursor, match) + replacement\n      cursor = end\n    } else {\n      out += value.slice(cursor, end)\n      cursor = end\n    }\n  }\n  return out\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "spelling",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "replacement",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let cursor = 0\n  let out = ''\n  while (cursor < value.length) {\n    const match = value.indexOf(spelling, cursor)\n    if (match < 0) return out + value.slice(cursor)\n    const end = match + spelling.length\n    if (isCwdMatch(value, match, spelling.length)) {\n      out += value.slice(cursor, match) + replacement\n      cursor = end\n    } else {\n      out += value.slice(cursor, end)\n      cursor = end\n    }\n  }\n  return out\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "replaceCwd",
+          "exported": false,
+          "modifiers": [],
+          "text": "function replaceCwd(value: string, ctx: NormalizeContext, replacement: string): string {\n  let out = value\n  for (const spelling of cwdSpellings(ctx)) out = replaceCwdSpelling(out, spelling, replacement)\n  return out\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "replacement",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let out = value\n  for (const spelling of cwdSpellings(ctx)) out = replaceCwdSpelling(out, spelling, replacement)\n  return out\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubString",
+          "exported": false,
+          "modifiers": [],
+          "text": "function scrubString(\n  value: string,\n  ctx: NormalizeContext,\n  cwdPathMode: CwdPathMode,\n  identityMode: 'legacy' | 'preserve',\n): string {\n  let out = replaceCwd(value, ctx, CWD)\n  // Filesystem APIs can report one directory with several spellings. Replace\n  // every known spelling longest-first so a shorter alias cannot corrupt a\n  // longer one before it is tokenized. macOS additionally symlinks\n  // /tmp → /private/tmp and /var → /private/var: the session header cwd may\n  // omit the /private prefix while fs tools resolve symlinks, so cover the\n  // prefixed form of every spelling too, then collapse a residual prefixed\n  // token.\n  out = out.split(`/private${CWD}`).join(CWD)\n  if (cwdPathMode === 'canonical') {\n    // Restrict separator conversion to paths rooted at the cwd token. A global\n    // backslash rewrite would corrupt regexes, commands, and model-authored text.\n    out = out.replace(CWD_ROOTED_PATH_RE, path => path.replaceAll('\\\\', '/'))\n    out = canonicalizeEmbeddedPaths(out)\n  }\n  out = out.replace(LOCAL_SPILL_PATH_RE, (_match, name: string) => `{{spillLocator:${name}}}`)\n  out = out.replace(SNAPSHOT_SPILL_PATH_RE, (_match, name: string) => `{{spillLocator:${name}}}`)\n  // Exact event-read results render the target as pretty JSON inside a\n  // distinctive envelope. Restrict time scrubbing to that fenced target so\n  // neighbor, model, bash, and unrelated tool text remains regression-visible.\n  if (EVENT_READ_TARGET_REGION_RE.test(out)) {\n    out = out.replace(\n      EVENT_READ_TARGET_REGION_RE,\n      target => target.replace(EMBEDDED_EVENT_TIME_RE, `$1${EVENT_TIME}`),\n    )\n    out = out.replace(EVENT_READ_OMITTED_BYTES_RE, `$1${EVENT_OMITTED_BYTES}$2`)\n  }\n  if (identityMode === 'legacy') {\n    for (const id of ctx.sessionIds) out = out.split(id).join(SESSION_ID)\n    out = out.replace(UUID_RE, SESSION_ID)\n  }\n  return out\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cwdPathMode",
+              "type": "CwdPathMode",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "identityMode",
+              "type": "'legacy' | 'preserve'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  let out = replaceCwd(value, ctx, CWD)\n  // Filesystem APIs can report one directory with several spellings. Replace\n  // every known spelling longest-first so a shorter alias cannot corrupt a\n  // longer one before it is tokenized. macOS additionally symlinks\n  // /tmp → /private/tmp and /var → /private/var: the session header cwd may\n  // omit the /private prefix while fs tools resolve symlinks, so cover the\n  // prefixed form of every spelling too, then collapse a residual prefixed\n  // token.\n  out = out.split(`/private${CWD}`).join(CWD)\n  if (cwdPathMode === 'canonical') {\n    // Restrict separator conversion to paths rooted at the cwd token. A global\n    // backslash rewrite would corrupt regexes, commands, and model-authored text.\n    out = out.replace(CWD_ROOTED_PATH_RE, path => path.replaceAll('\\\\', '/'))\n    out = canonicalizeEmbeddedPaths(out)\n  }\n  out = out.replace(LOCAL_SPILL_PATH_RE, (_match, name: string) => `{{spillLocator:${name}}}`)\n  out = out.replace(SNAPSHOT_SPILL_PATH_RE, (_match, name: string) => `{{spillLocator:${name}}}`)\n  // Exact event-read results render the target as pretty JSON inside a\n  // distinctive envelope. Restrict time scrubbing to that fenced target so\n  // neighbor, model, bash, and unrelated tool text remains regression-visible.\n  if (EVENT_READ_TARGET_REGION_RE.test(out)) {\n    out = out.replace(\n      EVENT_READ_TARGET_REGION_RE,\n      target => target.replace(EMBEDDED_EVENT_TIME_RE, `$1${EVENT_TIME}`),\n    )\n    out = out.replace(EVENT_READ_OMITTED_BYTES_RE, `$1${EVENT_OMITTED_BYTES}$2`)\n  }\n  if (identityMode === 'legacy') {\n    for (const id of ctx.sessionIds) out = out.split(id).join(SESSION_ID)\n    out = out.replace(UUID_RE, SESSION_ID)\n  }\n  return out\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function scrubValue(\n  value: unknown,\n  ctx: NormalizeContext,\n  cwdPathMode: CwdPathMode,\n  identityMode: 'legacy' | 'preserve',\n  key?: string,\n): unknown {\n  if (typeof value === 'string') {\n    if (identityMode === 'legacy' && key === 'messageId') return MESSAGE_ID\n    const scrubbed = scrubString(value, ctx, cwdPathMode, identityMode)\n    return cwdPathMode === 'canonical' && key === 'path' ? scrubbed.replaceAll('\\\\', '/') : scrubbed\n  }\n  if (Array.isArray(value)) return value.map(v => scrubValue(v, ctx, cwdPathMode, identityMode))\n  if (value !== null && typeof value === 'object') {\n    const out: Record<string, unknown> = {}\n    for (const [k, v] of Object.entries(value)) out[k] = scrubValue(v, ctx, cwdPathMode, identityMode, k)\n    if (\n      (value as { sessionUpdate?: unknown }).sessionUpdate === 'usage_update'\n      && typeof (value as { used?: unknown }).used === 'number'\n    ) out.used = USED_TOKENS\n    return out\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cwdPathMode",
+              "type": "CwdPathMode",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "identityMode",
+              "type": "'legacy' | 'preserve'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "unknown",
+          "body": "{\n  if (typeof value === 'string') {\n    if (identityMode === 'legacy' && key === 'messageId') return MESSAGE_ID\n    const scrubbed = scrubString(value, ctx, cwdPathMode, identityMode)\n    return cwdPathMode === 'canonical' && key === 'path' ? scrubbed.replaceAll('\\\\', '/') : scrubbed\n  }\n  if (Array.isArray(value)) return value.map(v => scrubValue(v, ctx, cwdPathMode, identityMode))\n  if (value !== null && typeof value === 'object') {\n    const out: Record<string, unknown> = {}\n    for (const [k, v] of Object.entries(value)) out[k] = scrubValue(v, ctx, cwdPathMode, identityMode, k)\n    if (\n      (value as { sessionUpdate?: unknown }).sessionUpdate === 'usage_update'\n      && typeof (value as { used?: unknown }).used === 'number'\n    ) out.used = USED_TOKENS\n    return out\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "escapeRegExp",
+          "exported": false,
+          "modifiers": [],
+          "text": "function escapeRegExp(value: string): string {\n  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return value.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "tokenizeFixtureString",
+          "exported": false,
+          "modifiers": [],
+          "text": "function tokenizeFixtureString(value: string, ctx: NormalizeContext, basename: string): string {\n  const exact = replaceCwd(value, ctx, CWD)\n  const absoluteCwd = new RegExp(\n    String.raw`(?:[A-Za-z]:)?[\\\\/](?:[^\\\\/\\s<>\"]+[\\\\/])*${escapeRegExp(basename)}`\n    + String.raw`(?=$|[\\\\/\\s<>'\"()\\[\\]{},;:!?=])`,\n    'g',\n  )\n  return exact.replace(absoluteCwd, CWD).split(`/private${CWD}`).join(CWD)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "basename",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const exact = replaceCwd(value, ctx, CWD)\n  const absoluteCwd = new RegExp(\n    String.raw`(?:[A-Za-z]:)?[\\\\/](?:[^\\\\/\\s<>\"]+[\\\\/])*${escapeRegExp(basename)}`\n    + String.raw`(?=$|[\\\\/\\s<>'\"()\\[\\]{},;:!?=])`,\n    'g',\n  )\n  return exact.replace(absoluteCwd, CWD).split(`/private${CWD}`).join(CWD)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "tokenizeFixtureValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function tokenizeFixtureValue(\n  value: unknown,\n  ctx: NormalizeContext,\n  basename: string,\n): unknown {\n  if (typeof value === 'string') return tokenizeFixtureString(value, ctx, basename)\n  if (Array.isArray(value)) return value.map(item => tokenizeFixtureValue(item, ctx, basename))\n  if (value !== null && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(([key, item]) => [\n      key,\n      tokenizeFixtureValue(item, ctx, basename),\n    ]))\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "basename",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "unknown",
+          "body": "{\n  if (typeof value === 'string') return tokenizeFixtureString(value, ctx, basename)\n  if (Array.isArray(value)) return value.map(item => tokenizeFixtureValue(item, ctx, basename))\n  if (value !== null && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(([key, item]) => [\n      key,\n      tokenizeFixtureValue(item, ctx, basename),\n    ]))\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "tokenizeSessionFixtureCwd",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function tokenizeSessionFixtureCwd(rawLog: string, workspaceCwd?: string): string {\n  const lines = rawLog.split('\\n')\n  const firstLine = lines.find(line => line.trim().length > 0)\n  const header = firstLine === undefined ? undefined : JSON.parse(firstLine) as { cwd?: unknown }\n  const cwd = workspaceCwd ?? (typeof header?.cwd === 'string' ? header.cwd : '')\n  const basename = cwd.split(/[\\\\/]/).at(-1)\n  if (basename === undefined || basename.length === 0) {\n    throw new Error('acp-snapshot: cannot tokenize a cwd without a basename')\n  }\n  const ctx: NormalizeContext = { sessionIds: [], cwd }\n  return lines.map((line) => {\n    if (line.trim().length === 0) return line\n    return JSON.stringify(tokenizeFixtureValue(JSON.parse(line), ctx, basename))\n  }).join('\\n')\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspaceCwd",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const lines = rawLog.split('\\n')\n  const firstLine = lines.find(line => line.trim().length > 0)\n  const header = firstLine === undefined ? undefined : JSON.parse(firstLine) as { cwd?: unknown }\n  const cwd = workspaceCwd ?? (typeof header?.cwd === 'string' ? header.cwd : '')\n  const basename = cwd.split(/[\\\\/]/).at(-1)\n  if (basename === undefined || basename.length === 0) {\n    throw new Error('acp-snapshot: cannot tokenize a cwd without a basename')\n  }\n  const ctx: NormalizeContext = { sessionIds: [], cwd }\n  return lines.map((line) => {\n    if (line.trim().length === 0) return line\n    return JSON.stringify(tokenizeFixtureValue(JSON.parse(line), ctx, basename))\n  }).join('\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeStdout",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function normalizeStdout(\n  rawStdout: string,\n  ctx: NormalizeContext,\n  options: NormalizeOptions = {},\n): string {\n  const cwdPathMode = options.cwdPathMode ?? 'canonical'\n  const identityMode = options.identityMode ?? 'legacy'\n  const lines = rawStdout.split('\\n').filter(line => line.trim().length > 0)\n  // Map each distinct JSON-RPC id (request/response correlate by id) to a stable\n  // sequence number, in first-seen order, so id churn doesn't perturb the expected output.\n  const idSeq = new Map<string, number>()\n  const stableId = (id: unknown): number => {\n    const key = JSON.stringify(id)\n    let n = idSeq.get(key)\n    if (n === undefined) { n = idSeq.size + 1; idSeq.set(key, n) }\n    return n\n  }\n  const frames = lines.map((line) => {\n    const frame = JSON.parse(line) as Record<string, unknown>\n    if ('id' in frame && frame.id !== undefined && frame.id !== null) {\n      frame.id = stableId(frame.id)\n    }\n    return scrubValue(frame, ctx, cwdPathMode, identityMode) as Record<string, unknown>\n  })\n  return frames.map(f => JSON.stringify(f)).join('\\n') + '\\n'\n}",
+          "params": [
+            {
+              "name": "rawStdout",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "NormalizeOptions",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const cwdPathMode = options.cwdPathMode ?? 'canonical'\n  const identityMode = options.identityMode ?? 'legacy'\n  const lines = rawStdout.split('\\n').filter(line => line.trim().length > 0)\n  // Map each distinct JSON-RPC id (request/response correlate by id) to a stable\n  // sequence number, in first-seen order, so id churn doesn't perturb the expected output.\n  const idSeq = new Map<string, number>()\n  const stableId = (id: unknown): number => {\n    const key = JSON.stringify(id)\n    let n = idSeq.get(key)\n    if (n === undefined) { n = idSeq.size + 1; idSeq.set(key, n) }\n    return n\n  }\n  const frames = lines.map((line) => {\n    const frame = JSON.parse(line) as Record<string, unknown>\n    if ('id' in frame && frame.id !== undefined && frame.id !== null) {\n      frame.id = stableId(frame.id)\n    }\n    return scrubValue(frame, ctx, cwdPathMode, identityMode) as Record<string, unknown>\n  })\n  return frames.map(f => JSON.stringify(f)).join('\\n') + '\\n'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeSessionLog",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function normalizeSessionLog(\n  rawLog: string,\n  ctx: NormalizeContext,\n  options: NormalizeOptions = {},\n): string {\n  const cwdPathMode = options.cwdPathMode ?? 'canonical'\n  const identityMode = options.identityMode ?? 'legacy'\n  const lines = rawLog.split('\\n').filter(line => line.trim().length > 0)\n  const parsed = lines.map(line => JSON.parse(line) as Record<string, unknown>)\n  const jobTokens = new Map<string, string>()\n  const reservedTokens = new Set(rawLog.match(/\\{\\{id:[1-9]\\d*\\}\\}/g) ?? [])\n  let nextJobToken = 1\n  if (identityMode === 'legacy') {\n    for (const record of parsed) {\n      if ((record.type !== 'job/registered' && record.type !== 'job/settled')\n        || record.data === null || typeof record.data !== 'object') continue\n      const id = (record.data as Record<string, unknown>).jobId\n      if (typeof id !== 'string' || (id.search(UUID_RE) < 0 && !SHORT_JOB_ID_RE.test(id)) || jobTokens.has(id)) continue\n      let token: string\n      do { token = `{{id:${nextJobToken++}}}` } while (reservedTokens.has(token))\n      jobTokens.set(id, token)\n    }\n  }\n  const replaceJobs = (value: unknown): unknown => {\n    if (typeof value === 'string') {\n      let output = value\n      for (const [id, token] of jobTokens) output = output.split(id).join(token)\n      return output\n    }\n    if (Array.isArray(value)) return value.map(replaceJobs)\n    if (value !== null && typeof value === 'object') {\n      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceJobs(item)]))\n    }\n    return value\n  }\n  const records = parsed.map((raw) => {\n    const record = jobTokens.size === 0 ? raw : replaceJobs(raw) as Record<string, unknown>\n    if (record.type === 'session') {\n      if ('createdAt' in record) record.createdAt = 0\n    } else if (isPackedFixtureRow(record)) {\n      if ('time0' in record) record.time0 = 0\n      const data = record.data\n      if (data !== null && typeof data === 'object' && Array.isArray((data as { dt?: unknown }).dt)) {\n        (data as { dt: unknown[] }).dt = (data as { dt: unknown[] }).dt.map(() => 0)\n      }\n    } else if ('time' in record) {\n      record.time = 0\n    }\n    if ((record.type === 'assistant/message' || record.type === 'assistant/attempt')\n      && record.data !== null && typeof record.data === 'object') {\n      const stream = (record.data as { stream?: unknown }).stream\n      if (Array.isArray(stream)) {\n        for (const member of stream) {\n          if (member === null || typeof member !== 'object') continue\n          const timed = member as { time?: unknown; time0?: unknown; dt?: unknown }\n          if (typeof timed.time === 'number') timed.time = 0\n          if (typeof timed.time0 === 'number') timed.time0 = 0\n          if (Array.isArray(timed.dt)) timed.dt = timed.dt.map(() => 0)\n        }\n      }\n    }\n    if (record.type === 'hook/result' && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('durationMs' in data) data.durationMs = 0\n    }\n    normalizeFeedbackClocks(record)\n    normalizeTimelineClocks(record)\n    if ((record.type === 'job/registered' || record.type === 'job/settled')\n      && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('startedAt' in data) data.startedAt = 0\n      if ('finishedAt' in data) data.finishedAt = 0\n    }\n    if (record.type === 'goal/change' && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('createdAt' in data) data.createdAt = 0\n      if ('updatedAt' in data) data.updatedAt = 0\n    }\n    if (record.type === 'subagent/catalog' && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('childCreatedAt' in data) data.childCreatedAt = 0\n    }\n    if (Object.hasOwn(record, 'sourceEventSeqs')) {\n      record.sourceEventSeqs = decodeSeqRanges(record.sourceEventSeqs)\n    }\n    return scrubValue(record, ctx, cwdPathMode, identityMode) as Record<string, unknown>\n  })\n  return records.map(r => JSON.stringify(r)).join('\\n') + '\\n'\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "NormalizeOptions",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const cwdPathMode = options.cwdPathMode ?? 'canonical'\n  const identityMode = options.identityMode ?? 'legacy'\n  const lines = rawLog.split('\\n').filter(line => line.trim().length > 0)\n  const parsed = lines.map(line => JSON.parse(line) as Record<string, unknown>)\n  const jobTokens = new Map<string, string>()\n  const reservedTokens = new Set(rawLog.match(/\\{\\{id:[1-9]\\d*\\}\\}/g) ?? [])\n  let nextJobToken = 1\n  if (identityMode === 'legacy') {\n    for (const record of parsed) {\n      if ((record.type !== 'job/registered' && record.type !== 'job/settled')\n        || record.data === null || typeof record.data !== 'object') continue\n      const id = (record.data as Record<string, unknown>).jobId\n      if (typeof id !== 'string' || (id.search(UUID_RE) < 0 && !SHORT_JOB_ID_RE.test(id)) || jobTokens.has(id)) continue\n      let token: string\n      do { token = `{{id:${nextJobToken++}}}` } while (reservedTokens.has(token))\n      jobTokens.set(id, token)\n    }\n  }\n  const replaceJobs = (value: unknown): unknown => {\n    if (typeof value === 'string') {\n      let output = value\n      for (const [id, token] of jobTokens) output = output.split(id).join(token)\n      return output\n    }\n    if (Array.isArray(value)) return value.map(replaceJobs)\n    if (value !== null && typeof value === 'object') {\n      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceJobs(item)]))\n    }\n    return value\n  }\n  const records = parsed.map((raw) => {\n    const record = jobTokens.size === 0 ? raw : replaceJobs(raw) as Record<string, unknown>\n    if (record.type === 'session') {\n      if ('createdAt' in record) record.createdAt = 0\n    } else if (isPackedFixtureRow(record)) {\n      if ('time0' in record) record.time0 = 0\n      const data = record.data\n      if (data !== null && typeof data === 'object' && Array.isArray((data as { dt?: unknown }).dt)) {\n        (data as { dt: unknown[] }).dt = (data as { dt: unknown[] }).dt.map(() => 0)\n      }\n    } else if ('time' in record) {\n      record.time = 0\n    }\n    if ((record.type === 'assistant/message' || record.type === 'assistant/attempt')\n      && record.data !== null && typeof record.data === 'object') {\n      const stream = (record.data as { stream?: unknown }).stream\n      if (Array.isArray(stream)) {\n        for (const member of stream) {\n          if (member === null || typeof member !== 'object') continue\n          const timed = member as { time?: unknown; time0?: unknown; dt?: unknown }\n          if (typeof timed.time === 'number') timed.time = 0\n          if (typeof timed.time0 === 'number') timed.time0 = 0\n          if (Array.isArray(timed.dt)) timed.dt = timed.dt.map(() => 0)\n        }\n      }\n    }\n    if (record.type === 'hook/result' && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('durationMs' in data) data.durationMs = 0\n    }\n    normalizeFeedbackClocks(record)\n    normalizeTimelineClocks(record)\n    if ((record.type === 'job/registered' || record.type === 'job/settled')\n      && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('startedAt' in data) data.startedAt = 0\n      if ('finishedAt' in data) data.finishedAt = 0\n    }\n    if (record.type === 'goal/change' && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('createdAt' in data) data.createdAt = 0\n      if ('updatedAt' in data) data.updatedAt = 0\n    }\n    if (record.type === 'subagent/catalog' && record.data !== null && typeof record.data === 'object') {\n      const data = record.data as Record<string, unknown>\n      if ('childCreatedAt' in data) data.childCreatedAt = 0\n    }\n    if (Object.hasOwn(record, 'sourceEventSeqs')) {\n      record.sourceEventSeqs = decodeSeqRanges(record.sourceEventSeqs)\n    }\n    return scrubValue(record, ctx, cwdPathMode, identityMode) as Record<string, unknown>\n  })\n  return records.map(r => JSON.stringify(r)).join('\\n') + '\\n'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "projectSessionSnapshot",
+          "exported": false,
+          "modifiers": [],
+          "text": "function projectSessionSnapshot(rawLog: string): string {\n  const lines = rawLog.split('\\n').filter(line => line.trim().length > 0)\n  const header = lines.shift() as string\n\n  const body = lines.map((line) => {\n    const record = JSON.parse(line) as Record<string, unknown>\n    omitFixtureEnvelope(record)\n    return JSON.stringify(record)\n  })\n  return [header, ...body, ''].join('\\n')\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const lines = rawLog.split('\\n').filter(line => line.trim().length > 0)\n  const header = lines.shift() as string\n\n  const body = lines.map((line) => {\n    const record = JSON.parse(line) as Record<string, unknown>\n    omitFixtureEnvelope(record)\n    return JSON.stringify(record)\n  })\n  return [header, ...body, ''].join('\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeSessionSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function normalizeSessionSnapshot(\n  rawLog: string,\n  ctx: NormalizeContext,\n  options: NormalizeOptions = {},\n): string {\n  return projectSessionSnapshot(scrubSessionSnapshot(normalizeSessionLog(rawLog, ctx, options)))\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "NormalizeOptions",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return projectSessionSnapshot(scrubSessionSnapshot(normalizeSessionLog(rawLog, ctx, options)))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeSessionSnapshots",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function normalizeSessionSnapshots(\n  rawLogs: readonly string[],\n  ctx: NormalizeContext,\n  options: SessionSnapshotComparisonOptions = {},\n): string[] {\n  const { nativeWriterOutput, ...normalizeOptions } = options\n  const comparableLogs = rawLogs.map((log) => {\n    if (!hasSessionFormatVersion(log)) return normalizeSessionFormatMetadata(log)\n    const currentLog = prepareSessionSnapshotFixtureForComparison(log)\n    return normalizeSessionFormatMetadata(currentLog, nativeWriterOutput\n      ? sessionHeaderVersion(log, 'source Session snapshot') : undefined)\n  })\n  return redactSessionSnapshotIds(comparableLogs).map(log => projectSessionSnapshot(\n    scrubSessionSnapshot(normalizeSessionLog(\n      log,\n      { ...ctx, sessionIds: [] },\n      { ...normalizeOptions, identityMode: 'preserve' },\n    )),\n  ))\n}",
+          "params": [
+            {
+              "name": "rawLogs",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "NormalizeContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "SessionSnapshotComparisonOptions",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const { nativeWriterOutput, ...normalizeOptions } = options\n  const comparableLogs = rawLogs.map((log) => {\n    if (!hasSessionFormatVersion(log)) return normalizeSessionFormatMetadata(log)\n    const currentLog = prepareSessionSnapshotFixtureForComparison(log)\n    return normalizeSessionFormatMetadata(currentLog, nativeWriterOutput\n      ? sessionHeaderVersion(log, 'source Session snapshot') : undefined)\n  })\n  return redactSessionSnapshotIds(comparableLogs).map(log => projectSessionSnapshot(\n    scrubSessionSnapshot(normalizeSessionLog(\n      log,\n      { ...ctx, sessionIds: [] },\n      { ...normalizeOptions, identityMode: 'preserve' },\n    )),\n  ))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeSessionFormatMetadata",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function normalizeSessionFormatMetadata(rawLog: string, sourceVersion?: number): string {\n  return rawLog.split('\\n').map((line) => {\n    if (line.trim().length === 0) return line\n    const record = JSON.parse(line) as Record<string, unknown>\n    if (record.type === 'session' && Object.hasOwn(record, 'version')) {\n      delete record.version\n    } else if (sourceVersion !== undefined && record.type === 'session-log-deepseek/delivery-accepted') {\n      const data = record.data as Record<string, unknown> | undefined\n      if (data?.sessionFormatVersion !== sourceVersion) return line\n      data.sessionFormatVersion = SOURCE_SESSION_FORMAT\n    } else return line\n    return JSON.stringify(record)\n  }).join('\\n')\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceVersion",
+              "type": "number",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return rawLog.split('\\n').map((line) => {\n    if (line.trim().length === 0) return line\n    const record = JSON.parse(line) as Record<string, unknown>\n    if (record.type === 'session' && Object.hasOwn(record, 'version')) {\n      delete record.version\n    } else if (sourceVersion !== undefined && record.type === 'session-log-deepseek/delivery-accepted') {\n      const data = record.data as Record<string, unknown> | undefined\n      if (data?.sessionFormatVersion !== sourceVersion) return line\n      data.sessionFormatVersion = SOURCE_SESSION_FORMAT\n    } else return line\n    return JSON.stringify(record)\n  }).join('\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasSessionFormatVersion",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasSessionFormatVersion(rawLog: string): boolean {\n  const firstLine = rawLog.split(/\\r?\\n/).find(line => line.trim().length > 0)\n  if (firstLine === undefined) throw new Error('session snapshot must start with a session header')\n  const header = JSON.parse(firstLine) as unknown\n  if (header === null || typeof header !== 'object' || Array.isArray(header)\n    || (header as Record<string, unknown>)['type'] !== 'session') {\n    throw new Error('session snapshot must start with a session header')\n  }\n  return Object.hasOwn(header, 'version')\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const firstLine = rawLog.split(/\\r?\\n/).find(line => line.trim().length > 0)\n  if (firstLine === undefined) throw new Error('session snapshot must start with a session header')\n  const header = JSON.parse(firstLine) as unknown\n  if (header === null || typeof header !== 'object' || Array.isArray(header)\n    || (header as Record<string, unknown>)['type'] !== 'session') {\n    throw new Error('session snapshot must start with a session header')\n  }\n  return Object.hasOwn(header, 'version')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubSystemPrompts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scrubSystemPrompts(rawLog: string): string {\n  return scrubModelRequestContent(rawLog, { system: true })\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return scrubModelRequestContent(rawLog, { system: true })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubToolSchemas",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scrubToolSchemas(rawLog: string): string {\n  return scrubModelRequestContent(rawLog, { tools: true })\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return scrubModelRequestContent(rawLog, { tools: true })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubModelRequestBulk",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scrubModelRequestBulk(rawLog: string): string {\n  return scrubModelRequestContent(rawLog, { system: true, tools: true })\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return scrubModelRequestContent(rawLog, { system: true, tools: true })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubSessionSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function scrubSessionSnapshot(rawLog: string): string {\n  const scrubbed = scrubModelRequestBulk(rawLog)\n  let recordIndex = 0\n  return scrubbed.split('\\n').map((line) => {\n    if (line.trim().length === 0) return line\n    const record = JSON.parse(line) as Record<string, unknown>\n    if (recordIndex++ === 0) {\n      if (record.type !== 'session') throw new Error('session snapshot must start with a session header')\n      return line\n    }\n    omitFixtureEnvelope(record)\n    if (Object.hasOwn(record, 'sourceEventSeqs')) {\n      record.sourceEventSeqs = decodeSeqRanges(record.sourceEventSeqs)\n    }\n    normalizeFeedbackClocks(record)\n    normalizeTimelineClocks(record)\n    return JSON.stringify(record)\n  }).join('\\n')\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const scrubbed = scrubModelRequestBulk(rawLog)\n  let recordIndex = 0\n  return scrubbed.split('\\n').map((line) => {\n    if (line.trim().length === 0) return line\n    const record = JSON.parse(line) as Record<string, unknown>\n    if (recordIndex++ === 0) {\n      if (record.type !== 'session') throw new Error('session snapshot must start with a session header')\n      return line\n    }\n    omitFixtureEnvelope(record)\n    if (Object.hasOwn(record, 'sourceEventSeqs')) {\n      record.sourceEventSeqs = decodeSeqRanges(record.sourceEventSeqs)\n    }\n    normalizeFeedbackClocks(record)\n    normalizeTimelineClocks(record)\n    return JSON.stringify(record)\n  }).join('\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeFeedbackClocks",
+          "exported": false,
+          "modifiers": [],
+          "text": "function normalizeFeedbackClocks(record: Record<string, unknown>): void {\n  if (record.type !== 'feedback/message-put' || record.data === null || typeof record.data !== 'object') return\n  const item = (record.data as { item?: unknown }).item\n  if (item === null || typeof item !== 'object') return\n  const clocks = item as Record<string, unknown>\n  if ('createdAt' in clocks) clocks.createdAt = 0\n  if ('updatedAt' in clocks) clocks.updatedAt = 0\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (record.type !== 'feedback/message-put' || record.data === null || typeof record.data !== 'object') return\n  const item = (record.data as { item?: unknown }).item\n  if (item === null || typeof item !== 'object') return\n  const clocks = item as Record<string, unknown>\n  if ('createdAt' in clocks) clocks.createdAt = 0\n  if ('updatedAt' in clocks) clocks.updatedAt = 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeTimelineClocks",
+          "exported": false,
+          "modifiers": [],
+          "text": "function normalizeTimelineClocks(record: Record<string, unknown>): void {\n  const data = record.data as Record<string, unknown> | undefined\n  if (data === undefined) return\n  const zero = (value: unknown, keys: readonly string[]): void => {\n    if (value === null || typeof value !== 'object') return\n    const fields = value as Record<string, unknown>\n    for (const key of keys) {\n      if (typeof fields[key] === 'number') fields[key] = 0\n    }\n  }\n  if (record.type === 'plugin:timeline/tree') {\n    const tree = data.tree as { tasks?: unknown[] } | undefined\n    zero(tree, ['createdAt', 'lastTaskUpdate'])\n    for (const task of tree?.tasks ?? []) zero(task, ['createdAt', 'updatedAt'])\n    zero(data.receipt, ['at', 'previousAt'])\n  } else if (record.type === 'tool/result') {\n    const meta = data.meta as { timeline?: unknown } | undefined\n    zero(meta?.timeline, ['at', 'previousAt'])\n  }\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const data = record.data as Record<string, unknown> | undefined\n  if (data === undefined) return\n  const zero = (value: unknown, keys: readonly string[]): void => {\n    if (value === null || typeof value !== 'object') return\n    const fields = value as Record<string, unknown>\n    for (const key of keys) {\n      if (typeof fields[key] === 'number') fields[key] = 0\n    }\n  }\n  if (record.type === 'plugin:timeline/tree') {\n    const tree = data.tree as { tasks?: unknown[] } | undefined\n    zero(tree, ['createdAt', 'lastTaskUpdate'])\n    for (const task of tree?.tasks ?? []) zero(task, ['createdAt', 'updatedAt'])\n    zero(data.receipt, ['at', 'previousAt'])\n  } else if (record.type === 'tool/result') {\n    const meta = data.meta as { timeline?: unknown } | undefined\n    zero(meta?.timeline, ['at', 'previousAt'])\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ModelRequestScrubOptions",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ModelRequestScrubOptions {\n  /** Tokenize the prompt text of every `system/message` event. */\n  system?: boolean\n  /** Tokenize the `tools` field of every `request/header` event. */\n  tools?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "system",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tools",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubSystemPrompt",
+          "exported": false,
+          "modifiers": [],
+          "text": "function scrubSystemPrompt(data: Record<string, unknown>): boolean {\n  const message = data.message as Record<string, unknown> | null | undefined\n  if (message === null || typeof message !== 'object' || !Array.isArray(message.content)) return false\n  let changed = false\n  const blocks: readonly unknown[] = message.content\n  for (const block of blocks) {\n    if (block === null || typeof block !== 'object' || !('text' in block) || typeof block.text !== 'string'\n      || block.text.trim().length === 0) continue\n    const text = block.text.trim()\n    const start = block.text.indexOf(text)\n    block.text = `${block.text.slice(0, start)}${SYSTEM}${block.text.slice(start + text.length)}`\n    changed = true\n  }\n  return changed\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const message = data.message as Record<string, unknown> | null | undefined\n  if (message === null || typeof message !== 'object' || !Array.isArray(message.content)) return false\n  let changed = false\n  const blocks: readonly unknown[] = message.content\n  for (const block of blocks) {\n    if (block === null || typeof block !== 'object' || !('text' in block) || typeof block.text !== 'string'\n      || block.text.trim().length === 0) continue\n    const text = block.text.trim()\n    const start = block.text.indexOf(text)\n    block.text = `${block.text.slice(0, start)}${SYSTEM}${block.text.slice(start + text.length)}`\n    changed = true\n  }\n  return changed\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scrubModelRequestContent",
+          "exported": false,
+          "modifiers": [],
+          "text": "function scrubModelRequestContent(rawLog: string, options: ModelRequestScrubOptions): string {\n  const lines = rawLog.split('\\n')\n  const records = lines.map(line => line.trim().length === 0 ? undefined : JSON.parse(line) as Record<string, unknown>)\n  const retainToolNames = records.some(record => record?.type === 'developer/message')\n  const out = lines.map((line, index) => {\n    const record = records[index]\n    if (record === undefined) return line\n    const data = record.data as Record<string, unknown> | null | undefined\n    if (data === null || typeof data !== 'object') return line\n    if (options.system === true && record.type === 'system/message') {\n      return scrubSystemPrompt(data) ? JSON.stringify(record) : line\n    }\n    if (options.tools === true && record.type === 'request/header') {\n      const header = data.header as Record<string, unknown> | null | undefined\n      if (header === null || typeof header !== 'object' || !('tools' in header)) return line\n      header.tools = retainToolNames && Array.isArray(header.tools)\n        ? header.tools.map((tool: string | { name: string }) => typeof tool === 'string' ? tool : tool.name)\n        : TOOLS\n      return JSON.stringify(record)\n    }\n    return line\n  })\n  return out.join('\\n')\n}",
+          "params": [
+            {
+              "name": "rawLog",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "ModelRequestScrubOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const lines = rawLog.split('\\n')\n  const records = lines.map(line => line.trim().length === 0 ? undefined : JSON.parse(line) as Record<string, unknown>)\n  const retainToolNames = records.some(record => record?.type === 'developer/message')\n  const out = lines.map((line, index) => {\n    const record = records[index]\n    if (record === undefined) return line\n    const data = record.data as Record<string, unknown> | null | undefined\n    if (data === null || typeof data !== 'object') return line\n    if (options.system === true && record.type === 'system/message') {\n      return scrubSystemPrompt(data) ? JSON.stringify(record) : line\n    }\n    if (options.tools === true && record.type === 'request/header') {\n      const header = data.header as Record<string, unknown> | null | undefined\n      if (header === null || typeof header !== 'object' || !('tools' in header)) return line\n      header.tools = retainToolNames && Array.isArray(header.tools)\n        ? header.tools.map((tool: string | { name: string }) => typeof tool === 'string' ? tool : tool.name)\n        : TOOLS\n      return JSON.stringify(record)\n    }\n    return line\n  })\n  return out.join('\\n')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/session-snapshot/src/session-files.ts",
+      "bytes": 10097,
+      "lines": 254,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "basename",
+                "local": "basename"
+              },
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-format",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseSessionFormatLogFilename",
+                "local": "parseSessionFormatLogFilename"
+              },
+              {
+                "imported": "sessionFormatLogFilename",
+                "local": "sessionFormatLogFilename"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SessionFixtureFile",
+        "PersistedSessionFile",
+        "sessionFixtureName",
+        "writerSnapshotName",
+        "parseSessionFixtureName",
+        "sessionFixtureFiles",
+        "sessionFixtureNames",
+        "sessionHeaderVersion",
+        "assertSessionFixtureVersion",
+        "persistedSessionFilename",
+        "parsePersistedSessionFilename",
+        "latestPersistedSessionPaths",
+        "assertPersistedSessionVersion"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionFixtureFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionFixtureFile {\n  /** Parent is `0`; positive values are child/ordinal slots. */\n  readonly index: number\n  /** Physical Session format generation; zero is encoded by omission. */\n  readonly version: number\n  /** Canonical filename. */\n  readonly name: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "index",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PersistedSessionFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PersistedSessionFile {\n  /** Physical Session format generation; zero is encoded by omission. */\n  readonly version: number\n  /** Physical compression selected by the backend. */\n  readonly compression: 'raw' | 'zstd'\n  /** Canonical basename. */\n  readonly name: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "compression",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'raw' | 'zstd'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FIXTURE_FILE = /^session(?:\\.([1-9]\\d*))?(?:\\.v([1-9]\\d*))?\\.jsonl$/u",
+          "variables": [
+            {
+              "name": "FIXTURE_FILE",
+              "type": null,
+              "initializer": "/^session(?:\\.([1-9]\\d*))?(?:\\.v([1-9]\\d*))?\\.jsonl$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nonNegativeSafeInteger",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nonNegativeSafeInteger(value: number, label: string): void {\n  if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {\n    throw new Error(`${label} must be a non-negative safe integer`)\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {\n    throw new Error(`${label} must be a non-negative safe integer`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionFixtureName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sessionFixtureName(index: number, version: number): string {\n  nonNegativeSafeInteger(index, 'session fixture index')\n  nonNegativeSafeInteger(version, 'Session format version')\n  const ordinal = index === 0 ? '' : `.${index}`\n  const generation = version === 0 ? '' : `.v${version}`\n  return `session${ordinal}${generation}.jsonl`\n}",
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "version",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  nonNegativeSafeInteger(index, 'session fixture index')\n  nonNegativeSafeInteger(version, 'Session format version')\n  const ordinal = index === 0 ? '' : `.${index}`\n  const generation = version === 0 ? '' : `.v${version}`\n  return `session${ordinal}${generation}.jsonl`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "writerSnapshotName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function writerSnapshotName(index: number): string {\n  nonNegativeSafeInteger(index, 'writer snapshot index')\n  return `writer${index === 0 ? '' : `.${index}`}.expected.jsonl`\n}",
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  nonNegativeSafeInteger(index, 'writer snapshot index')\n  return `writer${index === 0 ? '' : `.${index}`}.expected.jsonl`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSessionFixtureName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseSessionFixtureName(name: string): SessionFixtureFile | undefined {\n  const match = FIXTURE_FILE.exec(name)\n  if (match === null) {\n    if (name.startsWith('session') && name.endsWith('.jsonl')) {\n      throw new Error(`invalid session fixture name: ${name}`)\n    }\n    return undefined\n  }\n  const index = match[1] === undefined ? 0 : Number(match[1])\n  const version = match[2] === undefined ? 0 : Number(match[2])\n  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(version)) {\n    throw new Error(`invalid session fixture name: ${name}`)\n  }\n  return { index, version, name }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionFixtureFile | undefined",
+          "body": "{\n  const match = FIXTURE_FILE.exec(name)\n  if (match === null) {\n    if (name.startsWith('session') && name.endsWith('.jsonl')) {\n      throw new Error(`invalid session fixture name: ${name}`)\n    }\n    return undefined\n  }\n  const index = match[1] === undefined ? 0 : Number(match[1])\n  const version = match[2] === undefined ? 0 : Number(match[2])\n  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(version)) {\n    throw new Error(`invalid session fixture name: ${name}`)\n  }\n  return { index, version, name }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionFixtureFiles",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sessionFixtureFiles(names: readonly string[]): SessionFixtureFile[] {\n  const selected = new Map<number, SessionFixtureFile>()\n  const identities = new Set<string>()\n  for (const name of names) {\n    const fixture = parseSessionFixtureName(name)\n    if (fixture === undefined) continue\n    const identity = `${fixture.index}/${fixture.version}`\n    if (identities.has(identity)) throw new Error(`duplicate session fixture generation: ${name}`)\n    identities.add(identity)\n    const previous = selected.get(fixture.index)\n    if (previous === undefined || fixture.version > previous.version) selected.set(fixture.index, fixture)\n  }\n  const primary = selected.get(0)\n  if (primary === undefined) throw new Error('missing parent session fixture')\n  const ordered = [...selected.values()].sort((left, right) => left.index - right.index)\n  for (const [offset, fixture] of ordered.entries()) {\n    if (fixture.index !== offset) {\n      throw new Error(`session fixture roles must be contiguous: expected index ${offset}, found ${fixture.name}`)\n    }\n  }\n  return ordered\n}",
+          "params": [
+            {
+              "name": "names",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionFixtureFile[]",
+          "body": "{\n  const selected = new Map<number, SessionFixtureFile>()\n  const identities = new Set<string>()\n  for (const name of names) {\n    const fixture = parseSessionFixtureName(name)\n    if (fixture === undefined) continue\n    const identity = `${fixture.index}/${fixture.version}`\n    if (identities.has(identity)) throw new Error(`duplicate session fixture generation: ${name}`)\n    identities.add(identity)\n    const previous = selected.get(fixture.index)\n    if (previous === undefined || fixture.version > previous.version) selected.set(fixture.index, fixture)\n  }\n  const primary = selected.get(0)\n  if (primary === undefined) throw new Error('missing parent session fixture')\n  const ordered = [...selected.values()].sort((left, right) => left.index - right.index)\n  for (const [offset, fixture] of ordered.entries()) {\n    if (fixture.index !== offset) {\n      throw new Error(`session fixture roles must be contiguous: expected index ${offset}, found ${fixture.name}`)\n    }\n  }\n  return ordered\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionFixtureNames",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sessionFixtureNames(names: readonly string[]): string[] {\n  return sessionFixtureFiles(names).map(file => file.name)\n}",
+          "params": [
+            {
+              "name": "names",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  return sessionFixtureFiles(names).map(file => file.name)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionHeaderVersion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sessionHeaderVersion(content: string, label: string): number {\n  const line = content.split(/\\r?\\n/u).find(candidate => candidate.trim().length > 0)\n  if (line === undefined) throw new Error(`${label}: session fixture is empty`)\n  let value: unknown\n  try {\n    value = JSON.parse(line) as unknown\n  } catch (error) {\n    throw new Error(`${label}: session header contains invalid JSON`, { cause: error })\n  }\n  if (value === null || typeof value !== 'object' || Array.isArray(value)\n    || (value as { type?: unknown }).type !== 'session') {\n    throw new Error(`${label}: first record must be a Session header`)\n  }\n  const version = (value as { version?: unknown }).version\n  if (!Number.isSafeInteger(version) || (version as number) < 0 || Object.is(version, -0)) {\n    throw new Error(`${label}: Session header version must be a non-negative safe integer`)\n  }\n  return version as number\n}",
+          "params": [
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const line = content.split(/\\r?\\n/u).find(candidate => candidate.trim().length > 0)\n  if (line === undefined) throw new Error(`${label}: session fixture is empty`)\n  let value: unknown\n  try {\n    value = JSON.parse(line) as unknown\n  } catch (error) {\n    throw new Error(`${label}: session header contains invalid JSON`, { cause: error })\n  }\n  if (value === null || typeof value !== 'object' || Array.isArray(value)\n    || (value as { type?: unknown }).type !== 'session') {\n    throw new Error(`${label}: first record must be a Session header`)\n  }\n  const version = (value as { version?: unknown }).version\n  if (!Number.isSafeInteger(version) || (version as number) < 0 || Object.is(version, -0)) {\n    throw new Error(`${label}: Session header version must be a non-negative safe integer`)\n  }\n  return version as number\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertSessionFixtureVersion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function assertSessionFixtureVersion(name: string, content: string): number {\n  const fixture = parseSessionFixtureName(name)\n  if (fixture === undefined) throw new Error(`not a session fixture name: ${name}`)\n  const first = content.split(/\\r?\\n/u).find(candidate => candidate.trim().length > 0)\n  if (first !== undefined) {\n    let projected: unknown\n    try {\n      projected = JSON.parse(first) as unknown\n    } catch {\n      projected = undefined\n    }\n    if (projected !== null && typeof projected === 'object' && !Array.isArray(projected)\n      && (projected as { type?: unknown }).type === 'session'\n      && !Object.hasOwn(projected, 'version')) {\n      if (fixture.version !== 0) {\n        throw new Error(`${name}: a versionless projected Session header is format v0`)\n      }\n      return 0\n    }\n  }\n  const headerVersion = sessionHeaderVersion(content, name)\n  if (headerVersion !== fixture.version) {\n    throw new Error(\n      `${name}: filename declares Session format v${fixture.version}, header declares v${headerVersion}`,\n    )\n  }\n  return headerVersion\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const fixture = parseSessionFixtureName(name)\n  if (fixture === undefined) throw new Error(`not a session fixture name: ${name}`)\n  const first = content.split(/\\r?\\n/u).find(candidate => candidate.trim().length > 0)\n  if (first !== undefined) {\n    let projected: unknown\n    try {\n      projected = JSON.parse(first) as unknown\n    } catch {\n      projected = undefined\n    }\n    if (projected !== null && typeof projected === 'object' && !Array.isArray(projected)\n      && (projected as { type?: unknown }).type === 'session'\n      && !Object.hasOwn(projected, 'version')) {\n      if (fixture.version !== 0) {\n        throw new Error(`${name}: a versionless projected Session header is format v0`)\n      }\n      return 0\n    }\n  }\n  const headerVersion = sessionHeaderVersion(content, name)\n  if (headerVersion !== fixture.version) {\n    throw new Error(\n      `${name}: filename declares Session format v${fixture.version}, header declares v${headerVersion}`,\n    )\n  }\n  return headerVersion\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "persistedSessionFilename",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function persistedSessionFilename(\n  version: number,\n  compression: 'raw' | 'zstd' = 'raw',\n): string {\n  return `${sessionFormatLogFilename(version)}${compression === 'zstd' ? '.zstd' : ''}`\n}",
+          "params": [
+            {
+              "name": "version",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "compression",
+              "type": "'raw' | 'zstd'",
+              "optional": false,
+              "variadic": false,
+              "default": "'raw'"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `${sessionFormatLogFilename(version)}${compression === 'zstd' ? '.zstd' : ''}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parsePersistedSessionFilename",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parsePersistedSessionFilename(name: string): PersistedSessionFile | undefined {\n  const compression = name.endsWith('.zstd') ? 'zstd' : 'raw'\n  const version = parseSessionFormatLogFilename(compression === 'zstd' ? name.slice(0, -'.zstd'.length) : name)\n  if (version === undefined) return undefined\n  return { version, compression, name }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PersistedSessionFile | undefined",
+          "body": "{\n  const compression = name.endsWith('.zstd') ? 'zstd' : 'raw'\n  const version = parseSessionFormatLogFilename(compression === 'zstd' ? name.slice(0, -'.zstd'.length) : name)\n  if (version === undefined) return undefined\n  return { version, compression, name }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "latestPersistedSessionPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function latestPersistedSessionPaths(\n  paths: readonly string[],\n  compression: 'raw' | 'zstd' = 'raw',\n): string[] {\n  const selected = new Map<string, { path: string; version: number }>()\n  for (const path of paths) {\n    const parsed = parsePersistedSessionFilename(basename(path))\n    if (parsed === undefined || parsed.compression !== compression) continue\n    const directory = dirname(path)\n    const previous = selected.get(directory)\n    if (previous === undefined || parsed.version > previous.version) {\n      selected.set(directory, { path, version: parsed.version })\n    }\n  }\n  return [...selected.values()].map(entry => entry.path).sort()\n}",
+          "params": [
+            {
+              "name": "paths",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "compression",
+              "type": "'raw' | 'zstd'",
+              "optional": false,
+              "variadic": false,
+              "default": "'raw'"
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const selected = new Map<string, { path: string; version: number }>()\n  for (const path of paths) {\n    const parsed = parsePersistedSessionFilename(basename(path))\n    if (parsed === undefined || parsed.compression !== compression) continue\n    const directory = dirname(path)\n    const previous = selected.get(directory)\n    if (previous === undefined || parsed.version > previous.version) {\n      selected.set(directory, { path, version: parsed.version })\n    }\n  }\n  return [...selected.values()].map(entry => entry.path).sort()\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertPersistedSessionVersion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function assertPersistedSessionVersion(name: string, content: string): number {\n  const persisted = parsePersistedSessionFilename(name)\n  if (persisted === undefined) throw new Error(`not a canonical Session persistence filename: ${name}`)\n  const headerVersion = sessionHeaderVersion(content, name)\n  if (headerVersion !== persisted.version) {\n    throw new Error(\n      `${name}: filename declares Session format v${persisted.version}, header declares v${headerVersion}`,\n    )\n  }\n  return headerVersion\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const persisted = parsePersistedSessionFilename(name)\n  if (persisted === undefined) throw new Error(`not a canonical Session persistence filename: ${name}`)\n  const headerVersion = sessionHeaderVersion(content, name)\n  if (headerVersion !== persisted.version) {\n    throw new Error(\n      `${name}: filename declares Session format v${persisted.version}, header declares v${headerVersion}`,\n    )\n  }\n  return headerVersion\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
