@@ -1,0 +1,107 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "lines": 626,
+      "bytes": 27007,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/modules/src/index.ts",
+      "lines": 1322,
+      "bytes": 55792,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-approval/src/index.ts",
+      "lines": 5,
+      "bytes": 156,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-message-feedback/src/index.ts",
+      "lines": 10,
+      "bytes": 375,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "lines": 152,
+      "bytes": 7018,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "lines": 25,
+      "bytes": 1065,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SessionControllerInternals",
+    "WebBootRowFields",
+    "ClientArtifactBaseline",
+    "PkgMeta",
+    "ResolvedPkgMeta",
+    "ClientPackageSource",
+    "WebPluginRecord",
+    "ComboResource",
+    "LazyResponse",
+    "ComboArtifact",
+    "PreparedSource",
+    "ClientBootOptions"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "BatchArtifact",
+    "EntryStateLabel"
+  ],
+  "classes": [
+    "SessionController",
+    "MissingClientBundleError",
+    "ClientPackageCompositionError",
+    "ClientModuleRegistry"
+  ],
+  "functions": [
+    "clientExportOf",
+    "shortHash",
+    "framedHash",
+    "artifactRevision",
+    "transforStreamBody",
+    "heldBody",
+    "comboSearch",
+    "comboUrl",
+    "comboReference",
+    "chunkUrl",
+    "chunkMapReference",
+    "projectedComboUrlBytes",
+    "partitionComboRecords",
+    "prepareSource",
+    "comboScript",
+    "readSourceMap",
+    "newlineCount",
+    "comboSectionMap",
+    "identitySectionMap",
+    "lazyBody",
+    "comboRevision",
+    "buildComboScript",
+    "buildComboSourceMap",
+    "buildCombo",
+    "buildBatch",
+    "graphRow",
+    "orderByModuleGraph",
+    "bootInjections",
+    "apply",
+    "apply",
+    "bootClient",
+    "assertEntriesActive",
+    "entryNoun",
+    "activationFailure",
+    "mountClient"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 37
+}
