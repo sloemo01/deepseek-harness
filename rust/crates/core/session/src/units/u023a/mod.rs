@@ -29,8 +29,12 @@ pub use repair::{
 };
 pub use request_header::{canonical_header, fold_request_header, header_equals};
 pub use surface::{
-    SurfaceFoldReplacement, SurfaceFoldResult, derive_event_message_value, derive_message_values,
-    fold_surface, is_append_surface_event, is_replacement_surface_event, is_surface_event,
+    IntoMessageProjectionRegistry, MESSAGE_PROJECTION_EVENT_TYPES, ProjectedMessages,
+    SessionMessageProjection, SessionMessageProjectionContext, SharedMessageProjection,
+    SharedMessageProjectionRegistry, SharedSessionLog, SurfaceFoldReplacement, SurfaceFoldResult,
+    SurfaceManager, SystemSurfaceNode, derive_event_message, derive_event_message_value,
+    derive_message_values, fold_surface, is_append_surface_event, is_replacement_surface_event,
+    is_surface_eligible_type, is_surface_event, shared_message_projections, shared_session_log,
     validate_session_event_data, validate_surface_metadata,
 };
 pub use tool_history::{ToolHistoryProjection, ToolHistorySnapshot, ToolHistoryUpdate};

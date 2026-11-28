@@ -7,7 +7,7 @@
 //! malformed rows fail loudly instead of being folded as opaque JSON.
 
 use dsh_core::events::EventEnvelope;
-use dsh_llm_llm::units::u085a::call_config_equals;
+use dsh_llm_llm::units::u085b::call_config_equals;
 
 use crate::units::u023b::types::{EpochHeader, RequestHeaderData, canonical_json_string};
 
@@ -75,7 +75,7 @@ pub fn fold_request_header(
 mod tests {
     use super::*;
     use dsh_core::ids::SessionSeq;
-    use dsh_llm_llm::units::u085a::{LlmCallConfig, ToolSchema};
+    use dsh_llm_llm::units::u085b::{LlmCallConfig, ToolSchema};
     use dsh_prelude::serde_json::json;
 
     fn config() -> LlmCallConfig {

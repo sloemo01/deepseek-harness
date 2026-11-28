@@ -1,18 +1,18 @@
 //! Session vocabulary types ported from `packages/core/session/src/types.ts`.
 //!
-//! LLM payload shapes are plugin/provider-extensible JSON in the TypeScript
-//! source as well; the native core keeps them as lossless JSON values while
-//! enforcing the fixed envelope and validation invariants in `surface` and
-//! `validation`.
+//! Core payload shapes are typed precisely. Merge-extensible LLM and plugin
+//! lanes retain their extension JSON inside the canonical payload types while
+//! `surface` and `validation` enforce the fixed envelope invariants.
 
 use dsh_core::events::{EventEnvelope, SESSION_FORMAT_VERSION as CORE_SESSION_FORMAT_VERSION};
 pub use dsh_core::ids::{
     MAX_SAFE_INTEGER, SessionId, SessionLogOffset, SessionSeq, SessionSeqCursor,
 };
 pub use dsh_core::session_header::SessionOrigin;
-use dsh_llm_llm::units::u085a::{
-    AssistantStreamRecord, ContentBlock, LlmCallConfig, LlmFailure, Message as LlmMessage,
-    MessageSource, TokenUsage, ToolSchema,
+use dsh_llm_llm::units::u085a::AssistantStreamRecord;
+use dsh_llm_llm::units::u085b::{
+    ContentBlock, LlmCallConfig, LlmFailure, Message as LlmMessage, MessageSource, TokenUsage,
+    ToolSchema,
 };
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value};
