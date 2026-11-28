@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-web-ui-010-workspace-and-session-naviga",
+  "file_count": 3,
+  "files": [
+    "packages/api/session-controller/src/index.ts",
+    "packages/api/workspace-controller/src/index.ts",
+    "packages/client/ui-sidebar/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
