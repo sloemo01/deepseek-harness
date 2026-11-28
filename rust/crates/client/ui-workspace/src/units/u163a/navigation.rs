@@ -9,7 +9,6 @@ use std::collections::HashMap;
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::async_trait;
-use dsh_prelude::thiserror::Error;
 
 use crate::units::u163a::model::{
     SessionId, SessionListState, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
@@ -62,17 +61,26 @@ pub struct RemoteFailure {
     pub details: dsh_prelude::serde_json::Value,
 }
 
-#[derive(Debug, Error)]
+#[derive(Debug)]
 pub enum WorkspaceNavigationError {
-    #[error("uiWorkspace.connectWorkspace: unknown workspace {0}")]
     UnknownWorkspace(WorkspaceId),
-    #[error("session create refused: {}: {}", .0.code, .0.message)]
     SessionCreate(RemoteFailure),
-    #[error("directory browse failed: {}: {}", .0.code, .0.message)]
     DirectoryBrowse(RemoteFailure),
-    #[error("{0}")]
     Operation(String),
 }
+impl std::fmt::Display for WorkspaceNavigationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownWorkspace(id) => write!(f, "uiWorkspace.connectWorkspace: unknown workspace {id}"),
+            Self::SessionCreate(failure) => write!(f, "session create refused: {}: {}", failure.code, failure.message),
+            Self::DirectoryBrowse(failure) => write!(f, "directory browse failed: {}: {}", failure.code, failure.message),
+            Self::Operation(message) => f.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for WorkspaceNavigationError {}
+
 
 #[async_trait]
 pub trait WorkspaceBackend: Send + Sync {

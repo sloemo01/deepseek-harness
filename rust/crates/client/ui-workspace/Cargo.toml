@@ -9,4 +9,3 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 
-thiserror = { workspace = true }
