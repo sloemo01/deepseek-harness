@@ -10,7 +10,7 @@ use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
 
 use crate::browser::{
     BrowserAssistantBlock, BrowserSurfaceRow, BrowserToolCall, BrowserTranscriptRow,
-    BrowserTranscriptSnapshot,
+    BrowserTranscriptSnapshot, browser_running_status_label, browser_turn_process_text,
 };
 use dsh_client_ui_conversation::units::u117a::records::{
     AssistantBlock, ConversationNode, ToolCallBlock, content_text,
@@ -88,6 +88,21 @@ pub enum Row {
         data: Box<TurnTailChatData>,
         has_later_chat_node: bool,
     },
+    /// Closed-Turn process control row with exact elapsed/stopped/failed status.
+    TurnProcess {
+        seq: u64,
+        label: String,
+        prefix: String,
+        duration_parts: Vec<crate::units::u115a::format::RunDurationPart>,
+    },
+    /// Session-level running clock slot projected at a host-owned instant.
+    RunningStatus {
+        seq: u64,
+        start_time_ms: Option<i64>,
+        now_ms: i64,
+        holding: bool,
+        locale: Locale,
+    },
 }
 
 impl Row {
@@ -100,7 +115,9 @@ impl Row {
             | Self::Tool { seq, .. }
             | Self::Notice { seq, .. }
             | Self::Error { seq, .. }
-            | Self::TurnTail { seq, .. } => *seq,
+            | Self::TurnTail { seq, .. }
+            | Self::TurnProcess { seq, .. }
+            | Self::RunningStatus { seq, .. } => *seq,
         }
     }
 }
@@ -335,7 +352,13 @@ fn surface_display_text(row: &BrowserSurfaceRow) -> String {
 /// Project the lossless browser transcript into native display rows. Unlike
 /// [`rows`], this path does not collapse tool calls into process summaries and
 /// carries attachment/request/provider/tool metadata through to the renderer.
-fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang: &str) {
+fn push_browser_row(
+    out: &mut impl FnMut(Row),
+    row: &BrowserTranscriptRow,
+    lang: &str,
+    now_ms: i64,
+) {
+    let locale = Locale::from_tag(lang).unwrap_or(Locale::En);
     match row {
         BrowserTranscriptRow::Assistant(row) => {
             let metadata = assistant_metadata(row);
@@ -370,6 +393,28 @@ fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang:
             }
         }
         BrowserTranscriptRow::Tool(row) => push_browser_tool(out, &row.call, 0),
+        BrowserTranscriptRow::TurnProcess(row) => {
+            if let Some(status) = browser_turn_process_text(row, locale) {
+                out(Row::TurnProcess {
+                    seq: browser_seq(row.anchor_seq),
+                    label: status.text,
+                    prefix: status.prefix,
+                    duration_parts: status.duration_parts,
+                });
+            }
+        }
+        BrowserTranscriptRow::RunningStatus(row) => {
+            // Compute the label at row projection time so locale behavior is covered
+            // here; the renderer uses the same instants for layout and ticking.
+            let _ = browser_running_status_label(row, now_ms, locale);
+            out(Row::RunningStatus {
+                seq: browser_seq(row.anchor_seq),
+                start_time_ms: row.start_time.map(|time| time.round() as i64),
+                now_ms,
+                holding: row.holding,
+                locale,
+            });
+        }
         BrowserTranscriptRow::Surface(row) => {
             let seq = browser_seq(row.seq);
             match row.kind.as_str() {
@@ -433,10 +478,14 @@ fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang:
     }
 }
 
-fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+fn browser_rows_uncapped(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    now_ms: i64,
+) -> Vec<Row> {
     let mut out = Vec::new();
     for row in &snapshot.rows {
-        push_browser_row(&mut |row| out.push(row), row, lang);
+        push_browser_row(&mut |row| out.push(row), row, lang, now_ms);
     }
     out
 }
@@ -485,7 +534,8 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
         Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
             clip_budget(text, field_budget);
         }
-        Row::Process { .. } | Row::TurnTail { .. } => {}
+        Row::TurnProcess { label, .. } => clip_budget(label, field_budget),
+        Row::Process { .. } | Row::TurnTail { .. } | Row::RunningStatus { .. } => {}
     }
 }
 
@@ -594,6 +644,20 @@ pub fn row_resident_bytes(row: &Row) -> usize {
             ..
         } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
         Row::TurnTail { data, .. } => turn_tail_resident_bytes(data),
+        Row::TurnProcess {
+            label,
+            prefix,
+            duration_parts,
+            ..
+        } => {
+            label.len()
+                + prefix.len()
+                + duration_parts
+                    .iter()
+                    .map(|part| part.text.len())
+                    .sum::<usize>()
+        }
+        Row::RunningStatus { .. } => 0,
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -610,7 +674,23 @@ pub fn browser_rows_within(
     lang: &str,
     max_item_bytes: usize,
 ) -> Vec<Row> {
-    let mut rows = browser_rows_uncapped(snapshot, lang);
+    browser_rows_within_at(
+        snapshot,
+        lang,
+        max_item_bytes,
+        dsh_prelude::chrono::Utc::now().timestamp_millis(),
+    )
+}
+
+/// Project rows at the host's clock instant. Hosts freeze `now_ms` while their
+/// Session connection is unavailable and resume wall-clock time after recovery.
+pub fn browser_rows_within_at(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    max_item_bytes: usize,
+    now_ms: i64,
+) -> Vec<Row> {
+    let mut rows = browser_rows_uncapped(snapshot, lang, now_ms);
     for row in &mut rows {
         enforce_row_budget(row, max_item_bytes);
     }
@@ -630,6 +710,26 @@ pub fn browser_rows_tail_within(
     max_item_bytes: usize,
     max_items: usize,
     max_bytes: usize,
+) -> Vec<Row> {
+    browser_rows_tail_within_at(
+        snapshot,
+        lang,
+        max_item_bytes,
+        max_items,
+        max_bytes,
+        dsh_prelude::chrono::Utc::now().timestamp_millis(),
+    )
+}
+
+/// Project the bounded tail at the host's clock instant so the running-clock
+/// row freezes exactly while the Session connection is unavailable.
+pub fn browser_rows_tail_within_at(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    max_item_bytes: usize,
+    max_items: usize,
+    max_bytes: usize,
+    now_ms: i64,
 ) -> Vec<Row> {
     if max_items == 0 || max_bytes <= std::mem::size_of::<Row>() {
         return Vec::new();
@@ -655,7 +755,7 @@ pub fn browser_rows_tail_within(
                 out.push_back(row);
             }
         };
-        push_browser_row(&mut emit, transcript_row, lang);
+        push_browser_row(&mut emit, transcript_row, lang, now_ms);
     }
     out.into_iter().collect()
 }
@@ -749,6 +849,49 @@ pub fn render_row(
             .text_color(c.alias_label_secondary)
             .child(running.clone().unwrap_or_else(|| title.clone()))
             .into_any_element(),
+        Row::TurnProcess {
+            prefix,
+            duration_parts,
+            ..
+        } => div()
+            .flex()
+            .items_center()
+            .h(px(33.))
+            .pb(px(8.))
+            .border_b(px(0.5))
+            .border_color(c.alias_border_l2)
+            .text_size(px(14.))
+            .line_height(px(24.))
+            .text_color(c.alias_label_tertiary)
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .min_w_0()
+                    .child(prefix.clone())
+                    .children(duration_parts.iter().map(|part| {
+                        let node = div().child(part.text.clone());
+                        if part.numeric {
+                            node.font_family(cx.theme().typography.code_family.clone())
+                        } else {
+                            node
+                        }
+                    })),
+            )
+            .into_any_element(),
+        Row::RunningStatus {
+            start_time_ms,
+            now_ms,
+            holding,
+            locale,
+            ..
+        } => crate::units::u126a::running::render_running_status(
+            *start_time_ms,
+            *now_ms,
+            *holding,
+            *locale,
+            cx,
+        ),
         Row::Tool {
             name,
             phase,
@@ -976,5 +1119,55 @@ mod tests {
             .collect();
         assert_eq!(byte_texts, ["row-31", "row-32"]);
         assert!(byte_bounded.iter().map(row_resident_bytes).sum::<usize>() <= tail_two_bytes);
+    }
+    #[test]
+    fn browser_projection_carries_process_labels_and_frozen_running_clock() {
+        use crate::browser::{BrowserEvent, BrowserTranscriptAssembler};
+
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "turn/start",
+            1.0,
+            1_000.0,
+            json!({"turn":1}),
+        ));
+        let mut user = BrowserEvent::durable(
+            "user/message",
+            2.0,
+            1_100.0,
+            json!({"id":"u","turn":1,"content":[{"type":"text","text":"hi"}],"source":{"kind":"user"}}),
+        );
+        user.surface_op = Some(json!("append"));
+        assembler.apply(user);
+
+        let running = assembler.snapshot_with_running(true);
+        let rows = browser_rows_within_at(&running, "en", 1024, 3_000);
+        assert!(rows.iter().any(|row| matches!(
+            row,
+            Row::RunningStatus {
+                start_time_ms: Some(1_000),
+                now_ms: 3_000,
+                holding: false,
+                ..
+            }
+        )));
+
+        assembler.apply(BrowserEvent::durable(
+            "turn/end",
+            3.0,
+            49_000.0,
+            json!({"turn":1,"reason":{"kind":"completed"}}),
+        ));
+        let closed = assembler.snapshot();
+        let rows = browser_rows_within_at(&closed, "en", 1024, 50_000);
+        assert!(rows.iter().any(|row| matches!(
+            row,
+            Row::TurnProcess { label, .. } if label == "Completed in 48s"
+        )));
+        assert!(
+            !rows
+                .iter()
+                .any(|row| matches!(row, Row::RunningStatus { .. }))
+        );
     }
 }

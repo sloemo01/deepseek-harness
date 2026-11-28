@@ -42,7 +42,7 @@ use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
 use dsh_client_ui_chat::units::u115a::transcript::{
-    Row, TurnTailInteraction, browser_rows_tail_within, merge_turn_tail_rows, render_row,
+    Row, TurnTailInteraction, browser_rows_tail_within_at, merge_turn_tail_rows, render_row,
     retain_rows_tail_within,
 };
 use dsh_client_ui_chat::units::u116b::turn_tail::{TurnTailViewModel, assistant_text};
@@ -260,7 +260,12 @@ fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
 
 impl ChatRuntime {
     fn snapshot(&self) -> BrowserTranscriptSnapshot {
-        self.assembler.snapshot()
+        let running = self
+            .session
+            .as_ref()
+            .map(|session| session.snapshot().running)
+            .unwrap_or_else(|| self.assembler.event_running());
+        self.assembler.snapshot_with_running(running)
     }
 
     fn rebuild(&mut self) {
@@ -885,6 +890,7 @@ struct HarnessShell {
     runtime_revision: u64,
     usage_open_turns: BTreeSet<u32>,
     copied_turn: Option<(u32, u64)>,
+    clock_now_ms: i64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
     sidebar_scroll: ScrollHandle,
@@ -1341,6 +1347,7 @@ impl HarnessShell {
             runtime_revision: 0,
             usage_open_turns: BTreeSet::new(),
             copied_turn: None,
+            clock_now_ms: chrono::Utc::now().timestamp_millis(),
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
             sidebar_scroll: ScrollHandle::new(),
@@ -1398,9 +1405,45 @@ impl HarnessShell {
         this.load_open_apps(cx);
         this.start_workspace_polling(cx);
         this.start_host_listener(host_rx, cx);
+        this.start_run_clock(cx);
         this.refresh_account_data(cx);
         this.request_settings_describe();
         this
+    }
+
+    fn run_clock_paused(&self) -> bool {
+        matches!(
+            self.connection_indicator,
+            Some(ConnectionIndicatorState::Connecting | ConnectionIndicatorState::Disconnected)
+        )
+    }
+
+    /// Keep one whole-second clock for the running-turn row. The oracle freezes
+    /// the visible value while the client connection is recovering and jumps to
+    /// wall-clock elapsed time after reconnection; withholding updates here is
+    /// exactly that pause, not an adjustment of the Turn start.
+    fn start_run_clock(&mut self, cx: &mut Context<Self>) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                Timer::after(Duration::from_millis(1_000)).await;
+                if entity
+                    .update(cx, |this, cx| {
+                        if this.run_clock_paused() {
+                            return;
+                        }
+                        let now = chrono::Utc::now().timestamp_millis();
+                        if now != this.clock_now_ms {
+                            this.clock_now_ms = now;
+                            cx.notify();
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
     }
 
     fn start_host_listener(&mut self, rx: mpsc::Receiver<HostEvent>, cx: &mut Context<Self>) {
@@ -6029,12 +6072,13 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let browser_rows = browser_rows_tail_within(
+            let browser_rows = browser_rows_tail_within_at(
                 &snapshot,
                 chat_language,
                 self.transcript_limits.max_item_bytes,
                 self.transcript_limits.max_items,
                 self.transcript_limits.max_bytes,
+                self.clock_now_ms,
             );
             let tail_rows = transcript_tail_rows(&turn_tail_events)
                 .into_iter()

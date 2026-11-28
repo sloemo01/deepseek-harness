@@ -12,9 +12,13 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::browser::{
-    AttachmentRow, BrowserAssistantBlock, BrowserAssistantRow, BrowserSurfaceRow, BrowserToolCall,
-    BrowserToolRow, BrowserTranscriptRow, BrowserTranscriptSnapshot,
+    AttachmentRow, BrowserAssistantBlock, BrowserAssistantRow, BrowserRunningStatusRow,
+    BrowserSurfaceRow, BrowserToolCall, BrowserToolRow, BrowserTranscriptRow,
+    BrowserTranscriptSnapshot, BrowserTurnProcessRow, browser_running_status_label,
+    browser_turn_process_text,
 };
+use crate::units::u115a::locale::t;
+use dsh_ui_prelude::Locale;
 
 /// Renderer-independent browser view node lowered by the WASM host.
 #[derive(Clone, Debug, PartialEq)]
@@ -500,6 +504,105 @@ pub fn surface_component(row: &BrowserSurfaceRow) -> BrowserViewNode {
         .children(children)
 }
 
+/// Closed-Turn process control. Interactive collapse is owned by the live host;
+/// static browser output keeps the exact status/duration row and count metadata.
+pub fn turn_process_component(row: &BrowserTurnProcessRow, locale: Locale) -> BrowserViewNode {
+    let Some(status) = browser_turn_process_text(row, locale) else {
+        return BrowserViewNode::Empty;
+    };
+    let mut label = BrowserViewNode::element("span")
+        .attr("class", "dsh-chat-turn-process-label")
+        .child(BrowserViewNode::text(status.prefix));
+    label = label.children(status.duration_parts.iter().map(|part| {
+        let node = BrowserViewNode::element("span").child(BrowserViewNode::text(part.text.clone()));
+        if part.numeric {
+            node.attr("class", "dsh-chat-turn-process-duration-number")
+        } else {
+            node
+        }
+    }));
+    BrowserViewNode::element("article")
+        .key(row.key.clone())
+        .attr("class", "dsh-chat-row dsh-chat-turn-process")
+        .child(
+            BrowserViewNode::element("span")
+                .attr("class", "dsh-visually-hidden")
+                .attr("role", "status")
+                .attr("aria-live", "polite")
+                .attr("aria-atomic", "true")
+                .child(BrowserViewNode::text(if status.duration_parts.is_empty() {
+                    status.text.clone()
+                } else {
+                    t(locale, "message.turnProcess.worked")
+                })),
+        )
+        .child(
+            BrowserViewNode::element("button")
+                .attr("type", "button")
+                .attr("disabled", "true")
+                .attr("class", "dsh-chat-turn-process-button")
+                .attr("data-turn-process", row.turn.to_string())
+                .attr("data-turn-process-messages", row.message_count.to_string())
+                .attr(
+                    "data-turn-process-tool-calls",
+                    row.tool_call_count.to_string(),
+                )
+                .attr(
+                    "data-turn-process-subagents",
+                    row.subagent_count.to_string(),
+                )
+                .child(label),
+        )
+}
+
+/// Running clock slot. `now_ms` is supplied by the host so a disconnected host
+/// can freeze the value without hiding the row's reserved position.
+pub fn running_status_component(
+    row: &BrowserRunningStatusRow,
+    now_ms: i64,
+    locale: Locale,
+) -> BrowserViewNode {
+    let mut outer = BrowserViewNode::element("div")
+        .key(row.key.clone())
+        .attr("class", "dsh-chat-running")
+        .attr("data-chat-running", "");
+    if row.holding {
+        outer = outer.attr("data-holding", "").attr("aria-hidden", "true");
+        return outer;
+    }
+    let label = browser_running_status_label(row, now_ms, locale);
+    outer
+        .child(
+            BrowserViewNode::element("span")
+                .attr("class", "dsh-visually-hidden")
+                .attr("role", "status")
+                .attr("aria-live", "polite")
+                .attr("aria-atomic", "true")
+                .child(BrowserViewNode::text(t(locale, "chat.deepDiving"))),
+        )
+        .child(
+            BrowserViewNode::element("span")
+                .attr("class", "dsh-chat-running-divider")
+                .attr("aria-hidden", "true"),
+        )
+        .child(
+            BrowserViewNode::element("span")
+                .attr("class", "dsh-chat-running-content")
+                .child(
+                    BrowserViewNode::element("img")
+                        .attr("class", "dsh-chat-running-whale")
+                        .attr("src", "assets/ui-chat/running-whale@2x.png")
+                        .attr("alt", "")
+                        .attr("aria-hidden", "true"),
+                )
+                .child(
+                    BrowserViewNode::element("span")
+                        .attr("class", "dsh-chat-running-text")
+                        .child(BrowserViewNode::text(label)),
+                ),
+        )
+}
+
 /// Optional advanced card contribution seam. A returned node replaces only the
 /// inner advanced-card region; ordinary transcript rows remain available.
 pub type BrowserCardRenderer<'a> = dyn Fn(&BrowserTranscriptRow) -> Option<BrowserViewNode> + 'a;
@@ -509,10 +612,12 @@ pub struct TranscriptRenderSlots<'a> {
     pub advanced_row_card: Option<&'a BrowserCardRenderer<'a>>,
 }
 
-/// Render every transcript row in stable sequence order.
-pub fn transcript_component(
+/// Render every transcript row in stable sequence order at a host-owned clock instant.
+pub fn transcript_component_at(
     snapshot: &BrowserTranscriptSnapshot,
     slots: &TranscriptRenderSlots<'_>,
+    now_ms: i64,
+    locale: Locale,
 ) -> BrowserViewNode {
     BrowserViewNode::element("section")
         .attr("class", "dsh-chat-transcript")
@@ -530,8 +635,25 @@ pub fn transcript_component(
                 BrowserTranscriptRow::Assistant(row) => assistant_component(row),
                 BrowserTranscriptRow::Tool(row) => tool_component(row),
                 BrowserTranscriptRow::Surface(row) => surface_component(row),
+                BrowserTranscriptRow::TurnProcess(row) => turn_process_component(row, locale),
+                BrowserTranscriptRow::RunningStatus(row) => {
+                    running_status_component(row, now_ms, locale)
+                }
             }
         }))
+}
+
+/// Render every transcript row in stable sequence order.
+pub fn transcript_component(
+    snapshot: &BrowserTranscriptSnapshot,
+    slots: &TranscriptRenderSlots<'_>,
+) -> BrowserViewNode {
+    transcript_component_at(
+        snapshot,
+        slots,
+        dsh_prelude::chrono::Utc::now().timestamp_millis(),
+        Locale::detect(),
+    )
 }
 
 /// Render SSR/static HTML for smoke tests and non-hydrated browser loading.
@@ -582,5 +704,51 @@ mod tests {
         let html = transcript_component(&assembler.snapshot(), &slots).to_html();
         assert!(html.contains("advanced"));
         assert!(!html.contains("dsh-chat-surface-user"));
+    }
+
+    #[test]
+    fn transcript_renders_completed_duration_and_frozen_running_clock() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "turn/start",
+            1.0,
+            1_000.0,
+            json!({"turn":1}),
+        ));
+        let mut user = BrowserEvent::durable(
+            "user/message",
+            2.0,
+            1_100.0,
+            json!({"id":"u","turn":1,"content":[{"type":"text","text":"hi"}],"source":{"kind":"user"}}),
+        );
+        user.surface_op = Some(Value::String("append".into()));
+        assembler.apply(user);
+        let running_html = transcript_component_at(
+            &assembler.snapshot_with_running(true),
+            &TranscriptRenderSlots::default(),
+            3_000,
+            Locale::En,
+        )
+        .to_html();
+        assert!(running_html.contains("Deep diving for 2s ···"));
+        assert!(running_html.contains("data-chat-running"));
+
+        assembler.apply(BrowserEvent::durable(
+            "turn/end",
+            3.0,
+            49_000.0,
+            json!({"turn":1,"reason":{"kind":"completed"}}),
+        ));
+        let closed_html = transcript_component_at(
+            &assembler.snapshot(),
+            &TranscriptRenderSlots::default(),
+            50_000,
+            Locale::En,
+        )
+        .to_html();
+        assert!(closed_html.contains("Completed in "));
+        assert!(closed_html.contains("dsh-chat-turn-process-duration-number\">48</span>"));
+        assert!(closed_html.contains("dsh-chat-turn-process"));
+        assert!(!closed_html.contains("data-chat-running"));
     }
 }

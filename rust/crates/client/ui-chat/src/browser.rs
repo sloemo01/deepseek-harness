@@ -14,15 +14,20 @@ use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler,
 use dsh_client_ui_conversation::units::u117a::records::{
     AssistantBlock as SurfaceAssistantBlock, ConversationNode, ToolPhase as SurfaceToolPhase,
 };
+use dsh_ui_prelude::Locale;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::units::u116b::chrome::{
+    TurnProcessStatusText, running_status_label, turn_process_status_text,
+};
 
 use crate::units::u120d::events::{
     AssistantBlock as ExactAssistantBlock, ChatNodeData as ExactNodeData, ChatVisibility,
     ConversationEvent, ConversationLocation, ConversationMatch, ConversationMatchRole,
     ConversationNodeContext,
 };
-use crate::units::u120d::{assistant, tool};
+use crate::units::u120d::{assistant, tool, turn_process};
 
 const SEQ_SCALE: f64 = 1024.0;
 const MAX_PREPARING_ARGUMENT_BYTES: usize = 256 * 1024;
@@ -354,6 +359,41 @@ pub struct BrowserSurfaceRow {
     pub data: Option<Value>,
 }
 
+/// Closed-Turn process control facts. Times are Unix epoch milliseconds; a
+/// missing start means the loaded window began after the Turn start.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserTurnProcessRow {
+    pub key: String,
+    pub anchor_seq: f64,
+    pub turn: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_time: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_time: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_reason_kind: Option<String>,
+    pub message_count: u32,
+    pub tool_call_count: u32,
+    pub subagent_count: u32,
+    pub has_content: bool,
+}
+
+/// Session-level running clock slot. The renderer owns the current time and
+/// connection pause; the model owns tail placement, holding state, and the
+/// open Turn's durable start time.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserRunningStatusRow {
+    pub key: String,
+    pub anchor_seq: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_time: Option<f64>,
+    pub holding: bool,
+}
+
 /// Browser transcript row union. Every row is directly renderable before any
 /// advanced tool-card registry contribution is installed.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -362,6 +402,8 @@ pub enum BrowserTranscriptRow {
     Assistant(BrowserAssistantRow),
     Tool(BrowserToolRow),
     Surface(BrowserSurfaceRow),
+    TurnProcess(BrowserTurnProcessRow),
+    RunningStatus(BrowserRunningStatusRow),
 }
 
 impl BrowserTranscriptRow {
@@ -370,6 +412,8 @@ impl BrowserTranscriptRow {
             Self::Assistant(row) => row.anchor_seq,
             Self::Tool(row) => row.anchor_seq,
             Self::Surface(row) => row.seq,
+            Self::TurnProcess(row) => row.anchor_seq,
+            Self::RunningStatus(row) => row.anchor_seq,
         }
     }
 
@@ -378,6 +422,8 @@ impl BrowserTranscriptRow {
             Self::Assistant(row) => &row.key,
             Self::Tool(row) => &row.key,
             Self::Surface(row) => &row.key,
+            Self::TurnProcess(row) => &row.key,
+            Self::RunningStatus(row) => &row.key,
         }
     }
 }
@@ -391,6 +437,26 @@ pub struct BrowserTranscriptSnapshot {
     pub revision: u64,
     #[serde(default)]
     pub diagnostics: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default)]
+struct BrowserTurnLifecycle {
+    start_seq: Option<f64>,
+    start_time: Option<f64>,
+    end_time: Option<f64>,
+    end_reason_kind: Option<String>,
+    process_state: Option<turn_process::TurnProcessState>,
+}
+
+impl BrowserTurnLifecycle {
+    fn open(&self) -> bool {
+        self.end_time.is_none()
+            && (self.start_time.is_some()
+                || self
+                    .process_state
+                    .as_ref()
+                    .is_some_and(|state| state.control_anchor_seq.is_some()))
+    }
 }
 
 struct ExactContext<State> {
@@ -416,6 +482,8 @@ pub struct BrowserTranscriptAssembler {
     tool_contexts: BTreeMap<String, ExactContext<tool::ToolState>>,
     preparing_args: HashMap<String, String>,
     preparing_total_bytes: usize,
+    turn_lifecycles: BTreeMap<u32, BrowserTurnLifecycle>,
+    max_event_seq: f64,
     last_event_time: f64,
     revision: u64,
     diagnostics: Vec<String>,
@@ -431,11 +499,19 @@ impl Default for BrowserTranscriptAssembler {
             tool_contexts: BTreeMap::new(),
             preparing_args: HashMap::new(),
             preparing_total_bytes: 0,
+            turn_lifecycles: BTreeMap::new(),
+            max_event_seq: 0.0,
             last_event_time: 0.0,
             revision: 0,
             diagnostics: Vec::new(),
         }
     }
+}
+
+fn event_turn(data: &Value) -> Option<u32> {
+    data.get("turn")
+        .and_then(Value::as_u64)
+        .map(|turn| turn as u32)
 }
 
 fn push_context_match(matches: &mut Vec<ConversationMatch>, conversation_match: ConversationMatch) {
@@ -481,9 +557,109 @@ impl BrowserTranscriptAssembler {
         self.fold_preparing_args(&event);
         self.fold_assistant(&event);
         self.fold_tool(&event);
+        self.fold_turn_lifecycle(&event);
+        self.max_event_seq = self.max_event_seq.max(event.seq);
         self.last_event_time = event.time;
         self.revision += 1;
         changed || true
+    }
+
+    fn fold_turn_lifecycle(&mut self, event: &BrowserEvent) {
+        if event.kind == "turn/start" {
+            let Some(turn) = event_turn(&event.data) else {
+                return;
+            };
+            let lifecycle = self.turn_lifecycles.entry(turn).or_default();
+            if lifecycle.start_seq.is_none() {
+                lifecycle.start_seq = Some(event.seq);
+                lifecycle.start_time = Some(event.time);
+            }
+            return;
+        }
+        if event.kind == "turn/end" {
+            let Some(turn) = event_turn(&event.data) else {
+                return;
+            };
+            let lifecycle = self.turn_lifecycles.entry(turn).or_default();
+            lifecycle.end_time = Some(event.time);
+            lifecycle.end_reason_kind = event
+                .data
+                .get("reason")
+                .and_then(|reason| reason.get("kind"))
+                .and_then(Value::as_str)
+                .map(str::to_owned);
+            return;
+        }
+        let Some(turn) = event_turn(&event.data) else {
+            return;
+        };
+        let lifecycle = self.turn_lifecycles.entry(turn).or_default();
+        let exact = event.exact_event();
+        let state = lifecycle
+            .process_state
+            .take()
+            .unwrap_or_else(|| turn_process::initial_turn_process_state(turn));
+        lifecycle.process_state = Some(turn_process::update_process_state(&state, &exact));
+    }
+
+    fn turn_process_rows(&self) -> Vec<BrowserTranscriptRow> {
+        self.turn_lifecycles
+            .iter()
+            .filter_map(|(turn, lifecycle)| {
+                lifecycle.end_time?;
+                let state = lifecycle.process_state.as_ref();
+                let control_anchor = state
+                    .and_then(|state| state.control_anchor_seq)
+                    .or(lifecycle.start_seq)?;
+                Some(BrowserTranscriptRow::TurnProcess(BrowserTurnProcessRow {
+                    key: format!("turn-process:{turn}"),
+                    anchor_seq: control_anchor - 0.1,
+                    turn: *turn,
+                    start_time: lifecycle.start_time,
+                    end_time: lifecycle.end_time,
+                    end_reason_kind: lifecycle.end_reason_kind.clone(),
+                    message_count: state.map_or(0, |state| state.message_count),
+                    tool_call_count: state.map_or(0, |state| state.tool_call_count),
+                    subagent_count: state.map_or(0, |state| state.subagent_count),
+                    has_content: state.is_some_and(|state| state.control_anchor_seq.is_some()),
+                }))
+            })
+            .collect()
+    }
+
+    fn latest_open_turn(&self) -> Option<(u32, &BrowserTurnLifecycle)> {
+        self.turn_lifecycles
+            .iter()
+            .rev()
+            .find(|(_, lifecycle)| lifecycle.open())
+            .map(|(turn, lifecycle)| (*turn, lifecycle))
+    }
+
+    fn running_status_row(
+        &self,
+        rows: &[BrowserTranscriptRow],
+        running: bool,
+    ) -> Option<BrowserTranscriptRow> {
+        let open = self.latest_open_turn();
+        let holding = !running && open.is_some();
+        if !running && !holding {
+            return None;
+        }
+        let tail_anchor = rows
+            .iter()
+            .map(BrowserTranscriptRow::anchor_seq)
+            .filter(|seq| seq.is_finite())
+            .fold(self.max_event_seq, f64::max)
+            + 0.5;
+        Some(BrowserTranscriptRow::RunningStatus(
+            BrowserRunningStatusRow {
+                key: "running-status".into(),
+                anchor_seq: tail_anchor,
+                turn: open.map(|(turn, _)| turn),
+                start_time: open.and_then(|(_, lifecycle)| lifecycle.start_time),
+                holding,
+            },
+        ))
     }
 
     fn push_diagnostic(&mut self, message: String) {
@@ -1069,11 +1245,25 @@ impl BrowserTranscriptAssembler {
         rows
     }
 
-    /// Materialize the complete lossless browser transcript.
+    /// Event-derived open-Turn bit for hosts without a Session-owned override.
+    pub fn event_running(&self) -> bool {
+        self.base.snapshot().running
+    }
+
+    /// Materialize the complete lossless browser transcript using the
+    /// event-derived running bit.
     pub fn snapshot(&self) -> BrowserTranscriptSnapshot {
+        self.snapshot_with_running(self.base.snapshot().running)
+    }
+
+    /// Materialize with the Session-owned running bit. This override preserves
+    /// the oracle's holding row: the running bit can clear before the durable
+    /// Turn close arrives, while an open loaded Turn keeps the slot hidden.
+    pub fn snapshot_with_running(&self, running: bool) -> BrowserTranscriptSnapshot {
         let mut rows = self.surface_rows();
         rows.extend(self.exact_assistant_rows());
         rows.extend(self.exact_tool_rows());
+        rows.extend(self.turn_process_rows());
 
         let exact_running_assistant = rows.iter().any(
             |row| matches!(row, BrowserTranscriptRow::Assistant(row) if row.status == "running"),
@@ -1081,7 +1271,7 @@ impl BrowserTranscriptAssembler {
         if !exact_running_assistant && let Some(streaming) = self.base.snapshot().streaming {
             rows.push(BrowserTranscriptRow::Assistant(BrowserAssistantRow {
                 key: format!("assistant-streaming:{}:{}", streaming.turn, streaming.step),
-                anchor_seq: f64::INFINITY,
+                anchor_seq: self.max_event_seq + 0.4,
                 time: self.last_event_time,
                 turn: streaming.turn as u32,
                 step: streaming.step as u32,
@@ -1098,6 +1288,9 @@ impl BrowserTranscriptAssembler {
                 interrupted: false,
             }));
         }
+        if let Some(row) = self.running_status_row(&rows, running) {
+            rows.push(row);
+        }
         rows.sort_by(|left, right| {
             left.anchor_seq()
                 .partial_cmp(&right.anchor_seq())
@@ -1106,11 +1299,44 @@ impl BrowserTranscriptAssembler {
         });
         BrowserTranscriptSnapshot {
             rows,
-            running: self.base.snapshot().running,
+            running,
             revision: self.revision,
             diagnostics: self.diagnostics.clone(),
         }
     }
+}
+
+/// Localized closed-Turn process text, preserving numeric duration fragments
+/// for renderers that support the oracle's code-font digit treatment.
+pub fn browser_turn_process_text(
+    row: &BrowserTurnProcessRow,
+    locale: Locale,
+) -> Option<TurnProcessStatusText> {
+    turn_process_status_text(
+        row.end_reason_kind.as_deref(),
+        row.start_time.map(|time| time.round() as i64),
+        row.end_time.map(|time| time.round() as i64),
+        locale,
+    )
+}
+
+/// Localized closed-Turn process text, or `None` while the Turn is open.
+pub fn browser_turn_process_label(row: &BrowserTurnProcessRow, locale: Locale) -> Option<String> {
+    browser_turn_process_text(row, locale).map(|status| status.text)
+}
+
+/// Localized running-clock text at a renderer-owned instant. Pausing is exact:
+/// hosts pass the frozen instant while disconnected and wall time after recovery.
+pub fn browser_running_status_label(
+    row: &BrowserRunningStatusRow,
+    now_ms: i64,
+    locale: Locale,
+) -> String {
+    running_status_label(
+        row.start_time.map(|time| time.round() as i64),
+        now_ms,
+        locale,
+    )
 }
 
 fn surface_tool_call(
@@ -1311,6 +1537,150 @@ mod tests {
                 .diagnostics
                 .iter()
                 .any(|row| row.contains("truncated"))
+        );
+    }
+
+    #[test]
+    fn closed_turn_process_rows_carry_exact_duration_status_and_placement() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "turn/start",
+            1.0,
+            1_000.0,
+            json!({"turn":1}),
+        ));
+        assembler.apply(append(
+            "user/message",
+            2.0,
+            json!({"id":"u","turn":1,"content":[{"type":"text","text":"hi"}],"source":{"kind":"user"}}),
+        ));
+        assembler.apply(append(
+            "assistant/message",
+            3.0,
+            json!({"turn":1,"step":1,"message":{"id":"a","content":[{"type":"text","text":"done"}]}}),
+        ));
+        assembler.apply(BrowserEvent::durable(
+            "turn/end",
+            4.0,
+            49_000.0,
+            json!({"turn":1,"reason":{"kind":"completed"}}),
+        ));
+
+        let snapshot = assembler.snapshot();
+        let process = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::TurnProcess(row) => Some(row),
+                _ => None,
+            })
+            .expect("turn process row");
+        assert_eq!(process.anchor_seq, 2.9);
+        assert_eq!(process.start_time, Some(1_000.0));
+        assert_eq!(process.end_time, Some(49_000.0));
+        assert_eq!(
+            browser_turn_process_label(process, Locale::En).as_deref(),
+            Some("Completed in 48s")
+        );
+        assert_eq!(
+            browser_turn_process_label(process, Locale::Zh).as_deref(),
+            Some("已完成，用时 48秒")
+        );
+        let keys: Vec<&str> = snapshot
+            .rows
+            .iter()
+            .map(BrowserTranscriptRow::key)
+            .collect();
+        let user_pos = keys
+            .iter()
+            .position(|key| key.starts_with("user:"))
+            .unwrap();
+        let process_pos = keys
+            .iter()
+            .position(|key| *key == "turn-process:1")
+            .unwrap();
+        let assistant_pos = keys
+            .iter()
+            .position(|key| key.starts_with("assistant:"))
+            .unwrap();
+        assert!(user_pos < process_pos && process_pos < assistant_pos);
+    }
+
+    #[test]
+    fn partial_window_end_without_start_uses_worked_and_no_duration() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(append(
+            "tool/call",
+            10.0,
+            json!({"turn":2,"step":1,"callId":"c","name":"read","arguments":"{}"}),
+        ));
+        assembler.apply(BrowserEvent::durable(
+            "turn/end",
+            11.0,
+            20_000.0,
+            json!({"turn":2,"reason":{"kind":"completed"}}),
+        ));
+        let snapshot = assembler.snapshot();
+        let process = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::TurnProcess(row) => Some(row),
+                _ => None,
+            })
+            .expect("turn process row");
+        assert_eq!(process.start_time, None);
+        assert_eq!(process.anchor_seq, 9.9);
+        assert_eq!(
+            browser_turn_process_label(process, Locale::En).as_deref(),
+            Some("Completed")
+        );
+    }
+
+    #[test]
+    fn running_status_is_tail_live_or_holding_and_uses_open_turn_start() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "turn/start",
+            1.0,
+            1_000.0,
+            json!({"turn":1}),
+        ));
+        assembler.apply(append(
+            "user/message",
+            2.0,
+            json!({"id":"u","turn":1,"content":[{"type":"text","text":"hi"}],"source":{"kind":"user"}}),
+        ));
+        let running = assembler.snapshot_with_running(true);
+        let status = running.rows.last().expect("running tail");
+        let BrowserTranscriptRow::RunningStatus(status) = status else {
+            panic!("tail must be running status");
+        };
+        assert_eq!(status.start_time, Some(1_000.0));
+        assert!(!status.holding);
+        assert_eq!(
+            browser_running_status_label(status, 2_000, Locale::En),
+            "Deep diving for 1s ···"
+        );
+        assert_eq!(
+            browser_running_status_label(status, 3_000, Locale::En),
+            "Deep diving for 2s ···"
+        );
+
+        let holding = assembler.snapshot_with_running(false);
+        let Some(BrowserTranscriptRow::RunningStatus(status)) = holding.rows.last() else {
+            panic!("open turn keeps hidden holding slot");
+        };
+        assert!(status.holding);
+
+        let empty = BrowserTranscriptAssembler::new().snapshot_with_running(true);
+        let Some(BrowserTranscriptRow::RunningStatus(status)) = empty.rows.last() else {
+            panic!("running session before turn/start keeps a bare clock slot");
+        };
+        assert_eq!(status.start_time, None);
+        assert_eq!(
+            browser_running_status_label(status, 10_000, Locale::En),
+            "Deep diving"
         );
     }
 }

@@ -84,6 +84,78 @@ pub fn run_duration_text(ms: i64, locale: Locale) -> String {
         .collect()
 }
 
+/// Exact running-Turn clock label: no loaded start uses the bare status;
+/// otherwise elapsed time clamps to one visible second and formats in whole seconds.
+pub fn running_status_label(start_time_ms: Option<i64>, now_ms: i64, locale: Locale) -> String {
+    let Some(start_time) = start_time_ms else {
+        return t(locale, "chat.deepDiving");
+    };
+    let duration = run_duration_text((now_ms - start_time).max(1_000), locale);
+    t_with(locale, "chat.deepDivingFor", &[("duration", duration)])
+}
+
+/// Closed-Turn status copy split at the same boundary as the oracle JSX: the
+/// prefix is ordinary label text and duration fragments retain which pieces are
+/// numeric so renderers can apply the code font/tabular-number treatment.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TurnProcessStatusText {
+    pub text: String,
+    pub prefix: String,
+    pub duration_parts: Vec<RunDurationPart>,
+}
+
+/// Exact closed-Turn process status text. Aborted/interrupted turns are stopped
+/// and error turns are failed; every other end reason keeps its elapsed duration.
+/// A missing start or end withholds only the duration, matching partial windows.
+pub fn turn_process_status_text(
+    end_reason_kind: Option<&str>,
+    start_time_ms: Option<i64>,
+    end_time_ms: Option<i64>,
+    locale: Locale,
+) -> Option<TurnProcessStatusText> {
+    end_time_ms?;
+    let stopped = matches!(end_reason_kind, Some("aborted" | "interrupted"));
+    let failed = end_reason_kind == Some("error");
+    let plain = |text: String| TurnProcessStatusText {
+        prefix: text.clone(),
+        text,
+        duration_parts: Vec::new(),
+    };
+    if stopped {
+        return Some(plain(t(locale, "message.stopped")));
+    }
+    if failed {
+        return Some(plain(t(locale, "message.turnProcess.failed")));
+    }
+    match (start_time_ms, end_time_ms) {
+        (Some(start), Some(end)) => {
+            let prefix = t(locale, "message.turnProcess.took");
+            let duration_parts = format_run_duration((end - start).max(1_000), locale);
+            let duration = duration_parts
+                .iter()
+                .map(|part| part.text.as_str())
+                .collect::<String>();
+            Some(TurnProcessStatusText {
+                text: format!("{prefix}{duration}"),
+                prefix,
+                duration_parts,
+            })
+        }
+        _ => Some(plain(t(locale, "message.turnProcess.worked"))),
+    }
+}
+
+/// Exact closed-Turn process status as one plain string.
+pub fn turn_process_status_label(
+    end_reason_kind: Option<&str>,
+    start_time_ms: Option<i64>,
+    end_time_ms: Option<i64>,
+    locale: Locale,
+) -> Option<String> {
+    turn_process_status_text(end_reason_kind, start_time_ms, end_time_ms, locale)
+        .map(|status| status.text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -97,6 +169,51 @@ mod tests {
         assert_eq!(run_duration_text(3_599_999, Locale::En), "59m 59s");
         assert_eq!(run_duration_text(3_600_000, Locale::En), "1h 0m 0s");
         assert_eq!(run_duration_text(3_903_000, Locale::En), "1h 5m 3s");
+    }
+
+    #[test]
+    fn running_and_completed_turn_labels_match_oracle_edges() {
+        assert_eq!(running_status_label(None, 0, Locale::En), "Deep diving");
+        assert_eq!(
+            running_status_label(Some(1_000), 1_000, Locale::En),
+            "Deep diving for 1s ···"
+        );
+        assert_eq!(
+            running_status_label(Some(1_000), 3_601_000, Locale::En),
+            "Deep diving for 1h 0m 0s ···"
+        );
+        assert_eq!(
+            turn_process_status_label(Some("completed"), Some(1_000), Some(49_000), Locale::En),
+            Some("Completed in 48s".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("completed"), Some(1_000), Some(1_001), Locale::En),
+            Some("Completed in 1s".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("aborted"), Some(1_000), Some(49_000), Locale::En),
+            Some("Stopped".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("interrupted"), Some(1_000), Some(49_000), Locale::En),
+            Some("Stopped".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("error"), Some(1_000), Some(49_000), Locale::En),
+            Some("Failed".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("max-tokens"), None, Some(49_000), Locale::En),
+            Some("Completed".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("forked"), Some(1_000), Some(49_000), Locale::En),
+            Some("Completed in 48s".into())
+        );
+        assert_eq!(
+            turn_process_status_label(Some("completed"), Some(1_000), None, Locale::En),
+            None
+        );
     }
 
     #[test]
