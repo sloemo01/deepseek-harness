@@ -1546,7 +1546,7 @@ impl JsonlSessionPersistence {
         let content = self.encode_materialization(meta, inherited_event_count, events)?;
         create_dir_all_owner_only(&self.inner.root)?;
         if let Some(parent) = self.inner.root.parent() {
-            let _ = sync_dir(parent);
+            sync_dir(parent)?;
         }
         create_dir_all_owner_only(&project)?;
         sync_dir(&self.inner.root)?;
