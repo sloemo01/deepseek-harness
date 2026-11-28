@@ -1,5 +1,7 @@
 //! Statistics table rows, sorting, filtering, and native view state.
 
+pub mod locales;
+
 use crate::units::u055a::{SessionStats, format_cost, format_duration, format_tokens};
 use std::collections::BTreeMap;
 

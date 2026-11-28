@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-stats/src/client/locales.ts",
+      "lines": 1475,
+      "bytes": 88040,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "StatsKey",
+    "StatsTranslate"
+  ],
+  "classes": [],
+  "functions": [],
+  "jsxRoots": 0,
+  "typeConversionNotes": 2
+}
