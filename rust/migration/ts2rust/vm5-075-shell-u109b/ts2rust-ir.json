@@ -1,0 +1,839 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:06:06.944Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/shell/shell/src/index.ts",
+      "bytes": 3971,
+      "lines": 97,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShellExecRequest",
+                "local": "ShellExecRequest"
+              },
+              {
+                "imported": "ShellExecSpec",
+                "local": "ShellExecSpec"
+              },
+              {
+                "imported": "ShellExecution",
+                "local": "ShellExecution"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ShellExecutor"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { DSH_ENV_PREFIX } from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  ShellExecRequest,\n  ShellExecSpec,\n  ShellExecution,\n  ShellExpiryPolicy,\n  ShellProcess,\n  ShellProcessRead,\n  ShellProcessStatus,\n  ShellRunResult,\n  ShellSandboxInfo,\n  CollectedOutput,\n  DshEnvironment,\n  DshEnvironmentKey,\n} from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { parseExitStatus } from './render.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ParsedExitStatus } from './render.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    shell: ShellExecutor\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    shell: ShellExecutor\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ShellExecutor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "FirstContextualKeyword"
+          ],
+          "text": "export abstract class ShellExecutor extends Service {\n  constructor(ctx: Context) {\n    super(ctx, 'shell')\n  }\n\n  /**\n   * The sandbox mode this executor applies by default, or `undefined` when it\n   * does not sandbox commands.\n   * @returns the configured default sandbox mode, when supported.\n   */\n  get sandboxMode(): SandboxMode | undefined {\n    return undefined\n  }\n\n  /**\n   * Apply implementation-owned defaults and caps to a request before execution.\n   * @param request - the caller's request; omitted fields get this\n   *   implementation's defaults, capped fields are clamped.\n   * @returns the fully-specified spec to hand to {@link execute}.\n   */\n  abstract resolve(request: ShellExecRequest): ShellExecSpec\n\n  /**\n   * Prepare and spawn the command under its resolved deadline.\n   * @param spec - a resolved spec from {@link resolve}, never a raw request.\n   * @returns the prepared handle, including its result projection;\n   *   preparation timeout yields an already-settled handle with no output.\n   * @throws on preparation failure or caller cancellation before process publication.\n   */\n  abstract execute(spec: ShellExecSpec): Promise<ShellExecution>\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'shell')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "sandboxMode",
+              "modifiers": [],
+              "type": "SandboxMode | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SandboxMode | undefined",
+              "body": "{\n    return undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "ShellExecSpec",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "ShellExecRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ShellExecSpec",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "execute",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "Promise<ShellExecution>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "ShellExecSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ShellExecution>",
+              "body": null,
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default ShellExecutor"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/shell/shell/src/render.ts",
+      "bytes": 2073,
+      "lines": 44,
+      "imports": [],
+      "exports": [
+        "ParsedExitStatus",
+        "parseExitStatus"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ParsedExitStatus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ParsedExitStatus =\n  & { body: string }\n  & ({ exitCode: number } | { signal: string })",
+          "aliasType": "& { body: string }\n  & ({ exitCode: number } | { signal: string })"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseExitStatus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseExitStatus(text: string): ParsedExitStatus {\n  const signal = /\\n\\[killed by signal: ([^\\]\\n]+)\\]$/.exec(text)\n  if (signal?.[1] !== undefined) return { body: text.slice(0, signal.index), signal: signal[1] }\n  const exit = /\\n\\[exit code: (\\d+)\\]$/.exec(text)\n  if (exit?.[1] !== undefined) return { body: text.slice(0, exit.index), exitCode: Number(exit[1]) }\n  return { body: text, exitCode: 0 }\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ParsedExitStatus",
+          "body": "{\n  const signal = /\\n\\[killed by signal: ([^\\]\\n]+)\\]$/.exec(text)\n  if (signal?.[1] !== undefined) return { body: text.slice(0, signal.index), signal: signal[1] }\n  const exit = /\\n\\[exit code: (\\d+)\\]$/.exec(text)\n  if (exit?.[1] !== undefined) return { body: text.slice(0, exit.index), exitCode: Number(exit[1]) }\n  return { body: text, exitCode: 0 }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/shell/shell/src/types.ts",
+      "bytes": 10866,
+      "lines": 239,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxEnforcement",
+                "local": "SandboxEnforcement"
+              },
+              {
+                "imported": "SandboxExecutionPolicy",
+                "local": "SandboxExecutionPolicy"
+              },
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CollectedOutput",
+                "local": "CollectedOutput"
+              },
+              {
+                "imported": "DshEnvironment",
+                "local": "DshEnvironment"
+              },
+              {
+                "imported": "SubprocessOutputReader",
+                "local": "SubprocessOutputReader"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ShellObservedStreams",
+        "ShellSandboxInfo",
+        "ShellExpiryPolicy",
+        "ShellExecRequest",
+        "ShellExecSpec",
+        "ShellRunResult",
+        "ShellProcessStatus",
+        "ShellProcessRead",
+        "ShellProcess",
+        "ShellExecution"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { DSH_ENV_PREFIX } from '@deepseek-ai/dsh-subprocess'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { CollectedOutput, DshEnvironment, DshEnvironmentKey, SubprocessOutputRead, SubprocessOutputReader } from '@deepseek-ai/dsh-subprocess'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellObservedStreams",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellObservedStreams {\n  /** Offset reader over captured stdout. */\n  stdout: SubprocessOutputReader\n  /** Offset reader over captured stderr (the spawn-failure note after a rejected spawn). */\n  stderr: SubprocessOutputReader\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [],
+              "type": "SubprocessOutputReader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [],
+              "type": "SubprocessOutputReader",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellSandboxInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellSandboxInfo {\n  /** The mode the command actually ran under. */\n  mode: SandboxMode\n  /** Whether the sandbox denied a file operation. */\n  denied: boolean\n  /** How completely the selected runner enforced the requested mode. */\n  enforcement?: SandboxEnforcement\n  /** Whether the sandbox runner failed before the command could run. */\n  runnerFailed?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "denied",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "enforcement",
+              "modifiers": [],
+              "type": "SandboxEnforcement",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "runnerFailed",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ShellExpiryPolicy",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ShellExpiryPolicy = 'kill' | 'none'",
+          "aliasType": "'kill' | 'none'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellExecRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellExecRequest {\n  command: string\n  /** Working directory override (default: implementation-configured). */\n  workdir?: string | undefined\n  /** Timeout override in milliseconds (implementations cap it). */\n  timeoutMs?: number | undefined\n  /** Deadline policy at `timeoutMs` expiry (default `'kill'`). */\n  onExpiry?: ShellExpiryPolicy | undefined\n  /**\n   * Foreground stdout capture budget in bytes. Absent uses the executor's\n   * default output cap. Trusted in-process consumers use this when they must\n   * parse complete stdout up to their own bounded limit; the model-facing bash\n   * tool does not expose it as a parameter.\n   */\n  stdoutMaxBytes?: number | undefined\n  /** Abort signal — implementations kill the command when it fires, and treat a signal that is already aborted as fired. */\n  signal?: AbortSignal | undefined\n  /**\n   * Bytes to write to the command's stdin, then close it. Absent leaves stdin\n   * closed/empty (the default for model-driven tool calls). Set by in-process\n   * plugins (e.g. the hooks bridges, which write a hook command's JSON payload\n   * to its stdin); the model-facing bash tool does not expose it as a parameter\n   * (a model that needs stdin uses shell syntax like a heredoc or a pipe).\n   */\n  stdin?: string | undefined\n  /**\n   * Ordinary environment entries for the command, merged after the credential\n   * scrub. Managed facts belong in {@link dshEnv}, which merges after this\n   * map, so an entry here can never displace one. Set by in-process plugins\n   * (the hooks bridges set `CLAUDE_PROJECT_DIR`, `CLAUDE_PLUGIN_ROOT`, …); the\n   * model-facing bash tool does not expose it as a parameter.\n   */\n  env?: Record<string, string> | undefined\n  /**\n   * Harness-owned `DSH_*` variables for this execution (typed to managed\n   * keys). Executors discard ambient `DSH_*` entries before merging this\n   * snapshot last, so an unavailable current fact cannot inherit a stale\n   * value from the harness process and a caller {@link env} entry cannot\n   * displace a managed one.\n   */\n  dshEnv?: DshEnvironment | undefined\n  /** Fully resolved per-call sandbox policy; sandboxing executors default it. */\n  sandboxPolicy?: SandboxExecutionPolicy | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "workdir",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onExpiry",
+              "modifiers": [],
+              "type": "ShellExpiryPolicy | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdoutMaxBytes",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdin",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "Record<string, string> | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dshEnv",
+              "modifiers": [],
+              "type": "DshEnvironment | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sandboxPolicy",
+              "modifiers": [],
+              "type": "SandboxExecutionPolicy | undefined",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellExecSpec",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellExecSpec {\n  command: string\n  workdir: string\n  timeoutMs: number\n  /** Deadline policy at `timeoutMs` expiry ({@link ShellExecutor.resolve} defaults it to `'kill'`). */\n  onExpiry: ShellExpiryPolicy\n  /**\n   * Resolved stdout capture budget in bytes, applied to every execution's\n   * stdout; stderr keeps the executor's own output cap.\n   */\n  stdoutMaxBytes: number\n  /** Abort signal — implementations kill the command when it fires, and treat a signal that is already aborted as fired. */\n  signal?: AbortSignal | undefined\n  /** Bytes to write to stdin before closing it; absent means no stdin. */\n  stdin?: string | undefined\n  /**\n   * Ordinary environment entries carried through from\n   * {@link ShellExecRequest.env}; {@link dshEnv} still merges after them.\n   * OPTIONAL on the spec for the same reason as `stdin`: absent means no\n   * ordinary extra environment.\n   */\n  env?: Record<string, string> | undefined\n  /** Managed `DSH_*` snapshot (typed to managed keys); merges after {@link env}. */\n  dshEnv?: DshEnvironment | undefined\n  /** Resolved sandbox policy; ignored by executors that do not confine. */\n  sandboxPolicy: SandboxExecutionPolicy | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "workdir",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onExpiry",
+              "modifiers": [],
+              "type": "ShellExpiryPolicy",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdoutMaxBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdin",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "Record<string, string> | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dshEnv",
+              "modifiers": [],
+              "type": "DshEnvironment | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sandboxPolicy",
+              "modifiers": [],
+              "type": "SandboxExecutionPolicy | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellRunResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellRunResult {\n  /** Exit code; null when preparation expired or the process died from a signal. */\n  exitCode: number | null\n  /** Terminating signal, or null when none was reported, including preparation expiry. */\n  signal: NodeJS.Signals | null\n  /**\n   * True when the executor's own timeout was the FIRST cause to cut the command\n   * short. Mutually exclusive with {@link aborted}: one fused deadline drives\n   * both the timeout and the caller's cancellation, so a timeout and an abort\n   * racing before process close report the single first-abort cause, not both\n   * (see the [timeout-library Agent Note](../../../../.agents/notes/implemented/architecture/2026-07-06-timeout-deadline-library.md)).\n   */\n  timedOut: boolean\n  /**\n   * True when the caller's `AbortSignal` was the FIRST cause to kill the command\n   * (and it was not the executor's own timeout). Mutually exclusive with\n   * {@link timedOut} — see there for the first-cause classification.\n   */\n  aborted: boolean\n  /** The effective timeout applied to this run (after defaulting/capping). */\n  timeoutMs: number\n  stdout: CollectedOutput\n  stderr: CollectedOutput\n  /** Sandbox execution facts, absent for an unsandboxed executor. */\n  sandbox?: ShellSandboxInfo\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [],
+              "type": "number | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "NodeJS.Signals | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timedOut",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "aborted",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [],
+              "type": "CollectedOutput",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [],
+              "type": "CollectedOutput",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sandbox",
+              "modifiers": [],
+              "type": "ShellSandboxInfo",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ShellProcessStatus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ShellProcessStatus = 'running' | 'completed' | 'killed'",
+          "aliasType": "'running' | 'completed' | 'killed'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellProcessRead",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellProcessRead {\n  /** Output produced since the previous read (stderr in a marked section). */\n  delta: string\n  /** True when truncation dropped unread bytes the delta cannot include. */\n  lossy: boolean\n  /** Full stdout spill file, when stdout truncation occurred and a safe path is available. */\n  stdoutSpillPath?: string\n  /** Full stderr spill file, when stderr truncation occurred and a safe path is available. */\n  stderrSpillPath?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "delta",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lossy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdoutSpillPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderrSpillPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellProcess",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellProcess {\n  /** Process lifecycle state (settled exactly once). */\n  status: ShellProcessStatus\n  /** Exit code once finished (null = killed by signal / still running). */\n  exitCode: number | null\n  /** Terminating signal name, when signal-killed. */\n  signal: NodeJS.Signals | null\n  /**\n   * Resolves when the underlying process settles (never rejects — provider\n   * rejection settles as `killed` with a stage-neutral error on stderr).\n   */\n  readonly done: Promise<void>\n  /** Sandbox facts, stamped once a confined process settles. */\n  sandbox?: ShellSandboxInfo\n  /**\n   * Read output produced since the previous read (consuming — consecutive\n   * reads never re-deliver). Reads that lost data flag `lossy` and point at\n   * full-stream spill files when available.\n   */\n  readOutput(): ShellProcessRead\n  /**\n   * Non-consuming offset readers over the same captured streams the consuming\n   * {@link readOutput} cursor drains, including the provider-failure note a\n   * rejected spawn leaves on stderr. Independent observers read here at their\n   * own offsets without stealing bytes from `readOutput`.\n   */\n  observed: ShellObservedStreams\n  /**\n   * Terminate the provider-managed range. Returns false when it had already finished\n   * (no-op); idempotent.\n   */\n  kill(): boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "ShellProcessStatus",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [],
+              "type": "number | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "NodeJS.Signals | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "done",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sandbox",
+              "modifiers": [],
+              "type": "ShellSandboxInfo",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "readOutput",
+              "modifiers": [],
+              "type": "ShellProcessRead",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "observed",
+              "modifiers": [],
+              "type": "ShellObservedStreams",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "kill",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShellExecution",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShellExecution extends ShellProcess {\n  /**\n   * Foreground projection: settles when the process closes, with split\n   * collected streams and first-cause `timedOut`/`aborted` classification.\n   * Rejects only for infrastructure failures (a spawn that never produced a\n   * process); nonzero exits, timeout kills, and abort kills resolve with a\n   * descriptive result. Created on demand and memoized — callers that never\n   * invoke it (background producers) never observe the rejection either; the\n   * handle's `done`/read path carries the spawn-failure story for them.\n   * @returns the settled foreground result for this execution.\n   */\n  result(): Promise<ShellRunResult>\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ShellProcess"
+          ],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "result",
+              "modifiers": [],
+              "type": "Promise<ShellRunResult>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
