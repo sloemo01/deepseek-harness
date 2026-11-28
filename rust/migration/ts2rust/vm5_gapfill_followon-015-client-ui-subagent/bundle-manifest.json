@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-015-client-ui-subagent",
+  "file_count": 4,
+  "files": [
+    "packages/client/ui-subagent/src/client/locales.ts",
+    "packages/client/ui-subagent/src/client/sidebar-chat/SessionDropZone.tsx",
+    "packages/client/ui-subagent/src/client/sidebar-chat/index.tsx",
+    "packages/client/ui-subagent/src/client/subagents-store.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

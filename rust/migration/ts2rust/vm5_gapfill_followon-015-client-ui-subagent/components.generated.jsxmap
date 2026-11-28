@@ -1,0 +1,89 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-subagent/src/client/sidebar-chat/SessionDropZone.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "targets.map(target => (\n        <DropTarget key={`${sessionId}:${target.paneId ?? ''}`} target={target} quiet={targets.length > 1} label={t('open.sidebar')}\n          onDrop={() => { openAside(sessionId, target.paneId) }} />\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-subagent/src/client/sidebar-chat/SessionDropZone.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.zone}",
+    "style": "{{ left: target.left, top: target.top, width: target.width, height: target.height }}",
+    "data-session-drop-zone": "{target.paneId ?? ''}",
+    "data-active": "{over || undefined}",
+    "data-quiet": "{quiet || undefined}",
+    "onDragEnter": "{accept}",
+    "onDragOver": "{accept}",
+    "onDragLeave": "{(event) => {\n        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setOver(false)\n      }}",
+    "onDrop": "{(event) => {\n        event.preventDefault()\n        event.stopPropagation()\n        setOver(false)\n        onDrop()\n      }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.card}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconPanelLeftOutlineRegular",
+          "props": {
+            "className": "{css.icon}",
+            "aria-hidden": "\"true\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.label}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-subagent/src/client/sidebar-chat/index.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "props.renderSlot('conversation.session', { view: 'chat' })"
+    }
+  ]
+}
+
+// source: packages/client/ui-subagent/src/client/sidebar-chat/index.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-sidebar-chat": "\"\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "resource.value === undefined\n        ? null\n        : (\n          <SessionProvider session={resource.value.reference}>\n            {renderSlot('sidebar.chat.conversation', {})}\n          </SessionProvider>\n        )"
+    }
+  ]
+}
