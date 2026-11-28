@@ -583,6 +583,8 @@ impl ShareCapabilitiesPickerView {
             tabs.push(
                 div()
                     .id(tab_id)
+                    .row_start(1)
+                    .col_start(index as i16 + 1)
                     .flex()
                     .items_center()
                     .justify_center()
@@ -610,11 +612,6 @@ impl ShareCapabilitiesPickerView {
                                 style.text_color(palette.alias_label_primary)
                             }
                         })
-                    })
-                    .when(active, |tab| {
-                        tab.bg(palette.alias_bg_layer_1)
-                            .border(px(0.5))
-                            .border_color(palette.alias_border_l2)
                     })
                     .when(self.disabled, |tab| tab.opacity(0.4))
                     .when(!self.disabled, |tab| {
@@ -647,12 +644,22 @@ impl ShareCapabilitiesPickerView {
                     cx.stop_propagation();
                 }
             }))
-            .flex()
-            .items_center()
+            .grid()
+            .grid_cols(count as u16)
+            .grid_rows(1)
             .gap(px(2.0))
             .p(px(4.0))
             .rounded(px(8.0))
             .bg(palette.alias_interactive_bg_hover)
+            .child(
+                div()
+                    .row_start(1)
+                    .col_start(selected as i16 + 1)
+                    .h(px(28.0))
+                    .rounded(px(6.0))
+                    .bg(palette.alias_bg_layer_1)
+                    .shadow(cx.theme().elevation_soft(palette.alias_border_l2)),
+            )
             .children(tabs)
             .into_any_element()
     }
