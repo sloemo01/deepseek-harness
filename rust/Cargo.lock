@@ -4312,9 +4312,15 @@ dependencies = [
 name = "dsh-mcp-mcp-client"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "dsh-attachment-attachment",
+ "dsh-core-tools",
+ "dsh-credentials-authorization",
+ "dsh-credentials-credentials",
  "dsh-prelude",
  "dsh-subprocess-subprocess",
  "futures",
+ "jsonschema",
  "reqwest",
  "serde",
  "serde_json",
@@ -4322,6 +4328,8 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
+ "url",
+ "uuid",
 ]
 
 [[package]]
