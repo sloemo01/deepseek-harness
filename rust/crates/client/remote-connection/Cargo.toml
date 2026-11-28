@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-client-store = { path = "../store" }
 
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -17,3 +18,5 @@ sha2 = "0.10"
 hmac = "0.12"
 chrono = { workspace = true }
 uuid = { workspace = true }
+anyhow = { workspace = true }
+tokio = { workspace = true }
