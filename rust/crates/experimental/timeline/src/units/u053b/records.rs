@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::error::{require_id, require_text, TimelineResult};
+use super::error::{TimelineResult, require_id, require_text};
 
 pub type TaskId = String;
 pub type TreeId = String;
@@ -103,7 +103,10 @@ impl AnnotationTarget {
     pub fn control(&self) -> Option<ControlTarget> {
         match self {
             Self::Tree { tree } => Some(ControlTarget::Tree { tree: tree.clone() }),
-            Self::Task { tree, task } => Some(ControlTarget::Task { tree: tree.clone(), task: task.clone() }),
+            Self::Task { tree, task } => Some(ControlTarget::Task {
+                tree: tree.clone(),
+                task: task.clone(),
+            }),
             Self::Report { .. } => None,
         }
     }
@@ -192,7 +195,10 @@ impl Annotation {
         require_text(&self.text, "annotation text", 4000, 1)?;
         validate_timestamp(self.created_at, "createdAt")?;
         if matches!(self.target, AnnotationTarget::Report { .. }) && self.control.is_some() {
-            return Err(super::error::invalid("annotation", "Control requests address a task or tree"));
+            return Err(super::error::invalid(
+                "annotation",
+                "Control requests address a task or tree",
+            ));
         }
         if let Some(reply) = &self.reply {
             require_text(&reply.text, "reply text", 4000, 1)?;
@@ -254,16 +260,31 @@ impl Task {
         require_id(&self.id, "task id")?;
         require_text(&self.title, "task title", 120, 1)?;
         if self.description.len() > 320 || self.note.len() > 400 || self.details.len() > 4000 {
-            return Err(super::error::invalid("task", "description, note, or details exceeds its bound"));
+            return Err(super::error::invalid(
+                "task",
+                "description, note, or details exceeds its bound",
+            ));
         }
         if self.done[1] <= 0.0 || self.done[0] < 0.0 || self.done[0] > self.done[1] {
-            return Err(super::error::invalid("done", "expected [completed,total] with 0 <= completed <= total and total > 0"));
+            return Err(super::error::invalid(
+                "done",
+                "expected [completed,total] with 0 <= completed <= total and total > 0",
+            ));
         }
         if self.time_share <= 0.0 || !self.time_share.is_finite() {
-            return Err(super::error::invalid("timeShare", "expected a positive finite number"));
+            return Err(super::error::invalid(
+                "timeShare",
+                "expected a positive finite number",
+            ));
         }
-        if self.remaining.is_some_and(|value| value < 0.0 || !value.is_finite()) {
-            return Err(super::error::invalid("remaining", "expected a nonnegative finite number or null"));
+        if self
+            .remaining
+            .is_some_and(|value| value < 0.0 || !value.is_finite())
+        {
+            return Err(super::error::invalid(
+                "remaining",
+                "expected a nonnegative finite number or null",
+            ));
         }
         Ok(())
     }
@@ -310,7 +331,11 @@ pub struct Tree {
     pub tasks: Vec<Task>,
     #[serde(rename = "createdAt")]
     pub created_at: f64,
-    #[serde(rename = "lastTaskUpdate", default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "lastTaskUpdate",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub last_task_update: Option<f64>,
 }
 
@@ -319,9 +344,14 @@ impl Tree {
         require_id(&self.id, "tree id")?;
         require_text(&self.title, "tree title", 120, 1)?;
         if self.description.len() > 320 {
-            return Err(super::error::invalid("description", "at most 320 characters"));
+            return Err(super::error::invalid(
+                "description",
+                "at most 320 characters",
+            ));
         }
-        for task in &self.tasks { task.validate()?; }
+        for task in &self.tasks {
+            task.validate()?;
+        }
         Ok(())
     }
 }
@@ -410,23 +440,42 @@ impl IntervalReport {
         require_id(&self.id, "report id")?;
         validate_timestamp(self.start, "report start")?;
         validate_timestamp(self.end, "report end")?;
-        if self.end <= self.start { return Err(super::error::invalid("report", "end must follow start")); }
-        if self.level > 4 { return Err(super::error::invalid("level", "at most 4")); }
+        if self.end <= self.start {
+            return Err(super::error::invalid("report", "end must follow start"));
+        }
+        if self.level > 4 {
+            return Err(super::error::invalid("level", "at most 4"));
+        }
         if let Some(ranges) = &self.ranges {
             for &(start, end) in ranges {
                 if end <= start || start < self.start || end > self.end {
-                    return Err(super::error::invalid("ranges", "work ranges must stay inside report coverage"));
+                    return Err(super::error::invalid(
+                        "ranges",
+                        "work ranges must stay inside report coverage",
+                    ));
                 }
             }
         }
         if self.summary.progress.is_empty() || self.summary.progress.len() > 4 {
-            return Err(super::error::invalid("summary.progress", "expected 1–4 entries"));
+            return Err(super::error::invalid(
+                "summary.progress",
+                "expected 1–4 entries",
+            ));
         }
-        for value in self.summary.progress.iter().chain(&self.summary.uncertainties).chain(&self.summary.user_actions) {
+        for value in self
+            .summary
+            .progress
+            .iter()
+            .chain(&self.summary.uncertainties)
+            .chain(&self.summary.user_actions)
+        {
             require_text(value, "summary entry", 600, 1)?;
         }
         if self.summary.uncertainties.len() > 5 || self.summary.user_actions.len() > 5 {
-            return Err(super::error::invalid("summary", "uncertainties and userActions hold at most 5 entries"));
+            return Err(super::error::invalid(
+                "summary",
+                "uncertainties and userActions hold at most 5 entries",
+            ));
         }
         Ok(())
     }
@@ -446,7 +495,13 @@ pub struct TimelineView {
 
 impl Default for TimelineView {
     fn default() -> Self {
-        Self { trees: vec![], annotations: vec![], active_tree_id: None, reports: vec![], error: None }
+        Self {
+            trees: vec![],
+            annotations: vec![],
+            active_tree_id: None,
+            reports: vec![],
+            error: None,
+        }
     }
 }
 
@@ -629,7 +684,6 @@ pub enum TimelineRecord {
     Failure(FailureRecord),
 }
 
-
 impl TimelineRecord {
     pub fn session_id(&self) -> &str {
         match self {
@@ -687,7 +741,10 @@ impl TimelineRecord {
 
 pub fn validate_timestamp(value: f64, field: &str) -> TimelineResult<()> {
     if !value.is_finite() || value < 0.0 || value > 8_640_000_000_000_000.0 {
-        return Err(super::error::invalid(field, "expected a nonnegative millisecond timestamp"));
+        return Err(super::error::invalid(
+            field,
+            "expected a nonnegative millisecond timestamp",
+        ));
     }
     Ok(())
 }
@@ -700,8 +757,17 @@ pub fn validate_annotation_id(value: &str) -> TimelineResult<()> {
         });
     let legacy = value.len() == 21
         && value.starts_with("note-")
-        && value[5..].chars().all(|ch| ch.is_ascii_hexdigit() && !ch.is_ascii_uppercase());
-    if uuidish || legacy { Ok(()) } else { Err(super::error::invalid("annotation id", "expected a UUID or note-<16 lowercase hex>")) }
+        && value[5..]
+            .chars()
+            .all(|ch| ch.is_ascii_hexdigit() && !ch.is_ascii_uppercase());
+    if uuidish || legacy {
+        Ok(())
+    } else {
+        Err(super::error::invalid(
+            "annotation id",
+            "expected a UUID or note-<16 lowercase hex>",
+        ))
+    }
 }
 
 /** Match Harness Job-style IDs; a supplied digest keeps new-tree retries repeatable. */
@@ -716,12 +782,16 @@ pub fn new_id(kind: &str, hex: &str) -> String {
 pub fn parse_record(type_name: &str, data: Value) -> Result<TimelineRecord, serde_json::Error> {
     match type_name {
         "plugin:timeline/import" => serde_json::from_value(data).map(TimelineRecord::Import),
-        "plugin:timeline/import-ready" => serde_json::from_value(data).map(TimelineRecord::ImportReady),
+        "plugin:timeline/import-ready" => {
+            serde_json::from_value(data).map(TimelineRecord::ImportReady)
+        }
         "plugin:timeline/remove" => serde_json::from_value(data).map(TimelineRecord::Remove),
         "plugin:timeline/tree" => serde_json::from_value(data).map(TimelineRecord::Tree),
         "plugin:timeline/select" => serde_json::from_value(data).map(TimelineRecord::Select),
         "plugin:timeline/report" => serde_json::from_value(data).map(TimelineRecord::Report),
-        "plugin:timeline/annotation" => serde_json::from_value(data).map(TimelineRecord::Annotation),
+        "plugin:timeline/annotation" => {
+            serde_json::from_value(data).map(TimelineRecord::Annotation)
+        }
         "plugin:timeline/reply" => serde_json::from_value(data).map(TimelineRecord::Reply),
         "plugin:timeline/delivery" => serde_json::from_value(data).map(TimelineRecord::Delivery),
         "plugin:timeline/priority" => serde_json::from_value(data).map(TimelineRecord::Priority),

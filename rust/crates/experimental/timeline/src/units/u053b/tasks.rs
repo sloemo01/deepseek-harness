@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::error::{invalid, TimelineResult};
+use super::error::{TimelineResult, invalid};
 use super::records::{Priority, Task, TaskMode, TaskPatch, TaskRevision, TaskStatus};
 
 pub const PROGRESS_STATES: [&str; 4] = ["done", "active", "pending", "blocked"];
@@ -17,7 +17,11 @@ pub struct ProgressPart {
 
 impl Default for ProgressPart {
     fn default() -> Self {
-        Self { fraction: 0.0, leaves: 0, titles: vec![] }
+        Self {
+            fraction: 0.0,
+            leaves: 0,
+            titles: vec![],
+        }
     }
 }
 
@@ -83,24 +87,50 @@ pub fn patch_tasks(
     limit: usize,
     source: &str,
 ) -> TimelineResult<Vec<Task>> {
-    if patches.is_empty() { return Err(invalid("tasks", "expected a nonempty batch")); }
-    if patches.len() > limit { return Err(invalid("tasks", format!("at most {limit} patches per batch"))); }
+    if patches.is_empty() {
+        return Err(invalid("tasks", "expected a nonempty batch"));
+    }
+    if patches.len() > limit {
+        return Err(invalid(
+            "tasks",
+            format!("at most {limit} patches per batch"),
+        ));
+    }
 
     let mut tasks = previous.to_vec();
-    let mut index_of: HashMap<String, usize> = tasks.iter().enumerate().map(|(i, t)| (t.id.clone(), i)).collect();
+    let mut index_of: HashMap<String, usize> = tasks
+        .iter()
+        .enumerate()
+        .map(|(i, t)| (t.id.clone(), i))
+        .collect();
     let mut seen = HashSet::new();
 
     for patch in patches {
         if patch.subtree == Some(true) && patch.status != Some(TaskStatus::Retired) {
-            return Err(invalid("tasks", "subtree:true requires status:\"retired\" and a note to retire the branch"));
+            return Err(invalid(
+                "tasks",
+                "subtree:true requires status:\"retired\" and a note to retire the branch",
+            ));
         }
-        if !seen.insert(patch.id.clone()) { return Err(invalid("tasks", format!("Duplicate task {}", patch.id))); }
+        if !seen.insert(patch.id.clone()) {
+            return Err(invalid("tasks", format!("Duplicate task {}", patch.id)));
+        }
         let before = index_of.get(&patch.id).map(|&i| tasks[i].clone());
-        let done = patch.done.or_else(|| before.as_ref().map(|task| task.done)).unwrap_or([0.0, 1.0]);
-        if done[0] > done[1] { return Err(invalid("tasks", "Completed units cannot exceed total units")); }
+        let done = patch
+            .done
+            .or_else(|| before.as_ref().map(|task| task.done))
+            .unwrap_or([0.0, 1.0]);
+        if done[0] > done[1] {
+            return Err(invalid(
+                "tasks",
+                "Completed units cannot exceed total units",
+            ));
+        }
         let status = patch.status.unwrap_or_else(|| {
             if patch.done.is_none() {
-                before.as_ref().map_or(TaskStatus::Pending, |task| task.status)
+                before
+                    .as_ref()
+                    .map_or(TaskStatus::Pending, |task| task.status)
             } else if done[0] == done[1] {
                 TaskStatus::Done
             } else if done[0] > 0.0 {
@@ -109,26 +139,53 @@ pub fn patch_tasks(
                 TaskStatus::Pending
             }
         });
-        let progress_mutation = patch.status.is_some() || patch.done.is_some() || patch.parent.is_some()
-            || patch.time_share.is_some() || patch.remaining.is_some();
-        if before.is_some() && progress_mutation && patch.note.as_deref().is_none_or(str::is_empty) {
-            return Err(invalid("tasks", format!("Task {} needs a note explaining its change", patch.id)));
+        let progress_mutation = patch.status.is_some()
+            || patch.done.is_some()
+            || patch.parent.is_some()
+            || patch.time_share.is_some()
+            || patch.remaining.is_some();
+        if before.is_some() && progress_mutation && patch.note.as_deref().is_none_or(str::is_empty)
+        {
+            return Err(invalid(
+                "tasks",
+                format!("Task {} needs a note explaining its change", patch.id),
+            ));
         }
         if source == "edit"
-            && matches!(status, TaskStatus::Blocked | TaskStatus::Paused | TaskStatus::Retired)
+            && matches!(
+                status,
+                TaskStatus::Blocked | TaskStatus::Paused | TaskStatus::Retired
+            )
             && patch.note.as_deref().is_none_or(str::is_empty)
             && before.as_ref().is_none_or(|task| task.status != status)
         {
-            return Err(invalid("tasks", format!("Task {} needs a reason", patch.id)));
+            return Err(invalid(
+                "tasks",
+                format!("Task {} needs a reason", patch.id),
+            ));
         }
-        if before.as_ref().is_some_and(|task| task.status == TaskStatus::Retired) && patch.status.is_none() {
-            return Err(invalid("tasks", "Restoring a task needs an explicit status"));
+        if before
+            .as_ref()
+            .is_some_and(|task| task.status == TaskStatus::Retired)
+            && patch.status.is_none()
+        {
+            return Err(invalid(
+                "tasks",
+                "Restoring a task needs an explicit status",
+            ));
         }
-        let title = patch.title.clone().or_else(|| before.as_ref().map(|task| task.title.clone()));
+        let title = patch
+            .title
+            .clone()
+            .or_else(|| before.as_ref().map(|task| task.title.clone()));
         let Some(title) = title else {
             return Err(invalid("tasks", format!("Task {} needs a title", patch.id)));
         };
-        let normalized_done = if status == TaskStatus::Done { [done[1], done[1]] } else { done };
+        let normalized_done = if status == TaskStatus::Done {
+            [done[1], done[1]]
+        } else {
+            done
+        };
         let task = Task {
             id: patch.id.clone(),
             parent: match &patch.parent {
@@ -136,10 +193,17 @@ pub fn patch_tasks(
                 None => before.as_ref().and_then(|task| task.parent.clone()),
             },
             title,
-            description: patch.description.clone().or_else(|| before.as_ref().map(|task| task.description.clone())).unwrap_or_default(),
+            description: patch
+                .description
+                .clone()
+                .or_else(|| before.as_ref().map(|task| task.description.clone()))
+                .unwrap_or_default(),
             status,
             done: normalized_done,
-            time_share: patch.time_share.or_else(|| before.as_ref().map(|task| task.time_share)).unwrap_or(1.0),
+            time_share: patch
+                .time_share
+                .or_else(|| before.as_ref().map(|task| task.time_share))
+                .unwrap_or(1.0),
             remaining: if status == TaskStatus::Done {
                 Some(0.0)
             } else {
@@ -148,52 +212,90 @@ pub fn patch_tasks(
                     None => before.as_ref().and_then(|task| task.remaining),
                 }
             },
-            mode: patch.mode.or_else(|| before.as_ref().map(|task| task.mode)).unwrap_or(TaskMode::Serial),
-            note: patch.note.clone().or_else(|| before.as_ref().map(|task| task.note.clone())).unwrap_or_default(),
-            details: patch.details.clone().or_else(|| before.as_ref().map(|task| task.details.clone())).unwrap_or_default(),
+            mode: patch
+                .mode
+                .or_else(|| before.as_ref().map(|task| task.mode))
+                .unwrap_or(TaskMode::Serial),
+            note: patch
+                .note
+                .clone()
+                .or_else(|| before.as_ref().map(|task| task.note.clone()))
+                .unwrap_or_default(),
+            details: patch
+                .details
+                .clone()
+                .or_else(|| before.as_ref().map(|task| task.details.clone()))
+                .unwrap_or_default(),
             priority: before.as_ref().and_then(|task| task.priority),
             created_at: before.as_ref().map_or(at, |task| task.created_at),
             updated_at: at,
-            history: before.as_ref().map_or_else(Vec::new, |task| task.history.clone()),
+            history: before
+                .as_ref()
+                .map_or_else(Vec::new, |task| task.history.clone()),
         };
         task.validate()?;
         if status == TaskStatus::Pending && task.done[0] != 0.0 {
-            return Err(invalid("tasks", "Pending tasks cannot have completed units"));
+            return Err(invalid(
+                "tasks",
+                "Pending tasks cannot have completed units",
+            ));
         }
-        if status == TaskStatus::Done && patch.remaining.is_some() && patch.remaining != Some(Some(0.0)) {
+        if status == TaskStatus::Done
+            && patch.remaining.is_some()
+            && patch.remaining != Some(Some(0.0))
+        {
             return Err(invalid("tasks", "Done tasks have no remaining work"));
         }
         ordered_insert(&mut tasks, &mut index_of, task);
     }
 
-    if tasks.len() > limit { return Err(invalid("tasks", format!("At most {limit} tasks per tree"))); }
+    if tasks.len() > limit {
+        return Err(invalid("tasks", format!("At most {limit} tasks per tree")));
+    }
 
-    let lookup: HashMap<String, Task> = tasks.iter().map(|task| (task.id.clone(), task.clone())).collect();
+    let lookup: HashMap<String, Task> = tasks
+        .iter()
+        .map(|task| (task.id.clone(), task.clone()))
+        .collect();
     let parent_of = |id: &str| -> TimelineResult<Option<String>> {
-        lookup.get(id).map(|task| task.parent.clone()).ok_or_else(|| invalid("tasks", format!("Unknown parent {id}")))
+        lookup
+            .get(id)
+            .map(|task| task.parent.clone())
+            .ok_or_else(|| invalid("tasks", format!("Unknown parent {id}")))
     };
     for task in &tasks {
         let mut ancestors = HashSet::from([task.id.clone()]);
         let mut parent = task.parent.clone();
         while let Some(id) = parent {
-            if !ancestors.insert(id.clone()) { return Err(invalid("tasks", "Task tree contains a cycle")); }
+            if !ancestors.insert(id.clone()) {
+                return Err(invalid("tasks", "Task tree contains a cycle"));
+            }
             parent = parent_of(&id)?;
         }
     }
 
     // Subtree retirement after all parent references validate.
-    let retire_roots: Vec<&TaskPatch> = patches.iter()
+    let retire_roots: Vec<&TaskPatch> = patches
+        .iter()
         .filter(|patch| patch.status == Some(TaskStatus::Retired) && patch.subtree == Some(true))
         .collect();
     if !retire_roots.is_empty() {
         let mut retired = HashSet::new();
-        for patch in &retire_roots { retired.insert(patch.id.clone()); }
+        for patch in &retire_roots {
+            retired.insert(patch.id.clone());
+        }
         let mut changed = true;
         while changed {
             changed = false;
             for task in &tasks {
-                if retired.contains(&task.id) { continue; }
-                if task.parent.as_ref().is_some_and(|parent| retired.contains(parent)) {
+                if retired.contains(&task.id) {
+                    continue;
+                }
+                if task
+                    .parent
+                    .as_ref()
+                    .is_some_and(|parent| retired.contains(parent))
+                {
                     retired.insert(task.id.clone());
                     changed = true;
                 }
@@ -208,23 +310,42 @@ pub fn patch_tasks(
     }
 
     // Rebuild lookup/index after retirement and enforce group constraints.
-    let lookup: HashMap<String, Task> = tasks.iter().map(|task| (task.id.clone(), task.clone())).collect();
+    let lookup: HashMap<String, Task> = tasks
+        .iter()
+        .map(|task| (task.id.clone(), task.clone()))
+        .collect();
     let patch_ids: HashSet<&str> = patches.iter().map(|patch| patch.id.as_str()).collect();
     for index in 0..tasks.len() {
         let task = tasks[index].clone();
-        if task.status == TaskStatus::Retired { continue; }
-        if task.parent.as_ref().is_some_and(|parent| lookup.get(parent).is_some_and(|parent| parent.status == TaskStatus::Retired)) {
+        if task.status == TaskStatus::Retired {
+            continue;
+        }
+        if task.parent.as_ref().is_some_and(|parent| {
+            lookup
+                .get(parent)
+                .is_some_and(|parent| parent.status == TaskStatus::Retired)
+        }) {
             return Err(invalid("tasks", "Retire the subtree or move its children"));
         }
-        let has_live_children = tasks.iter().any(|child| child.parent.as_deref() == Some(task.id.as_str()) && child.status != TaskStatus::Retired);
-        if !has_live_children { continue; }
+        let has_live_children = tasks.iter().any(|child| {
+            child.parent.as_deref() == Some(task.id.as_str()) && child.status != TaskStatus::Retired
+        });
+        if !has_live_children {
+            continue;
+        }
         if patch_ids.contains(task.id.as_str()) {
-            let patch = patches.iter().find(|patch| patch.id == task.id).expect("patch id membership");
+            let patch = patches
+                .iter()
+                .find(|patch| patch.id == task.id)
+                .expect("patch id membership");
             if patch.done.is_some() || patch.remaining.is_some() || patch.status.is_some() {
-                return Err(invalid("tasks", format!(
-                    "Group {} derives progress and status from children. Keep the group; retry with state changes only on its leaves.",
-                    task.id,
-                )));
+                return Err(invalid(
+                    "tasks",
+                    format!(
+                        "Group {} derives progress and status from children. Keep the group; retry with state changes only on its leaves.",
+                        task.id,
+                    ),
+                ));
             }
         }
         tasks[index].done = [0.0, 1.0];
@@ -232,12 +353,17 @@ pub fn patch_tasks(
     }
 
     let measures = measure_all(&tasks, false);
-    Ok(tasks.into_iter().map(|mut task| {
-        if let Some(measure) = measures.get(&Some(task.id.clone())) {
-            if measure.status != task.status { task.status = measure.status; }
-        }
-        task
-    }).collect())
+    Ok(tasks
+        .into_iter()
+        .map(|mut task| {
+            if let Some(measure) = measures.get(&Some(task.id.clone())) {
+                if measure.status != task.status {
+                    task.status = measure.status;
+                }
+            }
+            task
+        })
+        .collect())
 }
 
 fn revision_snapshot(task: &Task, measure: Option<&Measure>) -> (TaskStatus, f64, TaskRevision) {
@@ -247,48 +373,72 @@ fn revision_snapshot(task: &Task, measure: Option<&Measure>) -> (TaskStatus, f64
         measure.map_or(task.status, |measure| measure.status)
     };
     let progress = measure.map_or_else(|| task.done[0] / task.done[1], |measure| measure.progress);
-    (status, progress, TaskRevision {
-        parent: task.parent.clone(),
-        title: task.title.clone(),
-        description: task.description.clone(),
+    (
         status,
         progress,
-        previous_progress: None,
-        done: task.done,
-        weight: task.time_share,
-        note: task.note.clone(),
-        details: String::new(),
-        priority: task.priority,
-        at: 0.0,
-    })
+        TaskRevision {
+            parent: task.parent.clone(),
+            title: task.title.clone(),
+            description: task.description.clone(),
+            status,
+            progress,
+            previous_progress: None,
+            done: task.done,
+            weight: task.time_share,
+            note: task.note.clone(),
+            details: String::new(),
+            priority: task.priority,
+            at: 0.0,
+        },
+    )
 }
 
 /// Capture semantic edits, including derived group progress, in the same durable write.
 pub fn record_task_history(previous: &[Task], tasks: &[Task], at: f64) -> Vec<Task> {
-    let before: HashMap<&str, &Task> = previous.iter().map(|task| (task.id.as_str(), task)).collect();
+    let before: HashMap<&str, &Task> = previous
+        .iter()
+        .map(|task| (task.id.as_str(), task))
+        .collect();
     let old_measures = measure_all(previous, false);
     let measures = measure_all(tasks, false);
-    tasks.iter().map(|task| {
-        let old = before.get(task.id.as_str()).copied();
-        let (_, _, current) = revision_snapshot(task, measures.get(&Some(task.id.clone())));
-        let prior = old.map(|old| revision_snapshot(old, old_measures.get(&Some(old.id.clone()))).2);
-        let mut history = old.map_or_else(|| task.history.clone(), |old| old.history.clone());
-        let details_changed = old.is_none_or(|old| task.details != old.details);
-        let semantic_changed = prior.as_ref().is_none_or(|prior| {
-            prior.parent != current.parent || prior.title != current.title || prior.description != current.description
-                || prior.status != current.status || prior.progress != current.progress || prior.done != current.done
-                || prior.weight != current.weight || prior.note != current.note || prior.priority != current.priority
-        });
-        if details_changed || semantic_changed {
-            history.push(TaskRevision {
-                details: if details_changed { task.details.chars().take(400).collect() } else { String::new() },
-                at,
-                previous_progress: prior.map(|prior| prior.progress),
-                ..current
+    tasks
+        .iter()
+        .map(|task| {
+            let old = before.get(task.id.as_str()).copied();
+            let (_, _, current) = revision_snapshot(task, measures.get(&Some(task.id.clone())));
+            let prior =
+                old.map(|old| revision_snapshot(old, old_measures.get(&Some(old.id.clone()))).2);
+            let mut history = old.map_or_else(|| task.history.clone(), |old| old.history.clone());
+            let details_changed = old.is_none_or(|old| task.details != old.details);
+            let semantic_changed = prior.as_ref().is_none_or(|prior| {
+                prior.parent != current.parent
+                    || prior.title != current.title
+                    || prior.description != current.description
+                    || prior.status != current.status
+                    || prior.progress != current.progress
+                    || prior.done != current.done
+                    || prior.weight != current.weight
+                    || prior.note != current.note
+                    || prior.priority != current.priority
             });
-        }
-        Task { history, ..task.clone() }
-    }).collect()
+            if details_changed || semantic_changed {
+                history.push(TaskRevision {
+                    details: if details_changed {
+                        task.details.chars().take(400).collect()
+                    } else {
+                        String::new()
+                    },
+                    at,
+                    previous_progress: prior.map(|prior| prior.progress),
+                    ..current
+                });
+            }
+            Task {
+                history,
+                ..task.clone()
+            }
+        })
+        .collect()
 }
 
 /// User priority applies to a subtree; an explicit child priority overrides its parent.
@@ -300,10 +450,17 @@ pub fn priorities_of(tasks: &[Task]) -> HashMap<String, Option<Priority>> {
         result: &mut HashMap<String, Option<Priority>>,
         visiting: &mut HashSet<String>,
     ) -> Option<Priority> {
-        if let Some(value) = result.get(&task.id) { return *value; }
-        if !visiting.insert(task.id.clone()) { return task.priority; }
+        if let Some(value) = result.get(&task.id) {
+            return *value;
+        }
+        if !visiting.insert(task.id.clone()) {
+            return task.priority;
+        }
         let value = task.priority.or_else(|| {
-            task.parent.as_deref().and_then(|parent| by_id.get(parent)).and_then(|parent| visit(parent, by_id, result, visiting))
+            task.parent
+                .as_deref()
+                .and_then(|parent| by_id.get(parent))
+                .and_then(|parent| visit(parent, by_id, result, visiting))
         });
         visiting.remove(&task.id);
         result.insert(task.id.clone(), value);
@@ -311,7 +468,9 @@ pub fn priorities_of(tasks: &[Task]) -> HashMap<String, Option<Priority>> {
     }
     let mut result = HashMap::new();
     let mut visiting = HashSet::new();
-    for task in tasks { visit(task, &by_id, &mut result, &mut visiting); }
+    for task in tasks {
+        visit(task, &by_id, &mut result, &mut visiting);
+    }
     result
 }
 
@@ -329,17 +488,22 @@ pub fn prioritized_tasks(trees: &[(String, Vec<Task>)], limit: usize) -> Vec<Pri
     let mut result = vec![];
     for (tree_id, tasks) in trees {
         let priorities = priorities_of(tasks);
-        let parents: HashSet<&str> = tasks.iter()
+        let parents: HashSet<&str> = tasks
+            .iter()
             .filter(|task| task.status != TaskStatus::Retired)
             .filter_map(|task| task.parent.as_deref())
             .collect();
         for task in tasks.iter().filter(|task| {
-            !parents.contains(task.id.as_str()) && matches!(task.status, TaskStatus::Active | TaskStatus::Pending)
+            !parents.contains(task.id.as_str())
+                && matches!(task.status, TaskStatus::Active | TaskStatus::Pending)
         }) {
             if let Some(Some(priority)) = priorities.get(&task.id) {
                 result.push(PrioritizedTask {
-                    tree: tree_id.clone(), task: task.id.clone(), title: task.title.clone(),
-                    priority: *priority, status: task.status,
+                    tree: tree_id.clone(),
+                    task: task.id.clone(),
+                    title: task.title.clone(),
+                    priority: *priority,
+                    status: task.status,
                 });
             }
         }
@@ -352,7 +516,10 @@ pub fn prioritized_tasks(trees: &[(String, Vec<Task>)], limit: usize) -> Vec<Pri
 /// Measure each leaf and group once, including the virtual root at `None`.
 pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, Measure> {
     let mut children: HashMap<Option<String>, Vec<&Task>> = HashMap::new();
-    for task in tasks.iter().filter(|task| task.status != TaskStatus::Retired) {
+    for task in tasks
+        .iter()
+        .filter(|task| task.status != TaskStatus::Retired)
+    {
         children.entry(task.parent.clone()).or_default().push(task);
     }
     let mut result: HashMap<Option<String>, Measure> = HashMap::new();
@@ -368,11 +535,26 @@ pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, 
         let rows = children.get(&key)?.clone();
         let mut values = Vec::new();
         for task in rows {
-            let mut value = visit(Some(task.id.as_str()), task.mode, children, result, with_parts).unwrap_or_else(|| {
-                let progress = if task.status == TaskStatus::Done { 1.0 } else { task.done[0] / task.done[1] };
+            let mut value = visit(
+                Some(task.id.as_str()),
+                task.mode,
+                children,
+                result,
+                with_parts,
+            )
+            .unwrap_or_else(|| {
+                let progress = if task.status == TaskStatus::Done {
+                    1.0
+                } else {
+                    task.done[0] / task.done[1]
+                };
                 Measure {
                     progress,
-                    remaining: if task.status == TaskStatus::Done { Some(0.0) } else { task.remaining },
+                    remaining: if task.status == TaskStatus::Done {
+                        Some(0.0)
+                    } else {
+                        task.remaining
+                    },
                     status: task.status,
                     parts: None,
                 }
@@ -382,7 +564,11 @@ pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, 
                 parts.done.fraction = value.progress;
                 let remainder = remainder_state(value.status);
                 parts.get_mut(remainder).fraction = 1.0 - value.progress;
-                let part_state = if value.status == TaskStatus::Done { "done" } else { remainder };
+                let part_state = if value.status == TaskStatus::Done {
+                    "done"
+                } else {
+                    remainder
+                };
                 let part = parts.get_mut(part_state);
                 part.leaves = 1;
                 part.titles = vec![task.title.clone()];
@@ -391,9 +577,17 @@ pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, 
             result.insert(Some(task.id.clone()), value.clone());
             values.push((task, value));
         }
-        let largest = values.iter().map(|(task, _)| task.time_share).fold(0.0_f64, f64::max);
-        if largest <= 0.0 { return None; }
-        let total: f64 = values.iter().map(|(task, _)| task.time_share / largest).sum();
+        let largest = values
+            .iter()
+            .map(|(task, _)| task.time_share)
+            .fold(0.0_f64, f64::max);
+        if largest <= 0.0 {
+            return None;
+        }
+        let total: f64 = values
+            .iter()
+            .map(|(task, _)| task.time_share / largest)
+            .sum();
         let states: Vec<TaskStatus> = values.iter().map(|(_, value)| value.status).collect();
         let status = if states.iter().all(|state| *state == TaskStatus::Done) {
             TaskStatus::Done
@@ -406,12 +600,20 @@ pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, 
         } else {
             TaskStatus::Pending
         };
-        let durations: Vec<f64> = values.iter().map(|(_, value)| value.remaining.unwrap_or(0.0)).collect();
+        let durations: Vec<f64> = values
+            .iter()
+            .map(|(_, value)| value.remaining.unwrap_or(0.0))
+            .collect();
         let unknown_remaining = values.iter().any(|(_, value)| value.remaining.is_none());
         let progress = if status == TaskStatus::Done {
             1.0
         } else {
-            (values.iter().map(|(task, item)| (task.time_share / largest) * item.progress).sum::<f64>() / total).min(0.9999)
+            (values
+                .iter()
+                .map(|(task, item)| (task.time_share / largest) * item.progress)
+                .sum::<f64>()
+                / total)
+                .min(0.9999)
         };
         let mut measure = Measure {
             progress,
@@ -435,7 +637,8 @@ pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, 
                         part.fraction += (task.time_share / largest / total) * child.fraction;
                         part.leaves += child.leaves;
                         let remaining_slots = 6usize.saturating_sub(part.titles.len());
-                        part.titles.extend(child.titles.iter().take(remaining_slots).cloned());
+                        part.titles
+                            .extend(child.titles.iter().take(remaining_slots).cloned());
                     }
                 }
             }
@@ -443,7 +646,11 @@ pub fn measure_all(tasks: &[Task], with_parts: bool) -> HashMap<Option<String>, 
             let rest = parts.active.fraction + parts.pending.fraction + parts.blocked.fraction;
             for state in ["active", "pending", "blocked"] {
                 let fraction = parts.get(state).fraction;
-                parts.get_mut(state).fraction = if rest == 0.0 { 0.0 } else { fraction / rest * (1.0 - measure.progress) };
+                parts.get_mut(state).fraction = if rest == 0.0 {
+                    0.0
+                } else {
+                    fraction / rest * (1.0 - measure.progress)
+                };
             }
             if rest == 0.0 {
                 let state = remainder_state(measure.status);

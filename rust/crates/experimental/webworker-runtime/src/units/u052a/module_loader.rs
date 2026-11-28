@@ -12,8 +12,8 @@ use serde_json::Value;
 
 use crate::units::u052b::memory_vfs::{MemoryVfs, VfsResult};
 
-use super::posix_path::{dirname, extname, is_absolute, join, normalize};
 use super::module_proxies::{module_proxies, module_proxy_prefixes};
+use super::posix_path::{dirname, extname, is_absolute, join, normalize};
 
 pub const RESOLUTION_EXTENSIONS: [&str; 4] = [".js", ".json", ".mjs", ".cjs"];
 pub const RESOLUTION_INDEXES: [&str; 4] = ["index.js", "index.json", "index.mjs", "index.cjs"];
@@ -47,12 +47,25 @@ pub struct ModuleLoadError {
 }
 
 impl std::fmt::Display for ModuleLoadError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { f.write_str(&self.message) }
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
 }
 impl std::error::Error for ModuleLoadError {}
 
 fn error(request: &str, parent: &str, chain: &[String]) -> ModuleLoadError {
-    let chain_text = if chain.is_empty() { String::new() } else { format!("\nRequire stack:\n{}", chain.iter().map(|path| format!("- {path}")).collect::<Vec<_>>().join("\n")) };
+    let chain_text = if chain.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "\nRequire stack:\n{}",
+            chain
+                .iter()
+                .map(|path| format!("- {path}"))
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    };
     ModuleLoadError {
         code: "MODULE_NOT_FOUND",
         message: format!("Cannot find module '{request}'{chain_text}"),
@@ -66,23 +79,38 @@ fn package_root(candidate: &str) -> Option<(String, String)> {
         let mut parts = candidate.split('/');
         let scope = parts.next()?;
         let name = parts.next()?;
-        if name.is_empty() { return None; }
-        Some((format!("{scope}/{name}"), parts.collect::<Vec<_>>().join("/")))
+        if name.is_empty() {
+            return None;
+        }
+        Some((
+            format!("{scope}/{name}"),
+            parts.collect::<Vec<_>>().join("/"),
+        ))
     } else {
         let mut parts = candidate.split('/');
         let name = parts.next()?;
-        if name.is_empty() { return None; }
+        if name.is_empty() {
+            return None;
+        }
         Some((name.into(), parts.collect::<Vec<_>>().join("/")))
     }
 }
 
-fn object_get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> { value.as_object()?.get(key) }
+fn object_get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
+    value.as_object()?.get(key)
+}
 
 fn walk_exports(target: &Value, subpath: &str, exact: bool) -> Option<Value> {
-    let key = if subpath.is_empty() { ".".to_owned() } else { format!("./{subpath}") };
+    let key = if subpath.is_empty() {
+        ".".to_owned()
+    } else {
+        format!("./{subpath}")
+    };
     match target {
         Value::String(value) if exact => Some(Value::String(value.clone())),
-        Value::Array(values) => values.iter().find_map(|value| walk_exports(value, subpath, exact)),
+        Value::Array(values) => values
+            .iter()
+            .find_map(|value| walk_exports(value, subpath, exact)),
         Value::Object(map) => {
             if let Some(hit) = map.get(&key) {
                 return walk_exports(hit, "", true);
@@ -90,7 +118,9 @@ fn walk_exports(target: &Value, subpath: &str, exact: bool) -> Option<Value> {
             if !exact {
                 for condition in RESOLUTION_CONDITIONS {
                     if let Some(hit) = map.get(condition) {
-                        if let Some(found) = walk_exports(hit, subpath, exact) { return Some(found); }
+                        if let Some(found) = walk_exports(hit, subpath, exact) {
+                            return Some(found);
+                        }
                     }
                 }
             }
@@ -100,7 +130,9 @@ fn walk_exports(target: &Value, subpath: &str, exact: bool) -> Option<Value> {
                 if let Some((prefix, suffix)) = pattern.split_once('*') {
                     if key.starts_with(prefix) && key.ends_with(suffix) {
                         let star = &key[prefix.len()..key.len() - suffix.len()];
-                        if let Value::String(text) = replacement { return Some(Value::String(text.replace('*', star))); }
+                        if let Value::String(text) = replacement {
+                            return Some(Value::String(text.replace('*', star)));
+                        }
                     }
                 }
             }
@@ -111,31 +143,55 @@ fn walk_exports(target: &Value, subpath: &str, exact: bool) -> Option<Value> {
 }
 
 fn resolve_target(target: &str, package_dir: &str) -> Option<String> {
-    if target.starts_with("./") { Some(normalize(&join(&[package_dir, target]))) } else { None }
+    if target.starts_with("./") {
+        Some(normalize(&join(&[package_dir, target])))
+    } else {
+        None
+    }
 }
 
 fn probe_file(vfs: &MemoryVfs, path: &str) -> Option<String> {
-    if vfs.stat(path).ok().is_some_and(|stats| stats.is_file()) { return Some(normalize(path)); }
+    if vfs.stat(path).ok().is_some_and(|stats| stats.is_file()) {
+        return Some(normalize(path));
+    }
     let extension = extname(path);
-    if RESOLUTION_EXTENSIONS.contains(&extension.as_str()) { return None; }
+    if RESOLUTION_EXTENSIONS.contains(&extension.as_str()) {
+        return None;
+    }
     for extension in RESOLUTION_EXTENSIONS {
         let candidate = format!("{path}{extension}");
-        if vfs.stat(&candidate).ok().is_some_and(|stats| stats.is_file()) { return Some(normalize(&candidate)); }
+        if vfs
+            .stat(&candidate)
+            .ok()
+            .is_some_and(|stats| stats.is_file())
+        {
+            return Some(normalize(&candidate));
+        }
     }
     None
 }
 
 fn probe_directory(vfs: &MemoryVfs, path: &str) -> Option<String> {
-    if !vfs.stat(path).ok().is_some_and(|stats| stats.is_directory()) { return None; }
+    if !vfs
+        .stat(path)
+        .ok()
+        .is_some_and(|stats| stats.is_directory())
+    {
+        return None;
+    }
     let package_json = join(&[path, "package.json"]);
     if let Ok(text) = vfs.read_to_string(&package_json) {
         if let Ok(package) = serde_json::from_str::<Value>(&text) {
             if let Some(main) = package.get("main").and_then(Value::as_str) {
-                if let Some(hit) = probe_file(vfs, &join(&[path, main])) { return Some(hit); }
+                if let Some(hit) = probe_file(vfs, &join(&[path, main])) {
+                    return Some(hit);
+                }
             }
         }
     }
-    RESOLUTION_INDEXES.iter().find_map(|index| probe_file(vfs, &join(&[path, index])))
+    RESOLUTION_INDEXES
+        .iter()
+        .find_map(|index| probe_file(vfs, &join(&[path, index])))
 }
 
 fn resolve_exports_in_package(vfs: &MemoryVfs, package_dir: &str, subpath: &str) -> Option<String> {
@@ -148,7 +204,9 @@ fn resolve_exports_in_package(vfs: &MemoryVfs, package_dir: &str, subpath: &str)
 }
 
 fn resolve_package_directory(vfs: &MemoryVfs, package_dir: &str, subpath: &str) -> Option<String> {
-    if let Some(hit) = resolve_exports_in_package(vfs, package_dir, subpath) { return Some(hit); }
+    if let Some(hit) = resolve_exports_in_package(vfs, package_dir, subpath) {
+        return Some(hit);
+    }
     if subpath.is_empty() {
         return probe_directory(vfs, package_dir);
     }
@@ -160,8 +218,12 @@ fn node_modules_start_dirs(parent: &str) -> Vec<String> {
     let mut dirs = vec![];
     let mut current = normalize(parent);
     loop {
-        if !current.ends_with("node_modules") { dirs.push(join(&[&current, "node_modules"])); }
-        if current == "/" { break; }
+        if !current.ends_with("node_modules") {
+            dirs.push(join(&[&current, "node_modules"]));
+        }
+        if current == "/" {
+            break;
+        }
         current = dirname(&current);
     }
     dirs.push("/node_modules".into());
@@ -171,26 +233,51 @@ fn node_modules_start_dirs(parent: &str) -> Vec<String> {
 }
 
 /// Resolve `request` as Node-style CommonJS would from `parent`.
-pub fn resolve_module(vfs: &MemoryVfs, request: &str, parent: &str, require_chain: &[String]) -> Result<ModuleSpecifier, ModuleLoadError> {
-    if let Some(hit) = module_proxies().get(request) { return Ok(ModuleSpecifier::Static((*hit).into())); }
-    for (prefix, replacement) in module_proxy_prefixes() {
-        if request.starts_with(prefix) { return Ok(ModuleSpecifier::Static((*replacement).into())); }
+pub fn resolve_module(
+    vfs: &MemoryVfs,
+    request: &str,
+    parent: &str,
+    require_chain: &[String],
+) -> Result<ModuleSpecifier, ModuleLoadError> {
+    if let Some(hit) = module_proxies().get(request) {
+        return Ok(ModuleSpecifier::Static((*hit).into()));
     }
-    let parent_dir = if is_absolute(parent) && vfs.stat(parent).ok().is_some_and(|stats| stats.is_file()) { dirname(parent) } else { normalize(parent) };
-    if request.starts_with("./") || request.starts_with("../") || request == "." || request == ".." {
+    for (prefix, replacement) in module_proxy_prefixes() {
+        if request.starts_with(prefix) {
+            return Ok(ModuleSpecifier::Static((*replacement).into()));
+        }
+    }
+    let parent_dir =
+        if is_absolute(parent) && vfs.stat(parent).ok().is_some_and(|stats| stats.is_file()) {
+            dirname(parent)
+        } else {
+            normalize(parent)
+        };
+    if request.starts_with("./") || request.starts_with("../") || request == "." || request == ".."
+    {
         let base = join(&[&parent_dir, request]);
-        if let Some(hit) = probe_file(vfs, &base).or_else(|| probe_directory(vfs, &base)) { return Ok(ModuleSpecifier::File(hit)); }
+        if let Some(hit) = probe_file(vfs, &base).or_else(|| probe_directory(vfs, &base)) {
+            return Ok(ModuleSpecifier::File(hit));
+        }
         return Err(error(request, parent, require_chain));
     }
     if is_absolute(request) {
-        if let Some(hit) = probe_file(vfs, request).or_else(|| probe_directory(vfs, request)) { return Ok(ModuleSpecifier::File(hit)); }
+        if let Some(hit) = probe_file(vfs, request).or_else(|| probe_directory(vfs, request)) {
+            return Ok(ModuleSpecifier::File(hit));
+        }
         return Err(error(request, parent, require_chain));
     }
-    let Some((root, subpath)) = package_root(request) else { return Err(error(request, parent, require_chain)); };
+    let Some((root, subpath)) = package_root(request) else {
+        return Err(error(request, parent, require_chain));
+    };
     for modules_dir in node_modules_start_dirs(&parent_dir) {
         let package_dir = join(&[&modules_dir, &root]);
-        if !vfs.exists(&package_dir) { continue; }
-        if let Some(hit) = resolve_package_directory(vfs, &package_dir, &subpath) { return Ok(ModuleSpecifier::File(hit)); }
+        if !vfs.exists(&package_dir) {
+            continue;
+        }
+        if let Some(hit) = resolve_package_directory(vfs, &package_dir, &subpath) {
+            return Ok(ModuleSpecifier::File(hit));
+        }
     }
     Err(error(request, parent, require_chain))
 }
@@ -205,20 +292,34 @@ pub struct ModuleMap {
 }
 
 impl ModuleMap {
-    pub fn is_loaded(&self, path: &str) -> bool { self.cache.get(path).is_some_and(|entry| entry.loaded) }
+    pub fn is_loaded(&self, path: &str) -> bool {
+        self.cache.get(path).is_some_and(|entry| entry.loaded)
+    }
 
     pub fn begin(&mut self, path: &str) -> bool {
-        if self.loading.contains(path) { return false; }
+        if self.loading.contains(path) {
+            return false;
+        }
         self.loading.insert(path.into());
-        self.cache.entry(path.into()).or_insert_with(|| ModuleCacheEntry {
-            id: path.into(), filename: path.into(), loaded: false, exports: Value::Object(Default::default()), children: vec![], paths: node_modules_start_dirs(&dirname(path)),
-        });
+        self.cache
+            .entry(path.into())
+            .or_insert_with(|| ModuleCacheEntry {
+                id: path.into(),
+                filename: path.into(),
+                loaded: false,
+                exports: Value::Object(Default::default()),
+                children: vec![],
+                paths: node_modules_start_dirs(&dirname(path)),
+            });
         true
     }
 
     pub fn finish(&mut self, path: &str, exports: Value) {
         self.loading.remove(path);
-        if let Some(entry) = self.cache.get_mut(path) { entry.loaded = true; entry.exports = exports; }
+        if let Some(entry) = self.cache.get_mut(path) {
+            entry.loaded = true;
+            entry.exports = exports;
+        }
     }
 
     pub fn invalidate(&mut self, path: &str) {
@@ -234,7 +335,10 @@ struct _PackageMain {
 }
 
 /// Convenient result for filesystem-backed module text.
-pub fn load_module_text(vfs: &MemoryVfs, resolution: &ModuleSpecifier) -> VfsResult<Option<String>> {
+pub fn load_module_text(
+    vfs: &MemoryVfs,
+    resolution: &ModuleSpecifier,
+) -> VfsResult<Option<String>> {
     match resolution {
         ModuleSpecifier::Static(_) => Ok(None),
         ModuleSpecifier::File(path) => vfs.read_to_string(path).map(Some),

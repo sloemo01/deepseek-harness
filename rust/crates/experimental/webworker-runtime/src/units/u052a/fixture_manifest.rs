@@ -35,16 +35,37 @@ pub fn parse_preview_fixture_manifest(value: Value) -> anyhow::Result<PreviewFix
     let manifest: PreviewFixtureManifest = serde_json::from_value(value)
         .map_err(|error| anyhow::anyhow!("preview fixture manifest: {error}"))?;
     if manifest.version != PREVIEW_FIXTURE_MANIFEST_VERSION {
-        anyhow::bail!("preview fixture manifest: unsupported version {}", manifest.version);
+        anyhow::bail!(
+            "preview fixture manifest: unsupported version {}",
+            manifest.version
+        );
     }
     for entry in &manifest.fixtures {
-        if entry.path.starts_with('/') || entry.path.split('/').any(|part| part.is_empty() || part == "." || part == "..") {
-            anyhow::bail!("preview fixture manifest: fixture path {:?} must stay relative", entry.path);
+        if entry.path.starts_with('/')
+            || entry
+                .path
+                .split('/')
+                .any(|part| part.is_empty() || part == "." || part == "..")
+        {
+            anyhow::bail!(
+                "preview fixture manifest: fixture path {:?} must stay relative",
+                entry.path
+            );
         }
-        if entry.title.trim().is_empty() { anyhow::bail!("preview fixture manifest: fixture {:?} needs a title", entry.path); }
+        if entry.title.trim().is_empty() {
+            anyhow::bail!(
+                "preview fixture manifest: fixture {:?} needs a title",
+                entry.path
+            );
+        }
         for link in &entry.links {
-            if link.label.trim().is_empty() || !(link.url.starts_with("https://") || link.url.starts_with("http://")) {
-                anyhow::bail!("preview fixture manifest: invalid link for {:?}", entry.path);
+            if link.label.trim().is_empty()
+                || !(link.url.starts_with("https://") || link.url.starts_with("http://"))
+            {
+                anyhow::bail!(
+                    "preview fixture manifest: invalid link for {:?}",
+                    entry.path
+                );
             }
         }
     }

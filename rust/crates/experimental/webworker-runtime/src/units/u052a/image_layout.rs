@@ -1,6 +1,6 @@
 //! Virtual filesystem image layout contract shared by packer, host, and worker.
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub const DEFAULT_ROOT: &str = "/dsh";
 pub const IMAGE_FILE_NAME: &str = "vfs-image.tar.gz";
@@ -10,7 +10,15 @@ pub const IMAGE_HOME_DIRECTORY: &str = "home";
 pub const IMAGE_EMPTY_DIRECTORIES: [&str; 3] = ["home/", "workspace/", "tmp/"];
 pub const IMAGE_OVERLAY_DIRECTORIES: [&str; 2] = ["home", "workspace"];
 pub const LOWERING_VERSION: &str = "dsh-webworker-lowering-v1";
-pub const WRAPPER_PARAMS: [&str; 7] = ["exports", "require", "module", "__filename", "__dirname", "import_meta", "__als"];
+pub const WRAPPER_PARAMS: [&str; 7] = [
+    "exports",
+    "require",
+    "module",
+    "__filename",
+    "__dirname",
+    "import_meta",
+    "__als",
+];
 
 pub fn platform_entry_config() -> Value {
     json!({

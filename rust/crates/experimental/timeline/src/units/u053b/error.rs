@@ -9,11 +9,17 @@ pub struct TimelineError {
 
 impl TimelineError {
     pub fn new(message: impl Into<String>) -> Self {
-        Self { message: message.into(), code: None }
+        Self {
+            message: message.into(),
+            code: None,
+        }
     }
 
     pub fn coded(message: impl Into<String>, code: &'static str) -> Self {
-        Self { message: message.into(), code: Some(code) }
+        Self {
+            message: message.into(),
+            code: Some(code),
+        }
     }
 
     pub fn invalid_argument(message: impl Into<String>) -> Self {
@@ -42,7 +48,10 @@ pub fn invalid(field: &str, detail: impl fmt::Display) -> TimelineError {
 pub fn require_id(value: &str, field: &str) -> TimelineResult<()> {
     let trimmed = value.trim();
     if trimmed.is_empty() || trimmed.len() > 80 || trimmed.len() != value.len() {
-        return Err(invalid(field, "expected a non-empty identifier of at most 80 characters"));
+        return Err(invalid(
+            field,
+            "expected a non-empty identifier of at most 80 characters",
+        ));
     }
     Ok(())
 }
