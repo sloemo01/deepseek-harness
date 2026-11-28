@@ -1,0 +1,484 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/timeline/src/client/Annotations.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "\"timeline-annotations\"",
+    "aria-labelledby": "{label}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "h3",
+      "props": {
+        "id": "{label}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('annotations')"
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "\"timeline-muted\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "annotations.length"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "annotations.length === 0 ? (\n        <p className=\"timeline-muted\">{t('emptyAnnotations')}</p>\n      ) : (\n        <ol className=\"timeline-annotation-list\" aria-live=\"polite\">\n          {annotations.map(annotation => (\n            <li key={annotation.id} className=\"timeline-annotation\" data-resolved={annotation.reply !== null}>\n              {targetTitle === undefined ? null : (\n                <p className=\"timeline-annotation-target\">{targetTitle(annotation.target)}</p>\n              )}\n              <div className=\"timeline-annotation-heading\">\n                <strong>{t(annotation.control === undefined ? 'annotationUser' : 'controlRequest')}</strong>\n                <time dateTime={new Date(annotation.createdAt).toISOString()}>\n                  {new Date(annotation.createdAt).toLocaleString(locale)}\n                </time>\n                <Tag tone={annotationStatus(annotation).tone}>{t(annotationStatus(annotation).labelKey)}</Tag>\n              </div>\n              <Markdown text={annotation.text} t={t} />\n              {annotation.reply === null ? null : (\n                <div className=\"timeline-annotation-reply\">\n                  <div className=\"timeline-annotation-heading\">\n                    <strong>{t('annotationAgent')}</strong>\n                    <time dateTime={new Date(annotation.reply.createdAt).toISOString()}>\n                      {new Date(annotation.reply.createdAt).toLocaleString(locale)}\n                    </time>\n                  </div>\n                  <Markdown text={annotation.reply.text} t={t} />\n                </div>\n              )}\n            </li>\n          ))}\n        </ol>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/Annotations.tsx
+{
+  "type": "element",
+  "tag": "details",
+  "props": {
+    "className": "\"timeline-discussion-history\"",
+    "open": "{open}",
+    "onToggle": "{(event) => {\n        if (event.currentTarget.open !== open) onToggle(event.currentTarget.open)\n      }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "summary",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('discussionHistory')"
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "\"timeline-tab-count\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "view.annotations.length"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open ? (\n        <Annotations\n          locale={locale}\n          annotations={view.annotations.toReversed().sort((a, b) => b.createdAt - a.createdAt)}\n          targetTitle={(target) => {\n            if (target.kind === 'report') {\n              const report = view.reports.find(item => item.id === target.report)\n              return report === undefined ? (\n                t('detailUnavailable')\n              ) : (\n                <>\n                  {t('levelSummary', { level: report.level + 1, period: formatPeriod(savedPeriod(report) ?? report.end - report.start) })}\n                  : {new Date(report.start).toLocaleString(locale)} – {new Date(report.end).toLocaleString(locale)}\n                </>\n              )\n            }\n            const tree = view.trees.find(item => item.id === target.tree)\n            return target.kind === 'tree'\n              ? `${t('tasks')}: ${tree?.title ?? t('detailUnavailable')}`\n              : `${tree?.title ?? ''} · ${tree?.tasks.find(item => item.id === target.task)?.title ?? t('detailUnavailable')}`\n          }}\n          t={t}\n        />\n      ) : null"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/Annotations.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "open ? (\n        <form\n          className=\"timeline-annotation-editor\"\n          onSubmit={(event) => {\n            void submit(event)\n          }}\n          aria-busy={busy}\n        >\n          <label htmlFor={`${label}-input`}>{t('addAnnotation')}</label>\n          <textarea\n            id={`${label}-input`}\n            ref={input}\n            value={text}\n            maxLength={4000}\n            rows={4}\n            placeholder={t('annotationPlaceholder')}\n            disabled={busy}\n            onChange={(event) => {\n              update({ text: event.currentTarget.value, id: null, messageKey: null })\n            }}\n          />\n          <div>\n            <span className=\"timeline-annotation-count\">{text.length} / 4,000</span>\n            <Button type=\"button\" disabled={busy} onClick={() => { update(emptyDraft) }}>\n              {t('cancelAnnotation')}\n            </Button>\n            <Button type=\"submit\" disabled={busy || !text.trim()}>\n              {t('saveAnnotation')}\n            </Button>\n          </div>\n        </form>\n      ) : null"
+    },
+    {
+      "type": "expression",
+      "text": "messageKey === null ? null : (\n        <p\n          className={messageKey === 'annotationSaveFailed' ? 'timeline-error' : 'timeline-muted'}\n          role={messageKey === 'annotationSaveFailed' ? 'alert' : 'status'}\n        >\n          {t(messageKey)}\n        </p>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/Panel.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "\"dsh-timeline\"",
+    "data-detail": "{page?.target.kind}",
+    "ref": "{container}",
+    "data-timeline-dock-open": "{tabInfo.sidebar.expanded && tabInfo.tab.visible}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "header",
+      "props": {
+        "className": "\"timeline-panel-header\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {},
+          "children": [
+            {
+              "type": "element",
+              "tag": "strong",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('title')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "small",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('guide')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "\"timeline-tabs\"",
+        "role": "\"tablist\"",
+        "aria-label": "{t('title')}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "tabIds.map(tab => (\n          <button\n            key={tab}\n            id={`${id}-${tab}`}\n            data-tab={tab}\n            role=\"tab\"\n            type=\"button\"\n            aria-selected={state.tab === tab}\n            aria-controls={`${id}-content`}\n            tabIndex={state.tab === tab ? 0 : -1}\n            onClick={() => { actions.update({ tab }) }}\n            onKeyDown={(event) => {\n              const index = tabIds.indexOf(tab)\n              const next: ViewState['tab'] | undefined =\n                event.key === 'Home'\n                  ? tabIds[0]\n                  : event.key === 'End'\n                    ? tabIds[1]\n                    : event.key === 'ArrowRight' || event.key === 'ArrowLeft'\n                      ? tabIds[(index + 1) % tabIds.length]\n                      : undefined\n              if (next === undefined) return\n              event.preventDefault()\n              actions.update({ tab: next })\n              event.currentTarget.parentElement\n                ?.querySelector<HTMLButtonElement>(`[data-tab=\"${next}\"]`)\n                ?.focus()\n            }}\n          >\n            {t(tab === 'tasks' ? 'tasks' : 'reports')}\n            {tab === 'timeline' && view !== undefined ? (\n              <span className=\"timeline-tab-count\" aria-hidden=\"true\">\n                {view.reports.filter(report => report.source !== 'no-activity').length}\n              </span>\n            ) : null}\n          </button>\n        ))"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "view === undefined ? (\n        <p role=\"status\">{t('loading')}</p>\n      ) : (\n        <div role=\"tabpanel\" id={`${id}-content`} aria-labelledby={`${id}-${state.tab}`} tabIndex={0}>\n          {page !== undefined ? (\n            <Details\n              locale={locale}\n              view={view}\n              target={page.target}\n              decimals={settings?.progressDecimals ?? 2}\n              back={() => { back(page) }}\n              open={open}\n              requestTask={requestTask}\n              playback={playback}\n              setPriority={setPriority}\n              annotate={annotate}\n              annotationDraft={{\n                draft: state.drafts[draftKey] ?? emptyDraft,\n                update: (patch) => { actions.draft(draftKey, patch) },\n              }}\n              t={t}\n            />\n          ) : state.tab === 'tasks' ? (\n            <TaskTree\n              sessionId={sessionId}\n              view={view}\n              state={state}\n              now={now}\n              decimals={settings?.progressDecimals ?? 2}\n              segmented={settings?.segmentedProgress ?? true}\n              update={actions.update}\n              toggle={actions.toggle}\n              openTask={(tree, task) => { open({ kind: 'task', tree, task }) }}\n              requestTask={requestTask}\n              playback={playback}\n              running={running}\n              importTree={importTree}\n              removeTree={async (tree) => {\n                const result = await removeTree(tree)\n                actions.forgetTree(tree)\n                return result\n              }}\n              t={t}\n            />\n          ) : (\n            <>\n              {settings?.reportsEnabled === false ? (\n                <p className=\"timeline-notice\" role=\"status\">\n                  {t('reportsDisabled')}\n                </p>\n              ) : null}\n              {view.error ? (\n                <p className=\"timeline-error\" role=\"alert\">\n                  {t('failed')} {view.error}\n                </p>\n              ) : null}\n              <Schedule\n                locale={locale}\n                cadence={settings ?? defaultReportCadence}\n                view={view}\n                state={state}\n                now={now}\n                update={actions.update}\n                openReport={(report) => { open({ kind: 'report', report }) }}\n                t={t}\n              />\n            </>\n          )}\n          {page === undefined ? (\n            <DiscussionHistory\n              locale={locale}\n              view={view}\n              open={state.historyOpen}\n              onToggle={(historyOpen) => { actions.update({ historyOpen }) }}\n              t={t}\n            />\n          ) : null}\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TaskActions.tsx
+{
+  "type": "element",
+  "tag": "Button",
+  "props": {
+    "className": "{wholePlan ? 'timeline-playback' : 'timeline-task-action'}",
+    "data-action": "{status === 'done' ? 'done' : action}",
+    "data-pending": "{waiting}",
+    "aria-label": "{label}",
+    "disabled": "{busy || !available || waiting}",
+    "onClick": "{() => {\n        void perform(() => request({ action, tree, ...(task === undefined ? {} : { task }) }))\n      }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "status === 'done' ? (\n        <IconCheckOutlineRegular size={18} />\n      ) : action === 'pause' ? (\n        <IconPauseOutlineRegular size={18} />\n      ) : (\n        <IconPlayOutlineRegular size={18} />\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "text"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TaskActions.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{\n        busy\n          ? t('sendingTaskRequest')\n          : waiting\n            ? `${label} · ${t(control.delivery === 'unknown' ? 'controlDeliveryUnknown' : 'controlWaitingHint')}`\n            : retry\n              ? `${label} · ${t('controlUnconfirmedHint')}`\n              : `${label} · ${t('taskControlsHint')}`\n      }",
+    "side": "\"top\"",
+    "portal": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "\"timeline-playback-anchor\"",
+        "tabIndex": "{waiting ? 0 : undefined}",
+        "role": "{waiting ? 'group' : undefined}",
+        "aria-label": "{waiting ? label : undefined}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "playbackButton"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TaskActions.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{wholePlan ? 'timeline-plan-controls' : 'timeline-task-controls'}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "wholePlan ? (\n        <div\n          className=\"timeline-overall\"\n          role={available ? 'group' : undefined}\n          aria-label={available ? t('taskControls') : undefined}\n          aria-busy={busy || waiting}\n        >\n          {available ? playbackControl : null}\n          {children}\n        </div>\n      ) : (\n        <div\n          className=\"timeline-task-grid\"\n          role=\"group\"\n          aria-label={t('taskControls')}\n          aria-busy={busy || waiting}\n        >\n          <Menu\n            open={menu}\n            onClose={() => { setMenu(false) }}\n            side=\"top\"\n            portal\n            compact\n            autoFocus\n            className=\"timeline-priority-menu\"\n            selectedId={task.priority ?? 'none'}\n            anchor={\n              <Button\n                className=\"timeline-task-action timeline-priority-trigger\"\n                aria-label={`${t('priority')}: ${priority ?? t('noPriority')}`}\n                title={t('priorityHint')}\n                aria-haspopup=\"menu\"\n                aria-expanded={menu}\n                disabled={busy || status === 'retired'}\n                onClick={() => { setMenu(!menu) }}\n              >\n                <IconQueueOutlineRegular size={16} />\n                <span className=\"timeline-priority-title\">{t('priority')}:</span>\n                <span className=\"timeline-priority-badge\" data-priority={priority ?? 'none'}>\n                  {priority ?? t('noPriority')}\n                </span>\n                <IconChevronsUpDownOutlineRegular size={12} />\n              </Button>\n            }\n            items={[\n              ...priorities.map(value => ({\n                id: value,\n                label: (\n                  <span className=\"timeline-priority-option\">\n                    <span className=\"timeline-priority-badge\" data-priority={value}>\n                      {value}\n                    </span>\n                    {t(`priority${value}`)}\n                  </span>\n                ),\n              })),\n              {\n                id: 'none',\n                label:\n                  parentPriority === null ? t('noPriority') : `${t('inheritedPriority')}: ${parentPriority}`,\n              },\n            ]}\n            onSelect={(value) => {\n              setMenu(false)\n              const priority = priorities.find(item => item === value) ?? null\n              if (priority !== task.priority && setPriority !== undefined)\n                void perform(() => setPriority(priority), true)\n            }}\n          />\n          {playbackControl}\n          <Button\n            className=\"timeline-task-action\"\n            aria-label={t('addAnnotation')}\n            aria-pressed={annotationOpen}\n            aria-expanded={annotationOpen}\n            disabled={busy || status === 'retired'}\n            onClick={annotate}\n          >\n            <IconListPenOutlineRegular size={18} />\n            <span>{t('addAnnotation')}</span>\n          </Button>\n        </div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "message !== null ? (\n        <small className=\"timeline-error\" role=\"alert\">\n          {t(message)}\n        </small>\n      ) : null"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TaskCard.tsx
+{
+  "type": "element",
+  "tag": "DisclosureRow",
+  "props": {
+    "className": "\"timeline-tool-update\"",
+    "icon": "{<TimelineIcon size={14} />}",
+    "title": "{t(failed ? 'taskUpdateFailed' : phase === 'start' ? 'taskUpdatePending' : 'taskUpdate')}",
+    "open": "{expanded}",
+    "expandable": "{!pending}",
+    "onToggle": "{toggle}",
+    "running": "{pending}",
+    "expandOnRowClick": "true",
+    "collapsedContent": "{\n        receipt === null ? null : (\n          <span className=\"timeline-tool-summary\">\n            <span>{receipt.title}</span>\n            <span>{change(receipt.before, receipt.after)}</span>\n          </span>\n        )\n      }",
+    "headerAccessory": "{\n        receipt === null ? null : (\n          <Button\n            size=\"sm\"\n            className=\"timeline-card-open\"\n            aria-label={t('openTaskTree')}\n            title={t('openTaskTree')}\n            onClick={() => { openTask(receipt.tree) }}\n          >\n            <IconRightUpOutlineRegular size={14} />\n          </Button>\n        )\n      }"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "receipt === null ? (\n        <pre className={failed ? 'timeline-card-failure' : 'timeline-card-raw'}>{text}</pre>\n      ) : (\n        <section\n          className=\"timeline-task-card\"\n          aria-label={receipt.title}\n          data-increased={receipt.after > receipt.before}\n        >\n          <header className=\"timeline-card-heading\">\n            <strong title={receipt.title}>\n              <TimelineIcon size={14} />\n              <span>{receipt.title}</span>\n            </strong>\n            <div\n              className=\"timeline-card-progress\"\n              aria-label={`${t('progress')}: ${change(receipt.before, receipt.after)}`}\n            >\n              {percent(receipt.before) === percent(receipt.after) ? null : (\n                <>\n                  <strong>\n                    {formatProgress(receipt.before, decimals)}\n                    <span>%</span>\n                  </strong>\n                  <IconChevronRightOutlineRegular size={12} />\n                </>\n              )}\n              <strong>\n                {formatProgress(receipt.after, decimals)}\n                <span>%</span>\n              </strong>\n            </div>\n          </header>\n          <div className=\"timeline-card-meta\">\n            <span>{receipt.branch}</span>\n            <span title={new Date(receipt.at).toLocaleString(locale)}>\n              <time dateTime={new Date(receipt.at).toISOString()}>\n                {new Date(receipt.at).toLocaleTimeString(locale, {\n                  hour: '2-digit',\n                  minute: '2-digit',\n                  hour12: false,\n                })}\n              </time>\n              {gap !== null && gap >= 0 ? <> · {gapLabel}</> : null}\n            </span>\n          </div>\n          <ul className=\"timeline-card-tasks\">\n            {receipt.tasks.map((task, index) => (\n              <li key={task.id}>\n                <Tooltip\n                  label={`${task.title}\\n${t(task.status)}${task.note ? ` · ${task.note}` : ''}`}\n                  side=\"top\"\n                  portal\n                  delayMs={500}\n                >\n                  <button\n                    type=\"button\"\n                    className=\"timeline-card-task\"\n                    data-status={task.status}\n                    aria-label={`${task.title} · ${t(task.status)} · ${change(task.before, task.after)}`}\n                    aria-describedby={task.note ? `${descriptionId}-${index}` : undefined}\n                    onClick={() => { openTask(receipt.tree, task.id) }}\n                  >\n                    <span className=\"timeline-card-status\" aria-hidden=\"true\">\n                      {task.status === 'done' ? (\n                        <IconCheckOutlineRegular size={14} />\n                      ) : task.status === 'active' ? (\n                        <IconClockOutlineRegular size={14} />\n                      ) : (\n                        <span className=\"timeline-status-dot\" />\n                      )}\n                    </span>\n                    <span className=\"timeline-card-task-copy\">\n                      <span>{task.title}</span>\n                      <span id={`${descriptionId}-${index}`}>{task.note}</span>\n                    </span>\n                    {['blocked', 'paused', 'retired'].includes(task.status) ? (\n                      <span className=\"timeline-card-state\">{t(task.status)}</span>\n                    ) : null}\n                    <span className=\"timeline-card-task-progress\">\n                      {percent(task.before) === percent(task.after) ? null : (\n                        <>\n                          <span>{percent(task.before)}</span>\n                          <IconChevronRightOutlineRegular size={10} />\n                        </>\n                      )}\n                      <span>{percent(task.after)}</span>\n                    </span>\n                  </button>\n                </Tooltip>\n              </li>\n            ))}\n          </ul>\n          {receipt.total > receipt.tasks.length ? (\n            <button type=\"button\" className=\"timeline-card-more\" onClick={() => { openTask(receipt.tree) }}>\n              {t('taskUpdateMore', { count: receipt.total - receipt.tasks.length })}\n              <IconRightUpOutlineRegular size={14} />\n            </button>\n          ) : null}\n        </section>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "receipt !== null || inspect === undefined ? null : (\n        <Button size=\"sm\" className=\"timeline-card-inspect\" onClick={inspect}>\n          {t('details')}\n        </Button>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TaskTree.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "key": "{item.id}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "\"timeline-task\"",
+        "data-status": "{status}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "nested ? (\n                <button\n                  className=\"timeline-disclosure\"\n                  aria-label={item.title}\n                  aria-expanded={expanded}\n                  onClick={() => { toggle(tree.id, item.id) }}\n                >\n                  <span className=\"timeline-caret\" data-expanded={expanded}>\n                    <IconChevronRightOutlineRegular size={14} />\n                  </span>\n                </button>\n              ) : (\n                <span className=\"timeline-leaf\" data-status={status} aria-hidden=\"true\">\n                  {status === 'done' ? (\n                    <IconCheckOutlineRegular size={14} />\n                  ) : (\n                    <span className=\"timeline-status-dot\" />\n                  )}\n                </span>\n              )"
+        },
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "className": "\"timeline-task-title\"",
+            "data-tree-id": "{tree.id}",
+            "data-task-id": "{item.id}",
+            "onClick": "{() => { openTask(tree.id, item.id) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "item.title"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "small",
+              "props": {},
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Tag",
+                  "props": {
+                    "tone": "{statusTones[status]}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t(status)"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "priority === null ? null : (\n                    <span className=\"timeline-priority-badge\" data-priority={priority}>\n                      {priority}\n                    </span>\n                  )"
+                },
+                {
+                  "type": "expression",
+                  "text": "item.note ? <span className=\"timeline-task-note\">{item.note}</span> : null"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Progress",
+          "props": {
+            "label": "{`${item.title} ${t('progress')}`}",
+            "value": "{measure.progress}",
+            "status": "{status}",
+            "decimals": "{decimals}",
+            "parts": "{measure.parts}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "\"timeline-percent\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "formatProgress(measure.progress, decimals)"
+            },
+            {
+              "type": "text",
+              "text": "%"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "nested && expanded ? <ul>{rows(item.id)}</ul> : null"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TaskTree.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "\"timeline-task-tree\"",
+    "aria-label": "{t('tasks')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "nav",
+      "props": {
+        "className": "\"timeline-tree-navigation\"",
+        "aria-label": "{t('taskTreeChoice')}",
+        "data-single": "{single || undefined}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "view.trees.length === 0 || missing ? null : (\n          <>\n            {single ? null : (\n              <Button\n                className=\"timeline-icon-button\"\n                aria-label={t('previousTree')}\n                title={t('previousTree')}\n                disabled={previous === undefined}\n                onClick={previous === undefined ? undefined : () => { select(previous) }}\n              >\n                <IconChevronLeftOutlineRegular size={18} />\n              </Button>\n            )}\n            <div className=\"timeline-tree-label\">\n              <div className=\"timeline-tree-picker\">\n                <select\n                  aria-label={t('taskTreeChoice')}\n                  value={tree?.id ?? ''}\n                  onChange={(event) => {\n                    const selected = view.trees.find(item => item.id === event.currentTarget.value)\n                    if (selected !== undefined) select(selected)\n                  }}\n                >\n                  {view.trees.map(item => (\n                    <option key={item.id} value={item.id}>\n                      {item.title}\n                    </option>\n                  ))}\n                </select>\n              </div>\n              {single ? null : (\n                <small>\n                  {treeIndex + 1} / {view.trees.length}\n                </small>\n              )}\n            </div>\n            {single ? null : (\n              <Button\n                className=\"timeline-icon-button\"\n                aria-label={t('nextTree')}\n                title={t('nextTree')}\n                disabled={next === undefined}\n                onClick={next === undefined ? undefined : () => { select(next) }}\n              >\n                <IconChevronRightOutlineRegular size={18} />\n              </Button>\n            )}\n          </>\n        )"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "\"timeline-tree-actions\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "<Menu\n              open={menuOpen}\n              onClose={() => { setMenuOpen(false) }}\n              align=\"end\"\n              portal\n              compact\n              autoFocus\n              anchor={\n                <Button\n                  ref={menuButton}\n                  className=\"timeline-icon-button\"\n                  aria-label={t('treeActions')}\n                  title={t('treeActions')}\n                  aria-haspopup=\"menu\"\n                  aria-expanded={menuOpen}\n                  onClick={() => { setMenuOpen(!menuOpen) }}\n                >\n                  <IconEllipsisOutlineRegular size={18} />\n                </Button>\n              }\n              items={[\n                ...(tree?.tasks.some(task => parents.has(task.id))\n                  ? [\n                    {\n                      id: 'expand',\n                      label: t('expandAll'),\n                      icon: <IconChevronDownOutlineRegular size={16} />,\n                    },\n                    {\n                      id: 'collapse',\n                      label: t('collapseAll'),\n                      icon: <IconChevronRightOutlineRegular size={16} />,\n                    },\n                  ]\n                  : []),\n                {\n                  id: 'import',\n                  label: t('importTree'),\n                  icon: <IconPlusOutlineRegular size={16} />,\n                  disabled: running,\n                },\n                ...(tree === undefined\n                  ? []\n                  : [\n                    {\n                      id: 'export',\n                      label: t('exportTree'),\n                      icon: <IconDownloadOutlineRegular size={16} />,\n                    },\n                    {\n                      id: 'remove',\n                      label: t('deleteTree'),\n                      icon: <IconTrashOutlineRegular size={16} />,\n                      danger: true,\n                      disabled: running,\n                    },\n                  ]),\n              ]}\n              onSelect={(id) => {\n                setMenuOpen(false)\n                setMessage(null)\n                if (id === 'import' || id === 'remove') {\n                  menuButton.current?.focus({ preventScroll: true })\n                  if (id === 'remove') setDeleteTarget(tree)\n                  setTransfer(id)\n                  return\n                }\n                // Every remaining menu item is registered only for a selected tree.\n                // oxlint-disable-next-line typescript/no-non-null-assertion\n                const selected = tree!\n                if (id === 'export') {\n                  try {\n                    exportTree(selected, view.annotations, sessionId)\n                  } catch (error: unknown) {\n                    setMessage(error instanceof Error ? error.message : t('treeTransferFailed'))\n                  }\n                  return\n                }\n                update({\n                  collapsed: {\n                    ...state.collapsed,\n                    [selected.id]:\n                      id === 'expand'\n                        ? []\n                        : selected.tasks.filter(task => parents.has(task.id)).map(task => task.id),\n                  },\n                })\n                setMenuOpen(false)\n              }}\n            />"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "message === null ? null : (\n        <p className=\"timeline-error\" role=\"alert\">\n          {message}\n        </p>\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "TreeTransfer",
+      "props": {
+        "key": "{transfer}",
+        "sessionId": "{sessionId}",
+        "mode": "{transfer}",
+        "tree": "{\n          transfer === 'remove'\n            ? (view.trees.find(item => item.id === deleteTarget?.id) ?? deleteTarget)\n            : tree\n        }",
+        "view": "{view}",
+        "running": "{running}",
+        "decimals": "{decimals}",
+        "t": "{t}",
+        "close": "{() => { setTransfer(null) }}",
+        "importTree": "{importTree}",
+        "removeTree": "{removeTree}",
+        "imported": "{(id, warning) => {\n          update({ tree: id, tab: 'tasks', details: { ...state.details, tasks: [] } })\n          setMessage(warning ? t('treeNotifyUnknown') : null)\n        }}",
+        "removed": "{(warning) => {\n          setMessage(warning ? t('treeNotifyUnknown') : null)\n        }}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "tree === undefined ? (\n        <div className=\"timeline-empty\">\n          {missing ? (\n            <>\n              <p role=\"status\">{t('treeUnavailable')}</p>\n              {view.activeTreeId === null ? null : (\n                <Button variant=\"outline\" onClick={() => { update({ tree: null }) }}>\n                  {t('openActiveTree')}\n                </Button>\n              )}\n            </>\n          ) : (\n            <>\n              <p>{t('emptyTasks')}</p>\n              <p className=\"timeline-muted\">{t('planHint')}</p>\n              <Button\n                variant=\"outline\"\n                disabled={running}\n                title={running ? t('treeIdleRequired') : undefined}\n                onClick={() => { setTransfer('import') }}\n              >\n                {t('importTree')}\n              </Button>\n            </>\n          )}\n        </div>\n      ) : (\n        <>\n          <div className=\"timeline-overview\" data-status={overall?.status ?? 'pending'}>\n            <div className=\"timeline-overview-title\">\n              <strong>{t('progress')}</strong>\n              <Tag tone={statusTones[overall?.status ?? 'pending']}>{t(overall?.status ?? 'pending')}</Tag>\n            </div>\n            <TaskActions\n              playback={playback}\n              key={tree.id}\n              tree={tree}\n              status={overall?.status ?? 'pending'}\n              request={requestTask}\n              t={t}\n            >\n              <Progress\n                label={t('progress')}\n                value={overall?.progress ?? 0}\n                status={overall?.status ?? 'pending'}\n                decimals={decimals}\n                parts={overall?.parts}\n                t={t}\n              />\n              <strong>\n                {formatProgress(overall?.progress ?? 0, decimals)}\n                <span>%</span>\n              </strong>\n            </TaskActions>\n            <div className=\"timeline-task-stats\">\n              <span>\n                {done}/{leaves.length} {t('leafTasks')}\n              </span>\n              <span>\n                {t('elapsed')}: {formatMinutes(Math.floor(elapsed / MINUTE_MS))}\n                {working ? (\n                  <>\n                    {' · '}\n                    <span className=\"timeline-eta\">\n                      {t('remaining')}: {remainingText}\n                      <Tooltip label={estimateHint} side=\"top\" maxWidth={320} portal openOnClick>\n                        <Button\n                          className=\"timeline-icon-button timeline-estimate-help\"\n                          aria-label={t('estimateHelp')}\n                        >\n                          <IconQuestionOutlineRegular size={14} />\n                        </Button>\n                      </Tooltip>\n                    </span>\n                  </>\n                ) : null}\n              </span>\n            </div>\n          </div>\n          <ul className=\"timeline-tasks\">{rows(null)}</ul>\n        </>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/timeline/src/client/TreeTransfer.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "{mode !== null}",
+    "onClose": "{() => {\n        if (!busy) close()\n      }}",
+    "title": "{t(mode === 'remove' ? 'deleteTree' : 'importTree')}",
+    "closeLabel": "{t('cancel')}",
+    "className": "\"timeline-transfer\"",
+    "description": "{\n        remove ? t('deleteTreeHint', { title: tree.title }) : t('checkpointHint')\n      }",
+    "footer": "{\n        <>\n          {remove ? (\n            <Button\n              disabled={busy}\n              onClick={() => {\n                try {\n                  exportTree(tree, view.annotations, sessionId)\n                } catch (error: unknown) {\n                  setError(error instanceof Error ? error.message : t('treeTransferFailed'))\n                }\n              }}\n            >\n              {t('exportTree')}\n            </Button>\n          ) : null}\n          <Button disabled={busy} onClick={close}>\n            {t('cancel')}\n          </Button>\n          <Button\n            variant={mode === 'remove' ? 'outline' : 'primary'}\n            className={mode === 'remove' ? 'timeline-delete' : undefined}\n            disabled={busy || running || submit === undefined}\n            onClick={submit === undefined ? undefined : () => { void perform(submit) }}\n          >\n            {t(busy ? 'saving' : mode === 'remove' ? 'deleteTree' : 'importTree')}\n          </Button>\n        </>\n      }"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "mode === 'import' ? (\n        <div className=\"timeline-transfer-options\">\n          <input\n            ref={input}\n            type=\"file\"\n            accept=\".json,application/json\"\n            hidden\n            aria-label={t('chooseCheckpoint')}\n            onChange={(event) => {\n              const selected = event.currentTarget.files?.[0]\n              event.currentTarget.value = ''\n              if (selected !== undefined) void read(selected)\n            }}\n          />\n          <Button\n            variant=\"outline\"\n            disabled={busy}\n            data-modal-autofocus\n            onClick={() => input.current?.click()}\n          >\n            {t('chooseCheckpoint')}\n          </Button>\n          {file === null ? null : (\n            <div>\n              <strong>{file.checkpoint.toJson().title}</strong>\n              <p className=\"timeline-muted\">{file.name}</p>\n              <p>\n                {t('taskCount', { count: file.checkpoint.tasks.length })} ·{' '}\n                {formatProgress(progress, decimals)}%\n              </p>\n            </div>\n          )}\n          <label>\n            <input\n              type=\"checkbox\"\n              disabled={busy}\n              checked={proceed}\n              onChange={(event) => {\n                setProceed(event.currentTarget.checked)\n                requestId.current = randomUUID()\n              }}\n            />\n            {t('continueCheckpoint')}\n          </label>\n          <label>\n            <input\n              type=\"checkbox\"\n              disabled={busy}\n              checked={copy}\n              onChange={(event) => {\n                setCopy(event.currentTarget.checked)\n                requestId.current = randomUUID()\n              }}\n            />\n            {t('copyCheckpoint')}\n          </label>\n        </div>\n      ) : null"
+    },
+    {
+      "type": "expression",
+      "text": "running ? <p role=\"status\">{t('treeIdleRequired')}</p> : null"
+    },
+    {
+      "type": "expression",
+      "text": "error === null ? null : (\n        <p className=\"timeline-error\" role=\"alert\">\n          {error}\n        </p>\n      )"
+    }
+  ]
+}
