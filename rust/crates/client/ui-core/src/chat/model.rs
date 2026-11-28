@@ -868,6 +868,18 @@ pub struct TurnProcessChatData {
     pub message_count: u32,
     pub tool_call_count: u32,
     pub subagent_count: u32,
+    /// Terminal/open lifecycle mirrored from the owning Turn location when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_status: Option<TurnStatus>,
+    /// Terminal end reason mirrored from the owning Turn location when known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_reason: Option<TurnEndReason>,
+    /// Real turn/start time in Unix epoch ms; absent when paging has not loaded it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_time_ms: Option<i64>,
+    /// Real turn/end time in Unix epoch ms; absent while the Turn is open or unloaded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_time_ms: Option<i64>,
 }
 
 /// Merge-extensible renderer payload. Variants cover the shipped Chat business modules.

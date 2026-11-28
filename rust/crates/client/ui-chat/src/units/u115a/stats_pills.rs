@@ -26,6 +26,10 @@ use crate::units::u115a::locale::{t, t_with};
 use crate::units::u115a::model::{ChatNode, ChatNodeData, ToolCallBlock, assistant_step_reading};
 use crate::units::u115a::settings::PerformanceUsageMode;
 
+/// Canonical whole-log projection keys read by the composer pills.
+pub const SESSION_STATS_KEY: &str = SESSION_STATS_PROJECTION_KEY;
+pub const TOKEN_USAGE_KEY: &str = TokenUsageProjectionDefinition::KEY;
+
 /// Pure derivation used by composer statistics pills. Field names mirror the
 /// durable `sessionStats` projection so projection and fallback swap wholesale.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -104,6 +108,21 @@ pub fn derive_stats<'a>(nodes: impl IntoIterator<Item = &'a ChatNode>) -> Window
     stats
 }
 
+fn fold_conversation_tool_time(
+    block: &dsh_client_ui_conversation::units::u117a::records::ToolCallBlock,
+) -> u64 {
+    let own = if let ConversationToolPhase::Settled(result) = &block.phase {
+        (result.time - block.time).max(0) as u64
+    } else {
+        0
+    };
+    own + block
+        .sub_calls
+        .iter()
+        .map(fold_conversation_tool_time)
+        .sum::<u64>()
+}
+
 /// Equivalent fallback over the native conversation assembler's node window.
 /// The production shell renders that window; Chat-target tests exercise the
 /// typed Chat-node fold above. Both carry the same timing/token semantics.
@@ -137,9 +156,7 @@ pub fn derive_stats_from_conversation_nodes(nodes: &[ConversationNode]) -> Windo
                 }
             }
             ConversationNode::Tool { block, .. } => {
-                if let ConversationToolPhase::Settled(result) = &block.phase {
-                    stats.tool_ms += (result.time - block.time).max(0) as u64;
-                }
+                stats.tool_ms += fold_conversation_tool_time(block);
             }
             _ => {}
         }
@@ -186,8 +203,8 @@ pub fn cache_hit_percent(usage: &TokenUsageProjection) -> Option<String> {
 }
 
 /// Compact duration: 45.2s under a minute, 2m42s from there on.
-pub fn format_compact_duration(ms: u64, locale: Locale) -> String {
-    let seconds = ms as f64 / 1000.0;
+pub fn format_compact_duration(ms: f64, locale: Locale) -> String {
+    let seconds = ms / 1000.0;
     if seconds < 60.0 {
         let rounded = (seconds * 10.0).round() / 10.0;
         let text = if rounded.fract() == 0.0 {
@@ -330,19 +347,19 @@ pub fn activity_pill_model(
     if stats.llm_ms > 0 {
         rows.push(StatDialogRow {
             label: t(locale, "stats.dialog.llmTime"),
-            value: format_compact_duration(stats.llm_ms, locale),
+            value: format_compact_duration(stats.llm_ms as f64, locale),
         });
     }
     if stats.tool_ms > 0 {
         rows.push(StatDialogRow {
             label: t(locale, "stats.dialog.toolTime"),
-            value: format_compact_duration(stats.tool_ms, locale),
+            value: format_compact_duration(stats.tool_ms as f64, locale),
         });
     }
     if stats.ttft_steps > 0 {
         rows.push(StatDialogRow {
             label: t(locale, "stats.dialog.ttft"),
-            value: format_compact_duration(stats.ttft_ms / stats.ttft_steps, locale),
+            value: format_compact_duration(stats.ttft_ms as f64 / stats.ttft_steps as f64, locale),
         });
     }
     if let Some(speed) = &speed {
@@ -430,6 +447,28 @@ pub fn usage_pill_model(
         Some(exact_count(total, locale)),
         rows,
     ))
+}
+
+/// Resolve both ordered dock readings from canonical projection values and the
+/// window-scoped fallback. The durable `sessionStats` value wins wholesale;
+/// token usage has no fallback because window paging cannot reconstruct the
+/// whole-log billing buckets.
+pub fn composer_stat_models(
+    session_stats_value: Option<&Value>,
+    token_usage_value: Option<&Value>,
+    fallback: WindowStats,
+    mode: PerformanceUsageMode,
+    locale: Locale,
+) -> (Option<StatPillModel>, Option<StatPillModel>) {
+    let stats = session_stats_value
+        .and_then(decode_session_stats)
+        .map(WindowStats::from)
+        .unwrap_or(fallback);
+    let usage = token_usage_value.and_then(decode_token_usage);
+    (
+        activity_pill_model(stats, mode, locale),
+        usage_pill_model(usage.as_ref(), mode, locale),
+    )
 }
 
 /// Dialog open state shared by the two dock pills. At most one is open.
@@ -750,5 +789,108 @@ mod tests {
         apply_stats_pill_gesture(&mut open, StatsPillGesture::Toggle(StatId::Usage));
         assert!(!open.activity);
         assert!(open.usage);
+    }
+
+    #[test]
+    fn conversation_fallback_counts_nested_tools_and_decode_inputs() {
+        use dsh_client_ui_conversation::units::u117a::records::{
+            AssistantTiming, ToolCallBlock as ConversationToolCallBlock, ToolPhase, ToolResult,
+        };
+
+        let child = ConversationToolCallBlock {
+            call_id: "child".into(),
+            parent_call_id: Some("root".into()),
+            name: "child".into(),
+            turn: 1,
+            step: 1,
+            time: 3_100,
+            args_raw: "{}".into(),
+            phase: ToolPhase::Settled(ToolResult {
+                seq: 8,
+                time: 3_300,
+                content: Vec::new(),
+                is_error: false,
+                error: None,
+                meta: None,
+            }),
+            sub_calls: Vec::new(),
+        };
+        let root = ConversationToolCallBlock {
+            call_id: "root".into(),
+            parent_call_id: None,
+            name: "root".into(),
+            turn: 1,
+            step: 1,
+            time: 3_000,
+            args_raw: "{}".into(),
+            phase: ToolPhase::Settled(ToolResult {
+                seq: 9,
+                time: 4_500,
+                content: Vec::new(),
+                is_error: false,
+                error: None,
+                meta: None,
+            }),
+            sub_calls: vec![child],
+        };
+        let nodes = vec![
+            ConversationNode::Assistant {
+                seq: 2,
+                message_id: None,
+                time: 2_200,
+                turn: 1,
+                step: 1,
+                blocks: Vec::new(),
+                usage: Some(serde_json::json!({ "outputTokens": 30 })),
+                request_config: None,
+                timing: Some(AssistantTiming {
+                    step_start_time: Some(1_000),
+                    first_token_time: Some(1_200),
+                    completed_time: 2_200,
+                }),
+                interrupted: false,
+            },
+            ConversationNode::Tool {
+                seq: 3,
+                block: root,
+            },
+        ];
+        let stats = derive_stats_from_conversation_nodes(&nodes);
+        assert_eq!(stats.turns, 1);
+        assert_eq!(stats.steps, 1);
+        assert_eq!(stats.llm_ms, 1_200);
+        assert_eq!(stats.tool_ms, 1_700);
+        assert_eq!(stats.ttft_ms, 200);
+        assert_eq!(stats.decode_ms, 1_000);
+        assert_eq!(stats.decode_tokens, 30);
+    }
+
+    #[test]
+    fn durable_session_stats_projection_wins_over_window_fallback() {
+        let projected = serde_json::json!({
+            "turns": 8,
+            "steps": 13,
+            "llmMs": 21_000,
+            "toolMs": 2_000,
+            "ttftMs": 3_000,
+            "ttftSteps": 6,
+            "decodeMs": 10_000,
+            "decodeTokens": 500
+        });
+        let usage = serde_json::json!({
+            "uncachedInputTokens": 10,
+            "outputTokens": 5,
+            "cacheReadTokens": 90,
+            "cacheWriteTokens": 0
+        });
+        let (activity, usage_model) = composer_stat_models(
+            Some(&projected),
+            Some(&usage),
+            WindowStats::default(),
+            PerformanceUsageMode::Detailed,
+            Locale::En,
+        );
+        assert_eq!(activity.expect("activity").segments[0], "8 turns 13 steps");
+        assert_eq!(usage_model.expect("usage").segments[0], "105 tok");
     }
 }

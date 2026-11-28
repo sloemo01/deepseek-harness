@@ -17,6 +17,7 @@ use dsh_client_ui_conversation::units::u117a::records::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::units::u115a::stats_pills::{WindowStats, derive_stats_from_conversation_nodes};
 use crate::units::u120d::events::{
     AssistantBlock as ExactAssistantBlock, ChatNodeData as ExactNodeData, ChatVisibility,
     ConversationEvent, ConversationLocation, ConversationMatch, ConversationMatchRole,
@@ -1066,6 +1067,13 @@ impl BrowserTranscriptAssembler {
             }
         }
         rows
+    }
+
+    /// Window-scoped statistics fallback borrowed directly from the assembled
+    /// conversation nodes. This folds in place and therefore does not clone the
+    /// transcript merely to render composer readings.
+    pub fn stats_fallback(&self) -> WindowStats {
+        derive_stats_from_conversation_nodes(self.base.nodes())
     }
 
     /// Materialize the complete lossless browser transcript.

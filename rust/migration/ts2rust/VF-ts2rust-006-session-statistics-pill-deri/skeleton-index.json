@@ -1,0 +1,36 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "lines": 349,
+      "bytes": 13993,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "WindowStats",
+    "StatPillProps",
+    "PillContent"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Translate",
+    "StatId"
+  ],
+  "classes": [],
+  "functions": [
+    "deriveStats",
+    "formatDuration",
+    "cacheHitPercent",
+    "billedInputTokens",
+    "exactCount",
+    "reading",
+    "useSessionStats",
+    "decodeSpeed",
+    "PlainPill",
+    "DialogPill"
+  ],
+  "jsxRoots": 10,
+  "typeConversionNotes": 8
+}
