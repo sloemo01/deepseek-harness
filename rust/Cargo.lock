@@ -2412,7 +2412,11 @@ dependencies = [
 name = "dsh-compaction-command-compact"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-trait",
  "dsh-prelude",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
