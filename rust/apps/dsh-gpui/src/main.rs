@@ -345,7 +345,7 @@ fn install_session_runtime(
     runtime_entity: Entity<ChatRuntime>,
     sessions: std::sync::Arc<ClientSessions>,
     terminals: Arc<ClientTerminals>,
-    session_control: remote::NativeSessionControl,
+    session_control: Option<remote::NativeSessionControl>,
     session_id: api::SessionId,
     cx: &mut App,
 ) {
@@ -378,7 +378,9 @@ fn install_session_runtime(
                 runtime.session = Some(binding.session.clone());
                 runtime.sessions = Some(sessions.clone());
                 runtime.terminals = Some(terminals.clone());
-                runtime.session_control = Some(session_control);
+                if let Some(control) = session_control {
+                    runtime.session_control = Some(control);
+                }
                 runtime.replace_entries(initial);
                 runtime.replace_projection_values(initial_projections);
                 cx.notify();
@@ -2965,7 +2967,14 @@ impl HarnessShell {
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                        install_session_runtime(
+                            runtime_entity,
+                            sessions,
+                            terminals,
+                            None,
+                            session_id,
+                            cx,
+                        )
                     });
                 }
                 Err(error) => {
@@ -3033,7 +3042,14 @@ impl HarnessShell {
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                        install_session_runtime(
+                            runtime_entity,
+                            sessions,
+                            terminals,
+                            None,
+                            session_id,
+                            cx,
+                        )
                     });
                 }
                 Err(error) => {
@@ -3490,7 +3506,7 @@ impl HarnessShell {
         let session_id = api::SessionId::new(session);
         cx.spawn(async move |_, cx| {
             let _ = cx.update(|cx| {
-                install_session_runtime(runtime_entity, sessions, terminals, session_id, cx)
+                install_session_runtime(runtime_entity, sessions, terminals, None, session_id, cx)
             });
         })
         .detach();
@@ -6829,7 +6845,7 @@ fn main() {
                                         cx.notify();
                                     });
                                     let _ = cx.update(|cx| {
-                                        install_session_runtime(runtime.clone(), sessions, terminals, session_control, id, cx)
+                                        install_session_runtime(runtime.clone(), sessions, terminals, Some(session_control), id, cx)
                                     });
                                 }
                                 Err(error) => {
