@@ -456,6 +456,19 @@ impl CentralConversationEngine {
         nodes
     }
 
+    /// Typed read access to one assembled Context's state, keyed by
+    /// Definition kind and Definition-local id. State-only Definitions
+    /// (deliverables, schedule-created) publish their turn data through this
+    /// seam until the conversation-engine lane owns the Location-data store
+    /// materialization.
+    pub fn context_state<T: 'static>(&self, kind: &str, id: &str) -> Option<&T> {
+        let key = conversation_context_key(kind, id);
+        self.contexts
+            .get(&key)
+            .and_then(|context| context.state.as_ref())
+            .and_then(|state| state.downcast_ref::<T>())
+    }
+
     /// Number of currently assembled Contexts, for wiring diagnostics.
     pub fn context_count(&self) -> usize {
         self.contexts.len()

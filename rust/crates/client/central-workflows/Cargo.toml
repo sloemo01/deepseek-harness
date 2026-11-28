@@ -9,4 +9,5 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-client-ui-workflow-run = { path = "../ui-workflow-run" }
+dsh-client-ui-deliverables = { path = "../ui-deliverables" }
 serde = { workspace = true }

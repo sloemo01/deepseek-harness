@@ -1033,12 +1033,14 @@ fn load_session_jsonl(path: &str) -> Result<Vec<CentralEvent>, String> {
             .get("time")
             .and_then(|time| time.as_i64())
             .unwrap_or(0);
-        events.push(CentralEvent::durable(
-            type_name,
-            events.len() as u64 + 1,
-            time,
-            data,
-        ));
+        let surface_op = value
+            .get("surfaceOp")
+            .and_then(|op| op.as_str())
+            .map(str::to_owned);
+        events.push(
+            CentralEvent::durable(type_name, events.len() as u64 + 1, time, data)
+                .with_surface_op(surface_op),
+        );
     }
     Ok(events)
 }

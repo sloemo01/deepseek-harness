@@ -22,6 +22,11 @@ pub struct CentralEvent {
     pub data: Value,
     /// Whether the event is process-local transient rather than durable.
     pub transient: bool,
+    /// Durable surface operation marker (`append` or replacement). Persisted
+    /// as a top-level event field beside `type`/`data`; central Definitions
+    /// classify append-surface events exactly as the oracle
+    /// `isAppendSurfaceEvent` does.
+    pub surface_op: Option<String>,
 }
 
 impl CentralEvent {
@@ -38,6 +43,20 @@ impl CentralEvent {
             time,
             data,
             transient: false,
+            surface_op: None,
         }
+    }
+
+    /// Attach the persisted surface-operation marker.
+    pub fn with_surface_op(mut self, surface_op: Option<String>) -> Self {
+        self.surface_op = surface_op;
+        self
+    }
+
+    /// Oracle `isAppendSurfaceEvent` for the `tool/result` family: the event
+    /// carries the append marker, meaning it entered the model-visible
+    /// surface at its own log position and is durable transcript material.
+    pub fn is_append_surface(&self) -> bool {
+        self.surface_op.as_deref() == Some("append")
     }
 }

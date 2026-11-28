@@ -26,6 +26,7 @@
 //! notes for the exact handoff contract.
 
 pub mod chat;
+pub mod deliverables;
 pub mod definition;
 pub mod engine;
 pub mod event;
@@ -33,6 +34,9 @@ pub mod location;
 pub mod registry;
 pub mod workflow;
 
+pub use deliverables::{
+    DELIVERABLES_KIND, DELIVERABLES_TURN_KEY, DeliverablesDefinition, deliverables_turn_data,
+};
 pub use chat::{
     CONVERSATION_CHAT_NODE_SLOT, KeyedChatNode, WORKFLOW_RUN_CHAT_KEY, WorkflowChatNodePlan,
     render_workflow_chat_node, route_chat_node, workflow_payload,
@@ -53,6 +57,8 @@ pub use workflow::{WorkflowRunDefinition, classify_workflow_location};
 pub struct CentralWorkflowEffects {
     /// Workflow-run durable Chat node definition.
     pub workflow_run: DefinitionRegistration,
+    /// Turn-scoped deliverables projection definition.
+    pub deliverables: DefinitionRegistration,
 }
 
 /// Compose every central workflow/subagent Conversation event Definition
@@ -67,7 +73,11 @@ pub fn register_central_definitions(
 ) -> Result<CentralWorkflowEffects, RegistryError> {
     use std::rc::Rc;
     let workflow_run = registry.register(Rc::new(WorkflowRunDefinition) as Rc<dyn CentralNodeDefinition>)?;
-    Ok(CentralWorkflowEffects { workflow_run })
+    let deliverables = registry.register(Rc::new(DeliverablesDefinition) as Rc<dyn CentralNodeDefinition>)?;
+    Ok(CentralWorkflowEffects {
+        workflow_run,
+        deliverables,
+    })
 }
 
 #[cfg(test)]
@@ -240,7 +250,9 @@ mod tests {
             ])
             .expect("window");
         assert!(engine.view_nodes("chat").is_empty());
-        assert_eq!(engine.context_count(), 0);
+        // `turn/start` starts the state-only deliverables Context; it folds
+        // no further events and materializes no view node.
+        assert_eq!(engine.context_count(), 1);
     }
 
     #[test]
@@ -267,6 +279,154 @@ mod tests {
         assert_eq!(data.phases[0].key, "missing");
         assert_eq!(data.phases[0].phase, None);
         assert_eq!(data.phases[1].phase.as_deref(), Some(""));
+    }
+
+    fn append_surface_event(type_name: &str, seq: u64, data: dsh_prelude::serde_json::Value) -> CentralEvent {
+        CentralEvent::durable(type_name, seq, seq as i64, data).with_surface_op(Some("append".to_owned()))
+    }
+
+    #[test]
+    fn deliverables_accumulates_successful_mutations_per_turn() {
+        let mut engine = engine();
+        engine
+            .replace_window(vec![
+                ev("turn/start", 1, json!({ "turn": 1 })),
+                ev("step/start", 2, json!({ "turn": 1, "step": 1 })),
+                ev(
+                    "tool/call",
+                    3,
+                    json!({ "turn": 1, "step": 1, "callId": "c1", "name": "write", "arguments": "{\"file_path\":\"/w/a.rs\",\"content\":\"x\"}" }),
+                ),
+                append_surface_event(
+                    "tool/result",
+                    4,
+                    json!({ "turn": 1, "step": 1, "message": { "source": { "callId": "c1" }, "isError": false } }),
+                ),
+                ev("turn/end", 5, json!({ "turn": 1, "reason": { "kind": "completed" } })),
+            ])
+            .expect("window");
+        let data = deliverables_turn_data(&engine, 1).expect("turn data");
+        assert_eq!(data.produced.len(), 1);
+        assert_eq!(data.produced[0].path, "/w/a.rs");
+        assert_eq!(data.produced[0].argument_path, None);
+        assert!(data.presented.is_none());
+        assert!(data.changes.is_none());
+    }
+
+    #[test]
+    fn deliverables_ignores_failed_and_replacement_results() {
+        let mut engine = engine();
+        engine
+            .replace_window(vec![
+                ev("turn/start", 1, json!({ "turn": 1 })),
+                ev(
+                    "tool/call",
+                    2,
+                    json!({ "turn": 1, "callId": "c1", "name": "write", "arguments": "{\"file_path\":\"/w/a.rs\",\"content\":\"x\"}" }),
+                ),
+                // Failed result produces nothing.
+                append_surface_event(
+                    "tool/result",
+                    3,
+                    json!({ "turn": 1, "message": { "source": { "callId": "c1" }, "isError": true } }),
+                ),
+                // Replacement copies never enter the transcript projection.
+                CentralEvent::durable(
+                    "tool/result",
+                    4,
+                    4,
+                    json!({ "turn": 1, "message": { "source": { "callId": "c1" }, "isError": false } }),
+                )
+                .with_surface_op(Some("replace".to_owned())),
+            ])
+            .expect("window");
+        let data = deliverables_turn_data(&engine, 1).expect("turn data");
+        assert!(data.produced.is_empty());
+    }
+
+    #[test]
+    fn deliverables_turns_are_independent() {
+        let mut engine = engine();
+        engine
+            .replace_window(vec![
+                ev("turn/start", 1, json!({ "turn": 1 })),
+                ev(
+                    "tool/call",
+                    2,
+                    json!({ "turn": 1, "callId": "c1", "name": "write", "arguments": "{\"file_path\":\"/w/one.rs\",\"content\":\"x\"}" }),
+                ),
+                append_surface_event(
+                    "tool/result",
+                    3,
+                    json!({ "turn": 1, "message": { "source": { "callId": "c1" }, "isError": false } }),
+                ),
+                ev("turn/end", 4, json!({ "turn": 1, "reason": { "kind": "completed" } })),
+                ev("turn/start", 5, json!({ "turn": 2 })),
+                ev("turn/end", 6, json!({ "turn": 2, "reason": { "kind": "completed" } })),
+            ])
+            .expect("window");
+        assert_eq!(deliverables_turn_data(&engine, 1).expect("turn 1").produced.len(), 1);
+        assert!(deliverables_turn_data(&engine, 2).expect("turn 2").produced.is_empty());
+        assert!(deliverables_turn_data(&engine, 3).is_none());
+    }
+
+    #[test]
+    fn deliverables_presented_and_changes_attach_to_their_turn() {
+        let mut engine = engine();
+        engine
+            .replace_window(vec![
+                ev("turn/start", 1, json!({ "turn": 1 })),
+                ev(
+                    "deliverables/presented",
+                    2,
+                    json!({ "turn": 1, "callId": "present-1", "files": [{ "path": "/w/out.pdf", "description": "report" }] }),
+                ),
+                ev(
+                    "workspace/changes",
+                    3,
+                    json!({ "turn": 1, "files": [{ "path": "a.rs", "added": 1, "deleted": 0 }] }),
+                ),
+            ])
+            .expect("window");
+        let data = deliverables_turn_data(&engine, 1).expect("turn data");
+        let presented = data.presented.expect("presented");
+        assert_eq!(presented.len(), 1);
+        assert_eq!(presented[0].path, "/w/out.pdf");
+        assert_eq!(presented[0].seq, 2);
+        assert_eq!(data.changes.expect("changes").seq, 3);
+    }
+
+    #[test]
+    fn deliverables_malformed_calls_never_produce() {
+        let mut engine = engine();
+        engine
+            .replace_window(vec![
+                ev("turn/start", 1, json!({ "turn": 1 })),
+                // `write` without string content is not a mutation.
+                ev(
+                    "tool/call",
+                    2,
+                    json!({ "turn": 1, "callId": "c1", "name": "write", "arguments": "{\"file_path\":\"/w/a.rs\"}" }),
+                ),
+                append_surface_event(
+                    "tool/result",
+                    3,
+                    json!({ "turn": 1, "message": { "source": { "callId": "c1" }, "isError": false } }),
+                ),
+                // Reads are not mutations.
+                ev(
+                    "tool/call",
+                    4,
+                    json!({ "turn": 1, "callId": "c2", "name": "read", "arguments": "{\"file_path\":\"/w/b.rs\"}" }),
+                ),
+                append_surface_event(
+                    "tool/result",
+                    5,
+                    json!({ "turn": 1, "message": { "source": { "callId": "c2" }, "isError": false } }),
+                ),
+            ])
+            .expect("window");
+        assert!(deliverables_turn_data(&engine, 1).expect("turn data").produced.is_empty());
     }
 
     #[test]
