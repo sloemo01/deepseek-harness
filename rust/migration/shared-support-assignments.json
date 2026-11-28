@@ -3701,5 +3701,2806 @@
         "original_lane": "api-model"
       }
     ]
+  },
+  "support-ui-toolkit": {
+    "lane": "support-ui-toolkit",
+    "target_scopes": [
+      "rust/crates/client/ui-commands/src/units/u144b",
+      "rust/crates/client/ui-input-trigger/src/units/u141b",
+      "rust/crates/client/ui-model-selection/src/units/u142b",
+      "rust/crates/client/ui-slots/src/units/u143b",
+      "rust/crates/client/ui-tool/src/units/u127a"
+    ],
+    "original_lanes": [
+      "ui-foundation"
+    ],
+    "loc": 14566,
+    "packages": [
+      {
+        "source": "packages/client/ui-commands",
+        "crate": "dsh-client-ui-commands",
+        "target": "rust/crates/client/ui-commands",
+        "target_scope": "rust/crates/client/ui-commands/src/units/u144b",
+        "loc": 2001,
+        "files": [
+          "packages/client/ui-commands/src/client/PopupSelectView.module.css",
+          "packages/client/ui-commands/src/client/PopupSelectView.tsx",
+          "packages/client/ui-commands/src/client/contract.ts",
+          "packages/client/ui-commands/src/client/directory.ts",
+          "packages/client/ui-commands/src/client/index.ts",
+          "packages/client/ui-commands/src/client/locales.ts",
+          "packages/client/ui-commands/src/client/option-groups.ts",
+          "packages/client/ui-commands/src/client/popup.ts",
+          "packages/client/ui-commands/src/client/presentation.ts",
+          "packages/client/ui-commands/src/client/resolution.ts",
+          "packages/client/ui-commands/src/client/service.ts",
+          "packages/client/ui-commands/src/css-modules.d.ts",
+          "packages/client/ui-commands/src/index.ts",
+          "packages/client/ui-commands/tsdown.config.ts"
+        ],
+        "original_lane": "ui-foundation"
+      },
+      {
+        "source": "packages/client/ui-input-trigger",
+        "crate": "dsh-client-ui-input-trigger",
+        "target": "rust/crates/client/ui-input-trigger",
+        "target_scope": "rust/crates/client/ui-input-trigger/src/units/u141b",
+        "loc": 2126,
+        "files": [
+          "packages/client/ui-input-trigger/src/client/MenuView.module.css",
+          "packages/client/ui-input-trigger/src/client/MenuView.tsx",
+          "packages/client/ui-input-trigger/src/client/contract.ts",
+          "packages/client/ui-input-trigger/src/client/controller.ts",
+          "packages/client/ui-input-trigger/src/client/index.ts",
+          "packages/client/ui-input-trigger/src/client/locales.ts",
+          "packages/client/ui-input-trigger/src/client/service.ts",
+          "packages/client/ui-input-trigger/src/client/slots.ts",
+          "packages/client/ui-input-trigger/src/core/contract.ts",
+          "packages/client/ui-input-trigger/src/core/detect.ts",
+          "packages/client/ui-input-trigger/src/core/menu.ts",
+          "packages/client/ui-input-trigger/src/css-modules.d.ts",
+          "packages/client/ui-input-trigger/src/index.ts",
+          "packages/client/ui-input-trigger/src/types.ts",
+          "packages/client/ui-input-trigger/tsdown.config.ts"
+        ],
+        "original_lane": "ui-foundation"
+      },
+      {
+        "source": "packages/client/ui-model-selection",
+        "crate": "dsh-client-ui-model-selection",
+        "target": "rust/crates/client/ui-model-selection",
+        "target_scope": "rust/crates/client/ui-model-selection/src/units/u142b",
+        "loc": 2085,
+        "files": [
+          "packages/client/ui-model-selection/src/client/ModelSelect.module.css",
+          "packages/client/ui-model-selection/src/client/ModelSelect.tsx",
+          "packages/client/ui-model-selection/src/client/catalog.ts",
+          "packages/client/ui-model-selection/src/client/directory.ts",
+          "packages/client/ui-model-selection/src/client/index.ts",
+          "packages/client/ui-model-selection/src/client/locales.ts",
+          "packages/client/ui-model-selection/src/client/provider-order.ts",
+          "packages/client/ui-model-selection/src/client/service.ts",
+          "packages/client/ui-model-selection/src/client/slots.ts",
+          "packages/client/ui-model-selection/src/css-modules.d.ts",
+          "packages/client/ui-model-selection/src/index.ts",
+          "packages/client/ui-model-selection/tsdown.config.ts"
+        ],
+        "original_lane": "ui-foundation"
+      },
+      {
+        "source": "packages/client/ui-slots",
+        "crate": "dsh-client-ui-slots",
+        "target": "rust/crates/client/ui-slots",
+        "target_scope": "rust/crates/client/ui-slots/src/units/u143b",
+        "loc": 2061,
+        "files": [
+          "packages/client/ui-slots/src/index.ts",
+          "packages/client/ui-slots/src/renderer.ts",
+          "packages/client/ui-slots/src/store.ts",
+          "packages/client/ui-slots/tsdown.config.ts"
+        ],
+        "original_lane": "ui-foundation"
+      },
+      {
+        "source": "packages/client/ui-tool",
+        "crate": "dsh-client-ui-tool",
+        "target": "rust/crates/client/ui-tool",
+        "target_scope": "rust/crates/client/ui-tool/src/units/u127a",
+        "loc": 6293,
+        "files": [
+          "packages/client/ui-tool/src/client/apply.ts",
+          "packages/client/ui-tool/src/client/contract/slots.ts",
+          "packages/client/ui-tool/src/client/index.ts",
+          "packages/client/ui-tool/src/client/locale.ts",
+          "packages/client/ui-tool/src/client/tool/ToolCallTree.module.css",
+          "packages/client/ui-tool/src/client/tool/ToolCallTree.tsx",
+          "packages/client/ui-tool/src/client/tool/components/AskQuestionCard.module.css",
+          "packages/client/ui-tool/src/client/tool/components/AskQuestionCard.tsx",
+          "packages/client/ui-tool/src/client/tool/components/ExitCodeBadge.module.css",
+          "packages/client/ui-tool/src/client/tool/components/ExitCodeBadge.tsx",
+          "packages/client/ui-tool/src/client/tool/components/QuestionToolRow.module.css",
+          "packages/client/ui-tool/src/client/tool/components/QuestionToolRow.tsx",
+          "packages/client/ui-tool/src/client/tool/components/ToolDetails.module.css",
+          "packages/client/ui-tool/src/client/tool/components/ToolDetails.tsx",
+          "packages/client/ui-tool/src/client/tool/components/ToolRow.module.css",
+          "packages/client/ui-tool/src/client/tool/components/ToolRow.tsx",
+          "packages/client/ui-tool/src/client/tool/file-menu.ts",
+          "packages/client/ui-tool/src/client/tool/models/ask-question-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/auto-review-denial.ts",
+          "packages/client/ui-tool/src/client/tool/models/control-details-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/detail-model-shared.ts",
+          "packages/client/ui-tool/src/client/tool/models/details-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/diff-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/image-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/inspection-details-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/office-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/primitive-labels.ts",
+          "packages/client/ui-tool/src/client/tool/models/raw-tool-call.ts",
+          "packages/client/ui-tool/src/client/tool/models/read-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/recorded-path.ts",
+          "packages/client/ui-tool/src/client/tool/models/search-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/todo-diff-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/todo-history.ts",
+          "packages/client/ui-tool/src/client/tool/models/tool-call-model.ts",
+          "packages/client/ui-tool/src/client/tool/models/web-card-model.ts",
+          "packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/ask-question-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/bash-sample.module.css",
+          "packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/file-mutation-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/office-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/plan-summary.ts",
+          "packages/client/ui-tool/src/client/tool/toolviews/read-family-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/read-image-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/read-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/todo-row.tsx",
+          "packages/client/ui-tool/src/client/tool/toolviews/web-row.tsx",
+          "packages/client/ui-tool/src/css-modules.d.ts",
+          "packages/client/ui-tool/src/index.ts",
+          "packages/client/ui-tool/tsdown.config.ts"
+        ],
+        "original_lane": "ui-foundation"
+      }
+    ]
+  },
+  "support-ui-panels": {
+    "lane": "support-ui-panels",
+    "target_scopes": [
+      "rust/crates/client/ui-approval/src/units/u124a",
+      "rust/crates/client/ui-message-feedback/src/units/u125c",
+      "rust/crates/client/ui-renderer/src/units/u124a",
+      "rust/crates/client/ui-session-panel/src/units/u126b",
+      "rust/crates/client/ui-session-status/src/units/u145c",
+      "rust/crates/client/ui-session/src/units/u123a",
+      "rust/crates/client/ui-user-questions/src/units/u123a"
+    ],
+    "original_lanes": [
+      "ui-conversation-tools",
+      "ui-foundation"
+    ],
+    "loc": 11987,
+    "packages": [
+      {
+        "source": "packages/client/ui-approval",
+        "crate": "dsh-client-ui-approval",
+        "target": "rust/crates/client/ui-approval",
+        "target_scope": "rust/crates/client/ui-approval/src/units/u124a",
+        "loc": 852,
+        "files": [
+          "packages/client/ui-approval/src/client/ApprovalCard.tsx",
+          "packages/client/ui-approval/src/client/ApprovalPanel.module.css",
+          "packages/client/ui-approval/src/client/ApprovalPanel.tsx",
+          "packages/client/ui-approval/src/client/ApprovalWarning.tsx",
+          "packages/client/ui-approval/src/client/contract/slots.ts",
+          "packages/client/ui-approval/src/client/index.ts",
+          "packages/client/ui-approval/src/client/locales.ts",
+          "packages/client/ui-approval/src/css-modules.d.ts",
+          "packages/client/ui-approval/src/index.ts",
+          "packages/client/ui-approval/tsdown.config.ts"
+        ],
+        "original_lane": "ui-conversation-tools"
+      },
+      {
+        "source": "packages/client/ui-message-feedback",
+        "crate": "dsh-client-ui-message-feedback",
+        "target": "rust/crates/client/ui-message-feedback",
+        "target_scope": "rust/crates/client/ui-message-feedback/src/units/u125c",
+        "loc": 1341,
+        "files": [
+          "packages/client/ui-message-feedback/src/client/FeedbackDialog.module.css",
+          "packages/client/ui-message-feedback/src/client/FeedbackDialog.tsx",
+          "packages/client/ui-message-feedback/src/client/MessageFeedbackActions.module.css",
+          "packages/client/ui-message-feedback/src/client/MessageFeedbackActions.tsx",
+          "packages/client/ui-message-feedback/src/client/controller.ts",
+          "packages/client/ui-message-feedback/src/client/dialog.ts",
+          "packages/client/ui-message-feedback/src/client/index.ts",
+          "packages/client/ui-message-feedback/src/client/locales.ts",
+          "packages/client/ui-message-feedback/src/client/slots.ts",
+          "packages/client/ui-message-feedback/src/client/surface.ts",
+          "packages/client/ui-message-feedback/src/css-modules.d.ts",
+          "packages/client/ui-message-feedback/src/index.ts",
+          "packages/client/ui-message-feedback/tsdown.config.ts"
+        ],
+        "original_lane": "ui-conversation-tools"
+      },
+      {
+        "source": "packages/client/ui-renderer",
+        "crate": "dsh-client-ui-renderer",
+        "target": "rust/crates/client/ui-renderer",
+        "target_scope": "rust/crates/client/ui-renderer/src/units/u124a",
+        "loc": 3022,
+        "files": [
+          "packages/client/ui-renderer/src/client/app.tsx",
+          "packages/client/ui-renderer/src/client/bind.ts",
+          "packages/client/ui-renderer/src/client/bindings.tsx",
+          "packages/client/ui-renderer/src/client/errors.ts",
+          "packages/client/ui-renderer/src/client/index.ts",
+          "packages/client/ui-renderer/src/client/registry.ts",
+          "packages/client/ui-renderer/src/client/renderer.ts",
+          "packages/client/ui-renderer/src/client/scoped-slots.tsx",
+          "packages/client/ui-renderer/src/client/styles/document-styles.ts",
+          "packages/client/ui-renderer/src/client/use-sync-external-store.d.ts",
+          "packages/client/ui-renderer/src/index.ts",
+          "packages/client/ui-renderer/tsdown.config.ts"
+        ],
+        "original_lane": "ui-conversation-tools"
+      },
+      {
+        "source": "packages/client/ui-session-panel",
+        "crate": "dsh-client-ui-session-panel",
+        "target": "rust/crates/client/ui-session-panel",
+        "target_scope": "rust/crates/client/ui-session-panel/src/units/u126b",
+        "loc": 2006,
+        "files": [
+          "packages/client/ui-session-panel/src/client/EnvironmentSection.tsx",
+          "packages/client/ui-session-panel/src/client/PanelDetails.module.css",
+          "packages/client/ui-session-panel/src/client/PanelDetails.tsx",
+          "packages/client/ui-session-panel/src/client/PanelFold.tsx",
+          "packages/client/ui-session-panel/src/client/ProjectRow.module.css",
+          "packages/client/ui-session-panel/src/client/ProjectRow.tsx",
+          "packages/client/ui-session-panel/src/client/SessionPanel.module.css",
+          "packages/client/ui-session-panel/src/client/SessionPanel.tsx",
+          "packages/client/ui-session-panel/src/client/SessionPanelToggle.module.css",
+          "packages/client/ui-session-panel/src/client/SessionPanelToggle.tsx",
+          "packages/client/ui-session-panel/src/client/element-ids.ts",
+          "packages/client/ui-session-panel/src/client/index.ts",
+          "packages/client/ui-session-panel/src/client/locales.ts",
+          "packages/client/ui-session-panel/src/client/sections.ts",
+          "packages/client/ui-session-panel/src/client/slots.ts",
+          "packages/client/ui-session-panel/src/client/visibility.ts",
+          "packages/client/ui-session-panel/src/css-modules.d.ts",
+          "packages/client/ui-session-panel/src/index.ts",
+          "packages/client/ui-session-panel/tsdown.config.ts"
+        ],
+        "original_lane": "ui-conversation-tools"
+      },
+      {
+        "source": "packages/client/ui-session-status",
+        "crate": "dsh-client-ui-session-status",
+        "target": "rust/crates/client/ui-session-status",
+        "target_scope": "rust/crates/client/ui-session-status/src/units/u145c",
+        "loc": 742,
+        "files": [
+          "packages/client/ui-session-status/src/client/acknowledge.ts",
+          "packages/client/ui-session-status/src/client/index.ts",
+          "packages/client/ui-session-status/src/client/model.ts",
+          "packages/client/ui-session-status/src/client/read.ts",
+          "packages/client/ui-session-status/src/client/status.ts",
+          "packages/client/ui-session-status/src/feed.ts",
+          "packages/client/ui-session-status/src/index.ts",
+          "packages/client/ui-session-status/src/spec.ts",
+          "packages/client/ui-session-status/src/types.ts",
+          "packages/client/ui-session-status/tsdown.config.ts"
+        ],
+        "original_lane": "ui-foundation"
+      },
+      {
+        "source": "packages/client/ui-session",
+        "crate": "dsh-client-ui-session",
+        "target": "rust/crates/client/ui-session",
+        "target_scope": "rust/crates/client/ui-session/src/units/u123a",
+        "loc": 677,
+        "files": [
+          "packages/client/ui-session/src/client/index.ts",
+          "packages/client/ui-session/src/client/session-provider.tsx",
+          "packages/client/ui-session/src/index.ts",
+          "packages/client/ui-session/tsdown.config.ts"
+        ],
+        "original_lane": "ui-conversation-tools"
+      },
+      {
+        "source": "packages/client/ui-user-questions",
+        "crate": "dsh-client-ui-user-questions",
+        "target": "rust/crates/client/ui-user-questions",
+        "target_scope": "rust/crates/client/ui-user-questions/src/units/u123a",
+        "loc": 3347,
+        "files": [
+          "packages/client/ui-user-questions/src/client/PlanReviewPanel.module.css",
+          "packages/client/ui-user-questions/src/client/PlanReviewPanel.tsx",
+          "packages/client/ui-user-questions/src/client/QuestionComposer.module.css",
+          "packages/client/ui-user-questions/src/client/QuestionComposer.tsx",
+          "packages/client/ui-user-questions/src/client/QuestionReplyView.module.css",
+          "packages/client/ui-user-questions/src/client/QuestionReplyView.tsx",
+          "packages/client/ui-user-questions/src/client/contract/slots.ts",
+          "packages/client/ui-user-questions/src/client/draft-store.ts",
+          "packages/client/ui-user-questions/src/client/index.ts",
+          "packages/client/ui-user-questions/src/client/locales.ts",
+          "packages/client/ui-user-questions/src/client/question-reply.ts",
+          "packages/client/ui-user-questions/src/css-modules.d.ts",
+          "packages/client/ui-user-questions/src/index.ts",
+          "packages/client/ui-user-questions/tsdown.config.ts"
+        ],
+        "original_lane": "ui-conversation-tools"
+      }
+    ]
+  },
+  "support-plugin-vendor": {
+    "lane": "support-plugin-vendor",
+    "target_scopes": [
+      "rust/crates/vendor/cordis/src/units/u097a",
+      "rust/crates/vendor/cosmokit/src/units/u101a",
+      "rust/crates/vendor/group/src/units/u100b",
+      "rust/crates/vendor/hmr/src/units/u103b",
+      "rust/crates/vendor/include/src/units/u102a",
+      "rust/crates/vendor/loader/src/units/u101b",
+      "rust/crates/vendor/logger-console/src/units/u102a",
+      "rust/crates/vendor/schemastery/src/units/u102b",
+      "rust/crates/vendor/timer/src/units/u101b"
+    ],
+    "original_lanes": [
+      "plugin-apps-shell"
+    ],
+    "loc": 8019,
+    "packages": [
+      {
+        "source": "vendor/cordis",
+        "crate": "dsh-vendor-cordis",
+        "target": "rust/crates/vendor/cordis",
+        "target_scope": "rust/crates/vendor/cordis/src/units/u097a",
+        "loc": 2881,
+        "files": [
+          "vendor/cordis/bin.js",
+          "vendor/cordis/src/context.ts",
+          "vendor/cordis/src/events.ts",
+          "vendor/cordis/src/fiber.ts",
+          "vendor/cordis/src/index.ts",
+          "vendor/cordis/src/logger.ts",
+          "vendor/cordis/src/reflect.ts",
+          "vendor/cordis/src/registry.ts",
+          "vendor/cordis/src/service.ts",
+          "vendor/cordis/src/utils.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/cosmokit",
+        "crate": "dsh-vendor-cosmokit",
+        "target": "rust/crates/vendor/cosmokit",
+        "target_scope": "rust/crates/vendor/cosmokit/src/units/u101a",
+        "loc": 591,
+        "files": [
+          "vendor/cosmokit/src/array.ts",
+          "vendor/cosmokit/src/index.ts",
+          "vendor/cosmokit/src/misc.ts",
+          "vendor/cosmokit/src/string.ts",
+          "vendor/cosmokit/src/time.ts",
+          "vendor/cosmokit/src/types.ts",
+          "vendor/cosmokit/src/volatile.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/group",
+        "crate": "dsh-vendor-group",
+        "target": "rust/crates/vendor/group",
+        "target_scope": "rust/crates/vendor/group/src/units/u100b",
+        "loc": 3,
+        "files": [
+          "vendor/group/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/hmr",
+        "crate": "dsh-vendor-hmr",
+        "target": "rust/crates/vendor/hmr",
+        "target_scope": "rust/crates/vendor/hmr/src/units/u103b",
+        "loc": 464,
+        "files": [
+          "vendor/hmr/src/error.ts",
+          "vendor/hmr/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/include",
+        "crate": "dsh-vendor-include",
+        "target": "rust/crates/vendor/include",
+        "target_scope": "rust/crates/vendor/include/src/units/u102a",
+        "loc": 1199,
+        "files": [
+          "vendor/include/src/index.ts",
+          "vendor/include/src/journal.ts",
+          "vendor/include/src/patch.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/loader",
+        "crate": "dsh-vendor-loader",
+        "target": "rust/crates/vendor/loader",
+        "target_scope": "rust/crates/vendor/loader/src/units/u101b",
+        "loc": 1580,
+        "files": [
+          "vendor/loader/src/config/diff.ts",
+          "vendor/loader/src/config/entry.ts",
+          "vendor/loader/src/config/group.ts",
+          "vendor/loader/src/config/isolate.ts",
+          "vendor/loader/src/config/tree.ts",
+          "vendor/loader/src/config/utils.ts",
+          "vendor/loader/src/index.ts",
+          "vendor/loader/src/internal.ts",
+          "vendor/loader/src/resolve.ts",
+          "vendor/loader/tsdown.config.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/logger-console",
+        "crate": "dsh-vendor-logger-console",
+        "target": "rust/crates/vendor/logger-console",
+        "target_scope": "rust/crates/vendor/logger-console/src/units/u102a",
+        "loc": 169,
+        "files": [
+          "vendor/logger-console/src/browser.ts",
+          "vendor/logger-console/src/index.ts",
+          "vendor/logger-console/src/shared.ts",
+          "vendor/logger-console/tsdown.config.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/schemastery",
+        "crate": "dsh-vendor-schemastery",
+        "target": "rust/crates/vendor/schemastery",
+        "target_scope": "rust/crates/vendor/schemastery/src/units/u102b",
+        "loc": 979,
+        "files": [
+          "vendor/schemastery/src/index.ts",
+          "vendor/schemastery/tsdown.config.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "vendor/timer",
+        "crate": "dsh-vendor-timer",
+        "target": "rust/crates/vendor/timer",
+        "target_scope": "rust/crates/vendor/timer/src/units/u101b",
+        "loc": 153,
+        "files": [
+          "vendor/timer/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      }
+    ]
+  },
+  "support-app-profiles": {
+    "lane": "support-app-profiles",
+    "target_scopes": [
+      "rust/apps/cli/src/units/u019a",
+      "rust/apps/desktop-host/src/units/u019a",
+      "rust/apps/desktop-publisher/src/units/u017a",
+      "rust/apps/plugin-market-generator/src/units/u019b",
+      "rust/apps/web/src/units/u017b",
+      "rust/crates/bundle/acp-app/src/units/u103a",
+      "rust/crates/bundle/base/src/units/u100a",
+      "rust/crates/bundle/headless/src/units/u103a",
+      "rust/crates/bundle/sdk-app/src/units/u100b",
+      "rust/crates/bundle/sdk-minimal/src/units/u100b",
+      "rust/crates/bundle/web-app/src/units/u099c",
+      "rust/crates/preset/agent-preset-registry/src/units/u103b",
+      "rust/crates/preset/agent-preset/src/units/u102a",
+      "rust/crates/preset/persona/src/units/u103b",
+      "rust/python/sdk-runtime/src/units/u018c",
+      "rust/python/sdk/src/units/u018b"
+    ],
+    "original_lanes": [
+      "plugin-apps-shell"
+    ],
+    "loc": 11298,
+    "packages": [
+      {
+        "source": "apps/cli",
+        "crate": "dsh-app-cli",
+        "target": "rust/apps/cli",
+        "target_scope": "rust/apps/cli/src/units/u019a",
+        "loc": 1078,
+        "files": [
+          "apps/cli/src/args.ts",
+          "apps/cli/src/bin.ts",
+          "apps/cli/src/dump-config-schema.ts",
+          "apps/cli/src/dump-config.ts",
+          "apps/cli/src/installed-bin.ts",
+          "apps/cli/src/plugin.ts",
+          "apps/cli/src/process-shutdown.ts",
+          "apps/cli/src/profile-boot.ts",
+          "apps/cli/src/startup-diagnostics.ts",
+          "apps/cli/tsdown.config.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "apps/desktop-host",
+        "crate": "dsh-app-desktop-host",
+        "target": "rust/apps/desktop-host",
+        "target_scope": "rust/apps/desktop-host/src/units/u019a",
+        "loc": 623,
+        "files": [
+          "apps/desktop-host/src/authentication.ts",
+          "apps/desktop-host/src/cli.ts",
+          "apps/desktop-host/src/fatal-diagnostic.ts",
+          "apps/desktop-host/src/file-drag.ts",
+          "apps/desktop-host/src/index.ts",
+          "apps/desktop-host/src/operation-diagnostics.ts",
+          "apps/desktop-host/src/platform-session.ts",
+          "apps/desktop-host/src/quit-inspection.ts",
+          "apps/desktop-host/src/update-tasks.ts",
+          "apps/desktop-host/src/windows-cli-signals.ts",
+          "apps/desktop-host/tsdown.config.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "apps/desktop-publisher",
+        "crate": "dsh-app-desktop-publisher",
+        "target": "rust/apps/desktop-publisher",
+        "target_scope": "rust/apps/desktop-publisher/src/units/u017a",
+        "loc": 1997,
+        "files": [
+          "apps/desktop-publisher/src/cos-operation.ts",
+          "apps/desktop-publisher/src/desktop-auto-update-environment.mjs",
+          "apps/desktop-publisher/src/desktop-cos.ts",
+          "apps/desktop-publisher/src/desktop-publication-failure.ts",
+          "apps/desktop-publisher/src/desktop-publish-config.ts",
+          "apps/desktop-publisher/src/desktop-publish-cos.ts",
+          "apps/desktop-publisher/src/desktop-publish-qualification.mjs",
+          "apps/desktop-publisher/src/desktop-publish-record.ts",
+          "apps/desktop-publisher/src/desktop-publish-route.ts",
+          "apps/desktop-publisher/src/desktop-publish-targets.ts",
+          "apps/desktop-publisher/src/desktop-publish.ts",
+          "apps/desktop-publisher/src/desktop-purge-recovery.ts",
+          "apps/desktop-publisher/src/desktop-purge-types.ts",
+          "apps/desktop-publisher/src/desktop-release-store.ts",
+          "apps/desktop-publisher/src/desktop-releases-root.ts",
+          "apps/desktop-publisher/src/desktop-rollout.ts",
+          "apps/desktop-publisher/src/desktop-upload-types.ts",
+          "apps/desktop-publisher/src/desktop-website-installer.ts",
+          "apps/desktop-publisher/src/preflight-desktop-publish-local.mjs",
+          "apps/desktop-publisher/src/preflight-desktop-publish.mjs",
+          "apps/desktop-publisher/src/publish-desktop-rollout-ci.ts",
+          "apps/desktop-publisher/src/publish-website-ci.ts",
+          "apps/desktop-publisher/src/resolve-desktop-publish-ci.ts",
+          "apps/desktop-publisher/src/resolve-retained-desktop-publish-ci.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "apps/plugin-market-generator",
+        "crate": "dsh-app-plugin-market-generator",
+        "target": "rust/apps/plugin-market-generator",
+        "target_scope": "rust/apps/plugin-market-generator/src/units/u019b",
+        "loc": 1453,
+        "files": [
+          "apps/plugin-market-generator/src/bin.ts",
+          "apps/plugin-market-generator/src/cli.ts",
+          "apps/plugin-market-generator/src/fetchers.ts",
+          "apps/plugin-market-generator/src/files.ts",
+          "apps/plugin-market-generator/src/generate.ts",
+          "apps/plugin-market-generator/src/metadata.ts",
+          "apps/plugin-market-generator/src/metrics.ts",
+          "apps/plugin-market-generator/src/packages.ts",
+          "apps/plugin-market-generator/src/sources.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "apps/web",
+        "crate": "dsh-app-web",
+        "target": "rust/apps/web",
+        "target_scope": "rust/apps/web/src/units/u017b",
+        "loc": 915,
+        "files": [
+          "apps/web/katex-fonts.ts",
+          "apps/web/product-isolation.ts",
+          "apps/web/scripts/render-app-icons.ts",
+          "apps/web/src/main.ts",
+          "apps/web/src/node-module-stub.ts",
+          "apps/web/src/preview.ts",
+          "apps/web/src/vite-env.d.ts",
+          "apps/web/stress-tests/reasoning-chunks.stress.ts",
+          "apps/web/vite.config.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/bundle/acp-app",
+        "crate": "dsh-bundle-acp-app",
+        "target": "rust/crates/bundle/acp-app",
+        "target_scope": "rust/crates/bundle/acp-app/src/units/u103a",
+        "loc": 48,
+        "files": [
+          "packages/bundle/acp-app/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/bundle/base",
+        "crate": "dsh-bundle-base",
+        "target": "rust/crates/bundle/base",
+        "target_scope": "rust/crates/bundle/base/src/units/u100a",
+        "loc": 9,
+        "files": [
+          "packages/bundle/base/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/bundle/headless",
+        "crate": "dsh-bundle-headless",
+        "target": "rust/crates/bundle/headless",
+        "target_scope": "rust/crates/bundle/headless/src/units/u103a",
+        "loc": 990,
+        "files": [
+          "packages/bundle/headless/src/index.ts",
+          "packages/bundle/headless/src/json-stream.ts",
+          "packages/bundle/headless/src/runner-internals.ts",
+          "packages/bundle/headless/src/startup-internals.ts",
+          "packages/bundle/headless/src/startup.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/bundle/sdk-app",
+        "crate": "dsh-bundle-sdk-app",
+        "target": "rust/crates/bundle/sdk-app",
+        "target_scope": "rust/crates/bundle/sdk-app/src/units/u100b",
+        "loc": 62,
+        "files": [
+          "packages/bundle/sdk-app/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/bundle/sdk-minimal",
+        "crate": "dsh-bundle-sdk-minimal",
+        "target": "rust/crates/bundle/sdk-minimal",
+        "target_scope": "rust/crates/bundle/sdk-minimal/src/units/u100b",
+        "loc": 9,
+        "files": [
+          "packages/bundle/sdk-minimal/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/bundle/web-app",
+        "crate": "dsh-bundle-web-app",
+        "target": "rust/crates/bundle/web-app",
+        "target_scope": "rust/crates/bundle/web-app/src/units/u099c",
+        "loc": 428,
+        "files": [
+          "packages/bundle/web-app/src/index.ts",
+          "packages/bundle/web-app/src/public-url.ts",
+          "packages/bundle/web-app/src/startup.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/preset/agent-preset-registry",
+        "crate": "dsh-preset-agent-preset-registry",
+        "target": "rust/crates/preset/agent-preset-registry",
+        "target_scope": "rust/crates/preset/agent-preset-registry/src/units/u103b",
+        "loc": 1082,
+        "files": [
+          "packages/preset/agent-preset-registry/src/composition-inventory.ts",
+          "packages/preset/agent-preset-registry/src/definition.ts",
+          "packages/preset/agent-preset-registry/src/display.ts",
+          "packages/preset/agent-preset-registry/src/index.ts",
+          "packages/preset/agent-preset-registry/src/mount.ts",
+          "packages/preset/agent-preset-registry/src/preset.ts",
+          "packages/preset/agent-preset-registry/src/session.ts",
+          "packages/preset/agent-preset-registry/src/types.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/preset/agent-preset",
+        "crate": "dsh-preset-agent-preset",
+        "target": "rust/crates/preset/agent-preset",
+        "target_scope": "rust/crates/preset/agent-preset/src/units/u102a",
+        "loc": 54,
+        "files": [
+          "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/client.js",
+          "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/index.js",
+          "packages/preset/agent-preset/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "packages/preset/persona",
+        "crate": "dsh-preset-persona",
+        "target": "rust/crates/preset/persona",
+        "target_scope": "rust/crates/preset/persona/src/units/u103b",
+        "loc": 67,
+        "files": [
+          "packages/preset/persona/src/index.ts"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "python/sdk-runtime",
+        "crate": "dsh-python-sdk-runtime",
+        "target": "rust/python/sdk-runtime",
+        "target_scope": "rust/python/sdk-runtime/src/units/u018c",
+        "loc": 558,
+        "files": [
+          "python/sdk-runtime/hatch_build.py",
+          "python/sdk-runtime/runtime-bootstrap.mjs",
+          "python/sdk-runtime/src/deepseek_harness_runtime/__init__.py",
+          "python/sdk-runtime/src/deepseek_harness_runtime/_resources.py"
+        ],
+        "original_lane": "plugin-apps-shell"
+      },
+      {
+        "source": "python/sdk",
+        "crate": "dsh-python-sdk",
+        "target": "rust/python/sdk",
+        "target_scope": "rust/python/sdk/src/units/u018b",
+        "loc": 1925,
+        "files": [
+          "python/sdk/examples/compact.py",
+          "python/sdk/examples/goal.py",
+          "python/sdk/examples/manage_plugins.py",
+          "python/sdk/examples/minimal.py",
+          "python/sdk/examples/permission.py",
+          "python/sdk/examples/plan.py",
+          "python/sdk/src/deepseek_harness/__init__.py",
+          "python/sdk/src/deepseek_harness/api.py",
+          "python/sdk/src/deepseek_harness/client.py",
+          "python/sdk/src/deepseek_harness/errors.py",
+          "python/sdk/src/deepseek_harness/models.py",
+          "python/sdk/src/deepseek_harness/office.py"
+        ],
+        "original_lane": "plugin-apps-shell"
+      }
+    ]
+  },
+  "support-core-context-workspace": {
+    "lane": "support-core-context-workspace",
+    "target_scopes": [
+      "rust/crates/context/agent-instructions/src/units/u028b",
+      "rust/crates/context/file-reference-local/src/units/u030a",
+      "rust/crates/context/file-reference/src/units/u039a",
+      "rust/crates/context/harness-dev-context/src/units/u033a",
+      "rust/crates/context/session-reference/src/units/u035a",
+      "rust/crates/context/time-context/src/units/u031a",
+      "rust/crates/context/tmux-context/src/units/u024a",
+      "rust/crates/deliverables/workspace-changes/src/units/u040a",
+      "rust/crates/document/office-kit/src/units/u037a",
+      "rust/crates/goal/command-goal/src/units/u035b",
+      "rust/crates/goal/goal-round-driver/src/units/u029b",
+      "rust/crates/goal/goal/src/units/u039b",
+      "rust/crates/goal/tool-goal/src/units/u037b",
+      "rust/crates/jobs/jobs-local/src/units/u039c",
+      "rust/crates/jobs/jobs/src/units/u042b",
+      "rust/crates/jobs/tool-jobs/src/units/u037b",
+      "rust/crates/session/session-projection-cache/src/units/u031c",
+      "rust/crates/session/session-projection/src/units/u038a",
+      "rust/crates/session/session-title-first-prompt-llm/src/units/u025c",
+      "rust/crates/session/session-title-llm/src/units/u027c",
+      "rust/crates/session/session-title/src/units/u037c",
+      "rust/crates/skill/skill-filesystem/src/units/u040b",
+      "rust/crates/skill/skill-office/src/units/u028c",
+      "rust/crates/skill/skill/src/units/u031c",
+      "rust/crates/skill/tool-skill/src/units/u039c",
+      "rust/crates/skill/tool-workspace-dependencies/src/units/u033c",
+      "rust/crates/team/agent-team/src/units/u041c",
+      "rust/crates/team/tool-agent-team/src/units/u041c",
+      "rust/crates/workflow/tool-workflow/src/units/u035c",
+      "rust/crates/workflow/workflow-ptc/src/units/u038c",
+      "rust/crates/workflow/workflow/src/units/u036b",
+      "rust/crates/workspace/workspace/src/units/u036b"
+    ],
+    "original_lanes": [
+      "core-runtime"
+    ],
+    "loc": 23596,
+    "packages": [
+      {
+        "source": "packages/context/agent-instructions",
+        "crate": "dsh-context-agent-instructions",
+        "target": "rust/crates/context/agent-instructions",
+        "target_scope": "rust/crates/context/agent-instructions/src/units/u028b",
+        "loc": 2114,
+        "files": [
+          "packages/context/agent-instructions/src/config.ts",
+          "packages/context/agent-instructions/src/digest.ts",
+          "packages/context/agent-instructions/src/files.ts",
+          "packages/context/agent-instructions/src/index.ts",
+          "packages/context/agent-instructions/src/render.ts",
+          "packages/context/agent-instructions/src/state.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/context/file-reference-local",
+        "crate": "dsh-context-file-reference-local",
+        "target": "rust/crates/context/file-reference-local",
+        "target_scope": "rust/crates/context/file-reference-local/src/units/u030a",
+        "loc": 524,
+        "files": [
+          "packages/context/file-reference-local/src/index.ts",
+          "packages/context/file-reference-local/src/search.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/context/file-reference",
+        "crate": "dsh-context-file-reference",
+        "target": "rust/crates/context/file-reference",
+        "target_scope": "rust/crates/context/file-reference/src/units/u039a",
+        "loc": 112,
+        "files": [
+          "packages/context/file-reference/src/grammar.ts",
+          "packages/context/file-reference/src/index.ts",
+          "packages/context/file-reference/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/context/harness-dev-context",
+        "crate": "dsh-context-harness-dev-context",
+        "target": "rust/crates/context/harness-dev-context",
+        "target_scope": "rust/crates/context/harness-dev-context/src/units/u033a",
+        "loc": 173,
+        "files": [
+          "packages/context/harness-dev-context/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/context/session-reference",
+        "crate": "dsh-context-session-reference",
+        "target": "rust/crates/context/session-reference",
+        "target_scope": "rust/crates/context/session-reference/src/units/u035a",
+        "loc": 1012,
+        "files": [
+          "packages/context/session-reference/src/config.ts",
+          "packages/context/session-reference/src/index.ts",
+          "packages/context/session-reference/src/projection.ts",
+          "packages/context/session-reference/src/serialization.ts",
+          "packages/context/session-reference/src/spill.ts",
+          "packages/context/session-reference/src/types.ts",
+          "packages/context/session-reference/src/uri.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/context/time-context",
+        "crate": "dsh-context-time-context",
+        "target": "rust/crates/context/time-context",
+        "target_scope": "rust/crates/context/time-context/src/units/u031a",
+        "loc": 391,
+        "files": [
+          "packages/context/time-context/src/index.ts",
+          "packages/context/time-context/src/request-zone.ts",
+          "packages/context/time-context/src/timestamp.ts",
+          "packages/context/time-context/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/context/tmux-context",
+        "crate": "dsh-context-tmux-context",
+        "target": "rust/crates/context/tmux-context",
+        "target_scope": "rust/crates/context/tmux-context/src/units/u024a",
+        "loc": 272,
+        "files": [
+          "packages/context/tmux-context/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/deliverables/workspace-changes",
+        "crate": "dsh-deliverables-workspace-changes",
+        "target": "rust/crates/deliverables/workspace-changes",
+        "target_scope": "rust/crates/deliverables/workspace-changes/src/units/u040a",
+        "loc": 1320,
+        "files": [
+          "packages/deliverables/workspace-changes/src/capture.ts",
+          "packages/deliverables/workspace-changes/src/compare.ts",
+          "packages/deliverables/workspace-changes/src/git.ts",
+          "packages/deliverables/workspace-changes/src/index.ts",
+          "packages/deliverables/workspace-changes/src/numstat.ts",
+          "packages/deliverables/workspace-changes/src/paths.ts",
+          "packages/deliverables/workspace-changes/src/recorder.ts",
+          "packages/deliverables/workspace-changes/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/document/office-kit",
+        "crate": "dsh-document-office-kit",
+        "target": "rust/crates/document/office-kit",
+        "target_scope": "rust/crates/document/office-kit/src/units/u037a",
+        "loc": 1399,
+        "files": [
+          "packages/document/office-kit/src/errors.ts",
+          "packages/document/office-kit/src/identity.ts",
+          "packages/document/office-kit/src/index.ts",
+          "packages/document/office-kit/src/locate.ts",
+          "packages/document/office-kit/src/output.ts",
+          "packages/document/office-kit/src/outputs.ts",
+          "packages/document/office-kit/src/queue.ts",
+          "packages/document/office-kit/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/goal/command-goal",
+        "crate": "dsh-goal-command-goal",
+        "target": "rust/crates/goal/command-goal",
+        "target_scope": "rust/crates/goal/command-goal/src/units/u035b",
+        "loc": 200,
+        "files": [
+          "packages/goal/command-goal/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/goal/goal-round-driver",
+        "crate": "dsh-goal-goal-round-driver",
+        "target": "rust/crates/goal/goal-round-driver",
+        "target_scope": "rust/crates/goal/goal-round-driver/src/units/u029b",
+        "loc": 525,
+        "files": [
+          "packages/goal/goal-round-driver/src/index.ts",
+          "packages/goal/goal-round-driver/src/prompt.ts",
+          "packages/goal/goal-round-driver/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/goal/goal",
+        "crate": "dsh-goal-goal",
+        "target": "rust/crates/goal/goal",
+        "target_scope": "rust/crates/goal/goal/src/units/u039b",
+        "loc": 1324,
+        "files": [
+          "packages/goal/goal/src/client.ts",
+          "packages/goal/goal/src/domain.ts",
+          "packages/goal/goal/src/fold.ts",
+          "packages/goal/goal/src/index.ts",
+          "packages/goal/goal/src/runtime.ts",
+          "packages/goal/goal/src/types.ts",
+          "packages/goal/goal/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/goal/tool-goal",
+        "crate": "dsh-goal-tool-goal",
+        "target": "rust/crates/goal/tool-goal",
+        "target_scope": "rust/crates/goal/tool-goal/src/units/u037b",
+        "loc": 483,
+        "files": [
+          "packages/goal/tool-goal/src/authority.ts",
+          "packages/goal/tool-goal/src/index.ts",
+          "packages/goal/tool-goal/src/wrapup.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/jobs/jobs-local",
+        "crate": "dsh-jobs-jobs-local",
+        "target": "rust/crates/jobs/jobs-local",
+        "target_scope": "rust/crates/jobs/jobs-local/src/units/u039c",
+        "loc": 1055,
+        "files": [
+          "packages/jobs/jobs-local/src/events.ts",
+          "packages/jobs/jobs-local/src/index.ts",
+          "packages/jobs/jobs-local/src/pump.ts",
+          "packages/jobs/jobs-local/src/ring.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/jobs/jobs",
+        "crate": "dsh-jobs-jobs",
+        "target": "rust/crates/jobs/jobs",
+        "target_scope": "rust/crates/jobs/jobs/src/units/u042b",
+        "loc": 722,
+        "files": [
+          "packages/jobs/jobs/src/archive-admission.ts",
+          "packages/jobs/jobs/src/brand.ts",
+          "packages/jobs/jobs/src/error.ts",
+          "packages/jobs/jobs/src/index.ts",
+          "packages/jobs/jobs/src/types.ts",
+          "packages/jobs/jobs/src/view.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/jobs/tool-jobs",
+        "crate": "dsh-jobs-tool-jobs",
+        "target": "rust/crates/jobs/tool-jobs",
+        "target_scope": "rust/crates/jobs/tool-jobs/src/units/u037b",
+        "loc": 699,
+        "files": [
+          "packages/jobs/tool-jobs/src/index.ts",
+          "packages/jobs/tool-jobs/src/render.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session/session-projection-cache",
+        "crate": "dsh-session-session-projection-cache",
+        "target": "rust/crates/session/session-projection-cache",
+        "target_scope": "rust/crates/session/session-projection-cache/src/units/u031c",
+        "loc": 579,
+        "files": [
+          "packages/session/session-projection-cache/src/index.ts",
+          "packages/session/session-projection-cache/src/spec.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session/session-projection",
+        "crate": "dsh-session-session-projection",
+        "target": "rust/crates/session/session-projection",
+        "target_scope": "rust/crates/session/session-projection/src/units/u038a",
+        "loc": 1031,
+        "files": [
+          "packages/session/session-projection/src/index.ts",
+          "packages/session/session-projection/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session/session-title-first-prompt-llm",
+        "crate": "dsh-session-session-title-first-prompt-llm",
+        "target": "rust/crates/session/session-title-first-prompt-llm",
+        "target_scope": "rust/crates/session/session-title-first-prompt-llm/src/units/u025c",
+        "loc": 166,
+        "files": [
+          "packages/session/session-title-first-prompt-llm/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session/session-title-llm",
+        "crate": "dsh-session-session-title-llm",
+        "target": "rust/crates/session/session-title-llm",
+        "target_scope": "rust/crates/session/session-title-llm/src/units/u027c",
+        "loc": 291,
+        "files": [
+          "packages/session/session-title-llm/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session/session-title",
+        "crate": "dsh-session-session-title",
+        "target": "rust/crates/session/session-title",
+        "target_scope": "rust/crates/session/session-title/src/units/u037c",
+        "loc": 1025,
+        "files": [
+          "packages/session/session-title/src/client.ts",
+          "packages/session/session-title/src/index.ts",
+          "packages/session/session-title/src/normalize.ts",
+          "packages/session/session-title/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/skill/skill-filesystem",
+        "crate": "dsh-skill-skill-filesystem",
+        "target": "rust/crates/skill/skill-filesystem",
+        "target_scope": "rust/crates/skill/skill-filesystem/src/units/u040b",
+        "loc": 1064,
+        "files": [
+          "packages/skill/skill-filesystem/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/skill/skill-office",
+        "crate": "dsh-skill-skill-office",
+        "target": "rust/crates/skill/skill-office",
+        "target_scope": "rust/crates/skill/skill-office/src/units/u028c",
+        "loc": 139,
+        "files": [
+          "packages/skill/skill-office/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/skill/skill",
+        "crate": "dsh-skill-skill",
+        "target": "rust/crates/skill/skill",
+        "target_scope": "rust/crates/skill/skill/src/units/u031c",
+        "loc": 902,
+        "files": [
+          "packages/skill/skill/src/error.ts",
+          "packages/skill/skill/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/skill/tool-skill",
+        "crate": "dsh-skill-tool-skill",
+        "target": "rust/crates/skill/tool-skill",
+        "target_scope": "rust/crates/skill/tool-skill/src/units/u039c",
+        "loc": 460,
+        "files": [
+          "packages/skill/tool-skill/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/skill/tool-workspace-dependencies",
+        "crate": "dsh-skill-tool-workspace-dependencies",
+        "target": "rust/crates/skill/tool-workspace-dependencies",
+        "target_scope": "rust/crates/skill/tool-workspace-dependencies/src/units/u033c",
+        "loc": 388,
+        "files": [
+          "packages/skill/tool-workspace-dependencies/src/error.ts",
+          "packages/skill/tool-workspace-dependencies/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/team/agent-team",
+        "crate": "dsh-team-agent-team",
+        "target": "rust/crates/team/agent-team",
+        "target_scope": "rust/crates/team/agent-team/src/units/u041c",
+        "loc": 1130,
+        "files": [
+          "packages/team/agent-team/src/client.ts",
+          "packages/team/agent-team/src/error.ts",
+          "packages/team/agent-team/src/index.ts",
+          "packages/team/agent-team/src/journal.ts",
+          "packages/team/agent-team/src/projection.ts",
+          "packages/team/agent-team/src/task-board.ts",
+          "packages/team/agent-team/src/task-graph.ts",
+          "packages/team/agent-team/src/task-view.ts",
+          "packages/team/agent-team/src/types.ts",
+          "packages/team/agent-team/src/validation.ts",
+          "packages/team/agent-team/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/team/tool-agent-team",
+        "crate": "dsh-team-tool-agent-team",
+        "target": "rust/crates/team/tool-agent-team",
+        "target_scope": "rust/crates/team/tool-agent-team/src/units/u041c",
+        "loc": 236,
+        "files": [
+          "packages/team/tool-agent-team/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/workflow/tool-workflow",
+        "crate": "dsh-workflow-tool-workflow",
+        "target": "rust/crates/workflow/tool-workflow",
+        "target_scope": "rust/crates/workflow/tool-workflow/src/units/u035c",
+        "loc": 621,
+        "files": [
+          "packages/workflow/tool-workflow/src/index.ts",
+          "packages/workflow/tool-workflow/src/record.ts",
+          "packages/workflow/tool-workflow/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/workflow/workflow-ptc",
+        "crate": "dsh-workflow-workflow-ptc",
+        "target": "rust/crates/workflow/workflow-ptc",
+        "target_scope": "rust/crates/workflow/workflow-ptc/src/units/u038c",
+        "loc": 1367,
+        "files": [
+          "packages/workflow/workflow-ptc/src/guest-source.ts",
+          "packages/workflow/workflow-ptc/src/guest-types.ts",
+          "packages/workflow/workflow-ptc/src/guest.ts",
+          "packages/workflow/workflow-ptc/src/host.ts",
+          "packages/workflow/workflow-ptc/src/index.ts",
+          "packages/workflow/workflow-ptc/src/meta.ts",
+          "packages/workflow/workflow-ptc/src/realm.ts",
+          "packages/workflow/workflow-ptc/src/runtime.ts",
+          "packages/workflow/workflow-ptc/src/types.ts",
+          "packages/workflow/workflow-ptc/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/workflow/workflow",
+        "crate": "dsh-workflow-workflow",
+        "target": "rust/crates/workflow/workflow",
+        "target_scope": "rust/crates/workflow/workflow/src/units/u036b",
+        "loc": 397,
+        "files": [
+          "packages/workflow/workflow/src/index.ts",
+          "packages/workflow/workflow/src/runtime-types.ts",
+          "packages/workflow/workflow/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/workspace/workspace",
+        "crate": "dsh-workspace-workspace",
+        "target": "rust/crates/workspace/workspace",
+        "target_scope": "rust/crates/workspace/workspace/src/units/u036b",
+        "loc": 1475,
+        "files": [
+          "packages/workspace/workspace/src/entity.ts",
+          "packages/workspace/workspace/src/index.ts",
+          "packages/workspace/workspace/src/paths.ts",
+          "packages/workspace/workspace/src/spec.ts",
+          "packages/workspace/workspace/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      }
+    ]
+  },
+  "support-core-connectors-storage": {
+    "lane": "support-core-connectors-storage",
+    "target_scopes": [
+      "rust/crates/connector/cli-account/src/units/u028a",
+      "rust/crates/connector/dingtalk/src/units/u036a",
+      "rust/crates/connector/feishu/src/units/u026a",
+      "rust/crates/connector/linear/src/units/u038a",
+      "rust/crates/connector/notion/src/units/u037a",
+      "rust/crates/connector/tencent-docs/src/units/u039a",
+      "rust/crates/connector/tencent-meeting/src/units/u036a",
+      "rust/crates/connector/upstream-skills/src/units/u042a",
+      "rust/crates/connector/wecom/src/units/u033a",
+      "rust/crates/document/tool-office/src/units/u039a",
+      "rust/crates/session-query/session-query-sqlite/src/units/u033b",
+      "rust/crates/session/session-format-v2-to-v3/src/units/u027a",
+      "rust/crates/settings/settings/src/units/u041a",
+      "rust/crates/spill/spill-local/src/units/u038b",
+      "rust/crates/spill/spill-policy/src/units/u029b",
+      "rust/crates/spill/spill/src/units/u029b",
+      "rust/crates/storage/storage-domain/src/units/u032c",
+      "rust/crates/storage/storage-json/src/units/u029b",
+      "rust/crates/storage/storage-sqlite/src/units/u028c",
+      "rust/crates/storage/storage/src/units/u034c",
+      "rust/crates/subagent/subagent-acp/src/units/u040b",
+      "rust/crates/subagent/subagent-claude-code/src/units/u030c",
+      "rust/crates/subagent/subagent-codex/src/units/u041b",
+      "rust/crates/subagent/subagent-dsh-sdk/src/units/u025c",
+      "rust/crates/subagent/subagent-fork-in-process/src/units/u040b",
+      "rust/crates/subagent/subagent-spawn-in-process/src/units/u036b",
+      "rust/crates/subagent/tool-subagent-control/src/units/u035c",
+      "rust/crates/subagent/tool-subagent/src/units/u033c"
+    ],
+    "original_lanes": [
+      "core-runtime"
+    ],
+    "loc": 18003,
+    "packages": [
+      {
+        "source": "packages/connector/cli-account",
+        "crate": "dsh-connector-cli-account",
+        "target": "rust/crates/connector/cli-account",
+        "target_scope": "rust/crates/connector/cli-account/src/units/u028a",
+        "loc": 839,
+        "files": [
+          "packages/connector/cli-account/src/context.ts",
+          "packages/connector/cli-account/src/executor.ts",
+          "packages/connector/cli-account/src/index.ts",
+          "packages/connector/cli-account/src/runtime.ts",
+          "packages/connector/cli-account/src/text.ts",
+          "packages/connector/cli-account/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/dingtalk",
+        "crate": "dsh-connector-dingtalk",
+        "target": "rust/crates/connector/dingtalk",
+        "target_scope": "rust/crates/connector/dingtalk/src/units/u036a",
+        "loc": 1018,
+        "files": [
+          "packages/connector/dingtalk/src/account.ts",
+          "packages/connector/dingtalk/src/index.ts",
+          "packages/connector/dingtalk/src/locales.ts",
+          "packages/connector/dingtalk/src/presentation.ts",
+          "packages/connector/dingtalk/src/release.ts",
+          "packages/connector/dingtalk/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/feishu",
+        "crate": "dsh-connector-feishu",
+        "target": "rust/crates/connector/feishu",
+        "target_scope": "rust/crates/connector/feishu/src/units/u026a",
+        "loc": 816,
+        "files": [
+          "packages/connector/feishu/src/account.ts",
+          "packages/connector/feishu/src/cli.ts",
+          "packages/connector/feishu/src/index.ts",
+          "packages/connector/feishu/src/locales.ts",
+          "packages/connector/feishu/src/presentation.ts",
+          "packages/connector/feishu/src/skills.ts",
+          "packages/connector/feishu/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/linear",
+        "crate": "dsh-connector-linear",
+        "target": "rust/crates/connector/linear",
+        "target_scope": "rust/crates/connector/linear/src/units/u038a",
+        "loc": 234,
+        "files": [
+          "packages/connector/linear/src/index.ts",
+          "packages/connector/linear/src/locales.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/notion",
+        "crate": "dsh-connector-notion",
+        "target": "rust/crates/connector/notion",
+        "target_scope": "rust/crates/connector/notion/src/units/u037a",
+        "loc": 232,
+        "files": [
+          "packages/connector/notion/src/index.ts",
+          "packages/connector/notion/src/locales.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/tencent-docs",
+        "crate": "dsh-connector-tencent-docs",
+        "target": "rust/crates/connector/tencent-docs",
+        "target_scope": "rust/crates/connector/tencent-docs/src/units/u039a",
+        "loc": 235,
+        "files": [
+          "packages/connector/tencent-docs/src/index.ts",
+          "packages/connector/tencent-docs/src/locales.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/tencent-meeting",
+        "crate": "dsh-connector-tencent-meeting",
+        "target": "rust/crates/connector/tencent-meeting",
+        "target_scope": "rust/crates/connector/tencent-meeting/src/units/u036a",
+        "loc": 676,
+        "files": [
+          "packages/connector/tencent-meeting/src/account.ts",
+          "packages/connector/tencent-meeting/src/directory.ts",
+          "packages/connector/tencent-meeting/src/index.ts",
+          "packages/connector/tencent-meeting/src/locales.ts",
+          "packages/connector/tencent-meeting/src/presentation.ts",
+          "packages/connector/tencent-meeting/src/skills.ts",
+          "packages/connector/tencent-meeting/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/upstream-skills",
+        "crate": "dsh-connector-upstream-skills",
+        "target": "rust/crates/connector/upstream-skills",
+        "target_scope": "rust/crates/connector/upstream-skills/src/units/u042a",
+        "loc": 483,
+        "files": [
+          "packages/connector/upstream-skills/src/archive.ts",
+          "packages/connector/upstream-skills/src/index.ts",
+          "packages/connector/upstream-skills/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/connector/wecom",
+        "crate": "dsh-connector-wecom",
+        "target": "rust/crates/connector/wecom",
+        "target_scope": "rust/crates/connector/wecom/src/units/u033a",
+        "loc": 616,
+        "files": [
+          "packages/connector/wecom/src/account.ts",
+          "packages/connector/wecom/src/directory.ts",
+          "packages/connector/wecom/src/index.ts",
+          "packages/connector/wecom/src/locales.ts",
+          "packages/connector/wecom/src/presentation.ts",
+          "packages/connector/wecom/src/skills.ts",
+          "packages/connector/wecom/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/document/tool-office",
+        "crate": "dsh-document-tool-office",
+        "target": "rust/crates/document/tool-office",
+        "target_scope": "rust/crates/document/tool-office/src/units/u039a",
+        "loc": 761,
+        "files": [
+          "packages/document/tool-office/src/content.ts",
+          "packages/document/tool-office/src/error.ts",
+          "packages/document/tool-office/src/formats.ts",
+          "packages/document/tool-office/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session-query/session-query-sqlite",
+        "crate": "dsh-session-query-session-query-sqlite",
+        "target": "rust/crates/session-query/session-query-sqlite",
+        "target_scope": "rust/crates/session-query/session-query-sqlite/src/units/u033b",
+        "loc": 1782,
+        "files": [
+          "packages/session-query/session-query-sqlite/src/index.ts",
+          "packages/session-query/session-query-sqlite/src/query.ts",
+          "packages/session-query/session-query-sqlite/src/schema.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/session/session-format-v2-to-v3",
+        "crate": "dsh-session-session-format-v2-to-v3",
+        "target": "rust/crates/session/session-format-v2-to-v3",
+        "target_scope": "rust/crates/session/session-format-v2-to-v3/src/units/u027a",
+        "loc": 828,
+        "files": [
+          "packages/session/session-format-v2-to-v3/src/codec.ts",
+          "packages/session/session-format-v2-to-v3/src/index.ts",
+          "packages/session/session-format-v2-to-v3/src/migration.ts",
+          "packages/session/session-format-v2-to-v3/src/payload.ts",
+          "packages/session/session-format-v2-to-v3/src/references.ts",
+          "packages/session/session-format-v2-to-v3/src/validation.ts",
+          "packages/session/session-format-v2-to-v3/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/settings/settings",
+        "crate": "dsh-settings-settings",
+        "target": "rust/crates/settings/settings",
+        "target_scope": "rust/crates/settings/settings/src/units/u041a",
+        "loc": 704,
+        "files": [
+          "packages/settings/settings/src/index.ts",
+          "packages/settings/settings/src/redact.ts",
+          "packages/settings/settings/src/schema.ts",
+          "packages/settings/settings/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/spill/spill-local",
+        "crate": "dsh-spill-spill-local",
+        "target": "rust/crates/spill/spill-local",
+        "target_scope": "rust/crates/spill/spill-local/src/units/u038b",
+        "loc": 727,
+        "files": [
+          "packages/spill/spill-local/src/cleanup.ts",
+          "packages/spill/spill-local/src/index.ts",
+          "packages/spill/spill-local/src/store.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/spill/spill-policy",
+        "crate": "dsh-spill-spill-policy",
+        "target": "rust/crates/spill/spill-policy",
+        "target_scope": "rust/crates/spill/spill-policy/src/units/u029b",
+        "loc": 346,
+        "files": [
+          "packages/spill/spill-policy/src/index.ts",
+          "packages/spill/spill-policy/src/notice.ts",
+          "packages/spill/spill-policy/src/retention.ts",
+          "packages/spill/spill-policy/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/spill/spill",
+        "crate": "dsh-spill-spill",
+        "target": "rust/crates/spill/spill",
+        "target_scope": "rust/crates/spill/spill/src/units/u029b",
+        "loc": 138,
+        "files": [
+          "packages/spill/spill/src/index.ts",
+          "packages/spill/spill/src/types.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/storage/storage-domain",
+        "crate": "dsh-storage-storage-domain",
+        "target": "rust/crates/storage/storage-domain",
+        "target_scope": "rust/crates/storage/storage-domain/src/units/u032c",
+        "loc": 910,
+        "files": [
+          "packages/storage/storage-domain/src/domain.ts",
+          "packages/storage/storage-domain/src/error.ts",
+          "packages/storage/storage-domain/src/events.ts",
+          "packages/storage/storage-domain/src/index.ts",
+          "packages/storage/storage-domain/src/spec.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/storage/storage-json",
+        "crate": "dsh-storage-storage-json",
+        "target": "rust/crates/storage/storage-json",
+        "target_scope": "rust/crates/storage/storage-json/src/units/u029b",
+        "loc": 844,
+        "files": [
+          "packages/storage/storage-json/src/atomic.ts",
+          "packages/storage/storage-json/src/format.ts",
+          "packages/storage/storage-json/src/index.ts",
+          "packages/storage/storage-json/src/per-record-unit.ts",
+          "packages/storage/storage-json/src/single-unit.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/storage/storage-sqlite",
+        "crate": "dsh-storage-storage-sqlite",
+        "target": "rust/crates/storage/storage-sqlite",
+        "target_scope": "rust/crates/storage/storage-sqlite/src/units/u028c",
+        "loc": 516,
+        "files": [
+          "packages/storage/storage-sqlite/src/index.ts",
+          "packages/storage/storage-sqlite/src/schema.ts",
+          "packages/storage/storage-sqlite/src/unit.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/storage/storage",
+        "crate": "dsh-storage-storage",
+        "target": "rust/crates/storage/storage",
+        "target_scope": "rust/crates/storage/storage/src/units/u034c",
+        "loc": 364,
+        "files": [
+          "packages/storage/storage/src/backend.ts",
+          "packages/storage/storage/src/error.ts",
+          "packages/storage/storage/src/index.ts",
+          "packages/storage/storage/src/registry.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/subagent-acp",
+        "crate": "dsh-subagent-subagent-acp",
+        "target": "rust/crates/subagent/subagent-acp",
+        "target_scope": "rust/crates/subagent/subagent-acp/src/units/u040b",
+        "loc": 747,
+        "files": [
+          "packages/subagent/subagent-acp/src/index.ts",
+          "packages/subagent/subagent-acp/src/run.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/subagent-claude-code",
+        "crate": "dsh-subagent-subagent-claude-code",
+        "target": "rust/crates/subagent/subagent-claude-code",
+        "target_scope": "rust/crates/subagent/subagent-claude-code/src/units/u030c",
+        "loc": 893,
+        "files": [
+          "packages/subagent/subagent-claude-code/src/index.ts",
+          "packages/subagent/subagent-claude-code/src/process.ts",
+          "packages/subagent/subagent-claude-code/src/run.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/subagent-codex",
+        "crate": "dsh-subagent-subagent-codex",
+        "target": "rust/crates/subagent/subagent-codex",
+        "target_scope": "rust/crates/subagent/subagent-codex/src/units/u041b",
+        "loc": 1277,
+        "files": [
+          "packages/subagent/subagent-codex/src/index.ts",
+          "packages/subagent/subagent-codex/src/run.ts",
+          "packages/subagent/subagent-codex/src/wire.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/subagent-dsh-sdk",
+        "crate": "dsh-subagent-subagent-dsh-sdk",
+        "target": "rust/crates/subagent/subagent-dsh-sdk",
+        "target_scope": "rust/crates/subagent/subagent-dsh-sdk/src/units/u025c",
+        "loc": 561,
+        "files": [
+          "packages/subagent/subagent-dsh-sdk/src/index.ts",
+          "packages/subagent/subagent-dsh-sdk/src/run.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/subagent-fork-in-process",
+        "crate": "dsh-subagent-subagent-fork-in-process",
+        "target": "rust/crates/subagent/subagent-fork-in-process",
+        "target_scope": "rust/crates/subagent/subagent-fork-in-process/src/units/u040b",
+        "loc": 83,
+        "files": [
+          "packages/subagent/subagent-fork-in-process/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/subagent-spawn-in-process",
+        "crate": "dsh-subagent-subagent-spawn-in-process",
+        "target": "rust/crates/subagent/subagent-spawn-in-process",
+        "target_scope": "rust/crates/subagent/subagent-spawn-in-process/src/units/u036b",
+        "loc": 59,
+        "files": [
+          "packages/subagent/subagent-spawn-in-process/src/index.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/tool-subagent-control",
+        "crate": "dsh-subagent-tool-subagent-control",
+        "target": "rust/crates/subagent/tool-subagent-control",
+        "target_scope": "rust/crates/subagent/tool-subagent-control/src/units/u035c",
+        "loc": 393,
+        "files": [
+          "packages/subagent/tool-subagent-control/src/index.ts",
+          "packages/subagent/tool-subagent-control/src/list-agents.ts",
+          "packages/subagent/tool-subagent-control/src/wait-agent.ts"
+        ],
+        "original_lane": "core-runtime"
+      },
+      {
+        "source": "packages/subagent/tool-subagent",
+        "crate": "dsh-subagent-tool-subagent",
+        "target": "rust/crates/subagent/tool-subagent",
+        "target_scope": "rust/crates/subagent/tool-subagent/src/units/u033c",
+        "loc": 921,
+        "files": [
+          "packages/subagent/tool-subagent/src/index.ts",
+          "packages/subagent/tool-subagent/src/list-models.ts",
+          "packages/subagent/tool-subagent/src/model-selection-settings.ts",
+          "packages/subagent/tool-subagent/src/model-selection-state.ts",
+          "packages/subagent/tool-subagent/src/model-selection.ts",
+          "packages/subagent/tool-subagent/src/preset-selection.ts",
+          "packages/subagent/tool-subagent/tsdown.config.ts"
+        ],
+        "original_lane": "core-runtime"
+      }
+    ]
+  },
+  "support-experimental-forge-backends": {
+    "lane": "support-experimental-forge-backends",
+    "target_scopes": [
+      "rust/crates/experimental/claude-code-mods/src/units/u063a",
+      "rust/crates/experimental/claude-code-mods/src/units/u063b",
+      "rust/crates/experimental/client-ui-claude-code-mods/src/units/u074a",
+      "rust/crates/experimental/deepseek-chat-import/src/units/u071a",
+      "rust/crates/experimental/deepseek-chat-import/src/units/u071c",
+      "rust/crates/experimental/forge-bundle/src/units/u083a",
+      "rust/crates/experimental/forge-github/src/units/u069a",
+      "rust/crates/experimental/forge-gitlab/src/units/u073a",
+      "rust/crates/experimental/forge-gitlab/src/units/u073b",
+      "rust/crates/experimental/forge-session/src/units/u082a",
+      "rust/crates/experimental/forge/src/units/u075a"
+    ],
+    "original_lanes": [
+      "experimental-a",
+      "experimental-b"
+    ],
+    "loc": 17238,
+    "packages": [
+      {
+        "source": "packages/experimental/claude-code-mods",
+        "crate": "dsh-experimental-claude-code-mods",
+        "target": "rust/crates/experimental/claude-code-mods",
+        "target_scope": "rust/crates/experimental/claude-code-mods/src/units/u063a",
+        "loc": 2353,
+        "files": [
+          "packages/experimental/claude-code-mods/examples/blast-radius/hooks/blast-radius.mjs",
+          "packages/experimental/claude-code-mods/examples/blast-radius/index.ts",
+          "packages/experimental/claude-code-mods/examples/replay-theater/hooks/replay-theater.mjs",
+          "packages/experimental/claude-code-mods/examples/replay-theater/index.ts",
+          "packages/experimental/claude-code-mods/examples/token-weather/hooks/token-weather.mjs",
+          "packages/experimental/claude-code-mods/examples/token-weather/index.ts",
+          "packages/experimental/claude-code-mods/examples/token-weather/types/index.d.ts",
+          "packages/experimental/claude-code-mods/src/index.ts",
+          "packages/experimental/claude-code-mods/src/matcher.ts",
+          "packages/experimental/claude-code-mods/src/module.ts",
+          "packages/experimental/claude-code-mods/src/surfaces.ts",
+          "packages/experimental/claude-code-mods/src/testing.ts",
+          "packages/experimental/claude-code-mods/src/tool-names.ts",
+          "packages/experimental/claude-code-mods/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/claude-code-mods",
+        "crate": "dsh-experimental-claude-code-mods",
+        "target": "rust/crates/experimental/claude-code-mods",
+        "target_scope": "rust/crates/experimental/claude-code-mods/src/units/u063b",
+        "loc": 1857,
+        "files": [
+          "packages/experimental/claude-code-mods/src/api.ts",
+          "packages/experimental/claude-code-mods/src/chain.ts",
+          "packages/experimental/claude-code-mods/src/define-mod.ts",
+          "packages/experimental/claude-code-mods/src/elements.ts",
+          "packages/experimental/claude-code-mods/src/engine.ts",
+          "packages/experimental/claude-code-mods/src/host-ops.ts",
+          "packages/experimental/claude-code-mods/src/values.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/client-ui-claude-code-mods",
+        "crate": "dsh-experimental-client-ui-claude-code-mods",
+        "target": "rust/crates/experimental/client-ui-claude-code-mods",
+        "target_scope": "rust/crates/experimental/client-ui-claude-code-mods/src/units/u074a",
+        "loc": 473,
+        "files": [
+          "packages/experimental/client-ui-claude-code-mods/src/client/Band.module.css",
+          "packages/experimental/client-ui-claude-code-mods/src/client/Band.tsx",
+          "packages/experimental/client-ui-claude-code-mods/src/client/index.ts",
+          "packages/experimental/client-ui-claude-code-mods/src/client/locales.ts",
+          "packages/experimental/client-ui-claude-code-mods/src/client/mount.ts",
+          "packages/experimental/client-ui-claude-code-mods/src/css-modules.d.ts",
+          "packages/experimental/client-ui-claude-code-mods/src/index.ts",
+          "packages/experimental/client-ui-claude-code-mods/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/deepseek-chat-import",
+        "crate": "dsh-experimental-deepseek-chat-import",
+        "target": "rust/crates/experimental/deepseek-chat-import",
+        "target_scope": "rust/crates/experimental/deepseek-chat-import/src/units/u071a",
+        "loc": 1967,
+        "files": [
+          "packages/experimental/deepseek-chat-import/src/archive.ts",
+          "packages/experimental/deepseek-chat-import/src/conversation.ts",
+          "packages/experimental/deepseek-chat-import/src/css-modules.d.ts",
+          "packages/experimental/deepseek-chat-import/src/format.ts",
+          "packages/experimental/deepseek-chat-import/src/importer.ts",
+          "packages/experimental/deepseek-chat-import/src/index.ts",
+          "packages/experimental/deepseek-chat-import/src/protocol.ts",
+          "packages/experimental/deepseek-chat-import/src/types.ts",
+          "packages/experimental/deepseek-chat-import/src/upload.ts",
+          "packages/experimental/deepseek-chat-import/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/deepseek-chat-import",
+        "crate": "dsh-experimental-deepseek-chat-import",
+        "target": "rust/crates/experimental/deepseek-chat-import",
+        "target_scope": "rust/crates/experimental/deepseek-chat-import/src/units/u071c",
+        "loc": 1129,
+        "files": [
+          "packages/experimental/deepseek-chat-import/src/client/ImportSessions.module.css",
+          "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+          "packages/experimental/deepseek-chat-import/src/client/index.ts",
+          "packages/experimental/deepseek-chat-import/src/client/locales.ts",
+          "packages/experimental/deepseek-chat-import/src/client/mount.ts",
+          "packages/experimental/deepseek-chat-import/src/client/upload.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/forge-bundle",
+        "crate": "dsh-experimental-forge-bundle",
+        "target": "rust/crates/experimental/forge-bundle",
+        "target_scope": "rust/crates/experimental/forge-bundle/src/units/u083a",
+        "loc": 5,
+        "files": [
+          "packages/experimental/forge-bundle/src/index.ts",
+          "packages/experimental/forge-bundle/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/forge-github",
+        "crate": "dsh-experimental-forge-github",
+        "target": "rust/crates/experimental/forge-github",
+        "target_scope": "rust/crates/experimental/forge-github/src/units/u069a",
+        "loc": 3238,
+        "files": [
+          "packages/experimental/forge-github/src/commands.ts",
+          "packages/experimental/forge-github/src/commits.ts",
+          "packages/experimental/forge-github/src/compare.ts",
+          "packages/experimental/forge-github/src/description.ts",
+          "packages/experimental/forge-github/src/gh.ts",
+          "packages/experimental/forge-github/src/graphql.ts",
+          "packages/experimental/forge-github/src/index.ts",
+          "packages/experimental/forge-github/src/mutation.ts",
+          "packages/experimental/forge-github/src/overview.ts",
+          "packages/experimental/forge-github/src/provider.ts",
+          "packages/experimental/forge-github/src/pull-request-node.ts",
+          "packages/experimental/forge-github/src/review-writes.ts",
+          "packages/experimental/forge-github/src/review.ts",
+          "packages/experimental/forge-github/src/threads.ts",
+          "packages/experimental/forge-github/src/urls.ts",
+          "packages/experimental/forge-github/src/viewed.ts",
+          "packages/experimental/forge-github/src/viewer.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/forge-gitlab",
+        "crate": "dsh-experimental-forge-gitlab",
+        "target": "rust/crates/experimental/forge-gitlab",
+        "target_scope": "rust/crates/experimental/forge-gitlab/src/units/u073a",
+        "loc": 1599,
+        "files": [
+          "packages/experimental/forge-gitlab/src/api.ts",
+          "packages/experimental/forge-gitlab/src/commands.ts",
+          "packages/experimental/forge-gitlab/src/commits.ts",
+          "packages/experimental/forge-gitlab/src/diff.ts",
+          "packages/experimental/forge-gitlab/src/glab.ts",
+          "packages/experimental/forge-gitlab/src/index.ts",
+          "packages/experimental/forge-gitlab/src/overview.ts",
+          "packages/experimental/forge-gitlab/src/pool.ts",
+          "packages/experimental/forge-gitlab/src/position.ts",
+          "packages/experimental/forge-gitlab/src/provider.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/forge-gitlab",
+        "crate": "dsh-experimental-forge-gitlab",
+        "target": "rust/crates/experimental/forge-gitlab",
+        "target_scope": "rust/crates/experimental/forge-gitlab/src/units/u073b",
+        "loc": 1277,
+        "files": [
+          "packages/experimental/forge-gitlab/src/review.ts",
+          "packages/experimental/forge-gitlab/src/status.ts",
+          "packages/experimental/forge-gitlab/src/urls.ts",
+          "packages/experimental/forge-gitlab/src/writes.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/forge-session",
+        "crate": "dsh-experimental-forge-session",
+        "target": "rust/crates/experimental/forge-session",
+        "target_scope": "rust/crates/experimental/forge-session/src/units/u082a",
+        "loc": 1354,
+        "files": [
+          "packages/experimental/forge-session/src/commands.ts",
+          "packages/experimental/forge-session/src/index.ts",
+          "packages/experimental/forge-session/src/projection.ts",
+          "packages/experimental/forge-session/src/reference-lookup.ts",
+          "packages/experimental/forge-session/src/references.ts",
+          "packages/experimental/forge-session/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/forge",
+        "crate": "dsh-experimental-forge",
+        "target": "rust/crates/experimental/forge",
+        "target_scope": "rust/crates/experimental/forge/src/units/u075a",
+        "loc": 1986,
+        "files": [
+          "packages/experimental/forge/src/index.ts",
+          "packages/experimental/forge/src/keys.ts",
+          "packages/experimental/forge/src/schedule.ts",
+          "packages/experimental/forge/src/types.ts"
+        ],
+        "original_lane": "experimental-b"
+      }
+    ]
+  },
+  "support-experimental-cua-voice-browser": {
+    "lane": "support-experimental-cua-voice-browser",
+    "target_scopes": [
+      "rust/crates/experimental/api-speech-to-text/src/units/u071a",
+      "rust/crates/experimental/auto-review/src/units/u076a",
+      "rust/crates/experimental/browser-use-runtime/src/units/u071a",
+      "rust/crates/experimental/browser-use-stagehand-native/src/units/u080a",
+      "rust/crates/experimental/client-ui-cot-translation/src/units/u074a",
+      "rust/crates/experimental/client-ui-stats/src/units/u055a",
+      "rust/crates/experimental/client-ui-stats/src/units/u055b",
+      "rust/crates/experimental/client-ui-voice-input/src/units/u077a",
+      "rust/crates/experimental/computer-use-cua-driver-mcp/src/units/u073a",
+      "rust/crates/experimental/computer-use-cua-driver-native/src/units/u074a",
+      "rust/crates/experimental/cua-bundle/src/units/u080a",
+      "rust/crates/experimental/cua-macos/src/units/u080a",
+      "rust/crates/experimental/cua-mcp/src/units/u077b",
+      "rust/crates/experimental/cua-windows/src/units/u079a",
+      "rust/crates/experimental/cua/src/units/u045a",
+      "rust/crates/experimental/cua/src/units/u045b",
+      "rust/crates/experimental/speech-to-text-sensevoice/src/units/u077b",
+      "rust/crates/experimental/speech-to-text/src/units/u081a",
+      "rust/crates/experimental/terminal-panel/src/units/u083a",
+      "rust/crates/experimental/tool-ralph/src/units/u076a",
+      "rust/crates/experimental/translator/src/units/u075b",
+      "rust/crates/experimental/worktree/src/units/u079b"
+    ],
+    "original_lanes": [
+      "experimental-a",
+      "experimental-b"
+    ],
+    "loc": 24140,
+    "packages": [
+      {
+        "source": "packages/experimental/api-speech-to-text",
+        "crate": "dsh-experimental-api-speech-to-text",
+        "target": "rust/crates/experimental/api-speech-to-text",
+        "target_scope": "rust/crates/experimental/api-speech-to-text/src/units/u071a",
+        "loc": 139,
+        "files": [
+          "packages/experimental/api-speech-to-text/src/index.ts",
+          "packages/experimental/api-speech-to-text/src/types.ts",
+          "packages/experimental/api-speech-to-text/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/auto-review",
+        "crate": "dsh-experimental-auto-review",
+        "target": "rust/crates/experimental/auto-review",
+        "target_scope": "rust/crates/experimental/auto-review/src/units/u076a",
+        "loc": 872,
+        "files": [
+          "packages/experimental/auto-review/src/index.ts",
+          "packages/experimental/auto-review/src/locales.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/browser-use-runtime",
+        "crate": "dsh-experimental-browser-use-runtime",
+        "target": "rust/crates/experimental/browser-use-runtime",
+        "target_scope": "rust/crates/experimental/browser-use-runtime/src/units/u071a",
+        "loc": 471,
+        "files": [
+          "packages/experimental/browser-use-runtime/src/error.ts",
+          "packages/experimental/browser-use-runtime/src/index.ts",
+          "packages/experimental/browser-use-runtime/src/mcp.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/browser-use-stagehand-native",
+        "crate": "dsh-experimental-browser-use-stagehand-native",
+        "target": "rust/crates/experimental/browser-use-stagehand-native",
+        "target_scope": "rust/crates/experimental/browser-use-stagehand-native/src/units/u080a",
+        "loc": 752,
+        "files": [
+          "packages/experimental/browser-use-stagehand-native/src/error.ts",
+          "packages/experimental/browser-use-stagehand-native/src/index.ts",
+          "packages/experimental/browser-use-stagehand-native/src/launch.ts",
+          "packages/experimental/browser-use-stagehand-native/src/native.ts",
+          "packages/experimental/browser-use-stagehand-native/src/worker-client.ts",
+          "packages/experimental/browser-use-stagehand-native/src/worker-rpc.ts",
+          "packages/experimental/browser-use-stagehand-native/src/worker.ts",
+          "packages/experimental/browser-use-stagehand-native/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/client-ui-cot-translation",
+        "crate": "dsh-experimental-client-ui-cot-translation",
+        "target": "rust/crates/experimental/client-ui-cot-translation",
+        "target_scope": "rust/crates/experimental/client-ui-cot-translation/src/units/u074a",
+        "loc": 788,
+        "files": [
+          "packages/experimental/client-ui-cot-translation/src/client/Translation.module.css",
+          "packages/experimental/client-ui-cot-translation/src/client/TranslationBody.tsx",
+          "packages/experimental/client-ui-cot-translation/src/client/TranslationSettings.tsx",
+          "packages/experimental/client-ui-cot-translation/src/client/index.ts",
+          "packages/experimental/client-ui-cot-translation/src/client/locales.ts",
+          "packages/experimental/client-ui-cot-translation/src/client/mount.ts",
+          "packages/experimental/client-ui-cot-translation/src/client/preferences-form.ts",
+          "packages/experimental/client-ui-cot-translation/src/client/translation.ts",
+          "packages/experimental/client-ui-cot-translation/src/css-modules.d.ts",
+          "packages/experimental/client-ui-cot-translation/src/index.ts",
+          "packages/experimental/client-ui-cot-translation/src/preferences.ts",
+          "packages/experimental/client-ui-cot-translation/src/types.ts",
+          "packages/experimental/client-ui-cot-translation/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/client-ui-stats",
+        "crate": "dsh-experimental-client-ui-stats",
+        "target": "rust/crates/experimental/client-ui-stats",
+        "target_scope": "rust/crates/experimental/client-ui-stats/src/units/u055a",
+        "loc": 3896,
+        "files": [
+          "packages/experimental/client-ui-stats/src/client/StatsTable.tsx",
+          "packages/experimental/client-ui-stats/src/client/stats-fold.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-format.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-totals.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-usage.ts",
+          "packages/experimental/client-ui-stats/src/client/stats.module.css"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/client-ui-stats",
+        "crate": "dsh-experimental-client-ui-stats",
+        "target": "rust/crates/experimental/client-ui-stats",
+        "target_scope": "rust/crates/experimental/client-ui-stats/src/units/u055b",
+        "loc": 3346,
+        "files": [
+          "packages/experimental/client-ui-stats/src/client/StatsView.tsx",
+          "packages/experimental/client-ui-stats/src/client/index.ts",
+          "packages/experimental/client-ui-stats/src/client/locales.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-aggregate.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-compaction.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-contract.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-definition.ts",
+          "packages/experimental/client-ui-stats/src/client/stats-event.ts",
+          "packages/experimental/client-ui-stats/src/css-modules.d.ts",
+          "packages/experimental/client-ui-stats/src/index.ts",
+          "packages/experimental/client-ui-stats/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/client-ui-voice-input",
+        "crate": "dsh-experimental-client-ui-voice-input",
+        "target": "rust/crates/experimental/client-ui-voice-input",
+        "target_scope": "rust/crates/experimental/client-ui-voice-input/src/units/u077a",
+        "loc": 1833,
+        "files": [
+          "packages/experimental/client-ui-voice-input/src/client/MicrophonePicker.tsx",
+          "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+          "packages/experimental/client-ui-voice-input/src/client/VoiceInput.module.css",
+          "packages/experimental/client-ui-voice-input/src/client/VoiceInput.tsx",
+          "packages/experimental/client-ui-voice-input/src/client/VoiceSetupDialog.tsx",
+          "packages/experimental/client-ui-voice-input/src/client/VoiceSetupPrompt.tsx",
+          "packages/experimental/client-ui-voice-input/src/client/Waveform.tsx",
+          "packages/experimental/client-ui-voice-input/src/client/audio.ts",
+          "packages/experimental/client-ui-voice-input/src/client/failure-text.ts",
+          "packages/experimental/client-ui-voice-input/src/client/index.ts",
+          "packages/experimental/client-ui-voice-input/src/client/locales.ts",
+          "packages/experimental/client-ui-voice-input/src/client/microphone-device.ts",
+          "packages/experimental/client-ui-voice-input/src/client/mount.ts",
+          "packages/experimental/client-ui-voice-input/src/client/readiness.ts",
+          "packages/experimental/client-ui-voice-input/src/css-modules.d.ts",
+          "packages/experimental/client-ui-voice-input/src/index.ts",
+          "packages/experimental/client-ui-voice-input/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/computer-use-cua-driver-mcp",
+        "crate": "dsh-experimental-computer-use-cua-driver-mcp",
+        "target": "rust/crates/experimental/computer-use-cua-driver-mcp",
+        "target_scope": "rust/crates/experimental/computer-use-cua-driver-mcp/src/units/u073a",
+        "loc": 72,
+        "files": [
+          "packages/experimental/computer-use-cua-driver-mcp/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/computer-use-cua-driver-native",
+        "crate": "dsh-experimental-computer-use-cua-driver-native",
+        "target": "rust/crates/experimental/computer-use-cua-driver-native",
+        "target_scope": "rust/crates/experimental/computer-use-cua-driver-native/src/units/u074a",
+        "loc": 183,
+        "files": [
+          "packages/experimental/computer-use-cua-driver-native/src/error.ts",
+          "packages/experimental/computer-use-cua-driver-native/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/cua-bundle",
+        "crate": "dsh-experimental-cua-bundle",
+        "target": "rust/crates/experimental/cua-bundle",
+        "target_scope": "rust/crates/experimental/cua-bundle/src/units/u080a",
+        "loc": 2,
+        "files": [
+          "packages/experimental/cua-bundle/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/cua-macos",
+        "crate": "dsh-experimental-cua-macos",
+        "target": "rust/crates/experimental/cua-macos",
+        "target_scope": "rust/crates/experimental/cua-macos/src/units/u080a",
+        "loc": 994,
+        "files": [
+          "packages/experimental/cua-macos/native/build_app.py",
+          "packages/experimental/cua-macos/native/generate-protocol.ts",
+          "packages/experimental/cua-macos/native/generate_icon.mjs",
+          "packages/experimental/cua-macos/src/ax-limits.ts",
+          "packages/experimental/cua-macos/src/guidance.ts",
+          "packages/experimental/cua-macos/src/index.ts",
+          "packages/experimental/cua-macos/src/native-build.ts",
+          "packages/experimental/cua-macos/src/permission-guide.ts",
+          "packages/experimental/cua-macos/src/recent-activity.ts",
+          "packages/experimental/cua-macos/src/shared-native.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/cua-mcp",
+        "crate": "dsh-experimental-cua-mcp",
+        "target": "rust/crates/experimental/cua-mcp",
+        "target_scope": "rust/crates/experimental/cua-mcp/src/units/u077b",
+        "loc": 585,
+        "files": [
+          "packages/experimental/cua-mcp/src/consent.ts",
+          "packages/experimental/cua-mcp/src/index.ts",
+          "packages/experimental/cua-mcp/src/projection.ts",
+          "packages/experimental/cua-mcp/src/server.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/cua-windows",
+        "crate": "dsh-experimental-cua-windows",
+        "target": "rust/crates/experimental/cua-windows",
+        "target_scope": "rust/crates/experimental/cua-windows/src/units/u079a",
+        "loc": 773,
+        "files": [
+          "packages/experimental/cua-windows/native/generate-protocol.ts",
+          "packages/experimental/cua-windows/src/guidance.ts",
+          "packages/experimental/cua-windows/src/index.ts",
+          "packages/experimental/cua-windows/src/native-build.ts",
+          "packages/experimental/cua-windows/src/native-runtime.ts",
+          "packages/experimental/cua-windows/src/native-transport.ts",
+          "packages/experimental/cua-windows/src/windows-host.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/cua",
+        "crate": "dsh-experimental-cua",
+        "target": "rust/crates/experimental/cua",
+        "target_scope": "rust/crates/experimental/cua/src/units/u045a",
+        "loc": 1120,
+        "files": [
+          "packages/experimental/cua/src/client/ApplicationApproval.tsx",
+          "packages/experimental/cua/src/client/PermissionPanel.module.css",
+          "packages/experimental/cua/src/client/PermissionPanel.tsx",
+          "packages/experimental/cua/src/client/controller.ts",
+          "packages/experimental/cua/src/client/index.ts",
+          "packages/experimental/cua/src/client/locales.ts",
+          "packages/experimental/cua/src/client/mount.ts",
+          "packages/experimental/cua/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/cua",
+        "crate": "dsh-experimental-cua",
+        "target": "rust/crates/experimental/cua",
+        "target_scope": "rust/crates/experimental/cua/src/units/u045b",
+        "loc": 3469,
+        "files": [
+          "packages/experimental/cua/src/access-types.ts",
+          "packages/experimental/cua/src/access.ts",
+          "packages/experimental/cua/src/api.ts",
+          "packages/experimental/cua/src/application-access.ts",
+          "packages/experimental/cua/src/application-types.ts",
+          "packages/experimental/cua/src/bridge.ts",
+          "packages/experimental/cua/src/config.ts",
+          "packages/experimental/cua/src/coordinates.ts",
+          "packages/experimental/cua/src/css-modules.d.ts",
+          "packages/experimental/cua/src/guidance.ts",
+          "packages/experimental/cua/src/held-inputs.ts",
+          "packages/experimental/cua/src/index.ts",
+          "packages/experimental/cua/src/locales.ts",
+          "packages/experimental/cua/src/native-build.ts",
+          "packages/experimental/cua/src/native-client.ts",
+          "packages/experimental/cua/src/native-observation.ts",
+          "packages/experimental/cua/src/native-schema.ts",
+          "packages/experimental/cua/src/permission-store.ts",
+          "packages/experimental/cua/src/protocol.ts",
+          "packages/experimental/cua/src/remote-types.ts",
+          "packages/experimental/cua/src/system-input-locales.ts",
+          "packages/experimental/cua/src/system-input.ts",
+          "packages/experimental/cua/src/tool-registration.ts",
+          "packages/experimental/cua/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/speech-to-text-sensevoice",
+        "crate": "dsh-experimental-speech-to-text-sensevoice",
+        "target": "rust/crates/experimental/speech-to-text-sensevoice",
+        "target_scope": "rust/crates/experimental/speech-to-text-sensevoice/src/units/u077b",
+        "loc": 925,
+        "files": [
+          "packages/experimental/speech-to-text-sensevoice/src/config.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/download-error.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/index.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/inference.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/input.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/model-sources.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/process-server.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/recognizer.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/runtime.ts",
+          "packages/experimental/speech-to-text-sensevoice/src/worker.ts",
+          "packages/experimental/speech-to-text-sensevoice/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/speech-to-text",
+        "crate": "dsh-experimental-speech-to-text",
+        "target": "rust/crates/experimental/speech-to-text",
+        "target_scope": "rust/crates/experimental/speech-to-text/src/units/u081a",
+        "loc": 373,
+        "files": [
+          "packages/experimental/speech-to-text/src/index.ts",
+          "packages/experimental/speech-to-text/src/types.ts",
+          "packages/experimental/speech-to-text/src/wave.ts",
+          "packages/experimental/speech-to-text/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/experimental/terminal-panel",
+        "crate": "dsh-experimental-terminal-panel",
+        "target": "rust/crates/experimental/terminal-panel",
+        "target_scope": "rust/crates/experimental/terminal-panel/src/units/u083a",
+        "loc": 755,
+        "files": [
+          "packages/experimental/terminal-panel/src/backend.ts",
+          "packages/experimental/terminal-panel/src/config.ts",
+          "packages/experimental/terminal-panel/src/index.ts",
+          "packages/experimental/terminal-panel/src/session.ts",
+          "packages/experimental/terminal-panel/src/tools.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/tool-ralph",
+        "crate": "dsh-experimental-tool-ralph",
+        "target": "rust/crates/experimental/tool-ralph",
+        "target_scope": "rust/crates/experimental/tool-ralph/src/units/u076a",
+        "loc": 525,
+        "files": [
+          "packages/experimental/tool-ralph/src/error.ts",
+          "packages/experimental/tool-ralph/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/translator",
+        "crate": "dsh-experimental-translator",
+        "target": "rust/crates/experimental/translator",
+        "target_scope": "rust/crates/experimental/translator/src/units/u075b",
+        "loc": 825,
+        "files": [
+          "packages/experimental/translator/src/deepseek.ts",
+          "packages/experimental/translator/src/error.ts",
+          "packages/experimental/translator/src/index.ts",
+          "packages/experimental/translator/src/provider.ts",
+          "packages/experimental/translator/src/storage.ts",
+          "packages/experimental/translator/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/experimental/worktree",
+        "crate": "dsh-experimental-worktree",
+        "target": "rust/crates/experimental/worktree",
+        "target_scope": "rust/crates/experimental/worktree/src/units/u079b",
+        "loc": 1442,
+        "files": [
+          "packages/experimental/worktree/src/archive.ts",
+          "packages/experimental/worktree/src/directory.ts",
+          "packages/experimental/worktree/src/error.ts",
+          "packages/experimental/worktree/src/index.ts",
+          "packages/experimental/worktree/src/name.ts",
+          "packages/experimental/worktree/src/process.ts",
+          "packages/experimental/worktree/src/projection.ts",
+          "packages/experimental/worktree/src/removal.ts",
+          "packages/experimental/worktree/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      }
+    ]
+  },
+  "support-test-support-util": {
+    "lane": "support-test-support-util",
+    "target_scopes": [
+      "rust/crates/test-support/agent-loop-testkit/src/units/u067c",
+      "rust/crates/test-support/client-runtime/src/units/u070a",
+      "rust/crates/test-support/client-runtime/src/units/u070b",
+      "rust/crates/test-support/llm-mock-server/src/units/u081b",
+      "rust/crates/test-support/llm-replay/src/units/u083b",
+      "rust/crates/test-support/loader-smoke/src/units/u079b",
+      "rust/crates/test-support/remote-mock/src/units/u078a",
+      "rust/crates/test-support/session-snapshot/src/units/u043a",
+      "rust/crates/test-support/session-snapshot/src/units/u043b",
+      "rust/crates/test-support/tool-testkit/src/units/u072b",
+      "rust/crates/util/atomic-write/src/units/u077b",
+      "rust/crates/util/brand/src/units/u080b",
+      "rust/crates/util/chunked-list/src/units/u074c",
+      "rust/crates/util/code-language/src/units/u073c",
+      "rust/crates/util/crypto/src/units/u083b",
+      "rust/crates/util/deque/src/units/u082b",
+      "rust/crates/util/error/src/units/u077b",
+      "rust/crates/util/file-drag/src/units/u067c",
+      "rust/crates/util/home-paths/src/units/u075b",
+      "rust/crates/util/http-proxy/src/units/u081b",
+      "rust/crates/util/launch-environment/src/units/u078a",
+      "rust/crates/util/lazy-require/src/units/u077b",
+      "rust/crates/util/native-command/src/units/u082c",
+      "rust/crates/util/official-bundles/src/units/u072b",
+      "rust/crates/util/output-retention/src/units/u083b",
+      "rust/crates/util/package-manifest/src/units/u079b",
+      "rust/crates/util/plugin-detail/src/units/u072b",
+      "rust/crates/util/plugin-market-index/src/units/u075b",
+      "rust/crates/util/ripgrep/src/units/u075b",
+      "rust/crates/util/text-search/src/units/u078a",
+      "rust/crates/util/time/src/units/u078b",
+      "rust/crates/util/timeout/src/units/u068c",
+      "rust/crates/util/values/src/units/u079c",
+      "rust/crates/util/workspace-path/src/units/u076c"
+    ],
+    "original_lanes": [
+      "experimental-a",
+      "experimental-b"
+    ],
+    "loc": 20303,
+    "packages": [
+      {
+        "source": "packages/test-support/agent-loop-testkit",
+        "crate": "dsh-test-support-agent-loop-testkit",
+        "target": "rust/crates/test-support/agent-loop-testkit",
+        "target_scope": "rust/crates/test-support/agent-loop-testkit/src/units/u067c",
+        "loc": 211,
+        "files": [
+          "packages/test-support/agent-loop-testkit/src/inbox.ts",
+          "packages/test-support/agent-loop-testkit/src/index.ts",
+          "packages/test-support/agent-loop-testkit/src/model.ts",
+          "packages/test-support/agent-loop-testkit/src/working-directory-fixture.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/test-support/client-runtime",
+        "crate": "dsh-test-support-client-runtime",
+        "target": "rust/crates/test-support/client-runtime",
+        "target_scope": "rust/crates/test-support/client-runtime/src/units/u070a",
+        "loc": 6,
+        "files": [
+          "packages/test-support/client-runtime/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/test-support/client-runtime",
+        "crate": "dsh-test-support-client-runtime",
+        "target": "rust/crates/test-support/client-runtime",
+        "target_scope": "rust/crates/test-support/client-runtime/src/units/u070b",
+        "loc": 3158,
+        "files": [
+          "packages/test-support/client-runtime/src/access.ts",
+          "packages/test-support/client-runtime/src/assembly/bundle-roster.ts",
+          "packages/test-support/client-runtime/src/assembly/index.ts",
+          "packages/test-support/client-runtime/src/assembly/modules.ts",
+          "packages/test-support/client-runtime/src/assembly/remote-default-responses.ts",
+          "packages/test-support/client-runtime/src/assembly/remote-proxies.ts",
+          "packages/test-support/client-runtime/src/assembly/roster.ts",
+          "packages/test-support/client-runtime/src/assembly/test-client.ts",
+          "packages/test-support/client-runtime/src/assembly/vitest.ts",
+          "packages/test-support/client-runtime/src/config-form.ts",
+          "packages/test-support/client-runtime/src/context-menu.ts",
+          "packages/test-support/client-runtime/src/fixtures.ts",
+          "packages/test-support/client-runtime/src/index.ts",
+          "packages/test-support/client-runtime/src/locale-env.ts",
+          "packages/test-support/client-runtime/src/remote.ts",
+          "packages/test-support/client-runtime/src/sessions.ts",
+          "packages/test-support/client-runtime/src/snapshot.ts",
+          "packages/test-support/client-runtime/src/synced-config.ts",
+          "packages/test-support/client-runtime/src/translate.ts",
+          "packages/test-support/client-runtime/src/workspaces.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/test-support/llm-mock-server",
+        "crate": "dsh-test-support-llm-mock-server",
+        "target": "rust/crates/test-support/llm-mock-server",
+        "target_scope": "rust/crates/test-support/llm-mock-server/src/units/u081b",
+        "loc": 1027,
+        "files": [
+          "packages/test-support/llm-mock-server/src/bin.ts",
+          "packages/test-support/llm-mock-server/src/cli.ts",
+          "packages/test-support/llm-mock-server/src/index.ts",
+          "packages/test-support/llm-mock-server/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/test-support/llm-replay",
+        "crate": "dsh-test-support-llm-replay",
+        "target": "rust/crates/test-support/llm-replay",
+        "target_scope": "rust/crates/test-support/llm-replay/src/units/u083b",
+        "loc": 1212,
+        "files": [
+          "packages/test-support/llm-replay/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/test-support/loader-smoke",
+        "crate": "dsh-test-support-loader-smoke",
+        "target": "rust/crates/test-support/loader-smoke",
+        "target_scope": "rust/crates/test-support/loader-smoke/src/units/u079b",
+        "loc": 375,
+        "files": [
+          "packages/test-support/loader-smoke/src/agent-turn.ts",
+          "packages/test-support/loader-smoke/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/test-support/remote-mock",
+        "crate": "dsh-test-support-remote-mock",
+        "target": "rust/crates/test-support/remote-mock",
+        "target_scope": "rust/crates/test-support/remote-mock/src/units/u078a",
+        "loc": 935,
+        "files": [
+          "packages/test-support/remote-mock/src/index.ts",
+          "packages/test-support/remote-mock/src/log.ts",
+          "packages/test-support/remote-mock/src/remote-mock.ts",
+          "packages/test-support/remote-mock/src/remote-proxy.ts",
+          "packages/test-support/remote-mock/src/streams.ts",
+          "packages/test-support/remote-mock/tsdown.config.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/test-support/session-snapshot",
+        "crate": "dsh-test-support-session-snapshot",
+        "target": "rust/crates/test-support/session-snapshot",
+        "target_scope": "rust/crates/test-support/session-snapshot/src/units/u043a",
+        "loc": 3878,
+        "files": [
+          "packages/test-support/session-snapshot/src/harness.ts",
+          "packages/test-support/session-snapshot/src/identity.ts",
+          "packages/test-support/session-snapshot/src/index.ts",
+          "packages/test-support/session-snapshot/src/launcher.ts",
+          "packages/test-support/session-snapshot/src/manifest.ts",
+          "packages/test-support/session-snapshot/src/suite.ts",
+          "packages/test-support/session-snapshot/src/workspace.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/test-support/session-snapshot",
+        "crate": "dsh-test-support-session-snapshot",
+        "target": "rust/crates/test-support/session-snapshot",
+        "target_scope": "rust/crates/test-support/session-snapshot/src/units/u043b",
+        "loc": 947,
+        "files": [
+          "packages/test-support/session-snapshot/src/normalize.ts",
+          "packages/test-support/session-snapshot/src/session-files.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/test-support/tool-testkit",
+        "crate": "dsh-test-support-tool-testkit",
+        "target": "rust/crates/test-support/tool-testkit",
+        "target_scope": "rust/crates/test-support/tool-testkit/src/units/u072b",
+        "loc": 92,
+        "files": [
+          "packages/test-support/tool-testkit/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/atomic-write",
+        "crate": "dsh-util-atomic-write",
+        "target": "rust/crates/util/atomic-write",
+        "target_scope": "rust/crates/util/atomic-write/src/units/u077b",
+        "loc": 293,
+        "files": [
+          "packages/util/atomic-write/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/brand",
+        "crate": "dsh-util-brand",
+        "target": "rust/crates/util/brand",
+        "target_scope": "rust/crates/util/brand/src/units/u080b",
+        "loc": 39,
+        "files": [
+          "packages/util/brand/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/chunked-list",
+        "crate": "dsh-util-chunked-list",
+        "target": "rust/crates/util/chunked-list",
+        "target_scope": "rust/crates/util/chunked-list/src/units/u074c",
+        "loc": 58,
+        "files": [
+          "packages/util/chunked-list/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/code-language",
+        "crate": "dsh-util-code-language",
+        "target": "rust/crates/util/code-language",
+        "target_scope": "rust/crates/util/code-language/src/units/u073c",
+        "loc": 233,
+        "files": [
+          "packages/util/code-language/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/crypto",
+        "crate": "dsh-util-crypto",
+        "target": "rust/crates/util/crypto",
+        "target_scope": "rust/crates/util/crypto/src/units/u083b",
+        "loc": 41,
+        "files": [
+          "packages/util/crypto/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/deque",
+        "crate": "dsh-util-deque",
+        "target": "rust/crates/util/deque",
+        "target_scope": "rust/crates/util/deque/src/units/u082b",
+        "loc": 131,
+        "files": [
+          "packages/util/deque/benchmarks/drain.ts",
+          "packages/util/deque/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/error",
+        "crate": "dsh-util-error",
+        "target": "rust/crates/util/error",
+        "target_scope": "rust/crates/util/error/src/units/u077b",
+        "loc": 22,
+        "files": [
+          "packages/util/error/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/file-drag",
+        "crate": "dsh-util-file-drag",
+        "target": "rust/crates/util/file-drag",
+        "target_scope": "rust/crates/util/file-drag/src/units/u067c",
+        "loc": 76,
+        "files": [
+          "packages/util/file-drag/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/home-paths",
+        "crate": "dsh-util-home-paths",
+        "target": "rust/crates/util/home-paths",
+        "target_scope": "rust/crates/util/home-paths/src/units/u075b",
+        "loc": 238,
+        "files": [
+          "packages/util/home-paths/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/http-proxy",
+        "crate": "dsh-util-http-proxy",
+        "target": "rust/crates/util/http-proxy",
+        "target_scope": "rust/crates/util/http-proxy/src/units/u081b",
+        "loc": 737,
+        "files": [
+          "packages/util/http-proxy/src/index.ts",
+          "packages/util/http-proxy/src/install.ts",
+          "packages/util/http-proxy/src/policy.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/launch-environment",
+        "crate": "dsh-util-launch-environment",
+        "target": "rust/crates/util/launch-environment",
+        "target_scope": "rust/crates/util/launch-environment/src/units/u078a",
+        "loc": 137,
+        "files": [
+          "packages/util/launch-environment/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/lazy-require",
+        "crate": "dsh-util-lazy-require",
+        "target": "rust/crates/util/lazy-require",
+        "target_scope": "rust/crates/util/lazy-require/src/units/u077b",
+        "loc": 24,
+        "files": [
+          "packages/util/lazy-require/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/native-command",
+        "crate": "dsh-util-native-command",
+        "target": "rust/crates/util/native-command",
+        "target_scope": "rust/crates/util/native-command/src/units/u082c",
+        "loc": 1052,
+        "files": [
+          "packages/util/native-command/src/desktop-entry.ts",
+          "packages/util/native-command/src/file-applications-linux.ts",
+          "packages/util/native-command/src/file-applications-windows.ts",
+          "packages/util/native-command/src/file-applications.ts",
+          "packages/util/native-command/src/host-environment.ts",
+          "packages/util/native-command/src/index.ts",
+          "packages/util/native-command/src/path-opener.ts",
+          "packages/util/native-command/src/runner.ts",
+          "packages/util/native-command/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/official-bundles",
+        "crate": "dsh-util-official-bundles",
+        "target": "rust/crates/util/official-bundles",
+        "target_scope": "rust/crates/util/official-bundles/src/units/u072b",
+        "loc": 213,
+        "files": [
+          "packages/util/official-bundles/src/bundles.ts",
+          "packages/util/official-bundles/src/catalog.generated.ts",
+          "packages/util/official-bundles/src/index.ts",
+          "packages/util/official-bundles/src/plugin-manager.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/output-retention",
+        "crate": "dsh-util-output-retention",
+        "target": "rust/crates/util/output-retention",
+        "target_scope": "rust/crates/util/output-retention/src/units/u083b",
+        "loc": 460,
+        "files": [
+          "packages/util/output-retention/src/index.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/package-manifest",
+        "crate": "dsh-util-package-manifest",
+        "target": "rust/crates/util/package-manifest",
+        "target_scope": "rust/crates/util/package-manifest/src/units/u079b",
+        "loc": 167,
+        "files": [
+          "packages/util/package-manifest/src/client-module.ts",
+          "packages/util/package-manifest/src/index.ts",
+          "packages/util/package-manifest/src/types.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/plugin-detail",
+        "crate": "dsh-util-plugin-detail",
+        "target": "rust/crates/util/plugin-detail",
+        "target_scope": "rust/crates/util/plugin-detail/src/units/u072b",
+        "loc": 485,
+        "files": [
+          "packages/util/plugin-detail/src/document.ts",
+          "packages/util/plugin-detail/src/files.ts",
+          "packages/util/plugin-detail/src/index.ts",
+          "packages/util/plugin-detail/src/response.ts",
+          "packages/util/plugin-detail/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/plugin-market-index",
+        "crate": "dsh-util-plugin-market-index",
+        "target": "rust/crates/util/plugin-market-index",
+        "target_scope": "rust/crates/util/plugin-market-index/src/units/u075b",
+        "loc": 535,
+        "files": [
+          "packages/util/plugin-market-index/src/index.ts",
+          "packages/util/plugin-market-index/src/source.ts",
+          "packages/util/plugin-market-index/src/types.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/ripgrep",
+        "crate": "dsh-util-ripgrep",
+        "target": "rust/crates/util/ripgrep",
+        "target_scope": "rust/crates/util/ripgrep/src/units/u075b",
+        "loc": 109,
+        "files": [
+          "packages/util/ripgrep/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/text-search",
+        "crate": "dsh-util-text-search",
+        "target": "rust/crates/util/text-search",
+        "target_scope": "rust/crates/util/text-search/src/units/u078a",
+        "loc": 301,
+        "files": [
+          "packages/util/text-search/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/time",
+        "crate": "dsh-util-time",
+        "target": "rust/crates/util/time",
+        "target_scope": "rust/crates/util/time/src/units/u078b",
+        "loc": 1708,
+        "files": [
+          "packages/util/time/src/cron.ts",
+          "packages/util/time/src/duration.ts",
+          "packages/util/time/src/index.ts",
+          "packages/util/time/src/instant.ts",
+          "packages/util/time/src/recurrence.ts",
+          "packages/util/time/src/rrule.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/timeout",
+        "crate": "dsh-util-timeout",
+        "target": "rust/crates/util/timeout",
+        "target_scope": "rust/crates/util/timeout/src/units/u068c",
+        "loc": 212,
+        "files": [
+          "packages/util/timeout/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      },
+      {
+        "source": "packages/util/values",
+        "crate": "dsh-util-values",
+        "target": "rust/crates/util/values",
+        "target_scope": "rust/crates/util/values/src/units/u079c",
+        "loc": 959,
+        "files": [
+          "packages/util/values/src/index.ts",
+          "packages/util/values/src/partial-json.ts"
+        ],
+        "original_lane": "experimental-a"
+      },
+      {
+        "source": "packages/util/workspace-path",
+        "crate": "dsh-util-workspace-path",
+        "target": "rust/crates/util/workspace-path",
+        "target_scope": "rust/crates/util/workspace-path/src/units/u076c",
+        "loc": 232,
+        "files": [
+          "packages/util/workspace-path/src/file-address.ts",
+          "packages/util/workspace-path/src/index.ts"
+        ],
+        "original_lane": "experimental-b"
+      }
+    ]
   }
 }
