@@ -2,8 +2,8 @@
 
 use gpui::{
     AnyElement, App, Div, ElementId, Global, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, ScrollHandle, StatefulInteractiveElement, Styled, Window, WindowControlArea,
-    div, px, relative,
+    ParentElement, ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Window,
+    WindowControlArea, div, px, relative,
 };
 
 use crate::icons::icon;
@@ -128,6 +128,16 @@ pub fn scroll_area(
     content: impl IntoElement,
     cx: &App,
 ) -> Div {
+    scroll_area_rows(div().id(id).child(content), handle, elevation, cx)
+}
+
+/// Scroll area whose direct children can be revealed by index with `ScrollHandle::scroll_to_item`.
+pub(crate) fn scroll_area_rows(
+    scroller: Stateful<Div>,
+    handle: &ScrollHandle,
+    elevation: Elevation,
+    cx: &App,
+) -> Div {
     let theme: &Theme = cx.theme();
     let viewport = handle.bounds().size.height;
     let max = handle.max_offset().height;
@@ -163,14 +173,12 @@ pub fn scroll_area(
         .flex_1()
         .min_h_0()
         .child(
-            div()
-                .id(id)
+            scroller
                 .flex()
                 .flex_col()
                 .size_full()
                 .overflow_y_scroll()
-                .track_scroll(handle)
-                .child(content),
+                .track_scroll(handle),
         )
         .children(thumb)
 }

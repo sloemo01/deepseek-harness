@@ -19,8 +19,11 @@ pub mod icons;
 pub mod layout;
 pub mod locale;
 pub mod metrics;
+pub mod navigation;
+pub mod panel;
 pub mod theme;
 pub mod window;
+pub mod workspace_layout;
 
 pub use dsh_prelude::*;
 pub use gpui;
