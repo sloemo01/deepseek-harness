@@ -4,6 +4,7 @@ mod launch;
 mod remote;
 mod resilience;
 mod settings_integrations;
+mod shortcuts;
 mod terminal;
 mod workspace_files;
 
@@ -37,6 +38,9 @@ use dsh_client_ui_account_notifications::units::u140a::{
     NotificationClient, NotificationLifecycle, NotificationRemote, account_ui_changed,
     account_ui_refreshed, create_notification_client, locale_changed, notice_interaction,
     notification_plugin_disposed,
+use dsh_client_shortcuts::units::u144a::{
+    ShortcutCommandId, ShortcutContext, ShortcutDispatch, ShortcutRegion, ShortcutSource,
+    gesture_from_native_input,
 };
 use dsh_client_ui_agent_preset::units::u154a::{
     AgentPresetCopy, AgentPresetSeatView, AgentPresetSectionView, SeatActions, SectionActions,
@@ -98,7 +102,7 @@ use dsh_client_ui_settings_account::units::u152c::links::{
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
 use dsh_client_ui_settings_general::units::u158a::{
     self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
-    SettingsSectionRow, SettingsShellState,
+    SettingsSectionRow, SettingsShellState, SettingsShortcutPresentation,
 };
 use dsh_client_ui_settings_general::units::u158b::{
     SettingsSectionContribution, SettingsSectionFactory, SettingsSectionLabel,
@@ -111,7 +115,11 @@ use dsh_client_ui_settings_models::units::u155b::{
 use dsh_client_ui_settings_models::units::u155c::{
     self as models_join, ModelsSettingsStore, ModelsStatus,
 };
+use dsh_client_ui_settings_general::units::u158b::commands::settings_open_shortcut;
+use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
+use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
+use dsh_client_ui_shortcuts::units::u142c::gpui_key_identity;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
 };
@@ -160,6 +168,9 @@ use dsh_ui_prelude::gpui::{
     Focusable, FontWeight, KeyBinding, KeyDownEvent, ListAlignment, ListState, MouseButton,
     ScrollHandle, SharedString, Subscription, Timer, Window, actions, anchored, deferred, div,
     linear_color_stop, linear_gradient, point, prelude::*, px, relative,
+    Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment, ListState,
+    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
+    linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -1436,6 +1447,9 @@ struct HarnessShell {
     open_execute: Execute,
     open_report: Report,
     runtime_handle: tokio::runtime::Handle,
+    shortcut_system: shortcuts::ShortcutSystem,
+    shortcut_held: BTreeSet<String>,
+    _shortcut_registry_unsubscribe: Box<dyn Fn() + Send + Sync>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -2049,6 +2063,28 @@ impl HarnessShell {
         settings_onboarding_registry.register("welcome-notice", -100);
         settings_onboarding_registry.register("deepseek-official", 0);
         let onboarding_use_api_key = Rc::new(RefCell::new(None));
+        let (shortcut_registry, shortcut_copy) =
+            shortcuts::create_registry(locale, host_events.clone());
+        let shortcut_persistence =
+            shortcuts::create_persistence(Arc::clone(&shortcut_registry), host_events.clone());
+        let registry_events = host_events.clone();
+        let shortcut_registry_unsubscribe = shortcut_registry.subscribe(Box::new(move || {
+            let _ = registry_events.send(HostEvent {
+                method: "shortcuts/changed",
+                result: Ok(Value::Null),
+            });
+        }));
+        {
+            let persistence = Arc::clone(&shortcut_persistence);
+            runtime_handle.spawn(async move {
+                persistence.read_current().await;
+            });
+        }
+        let shortcut_system = shortcuts::ShortcutSystem {
+            registry: shortcut_registry,
+            persistence: shortcut_persistence,
+            copy: shortcut_copy,
+        };
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -2181,6 +2217,9 @@ impl HarnessShell {
             open_execute: execute.clone(),
             open_report: report.clone(),
             runtime_handle,
+            shortcut_system,
+            shortcut_held: BTreeSet::new(),
+            _shortcut_registry_unsubscribe: shortcut_registry_unsubscribe,
             _subscriptions: vec![
                 appearance,
                 account_events,
@@ -2382,6 +2421,21 @@ impl HarnessShell {
                     self.plugin_bundles = Some(value);
                 }
             }
+            "shortcuts/config" => {
+                if let Ok(value) = event.result
+                    && let Ok(snapshot) = serde_json::from_value(value)
+                {
+                    self.shortcut_system.registry.configure(snapshot);
+                }
+            }
+            "settings/open-shortcut" => {
+                self.settings_state.open();
+                self.request_settings_describe();
+            }
+            "settings/close-shortcut" => {
+                self.settings_state.close();
+            }
+            "shortcuts/open" | "shortcuts/changed" => {}
             _ => {}
         }
     }
@@ -3665,9 +3719,136 @@ impl HarnessShell {
         cx.notify();
     }
 
-    fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
-        self.settings_state.open();
-        self.request_settings_describe();
+    fn shortcut_modal(&self, cx: &App) -> Option<String> {
+        if self.account_ui.read(cx).overlay_blocks_shell() {
+            return Some("other".to_owned());
+        }
+        self.settings_state.open.then(|| "settings".to_owned())
+    }
+
+    fn shortcut_region(&self, window: &Window, cx: &App) -> ShortcutRegion {
+        if self.terminal_focus.contains_focused(window, cx) {
+            return ShortcutRegion::Terminal;
+        }
+        let composer_focus = self.composer.read(cx).focus_handle(cx);
+        if composer_focus.contains_focused(window, cx)
+            || self.operation_focus.contains_focused(window, cx)
+        {
+            return ShortcutRegion::Editable;
+        }
+        ShortcutRegion::Page
+    }
+
+    fn shortcut_context(
+        &self,
+        source: ShortcutSource,
+        window: &Window,
+        cx: &App,
+    ) -> ShortcutContext {
+        ShortcutContext {
+            source: Some(source),
+            region: self.shortcut_region(window, cx),
+            modal: self.shortcut_modal(cx),
+            target: None,
+        }
+    }
+
+    fn shortcut_key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let identity = gpui_key_identity(&event.keystroke);
+        if identity.code.is_empty() || identity.composition || identity.alt_graph {
+            return;
+        }
+        if matches!(
+            identity.code.as_str(),
+            "ControlLeft"
+                | "ControlRight"
+                | "AltLeft"
+                | "AltRight"
+                | "ShiftLeft"
+                | "ShiftRight"
+                | "MetaLeft"
+                | "MetaRight"
+        ) {
+            return;
+        }
+        if !event.is_held {
+            self.shortcut_held.insert(identity.code.clone());
+        }
+        let second_code = self
+            .shortcut_held
+            .iter()
+            .find(|code| code.as_str() != identity.code)
+            .cloned();
+        let modifiers = event.keystroke.modifiers;
+        let gesture = gesture_from_native_input(
+            identity.code,
+            second_code,
+            modifiers.control,
+            modifiers.alt,
+            modifiers.shift,
+            modifiers.platform,
+            event.is_held,
+        );
+        let context = self.shortcut_context(ShortcutSource::Keyboard, window, cx);
+        let mut consumed = false;
+        let dispatch = self
+            .shortcut_system
+            .registry
+            .dispatch(&gesture, &context, || consumed = true);
+        if consumed || !matches!(dispatch, ShortcutDispatch::Pass) {
+            cx.stop_propagation();
+        }
+    }
+
+    fn shortcut_key_up(&mut self, event: &KeyUpEvent, _: &mut Window, _: &mut Context<Self>) {
+        let identity = gpui_key_identity(&event.keystroke);
+        self.shortcut_held.remove(&identity.code);
+        if identity.code == "MetaLeft" || identity.code == "MetaRight" {
+            self.shortcut_held.clear();
+        }
+    }
+
+    fn sync_shortcut_catalog_locale(&mut self, cx: &App) {
+        let locale = cx.global::<Catalog>().locale();
+        let copy_locale = self
+            .shortcut_system
+            .copy
+            .read()
+            .expect("shortcut copy catalog poisoned")
+            .locale();
+        if copy_locale != locale {
+            self.shortcut_system
+                .copy
+                .write()
+                .expect("shortcut copy catalog poisoned")
+                .set_locale(locale);
+            self.shortcut_system.registry.refresh_labels(None);
+        }
+    }
+
+    fn settings_shortcut(&self) -> SettingsShortcutPresentation {
+        self.shortcut_system
+            .registry
+            .catalog()
+            .into_iter()
+            .find(|row| row.id.0.as_str() == "settings.open")
+            .map(|row| SettingsShortcutPresentation {
+                keys: row.keys,
+                aria: row.aria,
+            })
+            .unwrap_or_else(|| settings_open_shortcut(Platform::current()))
+    }
+
+    fn open_settings(&mut self, _: &OpenSettings, window: &mut Window, cx: &mut Context<Self>) {
+        let context = self.shortcut_context(ShortcutSource::Menu, window, cx);
+        self.shortcut_system
+            .registry
+            .invoke(&ShortcutCommandId::from("settings.open"), &context);
         cx.notify();
     }
 
@@ -5905,6 +6086,17 @@ impl HarnessShell {
             .flex_none()
             .when(wide, |column| column.child(notices))
             .child(row)
+    fn settings_trigger(&self, wide: bool, cx: &App) -> Div {
+        settings_shell::render_trigger(
+            wide,
+            self.settings_state.open,
+            &self.settings_shortcut(),
+            self.connection_indicator,
+            &self.settings_desktop_update,
+            cx.global::<Catalog>().locale(),
+            &self.settings_dispatch,
+            cx,
+        )
     }
 
     fn sidebar(
@@ -7941,6 +8133,7 @@ impl HarnessShell {
 
 impl Render for HarnessShell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_shortcut_catalog_locale(cx);
         if self.workspace_dirty {
             self.workspace_dirty = false;
             let snapshot = self.workspace_snapshot.clone();
@@ -8045,6 +8238,8 @@ impl Render for HarnessShell {
                     cx.notify();
                 }
             }))
+            .capture_key_down(cx.listener(Self::shortcut_key_down))
+            .capture_key_up(cx.listener(Self::shortcut_key_up))
             .capture_any_mouse_down(cx.listener(|_, _, _, cx| {
                 if InputModality::set(cx, InputModality::Pointer) {
                     cx.notify();
@@ -8297,7 +8492,6 @@ fn main() {
             KeyBinding::new("secondary-j", ToggleTerminal, None),
             KeyBinding::new("secondary-t", NewTerminal, None),
             KeyBinding::new("secondary-shift-f", ToggleFiles, None),
-            KeyBinding::new("secondary-comma", OpenSettings, None),
             KeyBinding::new("cmd-q", Quit, None),
         ]);
         {

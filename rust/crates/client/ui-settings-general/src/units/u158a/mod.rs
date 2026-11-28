@@ -13,7 +13,7 @@ pub mod types;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window, prelude::*,
+    AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, SharedString, Window, prelude::*,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
 use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
@@ -66,6 +66,91 @@ pub enum Gesture {
 
 pub type Dispatch = Rc<dyn Fn(Gesture, &mut Window, &mut App)>;
 
+/// Effective shortcut presentation supplied by the shell's shortcut catalog.
+/// `keys` are platform-formatted keycap tokens (including any Windows `+`
+/// separator), while `aria` is the one-key ARIA shortcut spelling when valid.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SettingsShortcutPresentation {
+    pub keys: Vec<String>,
+    pub aria: Option<String>,
+}
+
+struct SettingsTriggerTooltip {
+    label: SharedString,
+    keys: Vec<String>,
+    aria: Option<String>,
+}
+
+impl SettingsTriggerTooltip {
+    /// Accessible bubble name in the same token order as the oracle Tooltip.
+    pub fn accessibility_label(&self) -> String {
+        let mut parts = vec![self.label.to_string()];
+        if let Some(aria) = &self.aria {
+            parts.push(aria.clone());
+        }
+        parts.join(" ")
+    }
+}
+
+impl Render for SettingsTriggerTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        let mut content = div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .whitespace_nowrap()
+            .child(self.label.clone());
+        if !self.keys.is_empty() {
+            let joined = self.keys.iter().any(|key| key == "+");
+            let mut keycaps = div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(px(2.0))
+                .text_size(px(11.0))
+                .line_height(px(14.0));
+            if joined {
+                keycaps = keycaps
+                    .h(px(16.0))
+                    .px(px(4.0))
+                    .rounded(px(4.0))
+                    .bg(p.alias_tooltip_key_bg);
+            }
+            for key in &self.keys {
+                if key == "+" {
+                    keycaps = keycaps.child(div().flex_none().child(key.clone()));
+                    continue;
+                }
+                let mut cap = div()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .min_w(px(16.0))
+                    .h(px(16.0))
+                    .px(px(2.0))
+                    .rounded(px(4.0));
+                if !joined {
+                    cap = cap.bg(p.alias_tooltip_key_bg);
+                }
+                keycaps = keycaps.child(cap.child(key.clone()));
+            }
+            content = content.child(keycaps);
+        }
+        div()
+            .max_w(px(360.0))
+            .px(px(7.0))
+            .py(px(3.0))
+            .rounded(px(radius::SM))
+            .bg(p.alias_tooltip_bg)
+            .text_color(p.alias_tooltip_label)
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .child(content)
+    }
+}
+
 fn interactive_row(
     id: impl Into<dsh_ui_prelude::gpui::ElementId>,
     body: Div,
@@ -94,6 +179,7 @@ fn interactive_row(
 pub fn render_trigger(
     wide: bool,
     open: bool,
+    shortcut: &SettingsShortcutPresentation,
     connection_indicator: Option<ConnectionIndicatorState>,
     desktop_update: &DesktopUpdateView,
     locale: Locale,
@@ -140,13 +226,26 @@ pub fn render_trigger(
             )
     };
 
-    let trigger_el = interactive_row(
+    let mut trigger_el = interactive_row(
         "settings-trigger",
         trigger_body,
         Gesture::Open,
         dispatch,
         cx,
     );
+    if !open {
+        let label = SharedString::from(copy(locale, "trigger"));
+        let keys = shortcut.keys.clone();
+        let aria = shortcut.aria.clone();
+        trigger_el = trigger_el.tooltip(move |_, cx| {
+            cx.new(|_| SettingsTriggerTooltip {
+                label: label.clone(),
+                keys: keys.clone(),
+                aria: aria.clone(),
+            })
+            .into()
+        });
+    }
 
     let mut row = div()
         .flex()
@@ -753,6 +852,16 @@ mod tests {
                 .map(|s| s.id.as_str()),
             Some("models")
         );
+    }
+
+    #[test]
+    fn trigger_tooltip_accessible_name_combines_label_and_effective_aria_shortcut() {
+        let tooltip = SettingsTriggerTooltip {
+            label: "Settings".into(),
+            keys: vec!["Ctrl".into(), "+".into(), ",".into()],
+            aria: Some("Control+,".into()),
+        };
+        assert_eq!(tooltip.accessibility_label(), "Settings Control+,");
     }
 
     #[test]

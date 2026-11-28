@@ -60,14 +60,50 @@ pub const SETTINGS_OPEN_COMMAND: SettingsOpenCommand = SettingsOpenCommand {
     ],
 };
 
+/// Modal decision exactly matching the oracle resolver: any foreground modal
+/// other than Settings blocks the command, while Settings itself is toggled shut.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingsOpenResolution {
+    Open,
+    CloseSettings,
+    BlockedModal,
+}
+
+pub fn resolve_settings_open(modal: Option<&str>) -> SettingsOpenResolution {
+    match modal {
+        None => SettingsOpenResolution::Open,
+        Some("settings") => SettingsOpenResolution::CloseSettings,
+        Some(_) => SettingsOpenResolution::BlockedModal,
+    }
+}
+
+/// Default effective keycaps and ARIA text for this desktop platform. User
+/// configuration can replace these values through the shortcuts-service catalog;
+/// this function is the no-override fallback. The desktop default is the
+/// contract's single primary-plus-comma binding, so platform expansion is exact.
 pub fn settings_open_shortcut(platform: Platform) -> SettingsShortcutPresentation {
-    let keys = if platform == Platform::MacOs {
-        vec!["⌘".to_owned(), ",".to_owned()]
-    } else {
-        vec!["Ctrl".to_owned(), ",".to_owned()]
+    let profile = match platform {
+        Platform::MacOs => "desktop:macos",
+        Platform::Windows => "desktop:windows",
+        Platform::Linux => "desktop:linux",
+    };
+    let default = SETTINGS_OPEN_COMMAND
+        .defaults
+        .iter()
+        .find(|row| row.profile == profile)
+        .expect("settings.open desktop default");
+    assert_eq!(default.code, "Comma");
+    assert_eq!(default.modifiers, ["primary"]);
+    let (keys, aria) = match platform {
+        Platform::MacOs => (vec!["⌘".to_owned(), ",".to_owned()], "Meta+,"),
+        Platform::Windows => (
+            vec!["Ctrl".to_owned(), "+".to_owned(), ",".to_owned()],
+            "Control+,",
+        ),
+        Platform::Linux => (vec!["Ctrl".to_owned(), ",".to_owned()], "Control+,"),
     };
     SettingsShortcutPresentation {
-        aria: Some(keys.join("+")),
+        aria: Some(aria.to_owned()),
         keys,
     }
 }
@@ -92,5 +128,51 @@ mod tests {
                 .iter()
                 .all(|row| row.code == "Comma")
         );
+        assert_eq!(
+            SETTINGS_OPEN_COMMAND
+                .defaults
+                .iter()
+                .map(|row| row.profile)
+                .collect::<Vec<_>>(),
+            [
+                "desktop:macos",
+                "desktop:windows",
+                "desktop:linux",
+                "web:macos",
+                "web:windows"
+            ]
+        );
+    }
+
+    #[test]
+    fn oracle_modal_resolution_toggles_only_the_settings_modal() {
+        assert_eq!(resolve_settings_open(None), SettingsOpenResolution::Open);
+        assert_eq!(
+            resolve_settings_open(Some("settings")),
+            SettingsOpenResolution::CloseSettings
+        );
+        assert_eq!(
+            resolve_settings_open(Some("platform")),
+            SettingsOpenResolution::BlockedModal
+        );
+        assert_eq!(
+            resolve_settings_open(Some("other")),
+            SettingsOpenResolution::BlockedModal
+        );
+    }
+
+    #[test]
+    fn presentation_uses_the_shared_platform_keycap_and_aria_contract() {
+        let mac = settings_open_shortcut(Platform::MacOs);
+        assert_eq!(mac.keys, ["⌘", ","]);
+        assert_eq!(mac.aria.as_deref(), Some("Meta+,"));
+
+        let windows = settings_open_shortcut(Platform::Windows);
+        assert_eq!(windows.keys, ["Ctrl", "+", ","]);
+        assert_eq!(windows.aria.as_deref(), Some("Control+,"));
+
+        let linux = settings_open_shortcut(Platform::Linux);
+        assert_eq!(linux.keys, ["Ctrl", ","]);
+        assert_eq!(linux.aria.as_deref(), Some("Control+,"));
     }
 }
