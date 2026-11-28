@@ -334,7 +334,9 @@ fn install_session_runtime(
     cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
-            let initial = source.snapshot().entries.clone();
+            let initial_window = source.snapshot();
+            let initial_revision = initial_window.revision;
+            let initial = initial_window.entries;
             let initial_projections = composer_projection_values(&binding.session);
             let _ = entity.update(cx, |runtime, cx| {
                 runtime.reference = Some(reference);
@@ -348,10 +350,41 @@ fn install_session_runtime(
             let session = binding.session.clone();
             let watched_session_id = session_id.clone();
             cx.spawn(async move |cx| {
-                let mut revision = 0;
-                let mut last_projections = None;
+                // Coalesce synchronous event/projection publication into one
+                // bounded notification. The latest window is reread once per
+                // generation instead of cloning it on a fixed polling timer.
+                let (notice_tx, mut notice_rx) = tokio::sync::mpsc::channel::<()>(1);
+                let event_notice = notice_tx.clone();
+                let unsubscribe_events = source.subscribe(Arc::new(move || {
+                    let _ = event_notice.try_send(());
+                }));
+                let projection_notice = notice_tx.clone();
+                let unsubscribe_projections =
+                    session.projections.subscribe_any(Arc::new(move || {
+                        let _ = projection_notice.try_send(());
+                    }));
+                let _ = notice_tx.try_send(());
+                drop(notice_tx);
+                let mut revision = initial_revision;
+                let mut last_projections = Some(initial_projections);
                 loop {
-                    gpui::Timer::after(std::time::Duration::from_millis(100)).await;
+                    tokio::select! {
+                        notice = notice_rx.recv() => {
+                            if notice.is_none() {
+                                break;
+                            }
+                        }
+                        _ = gpui::Timer::after(std::time::Duration::from_secs(1)) => {}
+                    }
+                    while notice_rx.try_recv().is_ok() {}
+                    let session_still_active = entity
+                        .update(cx, |runtime, _| {
+                            runtime.active_session_id.as_ref() == Some(&watched_session_id)
+                        })
+                        .unwrap_or(false);
+                    if !session_still_active {
+                        break;
+                    }
                     let window = source.snapshot();
                     let projections = composer_projection_values(&session);
                     let events_changed = window.revision != revision;
@@ -361,7 +394,7 @@ fn install_session_runtime(
                     }
                     revision = window.revision;
                     last_projections = Some(projections);
-                    let entries = window.entries.clone();
+                    let entries = window.entries;
                     let keep_watching = entity
                         .update(cx, |runtime, cx| {
                             if runtime.active_session_id.as_ref() != Some(&watched_session_id) {
@@ -376,6 +409,8 @@ fn install_session_runtime(
                         break;
                     }
                 }
+                unsubscribe_events();
+                unsubscribe_projections();
             })
             .detach();
         }
