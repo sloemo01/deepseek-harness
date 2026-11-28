@@ -8,6 +8,7 @@
 
 pub mod locales;
 pub mod stores;
+pub mod types;
 
 use std::rc::Rc;
 
