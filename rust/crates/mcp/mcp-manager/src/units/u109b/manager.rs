@@ -1,7 +1,7 @@
+use super::client::{CancellationToken, McpError, ToolClient, ToolDefinition};
 use super::tool::{McpTool, public_tool_name};
 use async_trait::async_trait;
 use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
-use dsh_mcp_mcp_client::units::u106a::{CancellationToken, Client, McpError, ToolDefinition};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, Weak};
@@ -22,7 +22,7 @@ pub enum ToolLoading {
 }
 
 struct Server {
-    client: Client,
+    client: Arc<dyn ToolClient>,
     loading: ToolLoading,
     offered: Tools,
     loaded: BTreeMap<AgentId, BTreeSet<String>>,
@@ -65,7 +65,7 @@ impl Manager {
     pub async fn mount(
         &self,
         server: String,
-        client: Client,
+        client: Arc<dyn ToolClient>,
         loading: ToolLoading,
         token: &CancellationToken,
     ) -> Result<(), McpError> {
@@ -160,7 +160,7 @@ impl Manager {
             (previous, result)
         };
         if let Some(previous) = previous
-            && !previous.client.same_connection(&client)
+            && !Arc::ptr_eq(&previous.client, &client)
         {
             stop_server(previous).await?;
         }
@@ -301,7 +301,7 @@ fn retain_offered(loaded: &mut BTreeMap<AgentId, BTreeSet<String>>, offered: &To
 
 fn build_tools(
     server: &str,
-    client: &Client,
+    client: &Arc<dyn ToolClient>,
     loading: ToolLoading,
     list: Vec<ToolDefinition>,
 ) -> Result<Tools, McpError> {
@@ -375,7 +375,7 @@ struct Loader {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
-    use dsh_mcp_mcp_client::units::u106a::{ClientOptions, StdioSpec};
+    use dsh_mcp_mcp_client::units::u106a::{Client, ClientOptions, StdioSpec};
     use std::path::PathBuf;
 
     #[tokio::test]
@@ -415,7 +415,7 @@ done"#;
         manager
             .mount(
                 "fixture".into(),
-                client,
+                Arc::new(client),
                 ToolLoading::OnDemand {
                     catalog_description_max_length: 160,
                 },

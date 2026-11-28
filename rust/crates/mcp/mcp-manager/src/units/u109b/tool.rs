@@ -1,8 +1,9 @@
+use super::client::{McpError, ToolClient, ToolDefinition};
 use async_trait::async_trait;
 use dsh_fs_fs::units::u113a::tool_facade::{Tool, ToolContext, ToolError, ToolSchema};
-use dsh_mcp_mcp_client::units::u106a::{Client, McpError, ToolDefinition};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::sync::Arc;
 
 pub fn public_tool_name(server: &str, raw: &str) -> String {
     let joined = format!("mcp__{server}__{raw}");
@@ -32,12 +33,16 @@ pub fn public_tool_name(server: &str, raw: &str) -> String {
 pub struct McpTool {
     name: String,
     definition: ToolDefinition,
-    client: Client,
+    client: Arc<dyn ToolClient>,
     validator: Option<Result<jsonschema::Validator, String>>,
 }
 
 impl McpTool {
-    pub(crate) fn new(name: String, definition: ToolDefinition, client: Client) -> Self {
+    pub(crate) fn new(
+        name: String,
+        definition: ToolDefinition,
+        client: Arc<dyn ToolClient>,
+    ) -> Self {
         let validator = definition.output_schema.as_ref().map(|schema| {
             jsonschema::draft7::options()
                 .build(&Value::Object(schema.clone()))
@@ -98,7 +103,7 @@ impl Tool for McpTool {
 
     async fn execute(&self, input: Value, context: &ToolContext) -> Result<Value, ToolError> {
         context.check_cancelled()?;
-        if self.definition.requires_task() {
+        if self.definition.requires_task {
             return Err(ToolError::new(
                 "McpToolError",
                 "MCP_UNSUPPORTED_TASK_EXECUTION",
