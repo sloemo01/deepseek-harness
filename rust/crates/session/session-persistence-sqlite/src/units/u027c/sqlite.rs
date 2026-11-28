@@ -433,10 +433,13 @@ impl SqliteStore {
     fn ensure_posix_directory(target: &Path) -> Result<(), SessionPersistenceError> {
         #[cfg(windows)]
         {
-            // The caller invokes the Windows-specific durable namespace helper in
-            // the platform integration. Keeping this branch compile-time isolated
-            // prevents a misleading POSIX fsync emulation on Windows.
-            std::fs::create_dir_all(target)?;
+            // Windows cannot fsync a directory handle. Namespace durability is
+            // instead supplied by write-through MoveFileExW publication of each
+            // missing leaf, matching the oracle's win32 helper.
+            let text = target.to_string_lossy();
+            super::win32::ensure_durable_directory_win32_blocking(&text).map_err(|error| {
+                SessionPersistenceError::storage("SESSION_STORAGE_SQLITE", error.to_string())
+            })?;
             return Ok(());
         }
         #[cfg(not(windows))]

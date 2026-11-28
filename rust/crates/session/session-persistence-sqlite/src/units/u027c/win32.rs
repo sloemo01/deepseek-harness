@@ -442,6 +442,112 @@ pub async fn ensure_durable_directory_win32(target: &str) -> Win32Result<()> {
     ensure_durable_directory_win32_with(win32_bindings()?, target).await
 }
 
+fn assert_directory_blocking(path: &str) -> Win32Result<bool> {
+    let root = windows_root(path);
+    let probe = if path == root {
+        path.to_owned()
+    } else {
+        to_namespaced_path(path)
+    };
+    match std::fs::metadata(&probe) {
+        Ok(info) if info.is_dir() => Ok(true),
+        Ok(_) => Err(Win32ErrnoException {
+            code: "ENOTDIR".into(),
+            errno: 0,
+            syscall: "stat".into(),
+            path: path.to_owned(),
+            dest: path.to_owned(),
+            win32_code: 0,
+            message: format!("path exists but is not a directory: {path}"),
+        }),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(Win32ErrnoException {
+            code: if error.kind() == std::io::ErrorKind::PermissionDenied {
+                "EACCES".into()
+            } else {
+                "EIO".into()
+            },
+            errno: error
+                .raw_os_error()
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(0),
+            syscall: "stat".into(),
+            path: path.to_owned(),
+            dest: path.to_owned(),
+            win32_code: error
+                .raw_os_error()
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(0),
+            message: error.to_string(),
+        }),
+    }
+}
+
+fn create_leaf_directory_win32_blocking_with(
+    api: &dyn Win32Bindings,
+    parent: &str,
+    target: &str,
+) -> Win32Result<()> {
+    let staging = create_staging_directory(parent).map_err(|error| Win32ErrnoException {
+        code: if error.kind() == std::io::ErrorKind::PermissionDenied {
+            "EACCES"
+        } else {
+            "EIO"
+        }
+        .into(),
+        errno: error
+            .raw_os_error()
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(0),
+        syscall: "mkdtemp".into(),
+        path: parent.to_owned(),
+        dest: target.to_owned(),
+        win32_code: error
+            .raw_os_error()
+            .and_then(|n| u32::try_from(n).ok())
+            .unwrap_or(0),
+        message: error.to_string(),
+    })?;
+    let staging_text = staging.to_string_lossy().into_owned();
+    match publish_new_file_win32_with(api, &staging_text, target) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let _ = std::fs::remove_dir_all(&staging);
+            if is_eexist(&error) && assert_directory_blocking(target)? {
+                return Ok(());
+            }
+            Err(error)
+        }
+    }
+}
+
+/// Synchronous form used by rusqlite initialization on Windows. The kernel
+/// calls themselves are synchronous in the oracle too; only the TypeScript
+/// filesystem probes were async.
+pub fn ensure_durable_directory_win32_blocking_with(
+    api: &dyn Win32Bindings,
+    target: &str,
+) -> Win32Result<()> {
+    let absolute = lexical_absolute(target);
+    let root = windows_root(&absolute);
+    assert_directory_blocking(&root)?;
+    let suffix = absolute.strip_prefix(&root).unwrap_or(&absolute);
+    let mut current = root;
+    for segment in suffix.split(['\\', '/']).filter(|part| !part.is_empty()) {
+        let next = join_windowsish(&current, segment);
+        if !assert_directory_blocking(&next)? {
+            create_leaf_directory_win32_blocking_with(api, &current, &next)?;
+        }
+        current = next;
+    }
+    Ok(())
+}
+
+/// Create a directory tree through write-through namespace publication.
+pub fn ensure_durable_directory_win32_blocking(target: &str) -> Win32Result<()> {
+    ensure_durable_directory_win32_blocking_with(win32_bindings()?, target)
+}
+
 #[cfg(windows)]
 mod system {
     use super::Win32Bindings;
