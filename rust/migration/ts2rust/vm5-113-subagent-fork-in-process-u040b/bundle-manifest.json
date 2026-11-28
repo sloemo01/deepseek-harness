@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-113-subagent-fork-in-process-u040b",
+  "file_count": 1,
+  "files": [
+    "packages/subagent/subagent-fork-in-process/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
