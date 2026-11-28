@@ -19,6 +19,13 @@ use dsh_client_ui_slots::units::u143b::{
 };
 use dsh_ui_prelude::gpui::{AnyElement, App, div, prelude::*};
 
+/// Explicit composition memory ceilings. Browser composition is finite and
+/// static in production; these guards prevent a broken module table or noisy
+/// activation loop from becoming hidden process-memory growth.
+pub const MAX_BROWSER_PLUGINS: usize = 256;
+pub const MAX_BROWSER_SERVICES: usize = 128;
+pub const MAX_ACTIVATION_DIAGNOSTICS: usize = 512;
+
 /// Structured composition failure. Static strings are invariant contract text;
 /// dynamic text carries the exact service/slot/module identity.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -138,6 +145,14 @@ impl BrowserCompositionContext {
                 format!("service \"{name}\" is already provided"),
             ));
         }
+        if self.services.len() >= MAX_BROWSER_SERVICES {
+            return Err(CompositionError::new(
+                "browser/service-budget-exceeded",
+                format!(
+                    "service \"{name}\" exceeds the {MAX_BROWSER_SERVICES}-service composition budget"
+                ),
+            ));
+        }
         self.services.insert(name, Rc::new(service));
         Ok(())
     }
@@ -153,6 +168,14 @@ impl BrowserCompositionContext {
             return Err(CompositionError::new(
                 "browser/service-duplicate",
                 format!("service \"{name}\" is already provided"),
+            ));
+        }
+        if self.services.len() >= MAX_BROWSER_SERVICES {
+            return Err(CompositionError::new(
+                "browser/service-budget-exceeded",
+                format!(
+                    "service \"{name}\" exceeds the {MAX_BROWSER_SERVICES}-service composition budget"
+                ),
             ));
         }
         self.services.insert(name, service);
@@ -185,7 +208,9 @@ impl BrowserCompositionContext {
     }
 
     pub fn warn(&mut self, message: impl Into<String>) {
-        self.diagnostics.push(message.into());
+        if self.diagnostics.len() < MAX_ACTIVATION_DIAGNOSTICS {
+            self.diagnostics.push(message.into());
+        }
     }
 
     pub fn register_slot(
@@ -234,6 +259,15 @@ impl BrowserModuleRegistry {
             return Err(CompositionError::new(
                 "browser/plugin-duplicate",
                 format!("plugin \"{}\" is already registered", plugin.id),
+            ));
+        }
+        if self.plugins.len() >= MAX_BROWSER_PLUGINS {
+            return Err(CompositionError::new(
+                "browser/plugin-budget-exceeded",
+                format!(
+                    "plugin \"{}\" exceeds the {MAX_BROWSER_PLUGINS}-plugin composition budget",
+                    plugin.id
+                ),
             ));
         }
         self.positions.insert(plugin.id.clone(), self.plugins.len());
@@ -524,6 +558,12 @@ pub trait NativeRenderOps {
         owner: Rc<dyn Any>,
         cx: &App,
     ) -> Result<Vec<AnyElement>, CompositionRenderError>;
+    fn render_factory_any(
+        &self,
+        name: &str,
+        owner: Rc<dyn Any>,
+        cx: &App,
+    ) -> Result<AnyElement, CompositionRenderError>;
 }
 
 /// Inputs passed to one statically bound native component.
@@ -650,6 +690,49 @@ impl NativeRenderOps for NativeSlotRenderer {
             )));
         }
         self.render_slot_any(child_key, owner, cx)
+    }
+
+    fn render_factory_any(
+        &self,
+        name: &str,
+        owner: Rc<dyn Any>,
+        cx: &App,
+    ) -> Result<AnyElement, CompositionRenderError> {
+        let factory = self
+            .slots
+            .borrow()
+            .factory(name)
+            .ok_or_else(|| CompositionRenderError::UndeclaredSlot(format!("factory {name}")))?;
+        let Some(native) = factory.component.downcast_ref::<NativeComponent>() else {
+            return Err(CompositionRenderError::MissingComponent {
+                slot: format!("factory {name}"),
+                entry_id: factory.id,
+            });
+        };
+        // Factory-local slots are child declarations of the factory definition;
+        // expose the definition through a temporary StoredEntry-shaped lens so
+        // components use the same authorization path as ordinary entries.
+        let lens = StoredEntry {
+            id: factory.id,
+            component: factory.component.clone(),
+            options: EntryOptions::default(),
+            select: None,
+            children: factory.children.clone(),
+            store: factory.store,
+            locale: factory.locale.clone(),
+            registrant: factory.registrant.clone(),
+            module: None,
+        };
+        let input = NativeRenderInput {
+            renderer: self,
+            entry: &lens,
+            owner,
+            cx,
+        };
+        (native.0)(&input).map_err(|message| CompositionRenderError::Component {
+            slot: format!("factory {name}"),
+            message,
+        })
     }
 }
 
@@ -835,6 +918,91 @@ pub fn install_chat_shell_features(context: &mut BrowserCompositionContext) -> S
     report
 }
 
+/// Owner data for the concrete native ApprovalCard binding. `detail_owner` is
+/// passed only to the declared `conversation.approval.detail` child slot.
+pub struct NativeApprovalCardOwner {
+    pub request_key: String,
+    pub title: String,
+    pub description: Option<String>,
+    pub warning: Option<dsh_client_ui_approval::units::u124a::ApprovalWarningCopy>,
+    pub subject: Option<dsh_client_ui_approval::units::u124a::ApprovalSubject>,
+    pub detail_owner: Option<Rc<dyn Any>>,
+    pub allow_label: Option<String>,
+    pub can_answer: bool,
+    pub answered: bool,
+    pub has_always: bool,
+    pub copy: dsh_client_ui_approval::units::u124a::ApprovalCopy,
+    pub dispatch: dsh_client_ui_approval::units::u124a::ApprovalAction,
+}
+
+/// Concrete GPUI binding of the migrated ApprovalCard implementation. It keeps
+/// the child-slot authorization rule: detail content is rendered only through
+/// the factory-owned `conversation.approval.detail` declaration.
+pub fn native_approval_card_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativeApprovalCardOwner>()
+            .ok_or_else(|| "approval card owner has unexpected type".to_owned())?;
+        let detail = match &owner.detail_owner {
+            Some(detail_owner) => input
+                .renderer
+                .render_child_for_entry_any(
+                    input.entry,
+                    "conversation.approval.detail",
+                    detail_owner.clone(),
+                    input.cx,
+                )
+                .map_err(|error| error.to_string())?
+                .into_iter()
+                .next(),
+            None => None,
+        };
+        Ok(dsh_client_ui_approval::units::u124a::approval_card(
+            dsh_client_ui_approval::units::u124a::ApprovalCardInput {
+                request_key: owner.request_key.clone(),
+                title: owner.title.clone(),
+                description: owner.description.clone(),
+                warning: owner.warning.clone(),
+                subject: owner.subject.clone(),
+                detail,
+                allow_label: owner.allow_label.clone(),
+                can_answer: owner.can_answer,
+                answered: owner.answered,
+                has_always: owner.has_always,
+                copy: owner.copy,
+            },
+            owner.dispatch.clone(),
+            input.cx,
+        ))
+    })
+}
+
+/// Owner data for the concrete message-feedback assistant-action binding.
+pub struct NativeFeedbackOwner {
+    pub entry: dsh_client_ui_chat::units::u125d::ChatFeedbackEntry,
+    pub locale: dsh_ui_prelude::Locale,
+}
+
+/// Concrete GPUI binding of the migrated feedback Like/Dislike controls.
+pub fn native_message_feedback_component() -> ComponentHandle {
+    NativeComponent::new(|input| {
+        let owner = input
+            .owner
+            .as_ref()
+            .downcast_ref::<NativeFeedbackOwner>()
+            .ok_or_else(|| "message feedback owner has unexpected type".to_owned())?;
+        Ok(
+            dsh_client_ui_chat::units::u125d::render_chat_feedback_entry(
+                &owner.entry,
+                owner.locale,
+                input.cx,
+            ),
+        )
+    })
+}
+
 /// Owner shape of the conversation composer chain. Feature selectors narrow
 /// the type-erased pending interaction without coupling feature crates to one
 /// another; the composition assembly alone knows the concrete migration types.
@@ -889,7 +1057,7 @@ pub fn install_interaction_feature_declarations(
         "conversation.approval.detail".into(),
         dsh_client_ui_slots::units::u143b::SlotSpec::new(SlotKind::Single, SlotScope::Session),
     );
-    match context.register_factory(approval_factory, Rc::new("ApprovalCard")) {
+    match context.register_factory(approval_factory, native_approval_card_component()) {
         Ok(_) => report.factories += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -977,7 +1145,7 @@ pub fn install_interaction_feature_declarations(
     feedback_actions.entry = entry_options(Some("feedback"), None, Some(10), None);
     feedback_actions.locale = Some("feedback".into());
     feedback_actions.registrant = Some("@deepseek-ai/dsh-client-ui-message-feedback".into());
-    match context.register_slot(feedback_actions, Rc::new("MessageFeedbackActions")) {
+    match context.register_slot(feedback_actions, native_message_feedback_component()) {
         Ok(_) => report.registered += 1,
         Err(error) => report.failures.push(error.to_string()),
     }
@@ -1089,6 +1257,20 @@ mod tests {
         };
         let activation = PluginActivation::default().cleanup(cleanup);
         assert_eq!(activation.cleanups.len(), 1);
+    }
+
+    #[test]
+    fn composition_memory_budgets_fail_loudly() {
+        let mut context = BrowserCompositionContext::new();
+        for index in 0..MAX_BROWSER_SERVICES {
+            context.provide(format!("service-{index}"), index).unwrap();
+        }
+        let error = context.provide("overflow", 0usize).unwrap_err();
+        assert_eq!(error.code, "browser/service-budget-exceeded");
+        for index in 0..MAX_ACTIVATION_DIAGNOSTICS + 4 {
+            context.warn(format!("diagnostic-{index}"));
+        }
+        assert_eq!(context.diagnostics().len(), MAX_ACTIVATION_DIAGNOSTICS);
     }
 
     #[test]
