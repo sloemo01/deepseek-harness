@@ -32,19 +32,11 @@ pub const EXPLICIT_LEGACY_ADMISSIONS: &[LegacyAdmission] = &[
         reason: "first-party product compatibility admission pending native factory implementation",
     },
     LegacyAdmission {
-        name: "@deepseek-ai/dsh-agent",
-        reason: "first-party product compatibility admission pending native factory implementation",
-    },
-    LegacyAdmission {
         name: "@deepseek-ai/dsh-agent-default-model",
         reason: "first-party product compatibility admission pending native factory implementation",
     },
     LegacyAdmission {
         name: "@deepseek-ai/dsh-agent-instructions",
-        reason: "first-party product compatibility admission pending native factory implementation",
-    },
-    LegacyAdmission {
-        name: "@deepseek-ai/dsh-agent-loop",
         reason: "first-party product compatibility admission pending native factory implementation",
     },
     LegacyAdmission {
@@ -1037,6 +1029,8 @@ mod tests {
             "@deepseek-ai/dsh-acp-app",
             "@deepseek-ai/dsh-session-persistence-jsonl",
             "@deepseek-ai/dsh-tool-cordis",
+            "@deepseek-ai/dsh-agent",
+            "@deepseek-ai/dsh-agent-loop",
         ] {
             assert!(legacy_admission(name).is_none(), "{name}");
         }
@@ -1044,7 +1038,7 @@ mod tests {
 
     #[test]
     fn legacy_inventory_is_exact_and_explicit() {
-        let admitted = legacy_admission("@deepseek-ai/dsh-agent").expect("admission");
+        let admitted = legacy_admission("@deepseek-ai/dsh-acp").expect("admission");
         assert!(admitted.reason.contains("compatibility admission"));
         assert!(legacy_admission("@deepseek-ai/dsh-not-a-product-row").is_none());
     }
@@ -1060,7 +1054,7 @@ mod tests {
             },
             CompositionInventoryRow {
                 id: "legacy".into(),
-                name: "@deepseek-ai/dsh-agent".into(),
+                name: "@deepseek-ai/dsh-acp".into(),
                 resolution: CompositionResolution::AdmittedLegacy,
                 admission_reason: Some("admitted"),
             },
@@ -1079,9 +1073,9 @@ mod tests {
             },
             ActivationRecord {
                 id: "legacy".into(),
-                name: "@deepseek-ai/dsh-agent".into(),
+                name: "@deepseek-ai/dsh-acp".into(),
                 kind: ActivationKind::Legacy {
-                    specifier: "agent.js".into(),
+                    specifier: "acp.js".into(),
                 },
             },
             ActivationRecord {
