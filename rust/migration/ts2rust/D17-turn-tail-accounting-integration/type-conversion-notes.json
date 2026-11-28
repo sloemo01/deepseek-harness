@@ -1,0 +1,152 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatViewSlotProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "TurnUsagePanelProps.t"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatViewSlotProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "formatCompactCount"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatViewSlotProps['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "formatExactCount"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ usage, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "TurnUsagePanel"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ConversationMatch['event']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "isSessionEvent"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "event is SessionEvent",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "isSessionEvent"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Parameters<ConversationNodeDefinition['match']>[0]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "turnCoordinates"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly turn: number readonly step?: number }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "turnCoordinates"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "data is FinalAssistantChatData",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "hasText"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly type: 'text-chunks' readonly time0: number readonly index: number readonly dt: readonly number[] readonly texts: readonly string[] } | { readonly type: 'reasoning-chunks' readonly time0: number readonly index: number readonly dt: readonly number[] readonly texts: readonly string[] } | { readonly type: 'tool-call-chunks' readonly time0: number readonly index: number readonly dt: readonly number[] readonly id: ToolCallId readonly name?: string readonly args: readonly string[] } | { readonly type: 'chunk'; readonly time: number; readonly chunk: StreamChunk }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AssistantStreamRecord"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ type: 'chunk' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "AssistantStreamRun"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "StreamChunk['type']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RawStreamChunkType"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'text-delta' | 'reasoning-delta' | 'tool-call-delta'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "RawStreamChunkType"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { type: 'text-chunks' | 'reasoning-chunks' time0: number index: number dt: number[] texts: string[] lastTime: number } | { type: 'tool-call-chunks' time0: number index: number dt: number[] id: ToolCallId name?: string args: string[] lastTime: number } | { type: 'chunk'; time: number; chunk: StreamChunk }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "MutableRecord"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(fragment: string) => boolean",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "firstRunMemberTime"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ type: T }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "lastAssistantStreamChunk"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ type: T }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "assistantStreamChunks"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'idle' } | { readonly kind: 'open' readonly turn: number readonly step: number readonly sample?: TokenUsage } | { readonly kind: 'finishClosed' readonly turn: number readonly step: number } | { readonly kind: 'settled' readonly turn: number readonly step: number readonly by: 'message' | 'retry' }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AttemptState"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "value is number",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "isCount"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionEvent<'assistant/message'>['data']['stream']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "streamUsage"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ kind: 'idle' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "sameAttempt"
+    }
+  ]
+}

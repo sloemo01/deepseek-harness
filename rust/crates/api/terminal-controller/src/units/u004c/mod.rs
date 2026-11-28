@@ -21,7 +21,7 @@ pub use client::{ClientTerminals, TerminalCloseFailure, TerminalLaunchShells, Te
 pub use close_requests::{
     TERMINAL_CLOSE_PREFIX, TerminalCloseRequest, TerminalCloseRequests, is_valid_request,
 };
-pub use inventory::{InventoryMap, TerminalInventory};
+pub use inventory::{InventoryLoad, InventoryMap, TerminalInventory};
 pub use model::{
     TerminalRenderFrame, TerminalView, TerminalViewIssue, TerminalViewPhase, TerminalViewState,
 };

@@ -110,6 +110,46 @@ pub enum SettingsPathOp {
     Unset { path: Vec<String> },
 }
 
+/// Recursively diff one stored object subtree against an edited object draft.
+/// Nested objects produce leaf writes while scalar/list replacement remains atomic,
+/// matching the oracle editor's minimal `settings.mutate` contract.
+pub fn provider_path_ops(
+    base: &[String],
+    before: Option<&Value>,
+    after: &Value,
+) -> Vec<SettingsPathOp> {
+    let empty = dsh_prelude::serde_json::Map::new();
+    let previous = before.and_then(Value::as_object).unwrap_or(&empty);
+    let mut ops = Vec::new();
+    let Some(current) = after.as_object() else {
+        return ops;
+    };
+    for (key, value) in current {
+        let prior = before.and_then(|before| before.as_object()?.get(key));
+        if prior == Some(value) {
+            continue;
+        }
+        let mut path = base.to_vec();
+        path.push(key.clone());
+        if value.is_object() && prior.is_none_or(|prior| prior.is_object()) {
+            ops.extend(provider_path_ops(&path, prior, value));
+        } else {
+            ops.push(SettingsPathOp::Set {
+                path,
+                value: value.clone(),
+            });
+        }
+    }
+    for key in previous.keys() {
+        if !current.contains_key(key) {
+            let mut path = base.to_vec();
+            path.push(key.clone());
+            ops.push(SettingsPathOp::Unset { path });
+        }
+    }
+    ops
+}
+
 /// Unstored draft interrogation; deliberately not Debug to avoid exposing the key.
 #[derive(Default, Serialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]

@@ -196,6 +196,86 @@ pub enum TerminalControlRefusal {
     NotRunning,
 }
 
+/// Terminal color carried by the styled presentation contract.
+///
+/// Indexed colors intentionally remain indices until presentation so OSC palette overrides and product themes
+/// are applied at the render boundary rather than baked into retained process output.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", tag = "type", rename_all = "camelCase")]
+pub enum TerminalCellColor {
+    #[serde(rename = "default")]
+    Default,
+    #[serde(rename = "indexed")]
+    Indexed { index: u8 },
+    #[serde(rename = "rgb")]
+    Rgb { red: u8, green: u8, blue: u8 },
+}
+
+impl Default for TerminalCellColor {
+    fn default() -> Self {
+        Self::Default
+    }
+}
+
+/// SGR attributes for one terminal cell.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct TerminalCellStyle {
+    #[serde(default)]
+    pub foreground: TerminalCellColor,
+    #[serde(default)]
+    pub background: TerminalCellColor,
+    #[serde(default)]
+    pub bold: bool,
+    #[serde(default)]
+    pub dim: bool,
+    #[serde(default)]
+    pub italic: bool,
+    #[serde(default)]
+    pub underline: bool,
+    #[serde(default)]
+    pub inverse: bool,
+}
+
+/// One terminal grid cell. Wide-character continuations have empty text and `continuation` set.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct TerminalCell {
+    pub text: String,
+    #[serde(default)]
+    pub width: usize,
+    #[serde(default)]
+    pub continuation: bool,
+    #[serde(default)]
+    pub style: TerminalCellStyle,
+}
+
+/// One physical terminal row. Scrollback rows precede viewport rows and wrapped rows retain their physical join.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct TerminalRow {
+    pub cells: Vec<TerminalCell>,
+    #[serde(default)]
+    pub wrapped: bool,
+}
+
+/// Complete styled screen state at one output generation.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct TerminalStyledScreen {
+    pub rows: Vec<TerminalRow>,
+    /// Number of leading rows that belong to normal-buffer scrollback.
+    #[serde(default)]
+    pub scrollback_len: usize,
+    /// Absolute row within `rows` containing the cursor.
+    #[serde(default)]
+    pub cursor_row: usize,
+    #[serde(default)]
+    pub cursor_col: usize,
+    #[serde(default)]
+    pub cursor_hidden: bool,
+}
+
 /// Every attachment begins with a complete bounded screen, then ordered output.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", tag = "type", rename_all = "camelCase")]
@@ -206,6 +286,12 @@ pub enum TerminalFrame {
         screen: String,
         info: WebTerminalInfo,
         writable: bool,
+        /// ANSI/SGR-encoded full screen capture. Consumers may replay it incrementally or use `styled_screen`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        encoded_screen: Option<String>,
+        /// Native styled-cell projection used by renderers that do not embed a terminal emulator.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        styled_screen: Option<TerminalStyledScreen>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         input_window: Option<RemoteUplinkWindow>,
     },

@@ -243,6 +243,8 @@ impl BrowserTerminal {
                 screen: state.screen.serialize(),
                 info: state.info.clone(),
                 writable,
+                encoded_screen: None,
+                styled_screen: None,
                 input_window,
             };
             state.followers.insert(id, follower.clone());
@@ -642,12 +644,12 @@ impl BrowserTerminal {
                 .closing = false;
             return Err(error);
         }
-        let task = self
+        let consume_task = self
             .consume_task
             .lock()
             .expect("browser terminal consume task poisoned")
             .take();
-        if let Some(task) = task {
+        if let Some(task) = consume_task {
             let _ = task.await;
         }
         (self.release)().await;

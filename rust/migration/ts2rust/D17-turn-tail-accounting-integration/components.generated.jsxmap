@@ -1,0 +1,634 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "span",
+        "props": {
+          "ref": "{rootRef}",
+          "style": "{{ anchorName }}",
+          "className": "{css.root}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{rootRef}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "rootRef",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "style",
+            "text": "{{ anchorName }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ObjectLiteralExpression",
+              "text": "{ anchorName }",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.root}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.root",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "button",
+            "props": {
+              "type": "\"button\"",
+              "className": "{css.trigger}",
+              "aria-haspopup": "\"dialog\"",
+              "aria-expanded": "{open}",
+              "onClick": "{() => { setOpen(!open) }}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "type",
+                "text": "\"button\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.trigger}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.trigger",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "aria-haspopup",
+                "text": "\"dialog\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "aria-expanded",
+                "text": "{open}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "open",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onClick",
+                "text": "{() => { setOpen(!open) }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { setOpen(!open) }",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "IconDatabaseOutlineRegular",
+                "props": {},
+                "orderedProps": [],
+                "children": []
+              },
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.label}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.label}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.label",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('message.turnUsage.consumed', { total })",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "ref": "{panelRef}",
+                  "className": "{dialogCss.panel}",
+                  "role": "\"dialog\"",
+                  "aria-label": "{t('message.turnUsage.title')}",
+                  "style": "{{ positionAnchor: anchorName }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "ref",
+                    "text": "{panelRef}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "panelRef",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{dialogCss.panel}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "dialogCss.panel",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"dialog\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-label",
+                    "text": "{t('message.turnUsage.title')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('message.turnUsage.title')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "style",
+                    "text": "{{ positionAnchor: anchorName }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ObjectLiteralExpression",
+                      "text": "{ positionAnchor: anchorName }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{dialogCss.title}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{dialogCss.title}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "dialogCss.title",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "span",
+                        "props": {
+                          "className": "{dialogCss.titleLabel}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{dialogCss.titleLabel}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "dialogCss.titleLabel",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "IconDatabaseOutlineRegular",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": []
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('message.turnUsage.title')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "span",
+                        "props": {
+                          "className": "{dialogCss.titleValue}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{dialogCss.titleValue}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "dialogCss.titleValue",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "formatExactCount(usage.totalTokens, t)",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{dialogCss.titleRule}",
+                      "aria-hidden": "true"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{dialogCss.titleRule}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "dialogCss.titleRule",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-hidden",
+                        "text": "true",
+                        "valueKind": "true",
+                        "expression": null
+                      }
+                    ],
+                    "children": []
+                  },
+                  {
+                    "type": "element",
+                    "tag": "dl",
+                    "props": {
+                      "className": "{dialogCss.details}",
+                      "data-turn-usage-details": "true"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{dialogCss.details}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "dialogCss.details",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "data-turn-usage-details",
+                        "text": "true",
+                        "valueKind": "true",
+                        "expression": null
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )",
+                        "jsx": [
+                          {
+                            "type": "fragment",
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "dt",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t('message.turnUsage.model')",
+                                    "jsx": []
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "element",
+                                "tag": "dd",
+                                "props": {
+                                  "className": "{dialogCss.route}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{dialogCss.route}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "dialogCss.route",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "Identifier",
+                                    "text": "routes",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )",
+                        "jsx": [
+                          {
+                            "type": "fragment",
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "dt",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t('message.turnUsage.cacheHit')",
+                                    "jsx": []
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "element",
+                                "tag": "dd",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "TemplateExpression",
+                                    "text": "`${cacheHit}%`",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('message.turnUsage.input')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "formatExactCount(usage.uncachedInputTokens, t)",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )",
+                        "jsx": [
+                          {
+                            "type": "fragment",
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "dt",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t('message.turnUsage.cacheRead')",
+                                    "jsx": []
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "element",
+                                "tag": "dd",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "formatExactCount(usage.cacheReadTokens, t)",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )",
+                        "jsx": [
+                          {
+                            "type": "fragment",
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "dt",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t('message.turnUsage.cacheWrite')",
+                                    "jsx": []
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "element",
+                                "tag": "dd",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "formatExactCount(usage.cacheWriteTokens, t)",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('message.turnUsage.output')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "formatExactCount(usage.outputTokens, t)",
+                            "jsx": []
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "BinaryExpression",
+                            "text": "usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "span",
+                                "props": {
+                                  "className": "{dialogCss.reasoning}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{dialogCss.reasoning}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "dialogCss.reasoning",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

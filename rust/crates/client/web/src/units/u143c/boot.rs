@@ -10,6 +10,7 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
+use crate::webclient::{BrowserClientComposition, BrowserCompositionStatus};
 use dsh_ui_prelude::{async_trait, futures::future::join_all, serde_json::Value};
 
 use super::{
@@ -219,6 +220,7 @@ pub trait AppBootHost {
 /// Browser-entry lifecycle with the source shell's exact failure ownership policy.
 pub struct AppWebEntry<H> {
     host: H,
+    composition: BrowserClientComposition,
     progress: Progress,
     drag_recall_installed: bool,
     page_disposed: bool,
@@ -229,6 +231,7 @@ impl<H: AppBootHost> AppWebEntry<H> {
     pub fn new(host: H) -> Self {
         Self {
             host,
+            composition: BrowserClientComposition::new(),
             progress: Progress::default(),
             drag_recall_installed: false,
             page_disposed: false,
@@ -246,6 +249,11 @@ impl<H: AppBootHost> AppWebEntry<H> {
 
     pub fn progress(&self) -> &Progress {
         &self.progress
+    }
+
+    /// Static native composition root activated by this boot.
+    pub fn composition(&self) -> &BrowserClientComposition {
+        &self.composition
     }
 
     pub fn last_failure(&self) -> Option<&str> {
@@ -322,6 +330,16 @@ impl<H: AppBootHost> AppWebEntry<H> {
         {
             self.progress.update(name.clone(), state.clone());
         }
+        // Statically linked native feature modules compose before renderer
+        // mount, matching the browser activation-before-mount ordering. Dynamic
+        // loader entries above remain the transport/module-loading lane.
+        self.composition.activate();
+        if let BrowserCompositionStatus::Failed(rows) = &self.composition.status {
+            return Err(format!(
+                "web boot: static composition failed: {}",
+                rows.join("; ")
+            ));
+        }
         self.host.install_drag_recall();
         self.drag_recall_installed = true;
         self.host.mount_client().await
@@ -334,6 +352,7 @@ impl<H: AppBootHost> AppWebEntry<H> {
             self.host.uninstall_drag_recall();
             self.drag_recall_installed = false;
         }
+        self.composition.shutdown();
         let plugin_error = self.host.dispose_plugins().await.err();
         let modules_error = self.host.dispose_modules().await.err();
         self.page_disposed = true;

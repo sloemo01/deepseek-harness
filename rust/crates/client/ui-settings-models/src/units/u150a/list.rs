@@ -84,7 +84,7 @@ impl ProbeTarget {
 }
 
 /// Live configuration supplied by the owning provider card.
-#[derive(Clone, Default)]
+#[derive(Clone, Default, PartialEq)]
 pub struct ModelListOptions {
     /// Installed provider whose catalog supplies input defaults without endpoint I/O.
     pub catalog_provider: Option<String>,
@@ -319,6 +319,9 @@ impl ModelListEditor {
             options.catalog_provider.clone(),
             options.probe.settings_ns.clone(),
         );
+        if self.options == options {
+            return;
+        }
         self.options = options;
         if inherited_key != next_key {
             self.refresh_inherited_catalog(cx);

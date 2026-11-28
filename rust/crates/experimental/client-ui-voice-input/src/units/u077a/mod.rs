@@ -6,8 +6,10 @@
 //! typed native-view presentation model. The split keeps behavior reusable by a
 //! GPUI adapter without embedding or invoking a browser runtime.
 
+pub mod abort;
 pub mod audio;
 pub mod controller;
+pub mod gpui;
 pub mod lifecycle;
 pub mod locale;
 pub mod microphone;
@@ -15,6 +17,7 @@ pub mod picker;
 pub mod preparation;
 pub mod readiness;
 pub mod remote;
+pub mod runtime;
 pub mod style;
 pub mod types;
 pub mod view;
@@ -30,9 +33,11 @@ pub use controller::{
     VoicePreferencesController, VoiceTriggerAction, VoiceUiPhase, setup_needs_installation,
     setup_prompt_should_dismiss, speech_usable,
 };
+pub use gpui::{VoiceInputEvent, VoiceInputView};
 pub use lifecycle::{
     INJECT, PluginNavigationPresence, VOICE_BUNDLE_KEY, VOICE_SLOT_REGISTRATIONS,
-    VoiceInputLifecycle, VoiceSlotComponent, VoiceSlotRegistration, apply, unwrap_remote_result,
+    VoiceInputLifecycle, VoiceMountTeardown, VoiceMountTransaction, VoiceSlotComponent,
+    VoiceSlotRegistration, apply, unwrap_remote_result,
 };
 pub use locale::{EN, NS, VoiceLocale, dictionary, interpolate, lookup, translate};
 pub use microphone::{
@@ -50,6 +55,9 @@ pub use preparation::{
 };
 pub use readiness::{SpeechReadinessMirror, SpeechReadinessStreamItem, drive_readiness_stream};
 pub use remote::{SpeechRemoteTransport, VoiceRemoteActions};
+pub use runtime::{
+    RuntimeConversionOutcome, VoiceCaptureDevice, VoiceDraftActions, VoiceInputRuntime,
+};
 pub use style::{VOICE_INPUT_CSS, VoiceCssRule};
 pub use types::{
     RemoteResult, SpeechCatalog, SpeechDownloadFailure, SpeechDownloadFailureReason,

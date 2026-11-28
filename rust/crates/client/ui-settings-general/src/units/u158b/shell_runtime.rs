@@ -1,245 +1,223 @@
-//! Deterministic settings-root interaction coordinators from `SettingsRoot.tsx`.
+//! Connection-state projection and timing rules for the settings trigger.
 //!
-//! React effects are replaced by explicit state transitions. GPUI adapters supply
-//! timestamps and schedule the returned deadlines; the event ordering and minimum
-//! visibility rules remain testable here.
+//! The input is the real connection/backend state machine. This unit owns only
+//! presentation timing: the 800 ms minimum connecting pill and the two-second
+//! recovery confirmation measured from when that pill becomes visible.
 
-use std::collections::BTreeSet;
+use super::super::u158a::{CONNECTION_RECOVERY_FADE_MS, ConnectionIndicatorState, ConnectionState};
 
-use crate::units::u158c::{SettingsOnboardingStep, ShellConnectionState};
-
-/// Recovery pill visibility (`RECOVERY_CONFIRMATION_MS`).
-pub const RECOVERY_CONFIRMATION_MS: u64 = 2_000;
-/// Minimum visible time for the connecting pill (`CONNECTING_MIN_VISIBLE_MS`).
-pub const CONNECTING_MIN_VISIBLE_MS: u64 = 800;
-
-/// Effective connection indicator state.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ConnectionIndicatorState {
-    Connecting,
-    Disconnected,
-    Recovered,
-}
-
-/// Connection transition timer and recovery coordinator.
-#[derive(Clone, Debug, Default)]
-pub struct ConnectionIndicatorController {
-    previous: Option<ShellConnectionState>,
+/// Platform-neutral connection projection with injectable milliseconds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConnectionIndicatorRuntime {
+    state: ConnectionState,
+    previous: Option<ConnectionState>,
     connecting_since: Option<u64>,
-    hold_until: Option<u64>,
+    hold_connecting_until: Option<u64>,
     recovery_pending: bool,
-    recovery_until: Option<u64>,
+    recovery_visible_since: Option<u64>,
 }
 
-impl ConnectionIndicatorController {
-    /// Apply a connection-state transition at `now_ms`. Repeated identical
-    /// states are harmless; only entering/leaving `connecting` changes timing.
-    pub fn transition(&mut self, state: ShellConnectionState, now_ms: u64) {
-        if state == ShellConnectionState::Connecting && self.connecting_since.is_none() {
-            self.connecting_since = Some(now_ms);
+impl Default for ConnectionIndicatorRuntime {
+    fn default() -> Self {
+        Self::new(ConnectionState::Connecting)
+    }
+}
+
+impl ConnectionIndicatorRuntime {
+    pub fn new(initial: ConnectionState) -> Self {
+        Self {
+            state: initial,
+            previous: None,
+            connecting_since: (initial == ConnectionState::Connecting).then_some(0),
+            hold_connecting_until: None,
+            recovery_pending: false,
+            recovery_visible_since: None,
         }
-        if state != ShellConnectionState::Connecting {
-            if let Some(started) = self.connecting_since.take() {
-                let elapsed = now_ms.saturating_sub(started);
-                let remaining = CONNECTING_MIN_VISIBLE_MS.saturating_sub(elapsed);
-                self.hold_until = (remaining > 0).then_some(now_ms + remaining);
-            }
-        }
-        if state != ShellConnectionState::Connected {
-            self.recovery_pending = false;
-            self.recovery_until = None;
-        } else if matches!(
-            self.previous,
-            Some(ShellConnectionState::Disconnected | ShellConnectionState::Connecting)
-        ) {
-            self.recovery_pending = true;
-            self.recovery_until = None;
-        }
-        self.previous = Some(state);
     }
 
-    /// Current indicator, advancing hold/recovery deadlines deterministically
-    /// at the caller-supplied timestamp.
-    pub fn indicator(
-        &mut self,
-        state: ShellConnectionState,
-        now_ms: u64,
-    ) -> Option<ConnectionIndicatorState> {
-        if state == ShellConnectionState::Connecting {
+    pub fn state(&self) -> ConnectionState {
+        self.state
+    }
+
+    /// Apply one state-machine transition at `now`. Repeated publication of the
+    /// same state is not a new attempt and does not restart visible timing.
+    pub fn transition(&mut self, next: ConnectionState, now: u64) {
+        if next == self.state && self.previous.is_some() {
+            return;
+        }
+        let previous = self.state;
+        self.previous = Some(previous);
+        self.state = next;
+        match next {
+            ConnectionState::Connecting => {
+                self.connecting_since = Some(now);
+                self.hold_connecting_until = None;
+                self.recovery_pending = false;
+                self.recovery_visible_since = None;
+            }
+            ConnectionState::Disconnected => {
+                self.finish_connecting(now);
+                self.recovery_pending = false;
+                self.recovery_visible_since = None;
+            }
+            ConnectionState::Connected => {
+                self.finish_connecting(now);
+                if matches!(
+                    previous,
+                    ConnectionState::Disconnected | ConnectionState::Connecting
+                ) {
+                    self.recovery_pending = true;
+                }
+            }
+        }
+        self.settle(now);
+    }
+
+    /// Advance time-driven holds. Returns whether the visible projection changed.
+    pub fn tick(&mut self, now: u64) -> bool {
+        let before = self.indicator(now);
+        self.settle(now);
+        before != self.indicator(now)
+    }
+
+    /// Current trigger indicator. `now` is explicit so the shell and tests use
+    /// the same clock-independent transition rules.
+    pub fn indicator(&self, now: u64) -> Option<ConnectionIndicatorState> {
+        if self.state == ConnectionState::Connecting
+            || self.hold_connecting_until.is_some_and(|until| now < until)
+        {
             return Some(ConnectionIndicatorState::Connecting);
         }
-        if let Some(until) = self.hold_until {
-            if now_ms < until {
-                return Some(ConnectionIndicatorState::Connecting);
-            }
-            self.hold_until = None;
-            if self.recovery_pending && state == ShellConnectionState::Connected {
-                self.recovery_pending = false;
-                self.recovery_until = Some(now_ms + RECOVERY_CONFIRMATION_MS);
-            }
-        } else if self.recovery_pending && state == ShellConnectionState::Connected {
-            self.recovery_pending = false;
-            self.recovery_until = Some(now_ms + RECOVERY_CONFIRMATION_MS);
-        }
-        if state == ShellConnectionState::Disconnected {
+        if self.state == ConnectionState::Disconnected {
             return Some(ConnectionIndicatorState::Disconnected);
         }
-        if let Some(until) = self.recovery_until {
-            if now_ms < until && state == ShellConnectionState::Connected {
-                return Some(ConnectionIndicatorState::Recovered);
-            }
-            if now_ms >= until || state != ShellConnectionState::Connected {
-                self.recovery_until = None;
-            }
+        if self
+            .recovery_visible_since
+            .is_some_and(|since| now < since + super::super::u158a::RECOVERY_CONFIRMATION_MS)
+        {
+            return Some(ConnectionIndicatorState::Recovered);
         }
         None
     }
+
+    /// Milliseconds after which `tick` can change the projection.
+    pub fn next_deadline(&self, now: u64) -> Option<u64> {
+        let mut deadlines = Vec::new();
+        if let Some(until) = self.hold_connecting_until {
+            deadlines.push(until);
+        }
+        if let Some(since) = self.recovery_visible_since {
+            deadlines.push(since + super::super::u158a::RECOVERY_CONFIRMATION_MS);
+        }
+        deadlines
+            .into_iter()
+            .filter(|deadline| *deadline > now)
+            .min()
+    }
+
+    fn finish_connecting(&mut self, now: u64) {
+        let Some(started) = self.connecting_since.take() else {
+            self.hold_connecting_until = None;
+            return;
+        };
+        let elapsed = now.saturating_sub(started);
+        self.hold_connecting_until = (elapsed < super::super::u158a::CONNECTING_MIN_VISIBLE_MS)
+            .then_some(started + super::super::u158a::CONNECTING_MIN_VISIBLE_MS);
+    }
+
+    fn settle(&mut self, now: u64) {
+        if self.hold_connecting_until.is_some_and(|until| now >= until) {
+            self.hold_connecting_until = None;
+            if self.recovery_pending && self.state == ConnectionState::Connected {
+                self.recovery_pending = false;
+                self.recovery_visible_since = Some(now);
+            }
+        }
+        if self.recovery_pending
+            && self.state == ConnectionState::Connected
+            && self.hold_connecting_until.is_none()
+        {
+            self.recovery_pending = false;
+            self.recovery_visible_since = Some(now);
+        }
+        if self
+            .recovery_visible_since
+            .is_some_and(|since| now >= since + super::super::u158a::RECOVERY_CONFIRMATION_MS)
+        {
+            self.recovery_visible_since = None;
+        }
+    }
 }
 
-/// Exact onboarding coordinator state owned locally by the settings root.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct OnboardingCoordinator {
-    pub requested: Option<String>,
-    pub completed: BTreeSet<String>,
-    seen_step: Option<String>,
-}
-
-impl OnboardingCoordinator {
-    /// Select the one mounted step: explicit request first, otherwise the
-    /// first incomplete ordered step while the empty-main-session fact is active.
-    pub fn active_step<'a>(
-        &self,
-        steps: &'a [SettingsOnboardingStep],
-        onboarding_active: bool,
-    ) -> Option<&'a SettingsOnboardingStep> {
-        if let Some(requested) = &self.requested {
-            return steps.iter().find(|step| step.id == *requested);
-        }
-        if onboarding_active {
-            steps.iter().find(|step| !self.completed.contains(&step.id))
-        } else {
-            None
-        }
-    }
-
-    /// The web effect clears completions whenever onboarding is no longer active.
-    pub fn sync_activity(&mut self, onboarding_active: bool) {
-        if !onboarding_active {
-            self.completed.clear();
-        }
-    }
-
-    /// Record the current mounted step. Returns `true` when a step newly
-    /// appeared and therefore an open settings panel must close.
-    pub fn observe_step(&mut self, step: Option<&str>) -> bool {
-        let appeared = self.seen_step.is_none() && step.is_some();
-        self.seen_step = step.map(str::to_owned);
-        appeared
-    }
-
-    /// Complete one step, clearing only the explicit request identity.
-    pub fn complete(&mut self, id: &str) {
-        self.requested = None;
-        self.completed.insert(id.to_owned());
-    }
-
-    /// Explicit launcher request: the settings panel closes and this step mounts.
-    pub fn request(&mut self, id: impl Into<String>) {
-        self.requested = Some(id.into());
-    }
-
-    pub fn reset_seen(&mut self) {
-        self.seen_step = None;
-    }
-}
+/// Oracle millisecond constants re-exported for adapters.
+pub const TIMING: (u64, u64, u64) = (
+    super::super::u158a::CONNECTING_MIN_VISIBLE_MS,
+    super::super::u158a::RECOVERY_CONFIRMATION_MS,
+    CONNECTION_RECOVERY_FADE_MS,
+);
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::u158a::{CONNECTING_MIN_VISIBLE_MS, RECOVERY_CONFIRMATION_MS};
 
     #[test]
-    fn connecting_has_minimum_visible_time_before_recovery() {
-        let mut controller = ConnectionIndicatorController::default();
-        controller.transition(ShellConnectionState::Connecting, 1_000);
+    fn instant_recovery_waits_for_the_connecting_minimum_then_confirms() {
+        let mut runtime = ConnectionIndicatorRuntime::new(ConnectionState::Connected);
+        runtime.transition(ConnectionState::Disconnected, 100);
         assert_eq!(
-            controller.indicator(ShellConnectionState::Connecting, 1_000),
+            runtime.indicator(100),
+            Some(ConnectionIndicatorState::Disconnected)
+        );
+        runtime.transition(ConnectionState::Connecting, 200);
+        assert_eq!(
+            runtime.indicator(200),
             Some(ConnectionIndicatorState::Connecting)
         );
-        controller.transition(ShellConnectionState::Connected, 1_300);
+        runtime.transition(ConnectionState::Connected, 250);
         assert_eq!(
-            controller.indicator(ShellConnectionState::Connected, 1_300),
+            runtime.indicator(250),
             Some(ConnectionIndicatorState::Connecting)
         );
+        assert!(!runtime.tick(999));
+        assert!(runtime.tick(1_000));
         assert_eq!(
-            controller.indicator(ShellConnectionState::Connected, 1_799),
-            Some(ConnectionIndicatorState::Connecting)
-        );
-        assert_eq!(
-            controller.indicator(ShellConnectionState::Connected, 1_800),
+            runtime.indicator(1_000),
             Some(ConnectionIndicatorState::Recovered)
         );
         assert_eq!(
-            controller.indicator(ShellConnectionState::Connected, 3_799),
+            runtime.indicator(1_000 + RECOVERY_CONFIRMATION_MS - 1),
             Some(ConnectionIndicatorState::Recovered)
         );
+        runtime.tick(1_000 + RECOVERY_CONFIRMATION_MS);
+        assert_eq!(runtime.indicator(1_000 + RECOVERY_CONFIRMATION_MS), None);
+        assert_eq!(CONNECTING_MIN_VISIBLE_MS, 800);
+    }
+
+    #[test]
+    fn long_attempt_confirms_immediately() {
+        let mut runtime = ConnectionIndicatorRuntime::new(ConnectionState::Connected);
+        runtime.transition(ConnectionState::Connecting, 10);
+        runtime.transition(ConnectionState::Connected, 810);
         assert_eq!(
-            controller.indicator(ShellConnectionState::Connected, 3_800),
-            None
+            runtime.indicator(810),
+            Some(ConnectionIndicatorState::Recovered)
         );
     }
 
     #[test]
-    fn disconnected_suppresses_recovery_and_connecting_restarts_clock() {
-        let mut controller = ConnectionIndicatorController::default();
-        controller.transition(ShellConnectionState::Disconnected, 0);
+    fn disconnect_cancels_pending_recovery() {
+        let mut runtime = ConnectionIndicatorRuntime::new(ConnectionState::Connected);
+        runtime.transition(ConnectionState::Connecting, 10);
+        runtime.transition(ConnectionState::Disconnected, 20);
         assert_eq!(
-            controller.indicator(ShellConnectionState::Disconnected, 0),
+            runtime.indicator(800),
+            Some(ConnectionIndicatorState::Connecting)
+        );
+        runtime.tick(810);
+        assert_eq!(
+            runtime.indicator(810),
             Some(ConnectionIndicatorState::Disconnected)
         );
-        controller.transition(ShellConnectionState::Connected, 10);
-        assert_eq!(
-            controller.indicator(ShellConnectionState::Connected, 10),
-            Some(ConnectionIndicatorState::Recovered)
-        );
-        controller.transition(ShellConnectionState::Disconnected, 100);
-        assert_eq!(
-            controller.indicator(ShellConnectionState::Disconnected, 100),
-            Some(ConnectionIndicatorState::Disconnected)
-        );
-    }
-
-    #[test]
-    fn onboarding_prefers_explicit_then_first_incomplete_and_closes_on_appearance() {
-        let steps = vec![
-            SettingsOnboardingStep {
-                id: "models".into(),
-                order: 0,
-            },
-            SettingsOnboardingStep {
-                id: "account".into(),
-                order: 1,
-            },
-        ];
-        let mut coordinator = OnboardingCoordinator::default();
-        assert_eq!(
-            coordinator.active_step(&steps, true).map(|s| s.id.as_str()),
-            Some("models")
-        );
-        assert!(coordinator.observe_step(Some("models")));
-        assert!(!coordinator.observe_step(Some("models")));
-        coordinator.complete("models");
-        assert_eq!(
-            coordinator.active_step(&steps, true).map(|s| s.id.as_str()),
-            Some("account")
-        );
-        coordinator.request("models");
-        assert_eq!(
-            coordinator
-                .active_step(&steps, false)
-                .map(|s| s.id.as_str()),
-            Some("models")
-        );
-        coordinator.sync_activity(false);
-        assert!(coordinator.completed.is_empty());
     }
 }

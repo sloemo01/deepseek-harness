@@ -1,0 +1,122 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "lines": 626,
+      "bytes": 27007,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/api/settings-controller/src/index.ts",
+      "lines": 271,
+      "bytes": 11130,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/modules/src/index.ts",
+      "lines": 1322,
+      "bytes": 55792,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/index.ts",
+      "lines": 10,
+      "bytes": 381,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings/src/index.ts",
+      "lines": 26,
+      "bytes": 929,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "lines": 152,
+      "bytes": 7018,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "lines": 25,
+      "bytes": 1065,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SessionControllerInternals",
+    "SettingsControllerInternals",
+    "SettingsConflict",
+    "WebBootRowFields",
+    "ClientArtifactBaseline",
+    "PkgMeta",
+    "ResolvedPkgMeta",
+    "ClientPackageSource",
+    "WebPluginRecord",
+    "ComboResource",
+    "LazyResponse",
+    "ComboArtifact",
+    "PreparedSource",
+    "Config",
+    "ClientBootOptions"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "BatchArtifact",
+    "EntryStateLabel"
+  ],
+  "classes": [
+    "SessionController",
+    "SettingsController",
+    "MissingClientBundleError",
+    "ClientPackageCompositionError",
+    "ClientModuleRegistry"
+  ],
+  "functions": [
+    "isAborted",
+    "namespaceView",
+    "messageOf",
+    "settingsConflictOf",
+    "rejected",
+    "clientExportOf",
+    "shortHash",
+    "framedHash",
+    "artifactRevision",
+    "transforStreamBody",
+    "heldBody",
+    "comboSearch",
+    "comboUrl",
+    "comboReference",
+    "chunkUrl",
+    "chunkMapReference",
+    "projectedComboUrlBytes",
+    "partitionComboRecords",
+    "prepareSource",
+    "comboScript",
+    "readSourceMap",
+    "newlineCount",
+    "comboSectionMap",
+    "identitySectionMap",
+    "lazyBody",
+    "comboRevision",
+    "buildComboScript",
+    "buildComboSourceMap",
+    "buildCombo",
+    "buildBatch",
+    "graphRow",
+    "orderByModuleGraph",
+    "bootInjections",
+    "apply",
+    "apply",
+    "bootClient",
+    "assertEntriesActive",
+    "entryNoun",
+    "activationFailure",
+    "mountClient"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 41
+}

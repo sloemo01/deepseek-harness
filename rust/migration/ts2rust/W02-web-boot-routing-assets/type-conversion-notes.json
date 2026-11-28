@@ -1,0 +1,33 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(src: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "applyIndexInjections"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'loadBundle' | 'resolveAsset'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "BootSeams"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AppWebEntry.stopDragRecall"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(reason: unknown) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AppWebEntry.run"
+    }
+  ]
+}

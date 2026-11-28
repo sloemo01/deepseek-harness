@@ -165,6 +165,105 @@ impl VoiceInputLifecycle {
     }
 }
 
+/// Teardown work required by the browser `mountVoiceInput` transaction.
+///
+/// UI disposal always precedes Remote unmounting. `released_recordings` is the
+/// number of still-open captures joined by UI disposal; the adapter uses it as
+/// a diagnostic/ownership assertion, not as a retry signal.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VoiceMountTeardown {
+    pub dispose_ui: bool,
+    pub unmount_remote: bool,
+    pub released_recordings: usize,
+}
+
+/// Transaction state for `mountVoiceInput`.
+///
+/// The native shell adapter owns the asynchronous Remote mount and slot
+/// registration calls. This transaction owns the exact commit/rollback shape:
+/// the Remote must be mounted before UI registration; UI failure disposes the
+/// partially registered UI and then unmounts the Remote; successful disposal
+/// uses the same UI-then-Remote order and joins every open capture once.
+#[derive(Debug, Default)]
+pub struct VoiceMountTransaction {
+    lifecycle: VoiceInputLifecycle,
+    remote_mounted: bool,
+    ui_registered: bool,
+    finished: bool,
+}
+
+impl VoiceMountTransaction {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub const fn remote_mounted(&self) -> bool {
+        self.remote_mounted
+    }
+    pub const fn ui_registered(&self) -> bool {
+        self.ui_registered
+    }
+    pub const fn finished(&self) -> bool {
+        self.finished
+    }
+    pub fn lifecycle(&self) -> &VoiceInputLifecycle {
+        &self.lifecycle
+    }
+    pub fn lifecycle_mut(&mut self) -> &mut VoiceInputLifecycle {
+        &mut self.lifecycle
+    }
+
+    /// Commit successful `$mount(contribution)` settlement.
+    pub fn commit_remote_mount(&mut self) -> bool {
+        if self.finished || self.remote_mounted {
+            return false;
+        }
+        self.remote_mounted = true;
+        true
+    }
+
+    /// Commit successful registration of locale, readiness observation and all
+    /// three slots. The static registration list is part of the mount contract.
+    pub fn commit_ui_registration(&mut self) -> bool {
+        if self.finished || !self.remote_mounted || self.ui_registered {
+            return false;
+        }
+        self.ui_registered = true;
+        true
+    }
+
+    /// Roll back after UI registration rejects. Even a partially registered UI
+    /// fiber is disposed before the Remote contribution is unmounted.
+    pub fn rollback_ui_registration(&mut self) -> VoiceMountTeardown {
+        if self.finished || !self.remote_mounted || self.ui_registered {
+            return VoiceMountTeardown::default();
+        }
+        self.finished = true;
+        let released_recordings = self.lifecycle.open_recording_count();
+        self.lifecycle.dispose();
+        VoiceMountTeardown {
+            dispose_ui: true,
+            unmount_remote: true,
+            released_recordings,
+        }
+    }
+
+    /// Dispose a successfully mounted contribution. Late disposal is idempotent
+    /// at the transaction boundary and returns no duplicate work.
+    pub fn dispose(&mut self) -> VoiceMountTeardown {
+        if self.finished || !self.ui_registered {
+            return VoiceMountTeardown::default();
+        }
+        self.finished = true;
+        let released_recordings = self.lifecycle.open_recording_count();
+        self.lifecycle.dispose();
+        VoiceMountTeardown {
+            dispose_ui: true,
+            unmount_remote: true,
+            released_recordings,
+        }
+    }
+}
+
 /// Host marker for the optional browser voice-input contribution. Native UI
 /// behavior is supplied by the client-facing lifecycle in this unit.
 pub fn apply() {}
@@ -195,5 +294,31 @@ mod tests {
             RecordingErrorKind::Cancelled
         );
         let _ = id;
+    }
+
+    #[test]
+    fn mount_transaction_rolls_back_ui_failure_and_disposes_in_ui_then_remote_shape() {
+        let mut failed = VoiceMountTransaction::new();
+        assert_eq!(
+            failed.rollback_ui_registration(),
+            VoiceMountTeardown::default()
+        );
+        assert!(failed.commit_remote_mount());
+        let rollback = failed.rollback_ui_registration();
+        assert!(rollback.dispose_ui);
+        assert!(rollback.unmount_remote);
+        assert!(failed.finished());
+        assert_eq!(failed.dispose(), VoiceMountTeardown::default());
+
+        let mut mounted = VoiceMountTransaction::new();
+        assert!(!mounted.commit_ui_registration());
+        assert!(mounted.commit_remote_mount());
+        mounted.lifecycle_mut().create_recording();
+        assert!(mounted.commit_ui_registration());
+        let teardown = mounted.dispose();
+        assert_eq!(teardown.released_recordings, 1);
+        assert!(teardown.dispose_ui);
+        assert!(teardown.unmount_remote);
+        assert!(mounted.lifecycle().disposed());
     }
 }

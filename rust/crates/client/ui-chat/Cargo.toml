@@ -12,7 +12,12 @@ serde_json = "1"
 unicode-segmentation = "1.13.3"
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
-dsh-client-ui-conversation = { path = "../ui-conversation" }
 dsh-client-store = { path = "../store" }
+dsh-client-ui-conversation = { path = "../ui-conversation" }
 dsh-client-ui-core = { path = "../ui-core" }
+dsh-client-ui-message-feedback = { path = "../ui-message-feedback" }
+dsh-client-ui-primitives = { path = "../ui-primitives" }
+dsh-llm-token-meter = { path = "../../llm/token-meter" }
+dsh-session-session-stats = { path = "../../session/session-stats" }
 dsh-util-values = { path = "../../util/values" }
+dsh-util-workspace-path = { path = "../../util/workspace-path" }

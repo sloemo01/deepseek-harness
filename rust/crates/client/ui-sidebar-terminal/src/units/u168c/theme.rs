@@ -31,6 +31,52 @@ pub struct TerminalTheme {
     pub special: BTreeMap<&'static str, String>,
 }
 
+/// xterm's first sixteen ANSI colors. Program OSC overrides layer on these entries through `TerminalTheme`.
+pub const XTERM_ANSI_COLORS: [&str; 16] = [
+    "#000000", "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",
+    "#7f7f7f", "#ff0000", "#00ff00", "#ffff00", "#5c5cff", "#ff00ff", "#00ffff", "#ffffff",
+];
+
+/// Resolve the complete xterm 256-color cube/grayscale palette before theme overrides.
+pub fn xterm_indexed_color(index: u8) -> String {
+    if index < 16 {
+        return XTERM_ANSI_COLORS[usize::from(index)].into();
+    }
+    if index < 232 {
+        const LEVELS: [u8; 6] = [0, 95, 135, 175, 215, 255];
+        let value = usize::from(index - 16);
+        let red = LEVELS[value / 36];
+        let green = LEVELS[(value % 36) / 6];
+        let blue = LEVELS[value % 6];
+        return format!("#{red:02x}{green:02x}{blue:02x}");
+    }
+    let level = 8 + u16::from(index - 232) * 10;
+    format!("#{level:02x}{level:02x}{level:02x}")
+}
+
+impl TerminalTheme {
+    /// Resolve one indexed terminal color after OSC 4 overrides.
+    pub fn indexed_color(&self, index: u8) -> String {
+        self.indexed
+            .get(&index)
+            .cloned()
+            .unwrap_or_else(|| xterm_indexed_color(index))
+    }
+
+    /// Resolve the default foreground/background after OSC 10/11 and DSH theme defaults.
+    pub fn default_color(&self, foreground: bool) -> Option<String> {
+        let key = if foreground {
+            "foreground"
+        } else {
+            "background"
+        };
+        self.special
+            .get(key)
+            .or_else(|| self.defaults.get(key))
+            .cloned()
+    }
+}
+
 impl TerminalTheme {
     /// Apply changed DSH colors without replacing application-defined palette entries.
     pub fn update(&mut self, background: &str, foreground: &str) {
@@ -123,6 +169,35 @@ impl TerminalTheme {
             out.insert(name, color.clone());
         }
         out
+    }
+}
+
+/// Resolve one cell color to a concrete CSS-like color. `bold` brightens indexed foreground colors 0-7,
+/// matching xterm's default bold-color behavior.
+pub fn resolve_cell_color(
+    color: dsh_api_terminal_controller::units::u004b::types::TerminalCellColor,
+    foreground: bool,
+    bold: bool,
+    theme: &TerminalTheme,
+    default_foreground: &str,
+    default_background: &str,
+) -> String {
+    use dsh_api_terminal_controller::units::u004b::types::TerminalCellColor;
+    match color {
+        TerminalCellColor::Default => theme.default_color(foreground).unwrap_or_else(|| {
+            if foreground {
+                default_foreground.into()
+            } else {
+                default_background.into()
+            }
+        }),
+        TerminalCellColor::Indexed { mut index } => {
+            if foreground && bold && index < 8 {
+                index += 8;
+            }
+            theme.indexed_color(index)
+        }
+        TerminalCellColor::Rgb { red, green, blue } => format!("#{red:02x}{green:02x}{blue:02x}"),
     }
 }
 
@@ -282,5 +357,18 @@ mod tests {
         let (fill, accent) = cursor_colors("rgb(255, 255, 255)", "rgb(255, 255, 255)");
         assert_eq!(fill, "#000000");
         assert_eq!(accent, "#ffffff");
+    }
+
+    #[test]
+    fn indexed_palette_covers_ansi_cube_grayscale_and_osc_overrides() {
+        assert_eq!(xterm_indexed_color(1), "#cd0000");
+        assert_eq!(xterm_indexed_color(16), "#000000");
+        assert_eq!(xterm_indexed_color(21), "#0000ff");
+        assert_eq!(xterm_indexed_color(232), "#080808");
+        let mut theme = TerminalTheme::default();
+        assert!(theme.osc(4, "1;rgb:f/0/0"));
+        assert_eq!(theme.indexed_color(1), "#ff0000");
+        assert!(theme.osc(104, "1"));
+        assert_eq!(theme.indexed_color(1), "#cd0000");
     }
 }

@@ -169,6 +169,17 @@ pub enum AvatarStatus {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AvatarLoad(u64);
 
+impl AvatarLoad {
+    /// Rebuild the load identity carried by a renderer callback.
+    pub fn from_generation(generation: u64) -> Self {
+        Self(generation)
+    }
+
+    pub fn generation(self) -> u64 {
+        self.0
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AccountAvatar {
     pub attempt: AvatarLoad,

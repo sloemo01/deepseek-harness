@@ -10,9 +10,36 @@ use dsh_prelude::serde_json::Value;
 
 use crate::units::u117a::draft::parse_stored_draft;
 use crate::units::u117a::draft_editor::{DraftInput, DraftSnapshot};
-use crate::units::u121c::contracts::{ConversationStoreState, ConversationViewRequest, ViewTab};
+use crate::units::u117c::session::ViewTab;
 
 pub const CONVERSATION_STORE_KEY: &str = "dsh.conversation";
+
+/// One-shot focus request addressed to a Conversation View.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConversationViewRequest {
+    pub view: String,
+    pub focus: String,
+}
+
+/// Per-session state owned by the target-neutral Conversation shell.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ConversationStoreState {
+    pub draft: DraftInput,
+    pub view: Option<String>,
+    pub view_request: Option<ConversationViewRequest>,
+}
+
+impl Default for ConversationStoreState {
+    fn default() -> Self {
+        Self {
+            draft: DraftInput::Text(String::new()),
+            view: None,
+            view_request: None,
+        }
+    }
+}
 
 fn json_to_string(value: &Value) -> Option<String> {
     value.as_str().map(str::to_owned)

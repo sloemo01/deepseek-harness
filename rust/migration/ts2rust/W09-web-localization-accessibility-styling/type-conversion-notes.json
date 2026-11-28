@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof typeof zh",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ChatKey"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(src: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "applyIndexInjections"
+    }
+  ]
+}

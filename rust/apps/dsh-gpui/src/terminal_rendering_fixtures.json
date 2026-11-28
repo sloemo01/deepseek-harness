@@ -1,0 +1,45 @@
+{
+  "schema": "d15-terminal-rendering-oracle-fixtures-v1",
+  "source": [
+    "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+    "packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts"
+  ],
+  "cases": [
+    {
+      "name": "sgr-color-scrollback-and-encoded-capture",
+      "rows": 5,
+      "cols": 40,
+      "scrollback": 20,
+      "input": "\u001b[31mred\u001b[0m plain\r\nline1\r\nline2\r\nline3\r\nline4\r\nline5\r\nline6\r\nline7\r\nline8\r\nline9\r\nline10\r\nline11\r\nline12\r\n",
+      "expect": {
+        "scrollback": true,
+        "encodedContains": ["\u001b[31m", "line1", "line12"],
+        "firstCellText": "r",
+        "firstCellIndexedForeground": 1
+      }
+    },
+    {
+      "name": "osc4-indexed-palette-before-render",
+      "rows": 5,
+      "cols": 40,
+      "scrollback": 20,
+      "input": "\u001b]4;1;rgb:f/0/0\u0007\u001b[31mred",
+      "expect": {
+        "themeIndexed1": "#ff0000",
+        "firstCellText": "r",
+        "firstCellIndexedForeground": 1
+      }
+    },
+    {
+      "name": "inverse-video-attribute-is-preserved",
+      "rows": 5,
+      "cols": 40,
+      "scrollback": 20,
+      "input": "\u001b[7minverse",
+      "expect": {
+        "firstCellText": "i",
+        "firstCellInverse": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ recording, label }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "InputLevel"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ recording: Recording; label: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "InputLevel"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useMicrophoneDevice, selectMicrophone, createRecording, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "MicrophonePicker"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Pick<InjectFace<VoiceInputInjected>, 'useMicrophoneDevice' | 'selectMicrophone' | 'createRecording'> & PropsLocale<typeof NS>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "MicrophonePicker"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Pick<InjectFace<VoiceInputInjected>, 'prepare' | 'cancelPreparation'> & PropsLocale<typeof NS> & { readonly provider: SpeechProviderView; readonly connected: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PreparationCardProps"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ phase: 'downloading' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "byteText"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PropsLocale<typeof NS>['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "byteText"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ state, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DownloadProgress"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "{ state: SpeechPreparationState } & PropsLocale<typeof NS>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "DownloadProgress"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ state, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PreparationFailure"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "{ state: Extract<SpeechPreparationState, { phase: 'failed' }> } & PropsLocale<typeof NS>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PreparationFailure"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ provider, connected, prepare, cancelPreparation, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PreparationCard"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useSpeechReadiness, ...props }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "VoicePreparation"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Pick<InjectFace<VoiceInputInjected>, 'useSpeechReadiness' | 'configure' | 'prepare' | 'cancelPreparation' | 'createRecording' | 'useMicrophoneDevice' | 'selectMicrophone'> & PropsLocale<typeof NS>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "VoicePreparation"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.openSettings"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Recording",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.createRecording"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(device: MicrophoneDevice) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.selectMicrophone"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(request: TranscriptionRequest, signal: AbortSignal) => Promise<RemoteResult<Transcript>>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.transcribe"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(providerId: SpeechProviderId, options?: SpeechPreparationOptions) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.prepare"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(providerId: SpeechProviderId) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.cancelPreparation"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(patch: SpeechSelectionPatch) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "VoiceInputActions.configure"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ speechReadiness: HostObservable<SpeechReadiness> microphoneDevice: HostObservable<MicrophoneDevice> /** Whether the Plugins page navigation service is present; the setup dialog offers the details only while it is. */ pluginNavigation: HostObservable<boolean> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "VoiceInputInjected.hooks"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Pick<PropsRuntime<'conversation.input.activity'>, 'sessionId' | 'inputActions' | 'locked' | 'onActiveChange'> & PropsLocale<typeof NS> & InjectFace<VoiceInputInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "VoiceInputProps"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'requesting' | 'recording' | 'transcribing'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ActiveRecording.phase"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof setTimeout",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ActiveRecording.timer"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ sessionId, inputActions, locked, onActiveChange,\n  createRecording, transcribe, openSettings, useSpeechReadiness, usePluginNavigation, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "VoiceInput"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsLocale<typeof NS> & Pick<PropsRuntime<'plugins.bundle.activation'>, 'onDismiss'> & { open: boolean needsInstallation: boolean /** Open the plugin details; the details button is absent while it is undefined. */ onOpenDetails: PropsRuntime<'plugins.bundle.activation'>['onOpenDetails'] | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "VoiceSetupDialogProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ open, needsInstallation, onDismiss, onOpenDetails, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "VoiceSetupDialog"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ recording, label }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "Waveform"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly recording: Recording | undefined; readonly label: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "Waveform"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'unavailable' | 'permission' | 'empty' | 'cancelled' | 'interrupted' | 'deviceMissing'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "RecordingError.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "Recording.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: RecordingError) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "Recording.preview"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: RecordingError) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "Recording.start"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: RecordingError) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "Recording.interrupted"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'label' | 'groupId'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "Recording.deviceInfo"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "mountVoiceInput"
+    }
+  ]
+}

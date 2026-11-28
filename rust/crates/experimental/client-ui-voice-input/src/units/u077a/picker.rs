@@ -47,6 +47,43 @@ impl MicrophonePickerController {
         Self::default()
     }
 
+    /// Construct the pre-enumeration rows exactly as the React state initializer:
+    /// one selected row, with a blank label for the system input.
+    pub fn with_selected(selected: &MicrophoneDevice) -> Self {
+        let mut controller = Self::new();
+        controller.state.choices = vec![MicrophoneChoice {
+            id: selected.id.clone(),
+            label: if selected.id.is_empty() {
+                String::new()
+            } else {
+                selected.label.clone()
+            },
+            unavailable: false,
+        }];
+        controller
+    }
+
+    /// Selected-device identity changed. React remounts the effect for this
+    /// dependency: reset the visible failure, release any old preview, and run
+    /// a fresh enumeration even if no capture had been acquired yet. Multiple
+    /// effects are returned in execution order because release and refresh are
+    /// both required.
+    pub fn selection_changed(&mut self) -> Vec<MicrophonePickerEffect> {
+        if self.disposed {
+            return Vec::new();
+        }
+        self.state.error_kind = None;
+        self.state.error_message = None;
+        let had_preview = self.state.preview_capture.is_some() || self.awaiting_capture.is_some();
+        self.clear_preview();
+        let mut effects = Vec::new();
+        if had_preview {
+            effects.push(MicrophonePickerEffect::ReleasePreview);
+        }
+        effects.push(MicrophonePickerEffect::RefreshDevices);
+        effects
+    }
+
     /// Start one enumeration pass. The returned id must be supplied to
     /// `enumeration_finished`/`enumeration_failed`.
     pub fn begin_enumeration(&mut self) -> u64 {
@@ -261,6 +298,30 @@ mod tests {
             controller.page_visible(),
             MicrophonePickerEffect::RefreshDevices
         );
+    }
+
+    #[test]
+    fn selection_change_releases_preview_clears_error_and_reenumerates() {
+        let selected = MicrophoneDevice {
+            id: "usb".into(),
+            label: "USB microphone".into(),
+        };
+        let mut controller = MicrophonePickerController::with_selected(&selected);
+        assert_eq!(controller.state.choices.len(), 1);
+        assert_eq!(controller.state.choices[0].label, "USB microphone");
+        controller.state.preview_capture = Some(7);
+        controller.state.error_kind = Some(RecordingErrorKind::Permission);
+        controller.state.error_message = Some("denied".into());
+        assert_eq!(
+            controller.selection_changed(),
+            [
+                MicrophonePickerEffect::ReleasePreview,
+                MicrophonePickerEffect::RefreshDevices
+            ]
+        );
+        assert_eq!(controller.state.preview_capture, None);
+        assert_eq!(controller.state.error_kind, None);
+        assert_eq!(controller.state.error_message, None);
     }
 
     #[test]

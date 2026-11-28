@@ -1,7 +1,7 @@
 //! Shared message copy/branch/clock action row.
 
 use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::gpui::{AnyElement, App, ElementId, IntoElement, div, px};
+use dsh_ui_prelude::gpui::{AnyElement, App, ElementId, IntoElement, Window, div, px};
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, Locale, icon};
 
 use crate::units::u115a::locale::{common_t, t};
@@ -149,6 +149,13 @@ fn action_button(
     cx: &App,
 ) -> AnyElement {
     let palette = cx.theme().palette;
+    // The source renders the unavailable action with `onClick` undefined: the
+    // control stays focusable and explanatory but never activates.
+    let callback = if unavailable {
+        std::rc::Rc::new(|_: &mut Window, _: &mut App| {}) as RowCallback
+    } else {
+        callback
+    };
     let button = action_control(
         ElementId::Name(format!("message-action-{key}").into()),
         div()

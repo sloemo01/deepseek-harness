@@ -10,6 +10,7 @@ pub struct SettingsShellState {
     pub active_id: Option<String>,
     pub requested_onboarding: Option<String>,
     pub completed_onboarding: BTreeSet<String>,
+    mounted_onboarding: Option<String>,
 }
 
 impl SettingsShellState {
@@ -72,6 +73,34 @@ impl SettingsShellState {
             None
         }
     }
+
+    /// Coordinate one render turn exactly as the shell contract specifies: an
+    /// inactive blank-Hero fact resets the completion memory, an explicitly
+    /// requested step wins over automatic progression, and a newly appearing
+    /// step takes down the settings panel because step chrome owns the stage.
+    pub fn coordinate_onboarding<'a>(
+        &mut self,
+        steps: &'a [SettingsOnboardingStep],
+        onboarding_active: bool,
+    ) -> Option<&'a SettingsOnboardingStep> {
+        if !onboarding_active {
+            self.reset_onboarding_completions();
+        }
+        let step = self.active_onboarding(steps, onboarding_active);
+        let appeared = step.is_some() && self.mounted_onboarding.is_none();
+        self.mounted_onboarding = step.map(|step| step.id.clone());
+        if appeared && self.open {
+            self.close();
+        }
+        step
+    }
+}
+
+/// Activation fact projected from the retained main Session list. Before the
+/// main view has retained a Session there is no nonblank incumbent, so the
+/// onboarding stage remains active exactly as it does for a blank main Hero.
+pub fn blank_hero_onboarding_active(list_ready: bool, retained_main_blank: Option<bool>) -> bool {
+    list_ready && retained_main_blank.unwrap_or(true)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,6 +114,58 @@ pub struct SettingsSectionRow {
 pub struct SettingsOnboardingStep {
     pub id: String,
     pub order: i32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SettingsOnboardingRegistration {
+    token: u64,
+    sequence: u64,
+    step: SettingsOnboardingStep,
+}
+
+/// Native projection of the `settings.onboarding` slot ledger. Registration
+/// order breaks equal-order ties, matching the stable ledger ordering of the
+/// TypeScript slot projection; callers receive only the ordered public rows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SettingsOnboardingRegistry {
+    entries: Vec<SettingsOnboardingRegistration>,
+    next_token: u64,
+}
+
+impl SettingsOnboardingRegistry {
+    /// Register or replace one step id. Re-registration keeps the id's first
+    /// ledger position, just as a slot contribution update does not reorder
+    /// equal-order contributions merely because its options changed.
+    pub fn register(&mut self, id: impl Into<String>, order: i32) -> u64 {
+        let id = id.into();
+        if let Some(entry) = self.entries.iter_mut().find(|entry| entry.step.id == id) {
+            entry.step.order = order;
+            return entry.token;
+        }
+        self.next_token = self.next_token.saturating_add(1);
+        let token = self.next_token;
+        self.entries.push(SettingsOnboardingRegistration {
+            token,
+            sequence: token,
+            step: SettingsOnboardingStep { id, order },
+        });
+        token
+    }
+
+    pub fn unregister(&mut self, token: u64) -> bool {
+        let before = self.entries.len();
+        self.entries.retain(|entry| entry.token != token);
+        self.entries.len() != before
+    }
+
+    pub fn steps(&self) -> Vec<SettingsOnboardingStep> {
+        let mut entries = self.entries.iter().collect::<Vec<_>>();
+        entries.sort_by_key(|entry| (entry.step.order, entry.sequence));
+        entries
+            .into_iter()
+            .map(|entry| entry.step.clone())
+            .collect()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -143,32 +224,10 @@ impl SettingsDocumentState {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DesktopUpdatePhase {
-    Idle,
-    Checking,
-    Available,
-    Downloading,
-    Verifying,
-    Ready,
-    Installing,
-    Error,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DesktopUpdatePresentation {
-    pub phase: DesktopUpdatePhase,
-    pub version: Option<String>,
-    pub progress_percent: Option<u8>,
-    pub configuration_error: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DesktopUpdateView {
-    pub presentation: Option<DesktopUpdatePresentation>,
-    pub failed: bool,
-    pub opening: bool,
-}
+pub use super::types::{
+    DesktopChannelError, DesktopChannelState, DesktopUpdateChannel, DesktopUpdatePhase,
+    DesktopUpdatePresentation, DesktopUpdateView,
+};
 
 impl DesktopUpdateView {
     pub fn receive_presentation(&mut self, presentation: DesktopUpdatePresentation) {
@@ -202,19 +261,6 @@ impl DesktopUpdateView {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DesktopUpdateChannel {
-    Stable,
-    Nightly,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DesktopChannelState {
-    pub channel: DesktopUpdateChannel,
-    pub changing: bool,
-    pub error: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChannelNoticeOutcome {
     Configuration,
     Applied,
@@ -241,11 +287,11 @@ impl DesktopChannelSnapshot {
     pub fn receive(&mut self, state: DesktopChannelState) {
         let own_save_failure = self.pending.is_some()
             || self.notice.map(|n| n.outcome) == Some(ChannelNoticeOutcome::Uncertain);
-        let prev_err = self.state.as_ref().and_then(|s| s.error.as_deref());
+        let prev_err = self.state.as_ref().and_then(|s| s.error);
         let notify = !own_save_failure
             && state.error.is_some()
-            && state.error.as_deref() != Some("cleanup")
-            && state.error.as_deref() != prev_err;
+            && state.error != Some(DesktopChannelError::Cleanup)
+            && state.error != prev_err;
         self.state = Some(state);
         self.failed = false;
         if notify {
@@ -262,7 +308,7 @@ impl DesktopChannelSnapshot {
             return false;
         }
         if let Some(st) = &self.state {
-            if st.channel == channel && st.error.is_none() && !st.changing {
+            if st.channel == Some(channel) && st.error.is_none() && !st.changing {
                 return false;
             }
         }
@@ -317,4 +363,81 @@ pub struct HostReleaseChange {
     pub previous_release: String,
     pub next_release: String,
     pub dismissed: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn step(id: &str, order: i32) -> SettingsOnboardingStep {
+        SettingsOnboardingStep {
+            id: id.into(),
+            order,
+        }
+    }
+
+    #[test]
+    fn onboarding_registry_projects_order_and_stable_equal_order_ties() {
+        let mut registry = SettingsOnboardingRegistry::default();
+        registry.register("credential", 0);
+        registry.register("welcome", -100);
+        registry.register("default-order", 0);
+        assert_eq!(
+            registry.steps(),
+            vec![
+                step("welcome", -100),
+                step("credential", 0),
+                step("default-order", 0)
+            ]
+        );
+    }
+
+    #[test]
+    fn automatic_completion_transfers_to_the_next_registered_step_once() {
+        let steps = vec![step("welcome", -100), step("credential", 0)];
+        let mut shell = SettingsShellState::default();
+        assert_eq!(
+            shell
+                .coordinate_onboarding(&steps, true)
+                .map(|s| s.id.as_str()),
+            Some("welcome")
+        );
+        shell.complete_onboarding("welcome");
+        shell.complete_onboarding("welcome");
+        assert_eq!(
+            shell
+                .coordinate_onboarding(&steps, true)
+                .map(|s| s.id.as_str()),
+            Some("credential")
+        );
+    }
+
+    #[test]
+    fn inactive_blank_hero_resets_completion_but_explicit_request_still_mounts() {
+        let steps = vec![step("credential", 0)];
+        let mut shell = SettingsShellState::default();
+        shell.complete_onboarding("credential");
+        assert!(shell.coordinate_onboarding(&steps, false).is_none());
+        shell.request_onboarding("credential");
+        let mounted = shell.coordinate_onboarding(&steps, false).unwrap();
+        assert_eq!(mounted.id, "credential");
+    }
+
+    #[test]
+    fn appearing_step_closes_an_open_settings_panel() {
+        let steps = vec![step("credential", 0)];
+        let mut shell = SettingsShellState::default();
+        assert!(shell.coordinate_onboarding(&steps, false).is_none());
+        shell.open();
+        assert!(shell.coordinate_onboarding(&steps, true).is_some());
+        assert!(!shell.open);
+    }
+
+    #[test]
+    fn blank_hero_activation_includes_the_preretention_window() {
+        assert!(blank_hero_onboarding_active(true, None));
+        assert!(blank_hero_onboarding_active(true, Some(true)));
+        assert!(!blank_hero_onboarding_active(true, Some(false)));
+        assert!(!blank_hero_onboarding_active(false, None));
+    }
 }

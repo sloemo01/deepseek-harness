@@ -1,0 +1,61 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/terminal-controller/src/client/model.ts",
+      "lines": 418,
+      "bytes": 19133,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/api/terminal-controller/src/types.ts",
+      "lines": 133,
+      "bytes": 5884,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-sidebar-terminal/src/client/terminal.tsx",
+      "lines": 201,
+      "bytes": 10187,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "TerminalRenderFrame",
+    "TerminalViewState",
+    "InputCost",
+    "TerminalInputAttachment",
+    "TerminalRetentionFrame",
+    "TerminalShell",
+    "TerminalEnvironment",
+    "WebTerminalInfo",
+    "TerminalScreenRequest",
+    "TerminalScreenPage",
+    "TerminalScreenMark",
+    "TerminalCreateRequest"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TerminalRemote",
+    "TerminalViewIssue",
+    "WebTerminalId",
+    "TerminalParty",
+    "TerminalSandboxMode",
+    "TerminalInput",
+    "TerminalFrame",
+    "TerminalBodyProps"
+  ],
+  "classes": [
+    "TerminalViewError",
+    "TerminalView"
+  ],
+  "functions": [
+    "valueOf",
+    "TerminalBody",
+    "TerminalScreen",
+    "terminalFontFamily",
+    "fitScreen"
+  ],
+  "jsxRoots": 4,
+  "typeConversionNotes": 15
+}

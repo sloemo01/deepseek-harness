@@ -1,0 +1,99 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+      "lines": 111,
+      "bytes": 4289,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-tail.ts",
+      "lines": 165,
+      "bytes": 6303,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/llm/src/assistant-stream.ts",
+      "lines": 534,
+      "bytes": 21335,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/llm/token-meter/src/turn-usage.ts",
+      "lines": 275,
+      "bytes": 10432,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "TurnUsagePanelProps",
+    "TurnTailState",
+    "TimedStreamChunk",
+    "TurnTokenUsageRoute",
+    "TurnTokenUsage",
+    "NormalizedAttempt"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AssistantStreamRecord",
+    "AssistantStreamRun",
+    "RawStreamChunkType",
+    "MutableRecord",
+    "AttemptState"
+  ],
+  "classes": [
+    "AssistantStreamAccumulator"
+  ],
+  "functions": [
+    "formatCompactCount",
+    "formatExactCount",
+    "TurnUsagePanel",
+    "isSessionEvent",
+    "turnCoordinates",
+    "turnLocation",
+    "hasText",
+    "tailData",
+    "turnTailDefinition_match",
+    "turnTailDefinition_start",
+    "turnTailDefinition_update",
+    "turnTailDefinition_publication",
+    "turnTailDefinition_buildLocationData",
+    "turnTailDefinition_buildViewNode",
+    "registerTurnTailConversationNode",
+    "safeTime",
+    "safeIndex",
+    "snapshotChunk",
+    "safeGap",
+    "expandAssistantStream",
+    "hasNonWhitespace",
+    "blockIsVisible",
+    "isTokenDelta",
+    "isVisibleChunk",
+    "chunkHasVisibleText",
+    "firstRunMemberTime",
+    "runFirstTokenTime",
+    "runFirstVisibleTime",
+    "assistantStreamFirstTokenTime",
+    "assistantStreamHasVisibleContent",
+    "assistantStreamHasVisibleText",
+    "lastAssistantStreamChunk",
+    "assistantStreamChunks",
+    "joinAssistantStreamText",
+    "assembleAssistantStream",
+    "validateRecord",
+    "validateRun",
+    "stringArray",
+    "exactKeys",
+    "isCount",
+    "safeSum",
+    "messageRoute",
+    "streamUsage",
+    "normalizeUsage",
+    "aggregateAttempts",
+    "sameAttempt",
+    "deriveTurnTokenUsage"
+  ],
+  "jsxRoots": 1,
+  "typeConversionNotes": 21
+}

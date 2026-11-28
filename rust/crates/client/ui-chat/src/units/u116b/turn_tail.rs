@@ -15,6 +15,9 @@ use crate::units::u116b::message_actions::{
     BranchAction, MessageClockSide, MessageIconActionsModel, render_message_icon_actions,
 };
 use crate::units::u116b::usage::render_turn_usage_panel;
+use crate::units::u125d::feedback::{
+    ChatFeedbackEntry, feedback_entry_available, render_chat_feedback_entry,
+};
 
 /// Collect visible prose from one Assistant lifecycle; blocks concatenate with
 /// no inserted separator.
@@ -134,7 +137,8 @@ pub fn render_turn_tail_node(
     data: &TurnTailChatData,
     model: &TurnTailViewModel,
     tail: Option<AnyElement>,
-    extra_actions: Vec<AnyElement>,
+    mut extra_actions: Vec<AnyElement>,
+    feedback_entry: Option<&ChatFeedbackEntry>,
     copy_action: RowCallback,
     branch_action: RowCallback,
     usage_toggle: RowCallback,
@@ -187,6 +191,11 @@ pub fn render_turn_tail_node(
     } else {
         BranchAction::Hidden
     };
+    if let Some(entry) = feedback_entry.filter(|_| feedback_entry_available(data)) {
+        // Feedback is the feature-owned assistant-actions contribution at order 10.
+        // Chat inserts it before any later chain content while preserving copy-first order.
+        extra_actions.insert(0, render_chat_feedback_entry(entry, locale, cx));
+    }
     root = root.child(div().mt(px(4.0)).child(render_message_icon_actions(
         key,
         &actions,

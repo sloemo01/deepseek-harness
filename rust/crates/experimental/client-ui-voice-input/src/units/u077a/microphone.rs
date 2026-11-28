@@ -245,14 +245,14 @@ pub trait MicrophonePreferenceStorage {
 /// In-memory persistence useful for tests and non-persistent native embeddings.
 #[derive(Debug, Default)]
 pub struct MemoryMicrophonePreferenceStorage {
-    value: std::sync::Mutex<Option<dsh_prelude::serde_json::Value>>,
+    values: std::sync::Mutex<std::collections::BTreeMap<String, dsh_prelude::serde_json::Value>>,
 }
 impl MicrophonePreferenceStorage for MemoryMicrophonePreferenceStorage {
-    fn read(&self, _key: &str) -> Option<dsh_prelude::serde_json::Value> {
-        self.value.lock().unwrap().clone()
+    fn read(&self, key: &str) -> Option<dsh_prelude::serde_json::Value> {
+        self.values.lock().unwrap().get(key).cloned()
     }
-    fn write(&self, _key: &str, value: dsh_prelude::serde_json::Value) {
-        *self.value.lock().unwrap() = Some(value);
+    fn write(&self, key: &str, value: dsh_prelude::serde_json::Value) {
+        self.values.lock().unwrap().insert(key.to_owned(), value);
     }
 }
 

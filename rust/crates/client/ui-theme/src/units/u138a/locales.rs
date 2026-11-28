@@ -213,6 +213,10 @@ pub const FR: &[(&str, &str)] = &[
     ("fontSize.text.decrease", "Diminuer la taille de la police"),
     ("fontSize.code.title", "Taille de la police du code"),
     (
+        "fontSize.code.description",
+        "Utilisé pour les blocs de code, le code en ligne et la sortie de l'outil",
+    ),
+    (
         "fontSize.code.increase",
         "Augmenter la taille de la police du code",
     ),
@@ -235,7 +239,15 @@ pub const FR: &[(&str, &str)] = &[
     ),
     ("fontSize.unit", "px"),
     ("fontFamily.text.title", "Police du texte"),
+    (
+        "fontFamily.text.description",
+        "Utilisé pour l'interface et le texte de la conversation. Séparez les polices par des virgules ; laisser vide pour la valeur par défaut",
+    ),
     ("fontFamily.code.title", "Police de code"),
+    (
+        "fontFamily.code.description",
+        "Utilisé pour les blocs de code, le code en ligne et la sortie de l'outil. Séparez les polices par des virgules ; laisser vide pour la valeur par défaut",
+    ),
     ("fontFamily.terminal.title", "Police du terminal"),
     (
         "fontFamily.terminal.description",

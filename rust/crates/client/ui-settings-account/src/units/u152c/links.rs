@@ -15,7 +15,7 @@ pub fn client_metadata(locale: &str, version: Option<&str>) -> Result<AccountCli
     Ok(AccountClientMetadata {
         version: version.into(),
         locale: locale.into(),
-        timezone_offset_seconds: Local::now().offset().local_minus_utc() / 60 * 60,
+        timezone_offset_seconds: Local::now().offset().local_minus_utc(),
     })
 }
 

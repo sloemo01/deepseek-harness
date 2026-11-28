@@ -1,0 +1,152 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/locale/src/client/LanguageRow.tsx",
+      "lines": 68,
+      "bytes": 2370,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/client/mount.ts",
+      "lines": 64,
+      "bytes": 3314,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/apply.ts",
+      "lines": 373,
+      "bytes": 18678,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/settings/LinkOpeningRow.tsx",
+      "lines": 48,
+      "bytes": 1868,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/settings/PerformanceUsageRow.tsx",
+      "lines": 47,
+      "bytes": 1822,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/settings/TranscriptViewRow.tsx",
+      "lines": 94,
+      "bytes": 3903,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-conversation/src/client/settings/EnterBehaviorRow.tsx",
+      "lines": 77,
+      "bytes": 2610,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+      "lines": 136,
+      "bytes": 4874,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/index.ts",
+      "lines": 203,
+      "bytes": 9497,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/DeveloperToolsRow.tsx",
+      "lines": 38,
+      "bytes": 1640,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "lines": 290,
+      "bytes": 14617,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-session-log/src/client/UploadRow.tsx",
+      "lines": 51,
+      "bytes": 2148,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-session-log/src/client/index.ts",
+      "lines": 42,
+      "bytes": 1932,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/AppearanceRow.tsx",
+      "lines": 64,
+      "bytes": 2582,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+      "lines": 58,
+      "bytes": 2435,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/FontSizeRow.tsx",
+      "lines": 100,
+      "bytes": 3862,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "LanguageRowInjected",
+    "LinkOpeningRowInjected",
+    "PerformanceUsageRowInjected",
+    "TranscriptViewRowInjected",
+    "EnterBehaviorRowInjected",
+    "PermissionRowInjected",
+    "DeveloperToolsRowInjected",
+    "UploadInjected",
+    "AppearanceRowInjected",
+    "FontSettingsInjected",
+    "FontSizeRowInjected",
+    "FontSizeRowExpander"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "LanguageRowComponentProps",
+    "LinkOpeningRowProps",
+    "PerformanceUsageRowProps",
+    "TranscriptViewRowProps",
+    "EnterBehaviorRowProps",
+    "PermissionRowProps",
+    "Face",
+    "AppearanceRowComponentProps",
+    "FontSettingsGroupProps",
+    "FontSizeRowComponentProps"
+  ],
+  "classes": [],
+  "functions": [
+    "LanguageRow",
+    "apply",
+    "apply",
+    "LinkOpeningRow",
+    "PerformanceUsageRow",
+    "TranscriptViewRow",
+    "EnterBehaviorRow",
+    "PermissionRow",
+    "selectionOf",
+    "optionsOf",
+    "apply",
+    "DeveloperToolsRow",
+    "apply",
+    "UploadRow",
+    "UploadToast",
+    "apply",
+    "AppearanceRow",
+    "FontSettingsGroup",
+    "FontSizeRow"
+  ],
+  "jsxRoots": 14,
+  "typeConversionNotes": 46
+}

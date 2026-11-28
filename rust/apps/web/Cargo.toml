@@ -11,6 +11,7 @@ dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-api-gateway = { path = "../../crates/api/gateway" }
 dsh-bundle-web-app = { path = "../../crates/bundle/web-app" }
 dsh-client-connection = { path = "../../crates/client/connection" }
+dsh-client-web = { path = "../../crates/client/web" }
 dsh-host = { path = "../../crates/host" }
 dsh-host-authentication-token = { path = "../../crates/host/authentication-token" }
 dsh-host-frontend-static = { path = "../../crates/host/frontend-static" }
@@ -35,7 +36,7 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 async-trait = { workspace = true }
 thiserror = { workspace = true }
-url = "2.5"
+url = "2.5.9"
 uuid = { workspace = true }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 resvg = "0.45.1"

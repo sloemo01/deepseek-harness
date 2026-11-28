@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "D07-presets-plugins-settings-integration",
+  "file_count": 8,
+  "files": [
+    "packages/client/ui-agent-preset/src/client/AgentPresetSection.tsx",
+    "packages/client/ui-agent-preset/src/client/index.ts",
+    "packages/client/ui-agent-preset/src/client/seat-store.ts",
+    "packages/client/ui-agent-preset/src/client/settings-store.ts",
+    "packages/client/ui-plugin-manager/src/client/PluginManagerPage.tsx",
+    "packages/client/ui-plugin-manager/src/client/PluginsSettingsLink.tsx",
+    "packages/client/ui-plugin-manager/src/client/index.ts",
+    "packages/client/ui-plugin-manager/src/client/manager-store.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

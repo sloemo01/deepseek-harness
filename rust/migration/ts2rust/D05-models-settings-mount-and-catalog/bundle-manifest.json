@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "D05-models-settings-mount-and-catalog",
+  "file_count": 4,
+  "files": [
+    "packages/client/ui-settings-models/src/client/ModelsSection.tsx",
+    "packages/client/ui-settings-models/src/client/index.ts",
+    "packages/client/ui-settings-models/src/client/store.ts",
+    "packages/client/ui-settings-models/tests/components.client.spec.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
