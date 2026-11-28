@@ -17,6 +17,7 @@ dsh-host-authentication-token = { path = "../../crates/host/authentication-token
 dsh-host-frontend-static = { path = "../../crates/host/frontend-static" }
 dsh-host-webserver = { path = "../../crates/host/webserver" }
 dsh-core = { path = "../../crates/core" }
+dsh-core-tools = { path = "../../crates/core/tools" }
 dsh-api-session-controller = { path = "../../crates/api/session-controller" }
 dsh-api-workspace-controller = { path = "../../crates/api/workspace-controller" }
 dsh-session-session-projection = { path = "../../crates/session/session-projection" }

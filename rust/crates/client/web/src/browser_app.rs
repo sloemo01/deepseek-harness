@@ -657,7 +657,12 @@ fn parse_transcript(value: &Value) -> Vec<TranscriptMessage> {
             "assistant/message" => "assistant",
             _ => continue,
         };
-        let text = transcript_text(data.get("content").unwrap_or(&Value::Null));
+        let message_data = if event_type == "assistant/message" {
+            data.get("message").unwrap_or(&data)
+        } else {
+            &data
+        };
+        let text = transcript_text(message_data.get("content").unwrap_or(&Value::Null));
         if text.trim().is_empty() {
             continue;
         }
@@ -1453,5 +1458,9 @@ fn BrowserApp() -> impl IntoView {
 #[wasm_bindgen(start)]
 pub fn start_browser_app() {
     console_error_panic_hook::set_once();
-    leptos::mount::mount_to_body(BrowserApp);
+    let root = web_sys::window()
+        .and_then(|window| window.document())
+        .and_then(|document| document.get_element_by_id("root"))
+        .expect("web app: missing #root");
+    leptos::mount::mount_to(root.unchecked_into(), BrowserApp).forget();
 }

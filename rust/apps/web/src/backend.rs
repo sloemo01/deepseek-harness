@@ -22,6 +22,11 @@ use dsh_api_gateway::units::u001::types::{
     InvocationDescriptor, InvocationParameterDescriptor, InvocationParameterSource,
     InvocationReceiver, RemoteMethodMode, TypertCodec,
 };
+use dsh_api_session_controller::units::u002::agent::{AgentCompositionRequest, AgentHostFacade};
+use dsh_api_session_controller::units::u002::commands::CommandAgentResolver;
+use dsh_api_session_controller::units::u002::composer::TurnCompositionServices;
+use dsh_api_session_controller::units::u002::live::{LiveAgentHost, StaticDefaultModel};
+use dsh_api_session_controller::units::u002::wire::ModelSelection as AgentModelSelection;
 use dsh_api_session_controller::units::u003::wire::{
     SessionAddress, SessionControlBaseline, SessionControlFrame, SessionCreateRequest,
     SessionCreateValue, SessionFollowFrame, SessionFollowRequest, SessionListValue,
@@ -39,8 +44,10 @@ use dsh_api_workspace_controller::units::u005a::{
 use dsh_core::events::EventEnvelope;
 use dsh_core::ids::{SessionId as CoreSessionId, SessionSeq};
 use dsh_core::session_header::{SessionHeader as CoreSessionHeader, find_inherited_event_count};
+use dsh_core_tools::units::u022a::ToolRegistry;
 use dsh_session_session_persistence::{
     SessionAccess, SessionHandle, SessionPersistence, SessionPersistenceCreateOptions,
+    SessionPersistenceRuntime,
 };
 use dsh_session_session_persistence_jsonl::JsonlCompression;
 use dsh_session_session_persistence_jsonl::units::u020b::JsonlSessionPersistence;
@@ -459,6 +466,8 @@ pub struct BrowserBackend {
     projection_tokens: SyncMutex<HashMap<String, u64>>,
     projection_session_ids: Arc<SyncMutex<HashMap<u64, String>>>,
     next_projection_token: AtomicU64,
+    agent_host: LiveAgentHost,
+    default_model: AgentModelSelection,
     home: String,
     cwd: String,
 }
@@ -533,6 +542,22 @@ impl BrowserBackend {
         let cwd = std::env::current_dir()
             .map(|path| path.display().to_string())
             .unwrap_or_else(|_| "/".to_owned());
+        let default_model = AgentModelSelection {
+            provider: std::env::var("DSH_BROWSER_MODEL_PROVIDER")
+                .unwrap_or_else(|_| "nvidia-nim".to_owned()),
+            model: std::env::var("DSH_BROWSER_MODEL")
+                .unwrap_or_else(|_| "nvidia/nemotron-3.5-bolt-e4b".to_owned()),
+            reasoning_effort: std::env::var("DSH_BROWSER_REASONING_EFFORT").ok(),
+        };
+        let persistence_runtime = SessionPersistenceRuntime::new(Arc::new(persistence.clone()));
+        let agent_host = LiveAgentHost::with_persistence_runtime(
+            persistence_runtime,
+            Arc::new(StaticDefaultModel(default_model.clone())),
+            None,
+        )
+        .with_turn_composition(TurnCompositionServices::nvidia_nim_smoke(Arc::new(
+            ToolRegistry::new(),
+        )));
         Ok(Arc::new(Self {
             workspace,
             persistence,
@@ -545,6 +570,8 @@ impl BrowserBackend {
             projection_tokens: SyncMutex::new(HashMap::new()),
             projection_session_ids,
             next_projection_token: AtomicU64::new(1),
+            agent_host,
+            default_model,
             home,
             cwd,
         }))
@@ -746,6 +773,26 @@ impl BrowserBackend {
                 .send((session_id.to_owned(), wire_event(item)));
         }
         Ok(())
+    }
+
+    async fn session_events(&self, request: Value) -> Result<Value, RemoteFailure> {
+        let session_id = request
+            .get("address")
+            .and_then(|address| address.get("sessionId"))
+            .and_then(Value::as_str)
+            .ok_or_else(|| bad_request("session/events requires address.sessionId"))?;
+        let max_messages = request
+            .get("maxMessages")
+            .and_then(Value::as_u64)
+            .unwrap_or(128) as usize;
+        let (_header, events) = self.read_session(session_id).await?;
+        let start = events.len().saturating_sub(max_messages);
+        encode(json!({
+            "records": events[start..]
+                .iter()
+                .map(|event| json!({ "event": wire_event(event) }))
+                .collect::<Vec<_>>(),
+        }))
     }
 
     /// One non-activating projection read: the exact sequenced baseline at
@@ -1088,11 +1135,13 @@ impl BrowserBackend {
             .flush()
             .await
             .map_err(|error| failure("session/create-failed", error.to_string()))?;
-        let handle: Arc<dyn SessionHandle> = Arc::from(handle);
-        self.handles
-            .lock()
+        // Close the constructor write handle before returning. Agent activation
+        // resumes the durable session through SessionPersistenceRuntime and must
+        // be the sole writer while a turn is live.
+        handle
+            .close()
             .await
-            .insert(id.as_str().to_owned(), handle);
+            .map_err(|error| failure("session/create-failed", error.to_string()))?;
         self.remember_stored_header(&header);
         if let Some(workspace) = &workspace {
             workspace
@@ -1145,10 +1194,61 @@ impl BrowserBackend {
             ));
         }
         self.read_session(request.session_id.as_str()).await?;
-        Err(failure(
-            "session/agent-unavailable",
-            "no production agent-loop/model adapter is composed for browser prompt execution yet",
-        ))
+        let composition = AgentCompositionRequest {
+            session_id: request.session_id.as_str().to_owned(),
+            cwd: None,
+            seed_events: None,
+            parent_source: None,
+            inherited_event_count: None,
+            agent_preset: None,
+            model: self.default_model.clone(),
+            is_seeded: false,
+        };
+        if AgentHostFacade::live_agent(&self.agent_host, request.session_id.as_str()).is_none() {
+            AgentHostFacade::resume_agent(&self.agent_host, composition)
+                .await
+                .map_err(|error| failure("session/agent-unavailable", error.to_string()))?;
+        }
+        let agent = CommandAgentResolver::live_agent(&self.agent_host, request.session_id.as_str())
+            .ok_or_else(|| {
+                failure(
+                    "session/agent-unavailable",
+                    format!(
+                        "session \"{}\" is not live after activation",
+                        request.session_id.as_str()
+                    ),
+                )
+            })?;
+        let content = request
+            .content
+            .iter()
+            .filter_map(|part| match part {
+                dsh_api_session_controller::units::u003::wire::PromptContentPart::Text { text } => {
+                    Some(json!({ "type": "text", "text": text }))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        let raw = json!({
+            "id": uuid::Uuid::new_v4().to_string(),
+            "role": "user",
+            "content": content,
+            "source": {
+                "kind": "user",
+                "rpcId": request.request_id.as_str(),
+                "clientTimeZone": request.client_time_zone,
+            },
+        });
+        let delivery =
+            if request.mode == dsh_api_session_controller::units::u003::wire::PromptMode::Steer {
+                agent.steer(raw)
+            } else {
+                agent.followup(raw)
+            };
+        delivery.map_err(|reason| {
+            failure("session/agent-busy", format!("prompt rejected: {reason}"))
+        })?;
+        encode(json!({ "accepted": true }))
     }
 
     async fn session_cancel(&self, session_id: String) -> Result<Value, RemoteFailure> {
@@ -1368,6 +1468,16 @@ pub fn compose_dispatcher_with_backend(backend: Arc<BrowserBackend>) -> TypertGa
             Box::pin(async move {
                 let request = decode(&args, 0, "session/prompt request")?;
                 backend.session_prompt(request).await
+            })
+        })
+    });
+    register_unary(&mut dispatcher, "session", "events", vec!["request"], {
+        let backend = backend.clone();
+        Arc::new(move |args, _invocation| {
+            let backend = backend.clone();
+            Box::pin(async move {
+                let request = decode(&args, 0, "session/events request")?;
+                backend.session_events(request).await
             })
         })
     });

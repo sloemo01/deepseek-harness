@@ -60,9 +60,12 @@ JSONL session persistence. Implemented product methods include workspace
 initialization/create/rename/session pin/archive operations and workspace
 follow, plus session list/create/rename/cancel/follow.
 
-Composer execution is not yet wired because the production agent-loop model and
-tool adapter composition is still being migrated. `session/prompt` therefore
-fails loudly with `session/agent-unavailable` instead of faking a turn. Full
+Composer execution has an initial real implementation: `session/prompt` resumes
+the durable session through `SessionPersistenceRuntime`, activates a
+`LiveAgentHost`, and admits the user message into the production AgentLoop. The
+current composition is deliberately narrow: text-only content, the configured
+browser default model route (NVIDIA NIM/Nemotron by default), and the smoke tool
+registry rather than the complete production tool/preset/provider catalog. Full
 controller paging, projections, subagent/assistant streaming, jobs, settings,
 uploads, workspace file actions, and multi-process live-session coordination
 remain migration gaps.
