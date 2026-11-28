@@ -52,6 +52,29 @@ impl BrowserCopyKey {
     }
 }
 
+/// Resolve the active browser locale using the oracle ordering: a registered
+/// explicit Host preference first, then each browser/system tag in order. Every
+/// tag tries an exact id before its primary subtag; English is the terminal
+/// fallback when nothing registered matches.
+pub fn resolve_browser_locale(preference: Option<&str>, languages: &[&str]) -> Locale {
+    let match_tag = |tag: &str| {
+        let requested = tag.to_ascii_lowercase();
+        Locale::ALL
+            .into_iter()
+            .find(|locale| locale.code() == requested)
+            .or_else(|| {
+                let primary = requested.split('-').next().unwrap_or_default();
+                Locale::ALL
+                    .into_iter()
+                    .find(|locale| locale.code().split('-').next() == Some(primary))
+            })
+    };
+    preference
+        .and_then(|tag| match_tag(tag))
+        .or_else(|| languages.iter().find_map(|tag| match_tag(tag)))
+        .unwrap_or_default()
+}
+
 /// Browser-shell localization owner. The catalog is value state, so locale
 /// changes are explicit and testable without a toolkit application global.
 pub struct BrowserLocalizer {
@@ -73,6 +96,11 @@ impl BrowserLocalizer {
 
     pub fn detect() -> Self {
         Self::new(Locale::detect())
+    }
+
+    /// Construct from the Host preference and browser/system language order.
+    pub fn select(preference: Option<&str>, languages: &[&str]) -> Self {
+        Self::new(resolve_browser_locale(preference, languages))
     }
 
     pub fn locale(&self) -> Locale {
@@ -100,6 +128,24 @@ impl BrowserLocalizer {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn locale_selection_matches_preference_then_ordered_browser_tags() {
+        assert_eq!(
+            resolve_browser_locale(Some("fr-FR"), &["zh-CN"]),
+            Locale::Fr
+        );
+        assert_eq!(resolve_browser_locale(None, &["pt-BR"]), Locale::Pt);
+        assert_eq!(
+            resolve_browser_locale(Some("not-a-locale"), &["und", "zh-CN"]),
+            Locale::Zh
+        );
+        assert_eq!(resolve_browser_locale(None, &["und"]), Locale::En);
+        assert_eq!(
+            BrowserLocalizer::select(None, &["ja-JP"]).locale(),
+            Locale::Ja
+        );
+    }
 
     #[test]
     fn typed_copy_resolves_in_the_selected_locale() {

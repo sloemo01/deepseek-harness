@@ -106,12 +106,11 @@ pub fn validate_no_inline_style_rows(rows: &[IndexInjection]) -> Result<(), Inli
 /// Native integrations decide which effects are meaningful. In particular, Rust
 /// product UI must not execute `Script` rows; a bootstrap adapter may surface them
 /// as unsupported or translate their already-known data before calling this sink.
-/// The retained `style` callback is for foreign compatibility harnesses only;
-/// the product interpreter rejects style rows before invoking any sink method.
+/// Runtime style installation is deliberately absent: `Style` rows exist only
+/// as wire input for the validator, which rejects them before any sink effect.
 pub trait IndexInjectionSink {
     fn global(&mut self, name: &str, value: &Value);
     fn script(&mut self, placement: IndexInjectionPlacement, text: &str);
-    fn style(&mut self, text: &str);
     fn html(&mut self, placement: IndexInjectionPlacement, html: &str);
 }
 
@@ -152,7 +151,6 @@ where
 pub enum InjectionEffect {
     Global(String, Value),
     Script(IndexInjectionPlacement, String),
-    Style(String),
     Html(IndexInjectionPlacement, String),
 }
 
@@ -171,10 +169,6 @@ impl IndexInjectionSink for RecordingInjectionSink {
     fn script(&mut self, placement: IndexInjectionPlacement, text: &str) {
         self.effects
             .push(InjectionEffect::Script(placement, text.to_owned()));
-    }
-
-    fn style(&mut self, text: &str) {
-        self.effects.push(InjectionEffect::Style(text.to_owned()));
     }
 
     fn html(&mut self, placement: IndexInjectionPlacement, html: &str) {
