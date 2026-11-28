@@ -301,46 +301,6 @@ pub fn derive_messages(events: &[EventEnvelope]) -> Result<Vec<Value>, String> {
     derive_message_values(events)
 }
 
-/// Summary of tool calls and their matching results in a session log.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct ToolHistory {
-    pub calls: HashMap<String, u64>,
-    pub results: HashMap<String, u64>,
-}
-
-impl ToolHistory {
-    pub fn from_events(events: &[EventEnvelope]) -> Self {
-        let mut hist = Self::default();
-        for ev in events {
-            match ev.kind.as_str() {
-                "tool/call" => {
-                    if let Some(id) = ev.data.get("callId").and_then(Value::as_str) {
-                        hist.calls.insert(id.to_owned(), ev.seq.get());
-                    }
-                }
-                "tool/result" => {
-                    if let Some(id) = ev.data.get("callId").and_then(Value::as_str) {
-                        hist.results.insert(id.to_owned(), ev.seq.get());
-                    }
-                }
-                _ => {}
-            }
-        }
-        hist
-    }
-
-    pub fn unanswered_calls(&self) -> Vec<String> {
-        let mut missing: Vec<String> = self
-            .calls
-            .keys()
-            .filter(|id| !self.results.contains_key(*id))
-            .cloned()
-            .collect();
-        missing.sort();
-        missing
-    }
-}
-
 /// Synthesize repair inputs for an open turn / unanswered tool calls on resume
 /// or crash recovery. This retains the live-session input API while delegating
 /// durable wording and lifecycle order to the exact [`open_turn_closers`] fold.
@@ -434,6 +394,8 @@ struct SessionInner {
     header: SessionHeader,
     events: Vec<EventEnvelope>,
     cached_messages: Option<Vec<Value>>,
+    tool_history_projection: ToolHistoryProjection,
+    tool_history_seq: usize,
     publishing: bool,
     observers: Vec<(u64, SessionObserver)>,
     next_observer_id: u64,
@@ -463,12 +425,21 @@ impl LiveSession {
             .map_err(SessionRuntimeError::Validation)?;
         }
         fold_surface(&seed_events).map_err(SessionRuntimeError::Validation)?;
+        let mut tool_history_projection = ToolHistoryProjection::new();
+        for event in &seed_events {
+            tool_history_projection
+                .apply(event)
+                .map_err(SessionRuntimeError::Validation)?;
+        }
+        let tool_history_seq = seed_events.len();
         Ok(Self {
             inner: Arc::new(RwLock::new(SessionInner {
                 object_id: NEXT_SESSION_OBJECT_ID.fetch_add(1, Ordering::Relaxed),
                 header,
                 events: seed_events,
                 cached_messages: None,
+                tool_history_projection,
+                tool_history_seq,
                 publishing: false,
                 observers: Vec::new(),
                 next_observer_id: 1,
@@ -635,6 +606,21 @@ impl LiveSession {
         let derived = derive_messages(&guard.events).map_err(SessionRuntimeError::Validation)?;
         guard.cached_messages = Some(derived.clone());
         Ok(derived)
+    }
+
+    /// Read the canonical tool-history snapshot, incrementally folding newly
+    /// committed events exactly as `Session.toolHistory()` does in the oracle.
+    pub fn tool_history(&self) -> Result<ToolHistorySnapshot, SessionRuntimeError> {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        while guard.tool_history_seq < guard.events.len() {
+            let event = guard.events[guard.tool_history_seq].clone();
+            guard
+                .tool_history_projection
+                .apply(&event)
+                .map_err(SessionRuntimeError::Validation)?;
+            guard.tool_history_seq += 1;
+        }
+        Ok(guard.tool_history_projection.snapshot())
     }
 
     pub fn fork(

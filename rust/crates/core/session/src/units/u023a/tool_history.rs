@@ -59,6 +59,12 @@ mod tests {
             .unwrap();
         // JavaScript numeric equality does not observe the JSON spelling
         // difference between 1 and 1.0, so this is not a redeclaration reset.
-        assert_eq!(projection.snapshot().tools, vec![tool]);
+        assert_eq!(
+            projection.snapshot().tools,
+            vec![
+                dsh_prelude::serde_json::from_value::<dsh_llm_llm::units::u085b::ToolSchema>(tool)
+                    .unwrap()
+            ]
+        );
     }
 }
