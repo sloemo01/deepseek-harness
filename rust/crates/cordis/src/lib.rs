@@ -11,8 +11,14 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+pub mod events;
 pub mod js_bridge;
 mod waterfall;
+pub use events::{
+    EVENT_PLANE_SERVICE_KEY, Event, EventDisposer, EventError, EventListener, EventPlane,
+    EventPlaneProvider, SharedNext, SharedWaterfall, SharedWaterfallDisposer,
+    SharedWaterfallListener,
+};
 pub use waterfall::{Next, Waterfall, WaterfallListener};
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;

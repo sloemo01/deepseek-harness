@@ -6,4 +6,7 @@
 
 pub use dsh_cordis::js_bridge;
 
+pub mod legacy_resolver;
 pub mod units;
+
+pub use legacy_resolver::WorkspaceLegacyResolver;
