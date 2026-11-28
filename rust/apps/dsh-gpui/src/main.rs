@@ -20,7 +20,13 @@ use dsh_client_central_workflows::{
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
-use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
+use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
+use dsh_client_ui_chat::units::u115a::transcript::{
+    Row, TurnTailInteraction, merge_turn_tail_rows, render_row, rows,
+};
+use dsh_client_ui_chat::units::u116b::turn_tail::TurnTailViewModel;
+use dsh_client_ui_chat::units::u116c::framework::SessionEventLike;
+use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -157,6 +163,35 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
     }
 }
 
+/// Convert one durable or transient entry into the framework event shape the
+/// chat turn-tail fold consumes. Surface placement markers decode through the
+/// same JSON envelope the durable log carries.
+fn session_event_like(entry: &api::SessionEventLikeEntry) -> SessionEventLike {
+    match entry {
+        api::SessionEventLikeEntry::Event(event) => SessionEventLike {
+            event_type: event.event_type.clone(),
+            seq: event.seq.max(0) as u64,
+            time: event.time.max(0) as u64,
+            data: event.data.clone(),
+            surface_op: event
+                .surface_op
+                .as_ref()
+                .and_then(|op| serde_json::from_value(op.clone()).ok()),
+        },
+        api::SessionEventLikeEntry::Transient(event) => SessionEventLike::new(
+            event.event_type.clone(),
+            event.seq.max(0.0) as u64,
+            event.time.max(0) as u64,
+            serde_json::json!({
+                "attemptId": event.data.attempt_id,
+                "turn": event.data.turn,
+                "step": event.data.step,
+                "chunk": event.data.chunk,
+            }),
+        ),
+    }
+}
+
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
     let event = runtime_event(entry);
     CentralEvent {
@@ -288,6 +323,19 @@ fn row_resident_bytes(row: &Row) -> usize {
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
+        Row::TurnTail { data, .. } => data.closing.as_ref().map_or(0, |closing| {
+            closing
+                    .blocks
+                    .iter()
+                    .map(|block| match block {
+                        dsh_client_ui_chat::units::u115a::model::AssistantBlock::Text { text }
+                        | dsh_client_ui_chat::units::u115a::model::AssistantBlock::Reasoning {
+                            text,
+                        } => text.len(),
+                        _ => 0,
+                    })
+                    .sum()
+        }),
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -432,6 +480,8 @@ struct HarnessShell {
     runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
+    usage_open_turns: std::collections::BTreeSet<u32>,
+    copied_turn: Option<(u32, u64)>,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -671,6 +721,8 @@ impl HarnessShell {
             runtime_revision: 0,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
+            usage_open_turns: std::collections::BTreeSet::new(),
+            copied_turn: None,
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -785,6 +837,19 @@ impl HarnessShell {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
             }
+            "session/fork" => match event.result {
+                Ok(value) => {
+                    if let Some(session) = value.get("sessionId").and_then(Value::as_str) {
+                        let session = session.to_owned();
+                        self.select_workspace_session(&session, cx);
+                    }
+                }
+                Err(error) => {
+                    self.runtime.update(cx, |runtime, _| {
+                        runtime.error = Some(format!("Session fork failed: {error}"));
+                    });
+                }
+            },
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
                     self.agent_presets = Some(value);
@@ -3790,9 +3855,19 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let runtime_state = self.runtime.read(cx);
-        let snapshot = runtime_state.snapshot();
-        let runtime_error = runtime_state.error.clone();
+        let (snapshot, runtime_error, session_events, session_connected) = {
+            let runtime_state = self.runtime.read(cx);
+            (
+                runtime_state.snapshot(),
+                runtime_state.error.clone(),
+                runtime_state
+                    .entries
+                    .iter()
+                    .map(session_event_like)
+                    .collect::<Vec<SessionEventLike>>(),
+                runtime_state.session.is_some(),
+            )
+        };
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank = snapshot.nodes.is_empty()
             && snapshot.streaming.is_none()
@@ -3923,9 +3998,13 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
+            let merged_rows = merge_turn_tail_rows(
+                rows(&snapshot, chat_language),
+                transcript_tail_rows(&session_events),
+            );
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in rows(&snapshot, chat_language).into_iter().rev() {
+            for row in merged_rows.into_iter().rev() {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -3951,9 +4030,134 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
+            let detailed_usage = self
+                .setting("ui-chat", "performanceUsage")
+                .and_then(Value::as_str)
+                .and_then(PerformanceUsageMode::parse)
+                .unwrap_or_default()
+                == PerformanceUsageMode::Detailed;
+            let usage_open_turns = self.usage_open_turns.clone();
+            let copied_turn = self.copied_turn.map(|(turn, _)| turn);
+            let shell_entity = cx.entity();
+            let fork_allowed = session_connected;
+            let fork_session_id = self.session_id.0.clone();
+            let fork_bridge = self.host_bridge.clone();
+            let fork_events = self.host_events.clone();
+            let tail_locale = Locale::from_tag(chat_language).unwrap_or_default();
+            let now_ms = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|elapsed| elapsed.as_millis() as i64)
+                .unwrap_or(0);
+            let latest_tail_turn = transcript_rows
+                .iter()
+                .filter_map(|row| match row {
+                    Row::TurnTail { data, .. } => Some(data.turn),
+                    _ => None,
+                })
+                .max();
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    render_row(&transcript_rows[index], cx)
+                    match &transcript_rows[index] {
+                        Row::TurnTail {
+                            data,
+                            has_later_chat_node,
+                            ..
+                        } => {
+                            let turn = data.turn;
+                            let copy_text = data
+                                .closing
+                                .as_ref()
+                                .map(|closing| {
+                                    closing
+                                        .blocks
+                                        .iter()
+                                        .filter_map(|block| match block {
+                                            dsh_client_ui_chat::units::u115a::model::AssistantBlock::Text {
+                                                text,
+                                            } => Some(text.as_str()),
+                                            _ => None,
+                                        })
+                                        .collect::<String>()
+                                })
+                                .unwrap_or_default();
+                            let copy_action = {
+                                let entity = shell_entity.clone();
+                                let text = copy_text.clone();
+                                std::rc::Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+                                    let mut epoch = 0_u64;
+                                    entity.update(cx, |this, cx| {
+                                        epoch = this
+                                            .copied_turn
+                                            .map(|(_, epoch)| epoch.saturating_add(1))
+                                            .unwrap_or(0);
+                                        this.copied_turn = Some((turn, epoch));
+                                        cx.notify();
+                                    });
+                                    let entity = entity.clone();
+                                    cx.spawn(async move |cx| {
+                                        gpui::Timer::after(std::time::Duration::from_secs(1))
+                                            .await;
+                                        entity.update(cx, |this, cx| {
+                                            if this.copied_turn == Some((turn, epoch)) {
+                                                this.copied_turn = None;
+                                                cx.notify();
+                                            }
+                                        });
+                                    })
+                                    .detach();
+                                })
+                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let usage_toggle = {
+                                let entity = shell_entity.clone();
+                                std::rc::Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                    entity.update(cx, |this, cx| {
+                                        if !this.usage_open_turns.insert(turn) {
+                                            this.usage_open_turns.remove(&turn);
+                                        }
+                                        cx.notify();
+                                    });
+                                })
+                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let branch_action = {
+                                let bridge = fork_bridge.clone();
+                                let events = fork_events.clone();
+                                let session_id = fork_session_id.clone();
+                                let at_seq = data.seq as i64;
+                                std::rc::Rc::new(move |_window: &mut Window, _cx: &mut App| {
+                                    bridge.spawn_rpc(
+                                        "session/fork",
+                                        vec![serde_json::json!({
+                                            "sessionId": session_id,
+                                            "atSeq": at_seq,
+                                        })],
+                                        events.clone(),
+                                    );
+                                })
+                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
+                            };
+                            let interaction = TurnTailInteraction {
+                                view: TurnTailViewModel {
+                                    detailed_usage,
+                                    fork_allowed,
+                                    has_later_chat_node: *has_later_chat_node,
+                                    ends_with_response: latest_tail_turn == Some(turn)
+                                        && data.closing.is_some(),
+                                    usage_open: usage_open_turns.contains(&turn),
+                                    copied: copied_turn == Some(turn),
+                                    now_ms,
+                                },
+                                copy_action,
+                                branch_action,
+                                usage_toggle,
+                                locale: tail_locale,
+                            };
+                            render_row(&transcript_rows[index], Some(&interaction), cx)
+                        }
+                        _ => render_row(&transcript_rows[index], None, cx),
+                    }
                 } else {
                     div()
                         .flex()

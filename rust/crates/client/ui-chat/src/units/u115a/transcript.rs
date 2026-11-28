@@ -12,8 +12,27 @@ use dsh_ui_prelude::gpui::App;
 use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::{ActiveTheme, div, gpui, px};
 
+use std::rc::Rc;
+
+use dsh_ui_prelude::Locale;
+use dsh_ui_prelude::gpui::Window;
+
 use super::l10n::t;
+use super::model::TurnTailChatData;
 use super::process::{process_title, running_title, summarize};
+use crate::units::u116b::turn_tail::{TurnTailViewModel, render_turn_tail_node};
+
+/// Shell-owned interaction state for one rendered turn-tail footer row: the
+/// resolved view facts plus the copy/branch/usage-toggle gestures. The shell
+/// owns clipboard, fork dispatch, and the open panel set, so the pure row
+/// renderer receives them as plain callbacks.
+pub struct TurnTailInteraction {
+    pub view: TurnTailViewModel,
+    pub copy_action: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub branch_action: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub usage_toggle: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub locale: Locale,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
@@ -44,6 +63,61 @@ pub enum Row {
         seq: u64,
         text: String,
     },
+    /// Completed-turn footer: usage accounting, copy/branch actions, end clock.
+    /// The shell renders it through the rich turn-tail pipeline rather than
+    /// `render_row`, because its controls need shell-owned interaction state.
+    TurnTail {
+        seq: u64,
+        data: Box<TurnTailChatData>,
+        /// Whether visible later content makes the closing final node non-tail.
+        has_later_chat_node: bool,
+    },
+}
+
+impl Row {
+    pub fn seq(&self) -> u64 {
+        match self {
+            Self::User { seq, .. }
+            | Self::Assistant { seq, .. }
+            | Self::Reasoning { seq, .. }
+            | Self::Process { seq, .. }
+            | Self::Notice { seq, .. }
+            | Self::Error { seq, .. }
+            | Self::TurnTail { seq, .. } => *seq,
+        }
+    }
+}
+
+/// Merge turn-tail footer rows into transcript rows in durable order. The tail
+/// publishes at `turn/end` plus the positive finalized-followup synthetic
+/// offset, so at equal seqs it sorts after every content row.
+pub fn merge_turn_tail_rows(rows: Vec<Row>, tails: Vec<Row>) -> Vec<Row> {
+    let mut merged = Vec::with_capacity(rows.len() + tails.len());
+    let mut tails = tails.into_iter().peekable();
+    for row in rows {
+        while let Some(tail) = tails.peek() {
+            if tail.seq() < row.seq() {
+                merged.push(tails.next().expect("peeked tail"));
+            } else {
+                break;
+            }
+        }
+        let same_seq_tails: Vec<Row> = {
+            let mut collected = Vec::new();
+            while let Some(tail) = tails.peek() {
+                if tail.seq() == row.seq() {
+                    collected.push(tails.next().expect("peeked tail"));
+                } else {
+                    break;
+                }
+            }
+            collected
+        };
+        merged.push(row);
+        merged.extend(same_seq_tails);
+    }
+    merged.extend(tails);
+    merged
 }
 
 #[derive(Default)]
@@ -142,9 +216,33 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
 }
 
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
-pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
+///
+/// Turn-tail rows render through the rich footer pipeline and require the
+/// shell's interaction state; callers pass `None` only for rows that carry no
+/// interactive footer.
+pub fn render_row(
+    row: &Row,
+    interaction: Option<&TurnTailInteraction>,
+    cx: &App,
+) -> gpui::AnyElement {
     let c = cx.theme().palette;
     match row {
+        Row::TurnTail { data, .. } => {
+            let interaction =
+                interaction.expect("rendering a turn-tail row requires shell interaction state");
+            render_turn_tail_node(
+                &format!("shell-turn-tail-{}", data.turn),
+                data,
+                &interaction.view,
+                None,
+                Vec::new(),
+                interaction.copy_action.clone(),
+                interaction.branch_action.clone(),
+                interaction.usage_toggle.clone(),
+                interaction.locale,
+                cx,
+            )
+        }
         Row::User { text, .. } => div()
             .flex()
             .justify_end()
@@ -194,7 +292,7 @@ pub fn render_transcript(snapshot: &ConversationSnapshot, lang: &str, cx: &App) 
         .gap(px(16.))
         .w_full()
         .max_w(px(760.))
-        .children(rows(snapshot, lang).iter().map(|r| render_row(r, cx)))
+        .children(rows(snapshot, lang).iter().map(|r| render_row(r, None, cx)))
 }
 
 #[cfg(test)]
@@ -210,6 +308,60 @@ mod tests {
             time: seq as i64,
             data,
         }
+    }
+
+    #[test]
+    fn merge_orders_tail_rows_after_same_seq_content() {
+        let tails = vec![
+            Row::TurnTail {
+                seq: 6,
+                data: Box::new(crate::units::u115a::model::TurnTailChatData {
+                    turn: 1,
+                    seq: 6,
+                    time: 6,
+                    closing: None,
+                    branch_unavailable: true,
+                    token_usage: None,
+                }),
+                has_later_chat_node: false,
+            },
+            Row::TurnTail {
+                seq: 12,
+                data: Box::new(crate::units::u115a::model::TurnTailChatData {
+                    turn: 2,
+                    seq: 12,
+                    time: 12,
+                    closing: None,
+                    branch_unavailable: true,
+                    token_usage: None,
+                }),
+                has_later_chat_node: false,
+            },
+        ];
+        let base = vec![
+            Row::User {
+                seq: 2,
+                text: "hi".into(),
+            },
+            Row::Assistant {
+                seq: 5,
+                text: "first".into(),
+                streaming: false,
+            },
+            Row::User {
+                seq: 8,
+                text: "again".into(),
+            },
+        ];
+        let merged = merge_turn_tail_rows(base, tails);
+        let kinds: Vec<(u64, bool)> = merged
+            .iter()
+            .map(|row| (row.seq(), matches!(row, Row::TurnTail { .. })))
+            .collect();
+        assert_eq!(
+            kinds,
+            vec![(2, false), (5, false), (6, true), (8, false), (12, true)]
+        );
     }
 
     #[test]

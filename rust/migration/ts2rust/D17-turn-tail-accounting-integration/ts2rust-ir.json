@@ -1,0 +1,2867 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+      "bytes": 4289,
+      "lines": 111,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPortal",
+                "local": "createPortal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconDatabaseOutlineRegular",
+                "local": "IconDatabaseOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/chat-nodes.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnTokenUsage",
+                "local": "TurnTokenUsage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./token-format.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatCacheHitPercent",
+                "local": "formatCacheHitPercent"
+              },
+              {
+                "imported": "formatExactTokens",
+                "local": "formatExactTokens"
+              },
+              {
+                "imported": "formatTokens",
+                "local": "formatTokens"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stat-dialog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useStatDialog",
+                "local": "useStatDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./TurnUsagePanel.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stat-dialog.module.css",
+          "clause": {
+            "default": "dialogCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "TurnUsagePanelProps",
+        "TurnUsagePanel"
+      ],
+      "exportDetails": [
+        {
+          "name": "TurnUsagePanelProps",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TurnUsagePanel",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnUsagePanelProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TurnUsagePanelProps {\n  usage: TurnTokenUsage\n  /** The owning view's locale seat, passed down as a plain prop. */\n  t: ChatViewSlotProps['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "usage",
+              "modifiers": [],
+              "decorators": [],
+              "type": "TurnTokenUsage",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatCompactCount",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function formatCompactCount(value: number, t: ChatViewSlotProps['t']): string {\n  return t('message.turnUsage.count', { count: formatTokens(value, t) })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return t('message.turnUsage.count', { count: formatTokens(value, t) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatExactCount",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function formatExactCount(value: number, t: ChatViewSlotProps['t']): string {\n  return t('message.turnUsage.count', { count: formatExactTokens(value, t) })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return t('message.turnUsage.count', { count: formatExactTokens(value, t) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "TurnUsagePanel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function TurnUsagePanel({ usage, t }: TurnUsagePanelProps) {\n  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()\n\n  const cacheHit = usage.cacheReadTokens === undefined\n    ? null\n    : formatCacheHitPercent(usage.cacheReadTokens, usage.totalTokens - usage.outputTokens, 1)\n  const total = formatCompactCount(usage.totalTokens, t)\n  const routes = usage.routes?.map(route => `${route.provider}/${route.model}`).join(', ') ?? ''\n\n  return (\n    <span ref={rootRef} style={{ anchorName }} className={css.root}>\n      <button\n        type=\"button\"\n        className={css.trigger}\n        aria-haspopup=\"dialog\"\n        aria-expanded={open}\n        onClick={() => { setOpen(!open) }}\n      >\n        <IconDatabaseOutlineRegular />\n        <span className={css.label}>{t('message.turnUsage.consumed', { total })}</span>\n      </button>\n      {open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )}\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ usage, t }",
+              "type": "TurnUsagePanelProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()\n\n  const cacheHit = usage.cacheReadTokens === undefined\n    ? null\n    : formatCacheHitPercent(usage.cacheReadTokens, usage.totalTokens - usage.outputTokens, 1)\n  const total = formatCompactCount(usage.totalTokens, t)\n  const routes = usage.routes?.map(route => `${route.provider}/${route.model}`).join(', ') ?? ''\n\n  return (\n    <span ref={rootRef} style={{ anchorName }} className={css.root}>\n      <button\n        type=\"button\"\n        className={css.trigger}\n        aria-haspopup=\"dialog\"\n        aria-expanded={open}\n        onClick={() => { setOpen(!open) }}\n      >\n        <IconDatabaseOutlineRegular />\n        <span className={css.label}>{t('message.turnUsage.consumed', { total })}</span>\n      </button>\n      {open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )}\n    </span>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "ref": "{rootRef}",
+            "style": "{{ anchorName }}",
+            "className": "{css.root}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "ref",
+              "text": "{rootRef}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "rootRef",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "style",
+              "text": "{{ anchorName }}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ObjectLiteralExpression",
+                "text": "{ anchorName }",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.root}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.root",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.trigger}",
+                "aria-haspopup": "\"dialog\"",
+                "aria-expanded": "{open}",
+                "onClick": "{() => { setOpen(!open) }}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "type",
+                  "text": "\"button\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.trigger}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.trigger",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-haspopup",
+                  "text": "\"dialog\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-expanded",
+                  "text": "{open}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "open",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClick",
+                  "text": "{() => { setOpen(!open) }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => { setOpen(!open) }",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconDatabaseOutlineRegular",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.label}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.label}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.label",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('message.turnUsage.consumed', { total })",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "ref": "{panelRef}",
+                    "className": "{dialogCss.panel}",
+                    "role": "\"dialog\"",
+                    "aria-label": "{t('message.turnUsage.title')}",
+                    "style": "{{ positionAnchor: anchorName }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "ref",
+                      "text": "{panelRef}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "panelRef",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{dialogCss.panel}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "dialogCss.panel",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"dialog\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-label",
+                      "text": "{t('message.turnUsage.title')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('message.turnUsage.title')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "style",
+                      "text": "{{ positionAnchor: anchorName }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ObjectLiteralExpression",
+                        "text": "{ positionAnchor: anchorName }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{dialogCss.title}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{dialogCss.title}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "dialogCss.title",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{dialogCss.titleLabel}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{dialogCss.titleLabel}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "dialogCss.titleLabel",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconDatabaseOutlineRegular",
+                              "props": {},
+                              "orderedProps": [],
+                              "children": []
+                            },
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('message.turnUsage.title')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{dialogCss.titleValue}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{dialogCss.titleValue}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "dialogCss.titleValue",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "formatExactCount(usage.totalTokens, t)",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{dialogCss.titleRule}",
+                        "aria-hidden": "true"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{dialogCss.titleRule}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "dialogCss.titleRule",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-hidden",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        }
+                      ],
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "dl",
+                      "props": {
+                        "className": "{dialogCss.details}",
+                        "data-turn-usage-details": "true"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{dialogCss.details}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "dialogCss.details",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "data-turn-usage-details",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )",
+                          "jsx": [
+                            {
+                              "type": "fragment",
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "dt",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "t('message.turnUsage.model')",
+                                      "jsx": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "dd",
+                                  "props": {
+                                    "className": "{dialogCss.route}"
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "className",
+                                      "text": "{dialogCss.route}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "dialogCss.route",
+                                        "jsx": []
+                                      }
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "Identifier",
+                                      "text": "routes",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )",
+                          "jsx": [
+                            {
+                              "type": "fragment",
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "dt",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "t('message.turnUsage.cacheHit')",
+                                      "jsx": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "dd",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "TemplateExpression",
+                                      "text": "`${cacheHit}%`",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('message.turnUsage.input')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "formatExactCount(usage.uncachedInputTokens, t)",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )",
+                          "jsx": [
+                            {
+                              "type": "fragment",
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "dt",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "t('message.turnUsage.cacheRead')",
+                                      "jsx": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "dd",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "formatExactCount(usage.cacheReadTokens, t)",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )",
+                          "jsx": [
+                            {
+                              "type": "fragment",
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "dt",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "t('message.turnUsage.cacheWrite')",
+                                      "jsx": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "dd",
+                                  "props": {},
+                                  "orderedProps": [],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "formatExactCount(usage.cacheWriteTokens, t)",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('message.turnUsage.output')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "formatExactCount(usage.outputTokens, t)",
+                              "jsx": []
+                            },
+                            {
+                              "type": "expression",
+                              "kind": "BinaryExpression",
+                              "text": "usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )",
+                              "jsx": [
+                                {
+                                  "type": "element",
+                                  "tag": "span",
+                                  "props": {
+                                    "className": "{dialogCss.reasoning}"
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "className",
+                                      "text": "{dialogCss.reasoning}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "dialogCss.reasoning",
+                                        "jsx": []
+                                      }
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-tail.ts",
+      "bytes": 6303,
+      "lines": 165,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConversationMatch",
+                "local": "ConversationMatch"
+              },
+              {
+                "imported": "ConversationNodeContext",
+                "local": "ConversationNodeContext"
+              },
+              {
+                "imported": "ConversationNodeDefinition",
+                "local": "ConversationNodeDefinition"
+              },
+              {
+                "imported": "TurnLocation",
+                "local": "TurnLocation"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm-retry/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-token-meter/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "deriveTurnTokenUsage",
+                "local": "deriveTurnTokenUsage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/chat-nodes.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssistantChatData",
+                "local": "AssistantChatData"
+              },
+              {
+                "imported": "FinalAssistantChatData",
+                "local": "FinalAssistantChatData"
+              },
+              {
+                "imported": "TurnTailChatData",
+                "local": "TurnTailChatData"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./common.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CHAT_SYNTHETIC_SEQ_OFFSETS",
+                "local": "CHAT_SYNTHETIC_SEQ_OFFSETS"
+              },
+              {
+                "imported": "chatNode",
+                "local": "chatNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "turnTailDefinition",
+        "registerTurnTailConversationNode"
+      ],
+      "exportDetails": [
+        {
+          "name": "turnTailDefinition",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "registerTurnTailConversationNode",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'../contract/chat-nodes.ts'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '../contract/chat-nodes.ts' {\n  interface ChatNodeDataMap {\n    /** Completed-turn actions and extension tail. */\n    'turn-tail': TurnTailChatData\n  }\n}",
+          "moduleBody": "{\n  interface ChatNodeDataMap {\n    /** Completed-turn actions and extension tail. */\n    'turn-tail': TurnTailChatData\n  }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-conversation/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-conversation/client' {\n  interface ConversationTurnDataMap {\n    /** Closing Assistant and footer facts derived for this completed Turn. */\n    'turn-tail': TurnTailChatData\n  }\n}",
+          "moduleBody": "{\n  interface ConversationTurnDataMap {\n    /** Closing Assistant and footer facts derived for this completed Turn. */\n    'turn-tail': TurnTailChatData\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnTailState",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface TurnTailState {\n  readonly turn: number\n  readonly end?: ConversationMatch\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "turn",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "end",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ConversationMatch",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isSessionEvent",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isSessionEvent(event: ConversationMatch['event']): event is SessionEvent {\n  return event.type !== 'assistant/live-chunk'\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "ConversationMatch['event']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "event is SessionEvent",
+          "body": "{\n  return event.type !== 'assistant/live-chunk'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "turnCoordinates",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function turnCoordinates(event: Parameters<ConversationNodeDefinition['match']>[0]): {\n  readonly turn: number\n  readonly step?: number\n} | undefined {\n  if (event.type === 'assistant/message'\n    || event.type === 'assistant/attempt'\n    || event.type === 'assistant/live-chunk'\n    || event.type === 'step/start'\n    || event.type === 'step/end') {\n    return { turn: event.data.turn, step: event.data.step }\n  }\n  if (event.type === 'llm/retry' || event.type === 'llm/retry-started') {\n    return { turn: event.data.turn, step: event.data.step }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "Parameters<ConversationNodeDefinition['match']>[0]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{\n  readonly turn: number\n  readonly step?: number\n} | undefined",
+          "body": "{\n  if (event.type === 'assistant/message'\n    || event.type === 'assistant/attempt'\n    || event.type === 'assistant/live-chunk'\n    || event.type === 'step/start'\n    || event.type === 'step/end') {\n    return { turn: event.data.turn, step: event.data.step }\n  }\n  if (event.type === 'llm/retry' || event.type === 'llm/retry-started') {\n    return { turn: event.data.turn, step: event.data.step }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "turnLocation",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function turnLocation(context: ConversationNodeContext<TurnTailState>): TurnLocation | undefined {\n  const location = context.start?.location ?? context.matches[0]?.location\n  return location?.kind === 'turn' || location?.kind === 'step' ? location.turn : undefined\n}",
+          "params": [
+            {
+              "name": "context",
+              "type": "ConversationNodeContext<TurnTailState>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TurnLocation | undefined",
+          "body": "{\n  const location = context.start?.location ?? context.matches[0]?.location\n  return location?.kind === 'turn' || location?.kind === 'step' ? location.turn : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasText",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function hasText(data: AssistantChatData): data is FinalAssistantChatData {\n  return data.finalNode !== undefined\n    && data.blocks.some(block => block.kind === 'text' && block.text.trim() !== '')\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "AssistantChatData",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "data is FinalAssistantChatData",
+          "body": "{\n  return data.finalNode !== undefined\n    && data.blocks.some(block => block.kind === 'text' && block.text.trim() !== '')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "tailData",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function tailData(context: ConversationNodeContext<TurnTailState>): TurnTailChatData | null {\n  const end = context.state === undefined\n    ? context.matches.find(match => match.event.type === 'turn/end')\n    : context.state.end\n  if (end?.event.type !== 'turn/end') return null\n  const turn = turnLocation(context)\n  if (turn === undefined) return null\n  const assistants = turn.steps\n    .map(step => step.data.get('assistant-step'))\n    .filter((candidate): candidate is Readonly<AssistantChatData> => candidate !== undefined)\n  const finalized = assistants\n    .filter((candidate): candidate is Readonly<FinalAssistantChatData> => candidate.finalNode !== undefined)\n    .sort((left, right) => left.finalNode.seq - right.finalNode.seq)\n  const closing = finalized.findLast(hasText) ?? null\n  let latestTranscriptSeq = finalized.at(-1)?.finalNode.seq\n  for (const match of context.matches) {\n    const event = match.event\n    const candidate = event.type === 'tool/call'\n      || (event.type === 'tool/result' && event.surfaceOp === 'append')\n      || (event.type === 'turn/end' && event.data.reason.kind === 'error')\n      || event.type === 'llm/retry'\n      ? event.seq\n      : undefined\n    if (candidate !== undefined && (latestTranscriptSeq === undefined || candidate > latestTranscriptSeq)) {\n      latestTranscriptSeq = candidate\n    }\n  }\n  const tokenUsage = context.start?.event.type === 'turn/start'\n    ? deriveTurnTokenUsage(context.matches.map(match => match.event).filter(isSessionEvent))\n    : undefined\n  return {\n    turn: end.event.data.turn,\n    seq: end.event.seq,\n    time: end.event.time,\n    closing,\n    branchUnavailable: closing === null || latestTranscriptSeq !== closing.finalNode.seq,\n    ...tokenUsage === undefined ? {} : { tokenUsage },\n  }\n}",
+          "params": [
+            {
+              "name": "context",
+              "type": "ConversationNodeContext<TurnTailState>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TurnTailChatData | null",
+          "body": "{\n  const end = context.state === undefined\n    ? context.matches.find(match => match.event.type === 'turn/end')\n    : context.state.end\n  if (end?.event.type !== 'turn/end') return null\n  const turn = turnLocation(context)\n  if (turn === undefined) return null\n  const assistants = turn.steps\n    .map(step => step.data.get('assistant-step'))\n    .filter((candidate): candidate is Readonly<AssistantChatData> => candidate !== undefined)\n  const finalized = assistants\n    .filter((candidate): candidate is Readonly<FinalAssistantChatData> => candidate.finalNode !== undefined)\n    .sort((left, right) => left.finalNode.seq - right.finalNode.seq)\n  const closing = finalized.findLast(hasText) ?? null\n  let latestTranscriptSeq = finalized.at(-1)?.finalNode.seq\n  for (const match of context.matches) {\n    const event = match.event\n    const candidate = event.type === 'tool/call'\n      || (event.type === 'tool/result' && event.surfaceOp === 'append')\n      || (event.type === 'turn/end' && event.data.reason.kind === 'error')\n      || event.type === 'llm/retry'\n      ? event.seq\n      : undefined\n    if (candidate !== undefined && (latestTranscriptSeq === undefined || candidate > latestTranscriptSeq)) {\n      latestTranscriptSeq = candidate\n    }\n  }\n  const tokenUsage = context.start?.event.type === 'turn/start'\n    ? deriveTurnTokenUsage(context.matches.map(match => match.event).filter(isSessionEvent))\n    : undefined\n  return {\n    turn: end.event.data.turn,\n    seq: end.event.seq,\n    time: end.event.time,\n    closing,\n    branchUnavailable: closing === null || latestTranscriptSeq !== closing.finalNode.seq,\n    ...tokenUsage === undefined ? {} : { tokenUsage },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const turnTailDefinition: ConversationNodeDefinition<TurnTailState> = {\n  kind: 'turn-tail',\n  target: 'chat',\n  match: (event) => {\n    if (event.type === 'turn/start') return { id: String(event.data.turn), role: 'start' }\n    if (event.type === 'turn/end') return { id: String(event.data.turn), role: 'update' }\n    if (event.type === 'tool/call' || event.type === 'tool/result') {\n      return { id: String(event.data.turn), role: 'update' }\n    }\n    const coordinates = turnCoordinates(event)\n    if (coordinates !== undefined) return { id: String(coordinates.turn), role: 'update' }\n    return null\n  },\n  start: (_context, match) => {\n    if (match.event.type !== 'turn/start') throw new Error('turn-tail start requires turn/start')\n    return { turn: match.event.data.turn }\n  },\n  update: (context, match) => match.event.type === 'turn/end'\n    ? { ...context.state, end: match }\n    : context.state,\n  publication: match => match.event.type === 'turn/end' ? 'immediate' : 'none',\n  buildLocationData: (context, scope) => {\n    if (scope !== 'turn') return null\n    const value = tailData(context)\n    return value === null ? null : {\n      kind: 'turn',\n      turn: value.turn,\n      key: 'turn-tail',\n      value,\n    }\n  },\n  buildViewNode: (context) => {\n    const turn = turnLocation(context)\n    const data = turn?.data.get('turn-tail')\n    return data === undefined ? null : chatNode(context, 'turn-tail', data.seq + CHAT_SYNTHETIC_SEQ_OFFSETS.finalizedFollowup, data, { groupTree: 'turn' })\n  },\n}",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "turnTailDefinition",
+              "type": "ConversationNodeDefinition<TurnTailState>",
+              "initializer": "{\n  kind: 'turn-tail',\n  target: 'chat',\n  match: (event) => {\n    if (event.type === 'turn/start') return { id: String(event.data.turn), role: 'start' }\n    if (event.type === 'turn/end') return { id: String(event.data.turn), role: 'update' }\n    if (event.type === 'tool/call' || event.type === 'tool/result') {\n      return { id: String(event.data.turn), role: 'update' }\n    }\n    const coordinates = turnCoordinates(event)\n    if (coordinates !== undefined) return { id: String(coordinates.turn), role: 'update' }\n    return null\n  },\n  start: (_context, match) => {\n    if (match.event.type !== 'turn/start') throw new Error('turn-tail start requires turn/start')\n    return { turn: match.event.data.turn }\n  },\n  update: (context, match) => match.event.type === 'turn/end'\n    ? { ...context.state, end: match }\n    : context.state,\n  publication: match => match.event.type === 'turn/end' ? 'immediate' : 'none',\n  buildLocationData: (context, scope) => {\n    if (scope !== 'turn') return null\n    const value = tailData(context)\n    return value === null ? null : {\n      kind: 'turn',\n      turn: value.turn,\n      key: 'turn-tail',\n      value,\n    }\n  },\n  buildViewNode: (context) => {\n    const turn = turnLocation(context)\n    const data = turn?.data.get('turn-tail')\n    return data === undefined ? null : chatNode(context, 'turn-tail', data.seq + CHAT_SYNTHETIC_SEQ_OFFSETS.finalizedFollowup, data, { groupTree: 'turn' })\n  },\n}",
+              "initializerKind": "ObjectLiteralExpression",
+              "callable": null,
+              "objectLiteral": [
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "kind",
+                  "text": "kind: 'turn-tail'",
+                  "initializer": "'turn-tail'",
+                  "initializerKind": "StringLiteral",
+                  "callable": null
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "target",
+                  "text": "target: 'chat'",
+                  "initializer": "'chat'",
+                  "initializerKind": "StringLiteral",
+                  "callable": null
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "match",
+                  "text": "match: (event) => {\n    if (event.type === 'turn/start') return { id: String(event.data.turn), role: 'start' }\n    if (event.type === 'turn/end') return { id: String(event.data.turn), role: 'update' }\n    if (event.type === 'tool/call' || event.type === 'tool/result') {\n      return { id: String(event.data.turn), role: 'update' }\n    }\n    const coordinates = turnCoordinates(event)\n    if (coordinates !== undefined) return { id: String(coordinates.turn), role: 'update' }\n    return null\n  }",
+                  "initializer": "(event) => {\n    if (event.type === 'turn/start') return { id: String(event.data.turn), role: 'start' }\n    if (event.type === 'turn/end') return { id: String(event.data.turn), role: 'update' }\n    if (event.type === 'tool/call' || event.type === 'tool/result') {\n      return { id: String(event.data.turn), role: 'update' }\n    }\n    const coordinates = turnCoordinates(event)\n    if (coordinates !== undefined) return { id: String(coordinates.turn), role: 'update' }\n    return null\n  }",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "event",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "{\n    if (event.type === 'turn/start') return { id: String(event.data.turn), role: 'start' }\n    if (event.type === 'turn/end') return { id: String(event.data.turn), role: 'update' }\n    if (event.type === 'tool/call' || event.type === 'tool/result') {\n      return { id: String(event.data.turn), role: 'update' }\n    }\n    const coordinates = turnCoordinates(event)\n    if (coordinates !== undefined) return { id: String(coordinates.turn), role: 'update' }\n    return null\n  }",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "start",
+                  "text": "start: (_context, match) => {\n    if (match.event.type !== 'turn/start') throw new Error('turn-tail start requires turn/start')\n    return { turn: match.event.data.turn }\n  }",
+                  "initializer": "(_context, match) => {\n    if (match.event.type !== 'turn/start') throw new Error('turn-tail start requires turn/start')\n    return { turn: match.event.data.turn }\n  }",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "_context",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      },
+                      {
+                        "name": "match",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "{\n    if (match.event.type !== 'turn/start') throw new Error('turn-tail start requires turn/start')\n    return { turn: match.event.data.turn }\n  }",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "update",
+                  "text": "update: (context, match) => match.event.type === 'turn/end'\n    ? { ...context.state, end: match }\n    : context.state",
+                  "initializer": "(context, match) => match.event.type === 'turn/end'\n    ? { ...context.state, end: match }\n    : context.state",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "context",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      },
+                      {
+                        "name": "match",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "match.event.type === 'turn/end'\n    ? { ...context.state, end: match }\n    : context.state",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "publication",
+                  "text": "publication: match => match.event.type === 'turn/end' ? 'immediate' : 'none'",
+                  "initializer": "match => match.event.type === 'turn/end' ? 'immediate' : 'none'",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "match",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "match.event.type === 'turn/end' ? 'immediate' : 'none'",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "buildLocationData",
+                  "text": "buildLocationData: (context, scope) => {\n    if (scope !== 'turn') return null\n    const value = tailData(context)\n    return value === null ? null : {\n      kind: 'turn',\n      turn: value.turn,\n      key: 'turn-tail',\n      value,\n    }\n  }",
+                  "initializer": "(context, scope) => {\n    if (scope !== 'turn') return null\n    const value = tailData(context)\n    return value === null ? null : {\n      kind: 'turn',\n      turn: value.turn,\n      key: 'turn-tail',\n      value,\n    }\n  }",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "context",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      },
+                      {
+                        "name": "scope",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "{\n    if (scope !== 'turn') return null\n    const value = tailData(context)\n    return value === null ? null : {\n      kind: 'turn',\n      turn: value.turn,\n      key: 'turn-tail',\n      value,\n    }\n  }",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                },
+                {
+                  "kind": "PropertyAssignment",
+                  "name": "buildViewNode",
+                  "text": "buildViewNode: (context) => {\n    const turn = turnLocation(context)\n    const data = turn?.data.get('turn-tail')\n    return data === undefined ? null : chatNode(context, 'turn-tail', data.seq + CHAT_SYNTHETIC_SEQ_OFFSETS.finalizedFollowup, data, { groupTree: 'turn' })\n  }",
+                  "initializer": "(context) => {\n    const turn = turnLocation(context)\n    const data = turn?.data.get('turn-tail')\n    return data === undefined ? null : chatNode(context, 'turn-tail', data.seq + CHAT_SYNTHETIC_SEQ_OFFSETS.finalizedFollowup, data, { groupTree: 'turn' })\n  }",
+                  "initializerKind": "ArrowFunction",
+                  "callable": {
+                    "callableKind": "ArrowFunction",
+                    "params": [
+                      {
+                        "name": "context",
+                        "type": null,
+                        "optional": false,
+                        "variadic": false,
+                        "default": null
+                      }
+                    ],
+                    "returnType": null,
+                    "body": "{\n    const turn = turnLocation(context)\n    const data = turn?.data.get('turn-tail')\n    return data === undefined ? null : chatNode(context, 'turn-tail', data.seq + CHAT_SYNTHETIC_SEQ_OFFSETS.finalizedFollowup, data, { groupTree: 'turn' })\n  }",
+                    "async": false,
+                    "typeParameters": []
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerTurnTailConversationNode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function registerTurnTailConversationNode(ctx: Context): void {\n  const match = turnTailDefinition.match.bind(turnTailDefinition)\n  ctx.uiConversation.events.register({\n    ...turnTailDefinition,\n    match: {\n      'turn/start': match,\n      'turn/end': match,\n      'tool/call': match,\n      'tool/result': match,\n      'assistant/message': match,\n      'assistant/attempt': match,\n      'assistant/live-chunk': match,\n      'step/start': match,\n      'step/end': match,\n      'llm/retry': match,\n      'llm/retry-started': match,\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const match = turnTailDefinition.match.bind(turnTailDefinition)\n  ctx.uiConversation.events.register({\n    ...turnTailDefinition,\n    match: {\n      'turn/start': match,\n      'turn/end': match,\n      'tool/call': match,\n      'tool/result': match,\n      'assistant/message': match,\n      'assistant/attempt': match,\n      'assistant/live-chunk': match,\n      'step/start': match,\n      'step/end': match,\n      'llm/retry': match,\n      'llm/retry-started': match,\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/llm/llm/src/assistant-stream.ts",
+      "bytes": 21335,
+      "lines": 534,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              },
+              {
+                "imported": "deepFreeze",
+                "local": "deepFreeze"
+              },
+              {
+                "imported": "snapshotJsonValue",
+                "local": "snapshotJsonValue"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./assembler.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BlockAssembler",
+                "local": "BlockAssembler"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              },
+              {
+                "imported": "StreamChunk",
+                "local": "StreamChunk"
+              },
+              {
+                "imported": "ToolCallId",
+                "local": "ToolCallId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TimedStreamChunk",
+        "AssistantStreamRecord",
+        "AssistantStreamRun",
+        "RawStreamChunkType",
+        "AssistantStreamAccumulator",
+        "expandAssistantStream",
+        "isTokenDelta",
+        "isVisibleChunk",
+        "chunkHasVisibleText",
+        "runFirstTokenTime",
+        "runFirstVisibleTime",
+        "assistantStreamFirstTokenTime",
+        "assistantStreamHasVisibleContent",
+        "assistantStreamHasVisibleText",
+        "lastAssistantStreamChunk",
+        "assistantStreamChunks",
+        "joinAssistantStreamText",
+        "assembleAssistantStream"
+      ],
+      "exportDetails": [
+        {
+          "name": "TimedStreamChunk",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "AssistantStreamRecord",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "AssistantStreamRun",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "RawStreamChunkType",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "AssistantStreamAccumulator",
+          "kind": "ClassDeclaration",
+          "default": false
+        },
+        {
+          "name": "expandAssistantStream",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "isTokenDelta",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "isVisibleChunk",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "chunkHasVisibleText",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "runFirstTokenTime",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "runFirstVisibleTime",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "assistantStreamFirstTokenTime",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "assistantStreamHasVisibleContent",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "assistantStreamHasVisibleText",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "lastAssistantStreamChunk",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "assistantStreamChunks",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "joinAssistantStreamText",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "assembleAssistantStream",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TimedStreamChunk",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TimedStreamChunk {\n  readonly time: number\n  readonly chunk: StreamChunk\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "time",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "chunk",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "StreamChunk",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AssistantStreamRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type AssistantStreamRecord =\n  | {\n    readonly type: 'text-chunks'\n    readonly time0: number\n    readonly index: number\n    readonly dt: readonly number[]\n    readonly texts: readonly string[]\n  }\n  | {\n    readonly type: 'reasoning-chunks'\n    readonly time0: number\n    readonly index: number\n    readonly dt: readonly number[]\n    readonly texts: readonly string[]\n  }\n  | {\n    readonly type: 'tool-call-chunks'\n    readonly time0: number\n    readonly index: number\n    readonly dt: readonly number[]\n    readonly id: ToolCallId\n    readonly name?: string\n    readonly args: readonly string[]\n  }\n  | { readonly type: 'chunk'; readonly time: number; readonly chunk: StreamChunk }",
+          "aliasType": "| {\n    readonly type: 'text-chunks'\n    readonly time0: number\n    readonly index: number\n    readonly dt: readonly number[]\n    readonly texts: readonly string[]\n  }\n  | {\n    readonly type: 'reasoning-chunks'\n    readonly time0: number\n    readonly index: number\n    readonly dt: readonly number[]\n    readonly texts: readonly string[]\n  }\n  | {\n    readonly type: 'tool-call-chunks'\n    readonly time0: number\n    readonly index: number\n    readonly dt: readonly number[]\n    readonly id: ToolCallId\n    readonly name?: string\n    readonly args: readonly string[]\n  }\n  | { readonly type: 'chunk'; readonly time: number; readonly chunk: StreamChunk }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AssistantStreamRun",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type AssistantStreamRun = Exclude<AssistantStreamRecord, { type: 'chunk' }>",
+          "aliasType": "Exclude<AssistantStreamRecord, { type: 'chunk' }>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RawStreamChunkType",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type RawStreamChunkType = Exclude<StreamChunk['type'], 'text-delta' | 'reasoning-delta' | 'tool-call-delta'>",
+          "aliasType": "Exclude<StreamChunk['type'], 'text-delta' | 'reasoning-delta' | 'tool-call-delta'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MutableRecord",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type MutableRecord =\n  | {\n    type: 'text-chunks' | 'reasoning-chunks'\n    time0: number\n    index: number\n    dt: number[]\n    texts: string[]\n    lastTime: number\n  }\n  | {\n    type: 'tool-call-chunks'\n    time0: number\n    index: number\n    dt: number[]\n    id: ToolCallId\n    name?: string\n    args: string[]\n    lastTime: number\n  }\n  | { type: 'chunk'; time: number; chunk: StreamChunk }",
+          "aliasType": "| {\n    type: 'text-chunks' | 'reasoning-chunks'\n    time0: number\n    index: number\n    dt: number[]\n    texts: string[]\n    lastTime: number\n  }\n  | {\n    type: 'tool-call-chunks'\n    time0: number\n    index: number\n    dt: number[]\n    id: ToolCallId\n    name?: string\n    args: string[]\n    lastTime: number\n  }\n  | { type: 'chunk'; time: number; chunk: StreamChunk }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "safeTime",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function safeTime(value: number): number {\n  if (!Number.isSafeInteger(value)) throw new TypeError(`Assistant stream time must be a safe integer, got ${String(value)}`)\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (!Number.isSafeInteger(value)) throw new TypeError(`Assistant stream time must be a safe integer, got ${String(value)}`)\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "safeIndex",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function safeIndex(value: number, label: string): number {\n  if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {\n    throw new TypeError(`${label} index must be a non-negative safe integer`)\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (!Number.isSafeInteger(value) || value < 0 || Object.is(value, -0)) {\n    throw new TypeError(`${label} index must be a non-negative safe integer`)\n  }\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "snapshotChunk",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function snapshotChunk(chunk: StreamChunk): StreamChunk {\n  const snapshot = snapshotJsonValue(chunk)\n  if (snapshot === undefined) throw new TypeError('Assistant stream chunk must be losslessly JSON-serializable')\n  return snapshot\n}",
+          "params": [
+            {
+              "name": "chunk",
+              "type": "StreamChunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "StreamChunk",
+          "body": "{\n  const snapshot = snapshotJsonValue(chunk)\n  if (snapshot === undefined) throw new TypeError('Assistant stream chunk must be losslessly JSON-serializable')\n  return snapshot\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "safeGap",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function safeGap(previous: number, next: number): number | undefined {\n  const gap = next - previous\n  return Number.isSafeInteger(gap) && previous + gap === next ? gap : undefined\n}",
+          "params": [
+            {
+              "name": "previous",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "next",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  const gap = next - previous\n  return Number.isSafeInteger(gap) && previous + gap === next ? gap : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "AssistantStreamAccumulator",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class AssistantStreamAccumulator {\n  private readonly records: MutableRecord[] = []\n\n  /**\n   * Add one timed chunk to the compact attempt stream.\n   * @param value - model chunk and its original Session timestamp.\n   * @returns a detached immutable copy for assembly and live publication.\n   */\n  push(value: TimedStreamChunk): TimedStreamChunk {\n    const time = safeTime(value.time)\n    const chunk = snapshotChunk(value.chunk)\n    const timed = deepFreeze({ time, chunk })\n    const previous = this.records.at(-1)\n    switch (chunk.type) {\n      case 'text-delta':\n      case 'reasoning-delta': {\n        safeIndex(chunk.index, chunk.type)\n        if (typeof chunk.text !== 'string') throw new TypeError(`${chunk.type} text must be a string`)\n        const type = chunk.type === 'text-delta' ? 'text-chunks' : 'reasoning-chunks'\n        const gap = previous !== undefined && previous.type === type ? safeGap(previous.lastTime, time) : undefined\n        if (previous !== undefined && previous.type === type && previous.index === chunk.index && gap !== undefined) {\n          previous.dt.push(gap)\n          previous.texts.push(chunk.text)\n          previous.lastTime = time\n        } else {\n          this.records.push({ type, time0: time, index: chunk.index, dt: [], texts: [chunk.text], lastTime: time })\n        }\n        return timed\n      }\n      case 'tool-call-delta': {\n        safeIndex(chunk.index, chunk.type)\n        if (typeof chunk.id !== 'string') throw new TypeError('tool-call-delta id must be a string')\n        if (Object.hasOwn(chunk, 'name') && typeof chunk.name !== 'string') {\n          throw new TypeError('tool-call-delta name must be a string')\n        }\n        if (typeof chunk.argumentsDelta !== 'string') {\n          throw new TypeError('tool-call-delta argumentsDelta must be a string')\n        }\n        if (chunk.id.length === 0 || chunk.name === '') {\n          this.records.push({ type: 'chunk', time, chunk })\n          return timed\n        }\n        const gap = previous?.type === 'tool-call-chunks' ? safeGap(previous.lastTime, time) : undefined\n        const sameName = previous?.type === 'tool-call-chunks'\n          && Object.hasOwn(previous, 'name') === Object.hasOwn(chunk, 'name')\n          && previous.name === chunk.name\n        if (previous?.type === 'tool-call-chunks'\n          && previous.index === chunk.index\n          && previous.id === chunk.id\n          && sameName\n          && gap !== undefined) {\n          previous.dt.push(gap)\n          previous.args.push(chunk.argumentsDelta)\n          previous.lastTime = time\n        } else {\n          this.records.push({\n            type: 'tool-call-chunks',\n            time0: time,\n            index: chunk.index,\n            dt: [],\n            id: chunk.id,\n            ...Object.hasOwn(chunk, 'name') ? { name: chunk.name } : {},\n            args: [chunk.argumentsDelta],\n            lastTime: time,\n          })\n        }\n        return timed\n      }\n      case 'block-start':\n      case 'block-end':\n      case 'usage':\n      case 'finish':\n        this.records.push({ type: 'chunk', time, chunk })\n        return timed\n      default:\n        return assertNever(chunk, 'AssistantStreamAccumulator.push')\n    }\n  }\n\n  /**\n   * Return the current compact attempt stream.\n   * @returns a detached immutable record list suitable for a durable event.\n   */\n  snapshot(): readonly AssistantStreamRecord[] {\n    const records = this.records.map((record): AssistantStreamRecord => {\n      if (record.type === 'chunk') return { ...record }\n      const { lastTime: _lastTime, ...durable } = record\n      if (durable.type === 'tool-call-chunks') {\n        return { ...durable, dt: [...durable.dt], args: [...durable.args] }\n      }\n      return { ...durable, dt: [...durable.dt], texts: [...durable.texts] }\n    })\n    return deepFreeze(records)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "records",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "MutableRecord[]",
+              "optional": false,
+              "readonly": true,
+              "initializer": "[]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "push",
+              "modifiers": [],
+              "decorators": [],
+              "type": "TimedStreamChunk",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "value",
+                  "type": "TimedStreamChunk",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "TimedStreamChunk",
+              "body": "{\n    const time = safeTime(value.time)\n    const chunk = snapshotChunk(value.chunk)\n    const timed = deepFreeze({ time, chunk })\n    const previous = this.records.at(-1)\n    switch (chunk.type) {\n      case 'text-delta':\n      case 'reasoning-delta': {\n        safeIndex(chunk.index, chunk.type)\n        if (typeof chunk.text !== 'string') throw new TypeError(`${chunk.type} text must be a string`)\n        const type = chunk.type === 'text-delta' ? 'text-chunks' : 'reasoning-chunks'\n        const gap = previous !== undefined && previous.type === type ? safeGap(previous.lastTime, time) : undefined\n        if (previous !== undefined && previous.type === type && previous.index === chunk.index && gap !== undefined) {\n          previous.dt.push(gap)\n          previous.texts.push(chunk.text)\n          previous.lastTime = time\n        } else {\n          this.records.push({ type, time0: time, index: chunk.index, dt: [], texts: [chunk.text], lastTime: time })\n        }\n        return timed\n      }\n      case 'tool-call-delta': {\n        safeIndex(chunk.index, chunk.type)\n        if (typeof chunk.id !== 'string') throw new TypeError('tool-call-delta id must be a string')\n        if (Object.hasOwn(chunk, 'name') && typeof chunk.name !== 'string') {\n          throw new TypeError('tool-call-delta name must be a string')\n        }\n        if (typeof chunk.argumentsDelta !== 'string') {\n          throw new TypeError('tool-call-delta argumentsDelta must be a string')\n        }\n        if (chunk.id.length === 0 || chunk.name === '') {\n          this.records.push({ type: 'chunk', time, chunk })\n          return timed\n        }\n        const gap = previous?.type === 'tool-call-chunks' ? safeGap(previous.lastTime, time) : undefined\n        const sameName = previous?.type === 'tool-call-chunks'\n          && Object.hasOwn(previous, 'name') === Object.hasOwn(chunk, 'name')\n          && previous.name === chunk.name\n        if (previous?.type === 'tool-call-chunks'\n          && previous.index === chunk.index\n          && previous.id === chunk.id\n          && sameName\n          && gap !== undefined) {\n          previous.dt.push(gap)\n          previous.args.push(chunk.argumentsDelta)\n          previous.lastTime = time\n        } else {\n          this.records.push({\n            type: 'tool-call-chunks',\n            time0: time,\n            index: chunk.index,\n            dt: [],\n            id: chunk.id,\n            ...Object.hasOwn(chunk, 'name') ? { name: chunk.name } : {},\n            args: [chunk.argumentsDelta],\n            lastTime: time,\n          })\n        }\n        return timed\n      }\n      case 'block-start':\n      case 'block-end':\n      case 'usage':\n      case 'finish':\n        this.records.push({ type: 'chunk', time, chunk })\n        return timed\n      default:\n        return assertNever(chunk, 'AssistantStreamAccumulator.push')\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "snapshot",
+              "modifiers": [],
+              "decorators": [],
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly AssistantStreamRecord[]",
+              "body": "{\n    const records = this.records.map((record): AssistantStreamRecord => {\n      if (record.type === 'chunk') return { ...record }\n      const { lastTime: _lastTime, ...durable } = record\n      if (durable.type === 'tool-call-chunks') {\n        return { ...durable, dt: [...durable.dt], args: [...durable.args] }\n      }\n      return { ...durable, dt: [...durable.dt], texts: [...durable.texts] }\n    })\n    return deepFreeze(records)\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "expandAssistantStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function expandAssistantStream(stream: readonly AssistantStreamRecord[]): readonly TimedStreamChunk[] {\n  const chunks: TimedStreamChunk[] = []\n  for (const candidate of stream) {\n    const record = validateRecord(candidate)\n    if (record.type === 'chunk') {\n      chunks.push({ time: record.time, chunk: record.chunk })\n      continue\n    }\n    const members = record.type === 'tool-call-chunks' ? record.args : record.texts\n    let time = record.time0\n    for (let index = 0; index < members.length; index += 1) {\n      if (index > 0) time += record.dt[index - 1] as number\n      let chunk: StreamChunk\n      if (record.type === 'text-chunks') {\n        chunk = { type: 'text-delta', index: record.index, text: members[index] as string }\n      } else if (record.type === 'reasoning-chunks') {\n        chunk = { type: 'reasoning-delta', index: record.index, text: members[index] as string }\n      } else {\n        chunk = {\n          type: 'tool-call-delta',\n          index: record.index,\n          id: record.id,\n          ...Object.hasOwn(record, 'name') ? { name: record.name } : {},\n          argumentsDelta: members[index] as string,\n        }\n      }\n      chunks.push({ time, chunk })\n    }\n  }\n  return chunks\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly TimedStreamChunk[]",
+          "body": "{\n  const chunks: TimedStreamChunk[] = []\n  for (const candidate of stream) {\n    const record = validateRecord(candidate)\n    if (record.type === 'chunk') {\n      chunks.push({ time: record.time, chunk: record.chunk })\n      continue\n    }\n    const members = record.type === 'tool-call-chunks' ? record.args : record.texts\n    let time = record.time0\n    for (let index = 0; index < members.length; index += 1) {\n      if (index > 0) time += record.dt[index - 1] as number\n      let chunk: StreamChunk\n      if (record.type === 'text-chunks') {\n        chunk = { type: 'text-delta', index: record.index, text: members[index] as string }\n      } else if (record.type === 'reasoning-chunks') {\n        chunk = { type: 'reasoning-delta', index: record.index, text: members[index] as string }\n      } else {\n        chunk = {\n          type: 'tool-call-delta',\n          index: record.index,\n          id: record.id,\n          ...Object.hasOwn(record, 'name') ? { name: record.name } : {},\n          argumentsDelta: members[index] as string,\n        }\n      }\n      chunks.push({ time, chunk })\n    }\n  }\n  return chunks\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasNonWhitespace",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function hasNonWhitespace(text: string): boolean {\n  return /\\S/.test(text)\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return /\\S/.test(text)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "blockIsVisible",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function blockIsVisible(block: ContentBlock): boolean {\n  if (block.type === 'tool-call') return false\n  if (block.type === 'text' || block.type === 'reasoning') return hasNonWhitespace(block.text)\n  return true\n}",
+          "params": [
+            {
+              "name": "block",
+              "type": "ContentBlock",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (block.type === 'tool-call') return false\n  if (block.type === 'text' || block.type === 'reasoning') return hasNonWhitespace(block.text)\n  return true\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isTokenDelta",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function isTokenDelta(chunk: StreamChunk): boolean {\n  switch (chunk.type) {\n    case 'text-delta':\n    case 'reasoning-delta':\n      return chunk.text !== ''\n    case 'tool-call-delta':\n      return chunk.argumentsDelta !== '' || chunk.name !== undefined\n    default:\n      return false\n  }\n}",
+          "params": [
+            {
+              "name": "chunk",
+              "type": "StreamChunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  switch (chunk.type) {\n    case 'text-delta':\n    case 'reasoning-delta':\n      return chunk.text !== ''\n    case 'tool-call-delta':\n      return chunk.argumentsDelta !== '' || chunk.name !== undefined\n    default:\n      return false\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isVisibleChunk",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function isVisibleChunk(chunk: StreamChunk): boolean {\n  switch (chunk.type) {\n    case 'text-delta':\n    case 'reasoning-delta':\n      return hasNonWhitespace(chunk.text)\n    case 'block-start':\n      return chunk.blockType !== 'text' && chunk.blockType !== 'reasoning' && chunk.blockType !== 'tool-call'\n    case 'block-end':\n      return blockIsVisible(chunk.block)\n    default:\n      return false\n  }\n}",
+          "params": [
+            {
+              "name": "chunk",
+              "type": "StreamChunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  switch (chunk.type) {\n    case 'text-delta':\n    case 'reasoning-delta':\n      return hasNonWhitespace(chunk.text)\n    case 'block-start':\n      return chunk.blockType !== 'text' && chunk.blockType !== 'reasoning' && chunk.blockType !== 'tool-call'\n    case 'block-end':\n      return blockIsVisible(chunk.block)\n    default:\n      return false\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "chunkHasVisibleText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function chunkHasVisibleText(chunk: StreamChunk): boolean {\n  if (chunk.type === 'text-delta') return hasNonWhitespace(chunk.text)\n  return chunk.type === 'block-end' && chunk.block.type === 'text' && hasNonWhitespace(chunk.block.text)\n}",
+          "params": [
+            {
+              "name": "chunk",
+              "type": "StreamChunk",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (chunk.type === 'text-delta') return hasNonWhitespace(chunk.text)\n  return chunk.type === 'block-end' && chunk.block.type === 'text' && hasNonWhitespace(chunk.block.text)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "firstRunMemberTime",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function firstRunMemberTime(run: AssistantStreamRun, predicate: (fragment: string) => boolean): number | undefined {\n  const fragments = run.type === 'tool-call-chunks' ? run.args : run.texts\n  let time = run.time0\n  for (let index = 0; index < fragments.length; index += 1) {\n    if (index > 0) time += run.dt[index - 1] as number\n    if (predicate(fragments[index] as string)) return time\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "run",
+              "type": "AssistantStreamRun",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "predicate",
+              "type": "(fragment: string) => boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  const fragments = run.type === 'tool-call-chunks' ? run.args : run.texts\n  let time = run.time0\n  for (let index = 0; index < fragments.length; index += 1) {\n    if (index > 0) time += run.dt[index - 1] as number\n    if (predicate(fragments[index] as string)) return time\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runFirstTokenTime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function runFirstTokenTime(run: AssistantStreamRun): number | undefined {\n  if (run.type === 'tool-call-chunks' && run.name !== undefined) return run.time0\n  return firstRunMemberTime(run, fragment => fragment !== '')\n}",
+          "params": [
+            {
+              "name": "run",
+              "type": "AssistantStreamRun",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  if (run.type === 'tool-call-chunks' && run.name !== undefined) return run.time0\n  return firstRunMemberTime(run, fragment => fragment !== '')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runFirstVisibleTime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function runFirstVisibleTime(run: AssistantStreamRun): number | undefined {\n  return run.type === 'tool-call-chunks' ? undefined : firstRunMemberTime(run, hasNonWhitespace)\n}",
+          "params": [
+            {
+              "name": "run",
+              "type": "AssistantStreamRun",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  return run.type === 'tool-call-chunks' ? undefined : firstRunMemberTime(run, hasNonWhitespace)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assistantStreamFirstTokenTime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function assistantStreamFirstTokenTime(stream: readonly AssistantStreamRecord[]): number | undefined {\n  for (const record of stream) {\n    const time = record.type === 'chunk'\n      ? (isTokenDelta(record.chunk) ? record.time : undefined)\n      : runFirstTokenTime(record)\n    if (time !== undefined) return time\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  for (const record of stream) {\n    const time = record.type === 'chunk'\n      ? (isTokenDelta(record.chunk) ? record.time : undefined)\n      : runFirstTokenTime(record)\n    if (time !== undefined) return time\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assistantStreamHasVisibleContent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function assistantStreamHasVisibleContent(stream: readonly AssistantStreamRecord[]): boolean {\n  return stream.some(record => record.type === 'chunk'\n    ? isVisibleChunk(record.chunk)\n    : runFirstVisibleTime(record) !== undefined)\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return stream.some(record => record.type === 'chunk'\n    ? isVisibleChunk(record.chunk)\n    : runFirstVisibleTime(record) !== undefined)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assistantStreamHasVisibleText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function assistantStreamHasVisibleText(stream: readonly AssistantStreamRecord[]): boolean {\n  return stream.some(record => record.type === 'text-chunks'\n    ? record.texts.some(hasNonWhitespace)\n    : record.type === 'chunk' && chunkHasVisibleText(record.chunk))\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return stream.some(record => record.type === 'text-chunks'\n    ? record.texts.some(hasNonWhitespace)\n    : record.type === 'chunk' && chunkHasVisibleText(record.chunk))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lastAssistantStreamChunk",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "T",
+              "constraint": "RawStreamChunkType",
+              "default": null
+            }
+          ],
+          "text": "export function lastAssistantStreamChunk<T extends RawStreamChunkType>(\n  stream: readonly AssistantStreamRecord[],\n  type: T,\n): Extract<StreamChunk, { type: T }> | undefined {\n  for (let index = stream.length - 1; index >= 0; index -= 1) {\n    const record = stream[index] as AssistantStreamRecord\n    if (record.type === 'chunk' && record.chunk.type === type) return record.chunk as Extract<StreamChunk, { type: T }>\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "type",
+              "type": "T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Extract<StreamChunk, { type: T }> | undefined",
+          "body": "{\n  for (let index = stream.length - 1; index >= 0; index -= 1) {\n    const record = stream[index] as AssistantStreamRecord\n    if (record.type === 'chunk' && record.chunk.type === type) return record.chunk as Extract<StreamChunk, { type: T }>\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assistantStreamChunks",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [
+            {
+              "name": "T",
+              "constraint": "RawStreamChunkType",
+              "default": null
+            }
+          ],
+          "text": "export function assistantStreamChunks<T extends RawStreamChunkType>(\n  stream: readonly AssistantStreamRecord[],\n  type: T,\n): readonly Extract<StreamChunk, { type: T }>[] {\n  const chunks: Extract<StreamChunk, { type: T }>[] = []\n  for (const record of stream) {\n    if (record.type === 'chunk' && record.chunk.type === type) chunks.push(record.chunk as Extract<StreamChunk, { type: T }>)\n  }\n  return chunks\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "type",
+              "type": "T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly Extract<StreamChunk, { type: T }>[]",
+          "body": "{\n  const chunks: Extract<StreamChunk, { type: T }>[] = []\n  for (const record of stream) {\n    if (record.type === 'chunk' && record.chunk.type === type) chunks.push(record.chunk as Extract<StreamChunk, { type: T }>)\n  }\n  return chunks\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "joinAssistantStreamText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function joinAssistantStreamText(stream: readonly AssistantStreamRecord[]): string {\n  const parts: string[] = []\n  for (const record of stream) {\n    if (record.type === 'text-chunks') parts.push(record.texts.join(''))\n    else if (record.type === 'chunk' && record.chunk.type === 'text-delta') parts.push(record.chunk.text)\n  }\n  return parts.join('')\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const parts: string[] = []\n  for (const record of stream) {\n    if (record.type === 'text-chunks') parts.push(record.texts.join(''))\n    else if (record.type === 'chunk' && record.chunk.type === 'text-delta') parts.push(record.chunk.text)\n  }\n  return parts.join('')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assembleAssistantStream",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function assembleAssistantStream(\n  stream: readonly AssistantStreamRecord[],\n  assembler = new BlockAssembler(),\n): BlockAssembler {\n  for (const record of stream) {\n    switch (record.type) {\n      case 'chunk':\n        assembler.push(record.chunk)\n        break\n      case 'text-chunks':\n        assembler.push({ type: 'text-delta', index: record.index, text: record.texts.join('') })\n        break\n      case 'reasoning-chunks':\n        assembler.push({ type: 'reasoning-delta', index: record.index, text: record.texts.join('') })\n        break\n      case 'tool-call-chunks':\n        assembler.push({\n          type: 'tool-call-delta',\n          index: record.index,\n          id: record.id,\n          ...record.name === undefined ? {} : { name: record.name },\n          argumentsDelta: record.args.join(''),\n        })\n        break\n      default:\n        assertNever(record, 'assembleAssistantStream')\n    }\n  }\n  return assembler\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "readonly AssistantStreamRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "assembler",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "new BlockAssembler()"
+            }
+          ],
+          "returnType": "BlockAssembler",
+          "body": "{\n  for (const record of stream) {\n    switch (record.type) {\n      case 'chunk':\n        assembler.push(record.chunk)\n        break\n      case 'text-chunks':\n        assembler.push({ type: 'text-delta', index: record.index, text: record.texts.join('') })\n        break\n      case 'reasoning-chunks':\n        assembler.push({ type: 'reasoning-delta', index: record.index, text: record.texts.join('') })\n        break\n      case 'tool-call-chunks':\n        assembler.push({\n          type: 'tool-call-delta',\n          index: record.index,\n          id: record.id,\n          ...record.name === undefined ? {} : { name: record.name },\n          argumentsDelta: record.args.join(''),\n        })\n        break\n      default:\n        assertNever(record, 'assembleAssistantStream')\n    }\n  }\n  return assembler\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validateRecord",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function validateRecord(value: unknown): AssistantStreamRecord {\n  if (typeof value !== 'object' || value === null || Array.isArray(value)) {\n    throw new TypeError('Assistant stream record must be an object')\n  }\n  const record = value as Record<string, unknown>\n  switch (record.type) {\n    case 'text-chunks':\n    case 'reasoning-chunks': {\n      exactKeys(record, ['type', 'time0', 'index', 'dt', 'texts'], record.type)\n      const texts = stringArray(record.texts, `${record.type} texts`)\n      if (texts.length === 0) throw new TypeError(`${record.type} texts must be non-empty`)\n      validateRun(record, texts.length, record.type)\n      return record as AssistantStreamRecord\n    }\n    case 'tool-call-chunks': {\n      const keys = Object.hasOwn(record, 'name')\n        ? ['type', 'time0', 'index', 'dt', 'id', 'name', 'args']\n        : ['type', 'time0', 'index', 'dt', 'id', 'args']\n      exactKeys(record, keys, record.type)\n      const args = stringArray(record.args, 'tool-call-chunks args')\n      if (args.length === 0) throw new TypeError('tool-call-chunks args must be non-empty')\n      if (typeof record.id !== 'string' || record.id.length === 0) {\n        throw new TypeError('tool-call-chunks id must be a non-empty string')\n      }\n      if (record.name !== undefined && (typeof record.name !== 'string' || record.name.length === 0)) {\n        throw new TypeError('tool-call-chunks name must be a non-empty string')\n      }\n      validateRun(record, args.length, record.type)\n      return record as AssistantStreamRecord\n    }\n    case 'chunk': {\n      exactKeys(record, ['type', 'time', 'chunk'], 'chunk')\n      const time = safeTime(record.time as number)\n      if (typeof record.chunk !== 'object'\n        || record.chunk === null\n        || Array.isArray(record.chunk)) {\n        throw new TypeError('Assistant stream raw chunk must be a lossless JSON object')\n      }\n      let chunk: StreamChunk\n      try {\n        chunk = snapshotChunk(record.chunk as StreamChunk)\n      } catch (error: unknown) {\n        throw new TypeError('Assistant stream raw chunk must be a lossless JSON object', { cause: error })\n      }\n      return deepFreeze({ type: 'chunk', time, chunk })\n    }\n    default:\n      throw new TypeError(`Unsupported Assistant stream record ${JSON.stringify(record.type)}`)\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AssistantStreamRecord",
+          "body": "{\n  if (typeof value !== 'object' || value === null || Array.isArray(value)) {\n    throw new TypeError('Assistant stream record must be an object')\n  }\n  const record = value as Record<string, unknown>\n  switch (record.type) {\n    case 'text-chunks':\n    case 'reasoning-chunks': {\n      exactKeys(record, ['type', 'time0', 'index', 'dt', 'texts'], record.type)\n      const texts = stringArray(record.texts, `${record.type} texts`)\n      if (texts.length === 0) throw new TypeError(`${record.type} texts must be non-empty`)\n      validateRun(record, texts.length, record.type)\n      return record as AssistantStreamRecord\n    }\n    case 'tool-call-chunks': {\n      const keys = Object.hasOwn(record, 'name')\n        ? ['type', 'time0', 'index', 'dt', 'id', 'name', 'args']\n        : ['type', 'time0', 'index', 'dt', 'id', 'args']\n      exactKeys(record, keys, record.type)\n      const args = stringArray(record.args, 'tool-call-chunks args')\n      if (args.length === 0) throw new TypeError('tool-call-chunks args must be non-empty')\n      if (typeof record.id !== 'string' || record.id.length === 0) {\n        throw new TypeError('tool-call-chunks id must be a non-empty string')\n      }\n      if (record.name !== undefined && (typeof record.name !== 'string' || record.name.length === 0)) {\n        throw new TypeError('tool-call-chunks name must be a non-empty string')\n      }\n      validateRun(record, args.length, record.type)\n      return record as AssistantStreamRecord\n    }\n    case 'chunk': {\n      exactKeys(record, ['type', 'time', 'chunk'], 'chunk')\n      const time = safeTime(record.time as number)\n      if (typeof record.chunk !== 'object'\n        || record.chunk === null\n        || Array.isArray(record.chunk)) {\n        throw new TypeError('Assistant stream raw chunk must be a lossless JSON object')\n      }\n      let chunk: StreamChunk\n      try {\n        chunk = snapshotChunk(record.chunk as StreamChunk)\n      } catch (error: unknown) {\n        throw new TypeError('Assistant stream raw chunk must be a lossless JSON object', { cause: error })\n      }\n      return deepFreeze({ type: 'chunk', time, chunk })\n    }\n    default:\n      throw new TypeError(`Unsupported Assistant stream record ${JSON.stringify(record.type)}`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validateRun",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function validateRun(record: Record<string, unknown>, members: number, label: string): void {\n  safeTime(record.time0 as number)\n  safeIndex(record.index as number, label)\n  if (!Array.isArray(record.dt) || record.dt.some(value => !Number.isSafeInteger(value))) {\n    throw new TypeError(`${label} dt must contain safe integers`)\n  }\n  if (record.dt.length !== members - 1) {\n    throw new TypeError(`${label} dt length must be one less than its members`)\n  }\n  let time = record.time0 as number\n  for (const gap of record.dt as number[]) {\n    time += gap\n    if (!Number.isSafeInteger(time)) throw new TypeError(`${label} member times must stay safe integers`)\n  }\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "members",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  safeTime(record.time0 as number)\n  safeIndex(record.index as number, label)\n  if (!Array.isArray(record.dt) || record.dt.some(value => !Number.isSafeInteger(value))) {\n    throw new TypeError(`${label} dt must contain safe integers`)\n  }\n  if (record.dt.length !== members - 1) {\n    throw new TypeError(`${label} dt length must be one less than its members`)\n  }\n  let time = record.time0 as number\n  for (const gap of record.dt as number[]) {\n    time += gap\n    if (!Number.isSafeInteger(time)) throw new TypeError(`${label} member times must stay safe integers`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "stringArray",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function stringArray(value: unknown, label: string): string[] {\n  if (!Array.isArray(value) || value.some(member => typeof member !== 'string')) {\n    throw new TypeError(`${label} must be a string array`)\n  }\n  return value as string[]\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  if (!Array.isArray(value) || value.some(member => typeof member !== 'string')) {\n    throw new TypeError(`${label} must be a string array`)\n  }\n  return value as string[]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "exactKeys",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function exactKeys(record: Record<string, unknown>, keys: readonly string[], label: string): void {\n  if (Object.keys(record).length !== keys.length || !keys.every(key => Object.hasOwn(record, key))) {\n    throw new TypeError(`${label} Assistant stream record must contain exactly ${keys.join(', ')}`)\n  }\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "keys",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (Object.keys(record).length !== keys.length || !keys.every(key => Object.hasOwn(record, key))) {\n    throw new TypeError(`${label} Assistant stream record must contain exactly ${keys.join(', ')}`)\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/llm/token-meter/src/turn-usage.ts",
+      "bytes": 10432,
+      "lines": 275,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-llm/assistant-stream",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "lastAssistantStreamChunk",
+                "local": "lastAssistantStreamChunk"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AssistantMessage",
+                "local": "AssistantMessage"
+              },
+              {
+                "imported": "TokenUsage",
+                "local": "TokenUsage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm-retry/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "TurnTokenUsageRoute",
+        "TurnTokenUsage",
+        "deriveTurnTokenUsage"
+      ],
+      "exportDetails": [
+        {
+          "name": "TurnTokenUsageRoute",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "TurnTokenUsage",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "deriveTurnTokenUsage",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnTokenUsageRoute",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TurnTokenUsageRoute {\n  readonly provider: string\n  readonly model: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "provider",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "model",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnTokenUsage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface TurnTokenUsage {\n  /** Sum of uncached prompt input across all attempts. */\n  readonly uncachedInputTokens: number\n  readonly outputTokens: number\n  /** Exact aggregate prompt plus output total across all attempts. */\n  readonly totalTokens: number\n  /** Present only when every attempt reported the bucket. */\n  readonly cacheReadTokens?: number\n  /** Present only when every attempt reported the bucket. */\n  readonly cacheWriteTokens?: number\n  /** Output subset, present only when every attempt reported it. */\n  readonly reasoningTokens?: number\n  /** Present only when every billed attempt has provider/model attribution. */\n  readonly routes?: readonly TurnTokenUsageRoute[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "uncachedInputTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "totalTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cacheReadTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cacheWriteTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reasoningTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "routes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly TurnTokenUsageRoute[]",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NormalizedAttempt",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface NormalizedAttempt {\n  readonly inputTokens: number\n  readonly outputTokens: number\n  readonly totalTokens: number\n  readonly cacheReadTokens?: number\n  readonly cacheWriteTokens?: number\n  readonly reasoningTokens?: number\n  readonly route?: TurnTokenUsageRoute\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "inputTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "totalTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cacheReadTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cacheWriteTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reasoningTokens",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "route",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "TurnTokenUsageRoute",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AttemptState",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type AttemptState =\n  | { readonly kind: 'idle' }\n  | {\n    readonly kind: 'open'\n    readonly turn: number\n    readonly step: number\n    readonly sample?: TokenUsage\n  }\n  | {\n    readonly kind: 'finishClosed'\n    readonly turn: number\n    readonly step: number\n  }\n  | {\n    readonly kind: 'settled'\n    readonly turn: number\n    readonly step: number\n    readonly by: 'message' | 'retry'\n  }",
+          "aliasType": "| { readonly kind: 'idle' }\n  | {\n    readonly kind: 'open'\n    readonly turn: number\n    readonly step: number\n    readonly sample?: TokenUsage\n  }\n  | {\n    readonly kind: 'finishClosed'\n    readonly turn: number\n    readonly step: number\n  }\n  | {\n    readonly kind: 'settled'\n    readonly turn: number\n    readonly step: number\n    readonly by: 'message' | 'retry'\n  }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isCount",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isCount(value: unknown): value is number {\n  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is number",
+          "body": "{\n  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "safeSum",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function safeSum(values: readonly number[]): number | undefined {\n  let total = 0\n  for (const value of values) {\n    total += value\n    if (!Number.isSafeInteger(total)) return undefined\n  }\n  return total\n}",
+          "params": [
+            {
+              "name": "values",
+              "type": "readonly number[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  let total = 0\n  for (const value of values) {\n    total += value\n    if (!Number.isSafeInteger(total)) return undefined\n  }\n  return total\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "messageRoute",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function messageRoute(message: AssistantMessage): TurnTokenUsageRoute | undefined {\n  const { provider, model } = message.source\n  return provider.length > 0 && model.length > 0 ? { provider, model } : undefined\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "AssistantMessage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TurnTokenUsageRoute | undefined",
+          "body": "{\n  const { provider, model } = message.source\n  return provider.length > 0 && model.length > 0 ? { provider, model } : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "streamUsage",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function streamUsage(stream: SessionEvent<'assistant/message'>['data']['stream']): TokenUsage | undefined {\n  return lastAssistantStreamChunk(stream, 'usage')?.usage\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "SessionEvent<'assistant/message'>['data']['stream']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TokenUsage | undefined",
+          "body": "{\n  return lastAssistantStreamChunk(stream, 'usage')?.usage\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "normalizeUsage",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function normalizeUsage(usage: TokenUsage, route?: TurnTokenUsageRoute): NormalizedAttempt | undefined {\n  const {\n    inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, totalTokens,\n  } = usage\n  if (!isCount(inputTokens) || !isCount(outputTokens)) return undefined\n  if (cacheReadTokens !== undefined && !isCount(cacheReadTokens)) return undefined\n  if (cacheWriteTokens !== undefined && !isCount(cacheWriteTokens)) return undefined\n  if (reasoningTokens !== undefined && (!isCount(reasoningTokens) || reasoningTokens > outputTokens)) {\n    return undefined\n  }\n\n  const knownPrompt = safeSum([\n    inputTokens,\n    ...cacheReadTokens === undefined ? [] : [cacheReadTokens],\n    ...cacheWriteTokens === undefined ? [] : [cacheWriteTokens],\n  ])\n  if (knownPrompt === undefined) return undefined\n\n  let exactTotal: number\n  if (totalTokens !== undefined) {\n    if (!isCount(totalTokens)) return undefined\n    const exactPrompt = totalTokens - outputTokens\n    if (!isCount(exactPrompt) || exactPrompt < knownPrompt) return undefined\n    if (cacheReadTokens !== undefined && cacheWriteTokens !== undefined && exactPrompt !== knownPrompt) {\n      return undefined\n    }\n    exactTotal = totalTokens\n  } else {\n    if (cacheReadTokens === undefined || cacheWriteTokens === undefined) return undefined\n    const derivedTotal = safeSum([knownPrompt, outputTokens])\n    if (derivedTotal === undefined) return undefined\n    exactTotal = derivedTotal\n  }\n\n  return {\n    inputTokens,\n    outputTokens,\n    totalTokens: exactTotal,\n    ...cacheReadTokens === undefined ? {} : { cacheReadTokens },\n    ...cacheWriteTokens === undefined ? {} : { cacheWriteTokens },\n    ...reasoningTokens === undefined ? {} : { reasoningTokens },\n    ...route === undefined ? {} : { route },\n  }\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "TokenUsage",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "route",
+              "type": "TurnTokenUsageRoute",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NormalizedAttempt | undefined",
+          "body": "{\n  const {\n    inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, totalTokens,\n  } = usage\n  if (!isCount(inputTokens) || !isCount(outputTokens)) return undefined\n  if (cacheReadTokens !== undefined && !isCount(cacheReadTokens)) return undefined\n  if (cacheWriteTokens !== undefined && !isCount(cacheWriteTokens)) return undefined\n  if (reasoningTokens !== undefined && (!isCount(reasoningTokens) || reasoningTokens > outputTokens)) {\n    return undefined\n  }\n\n  const knownPrompt = safeSum([\n    inputTokens,\n    ...cacheReadTokens === undefined ? [] : [cacheReadTokens],\n    ...cacheWriteTokens === undefined ? [] : [cacheWriteTokens],\n  ])\n  if (knownPrompt === undefined) return undefined\n\n  let exactTotal: number\n  if (totalTokens !== undefined) {\n    if (!isCount(totalTokens)) return undefined\n    const exactPrompt = totalTokens - outputTokens\n    if (!isCount(exactPrompt) || exactPrompt < knownPrompt) return undefined\n    if (cacheReadTokens !== undefined && cacheWriteTokens !== undefined && exactPrompt !== knownPrompt) {\n      return undefined\n    }\n    exactTotal = totalTokens\n  } else {\n    if (cacheReadTokens === undefined || cacheWriteTokens === undefined) return undefined\n    const derivedTotal = safeSum([knownPrompt, outputTokens])\n    if (derivedTotal === undefined) return undefined\n    exactTotal = derivedTotal\n  }\n\n  return {\n    inputTokens,\n    outputTokens,\n    totalTokens: exactTotal,\n    ...cacheReadTokens === undefined ? {} : { cacheReadTokens },\n    ...cacheWriteTokens === undefined ? {} : { cacheWriteTokens },\n    ...reasoningTokens === undefined ? {} : { reasoningTokens },\n    ...route === undefined ? {} : { route },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "aggregateAttempts",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function aggregateAttempts(attempts: readonly NormalizedAttempt[]): TurnTokenUsage | undefined {\n  if (attempts.length === 0) return undefined\n  const inputTokens = safeSum(attempts.map(attempt => attempt.inputTokens))\n  const outputTokens = safeSum(attempts.map(attempt => attempt.outputTokens))\n  const totalTokens = safeSum(attempts.map(attempt => attempt.totalTokens))\n  if (inputTokens === undefined || outputTokens === undefined || totalTokens === undefined) return undefined\n\n  const cacheRead = attempts.map(attempt => attempt.cacheReadTokens)\n  const cacheWrite = attempts.map(attempt => attempt.cacheWriteTokens)\n  const reasoning = attempts.map(attempt => attempt.reasoningTokens)\n  const cacheReadTokens = cacheRead.every(isCount) ? safeSum(cacheRead) : undefined\n  const cacheWriteTokens = cacheWrite.every(isCount) ? safeSum(cacheWrite) : undefined\n  const reasoningTokens = reasoning.every(isCount) ? safeSum(reasoning) : undefined\n  // A present cache bucket is bounded by exact prompt, and reasoning is bounded\n  // by output. Safe required aggregates therefore imply safe optional sums.\n\n  let routes: readonly TurnTokenUsageRoute[] | undefined\n  const attributed = attempts.map(attempt => attempt.route)\n  if (attributed.every((route): route is TurnTokenUsageRoute => route !== undefined)) {\n    const unique = new Map<string, TurnTokenUsageRoute>()\n    for (const route of attributed) unique.set(`${route.provider}\\0${route.model}`, route)\n    routes = [...unique.values()]\n  }\n\n  return {\n    uncachedInputTokens: inputTokens,\n    outputTokens,\n    totalTokens,\n    ...cacheReadTokens === undefined ? {} : { cacheReadTokens },\n    ...cacheWriteTokens === undefined ? {} : { cacheWriteTokens },\n    ...reasoningTokens === undefined ? {} : { reasoningTokens },\n    ...routes === undefined ? {} : { routes },\n  }\n}",
+          "params": [
+            {
+              "name": "attempts",
+              "type": "readonly NormalizedAttempt[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TurnTokenUsage | undefined",
+          "body": "{\n  if (attempts.length === 0) return undefined\n  const inputTokens = safeSum(attempts.map(attempt => attempt.inputTokens))\n  const outputTokens = safeSum(attempts.map(attempt => attempt.outputTokens))\n  const totalTokens = safeSum(attempts.map(attempt => attempt.totalTokens))\n  if (inputTokens === undefined || outputTokens === undefined || totalTokens === undefined) return undefined\n\n  const cacheRead = attempts.map(attempt => attempt.cacheReadTokens)\n  const cacheWrite = attempts.map(attempt => attempt.cacheWriteTokens)\n  const reasoning = attempts.map(attempt => attempt.reasoningTokens)\n  const cacheReadTokens = cacheRead.every(isCount) ? safeSum(cacheRead) : undefined\n  const cacheWriteTokens = cacheWrite.every(isCount) ? safeSum(cacheWrite) : undefined\n  const reasoningTokens = reasoning.every(isCount) ? safeSum(reasoning) : undefined\n  // A present cache bucket is bounded by exact prompt, and reasoning is bounded\n  // by output. Safe required aggregates therefore imply safe optional sums.\n\n  let routes: readonly TurnTokenUsageRoute[] | undefined\n  const attributed = attempts.map(attempt => attempt.route)\n  if (attributed.every((route): route is TurnTokenUsageRoute => route !== undefined)) {\n    const unique = new Map<string, TurnTokenUsageRoute>()\n    for (const route of attributed) unique.set(`${route.provider}\\0${route.model}`, route)\n    routes = [...unique.values()]\n  }\n\n  return {\n    uncachedInputTokens: inputTokens,\n    outputTokens,\n    totalTokens,\n    ...cacheReadTokens === undefined ? {} : { cacheReadTokens },\n    ...cacheWriteTokens === undefined ? {} : { cacheWriteTokens },\n    ...reasoningTokens === undefined ? {} : { reasoningTokens },\n    ...routes === undefined ? {} : { routes },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameAttempt",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function sameAttempt(\n  state: Exclude<AttemptState, { kind: 'idle' }>,\n  turn: number,\n  step: number,\n): boolean {\n  return state.turn === turn && state.step === step\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "Exclude<AttemptState, { kind: 'idle' }>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "turn",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "step",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return state.turn === turn && state.step === step\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "deriveTurnTokenUsage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function deriveTurnTokenUsage(events: readonly SessionEvent[]): TurnTokenUsage | undefined {\n  let state: AttemptState = { kind: 'idle' }\n  const attempts: NormalizedAttempt[] = []\n  let turn: number | undefined\n  let sawEnd = false\n  let invalid = false\n\n  const closeOpen = (route?: TurnTokenUsageRoute): boolean => {\n    if (state.kind !== 'open' || state.sample === undefined) return false\n    const normalized = normalizeUsage(state.sample, route)\n    if (normalized === undefined) return false\n    attempts.push(normalized)\n    return true\n  }\n\n  for (const event of events) {\n    if (invalid) break\n    if (event.type === 'turn/start') {\n      if (turn !== undefined || state.kind !== 'idle') invalid = true\n      else turn = event.data.turn\n      continue\n    }\n    if (turn === undefined) {\n      invalid = true\n      break\n    }\n    if (event.type === 'turn/end') {\n      if (event.data.turn !== turn || state.kind !== 'idle' || sawEnd) invalid = true\n      else sawEnd = true\n      continue\n    }\n    if (sawEnd) {\n      invalid = true\n      break\n    }\n    if (event.type === 'step/start') {\n      if (event.data.turn !== turn || state.kind !== 'idle') invalid = true\n      else state = { kind: 'open', turn, step: event.data.step }\n      continue\n    }\n    if (event.type === 'llm/retry-started') {\n      if (event.data.turn !== turn\n        || state.kind !== 'settled'\n        || state.by !== 'retry'\n        || !sameAttempt(state, event.data.turn, event.data.step)) invalid = true\n      else state = { kind: 'open', turn, step: event.data.step }\n      continue\n    }\n    if (event.type === 'assistant/attempt') {\n      if (event.data.turn !== turn\n        || state.kind !== 'open'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      const sample: TokenUsage | undefined = streamUsage(event.data.stream) ?? state.sample\n      state = { kind: 'open', turn, step: event.data.step, ...(sample === undefined ? {} : { sample }) }\n      if (!closeOpen()) invalid = true\n      else state = { kind: 'finishClosed', turn, step: event.data.step }\n      continue\n    }\n    if (event.type === 'assistant/message') {\n      if (event.data.turn !== turn\n        || state.kind !== 'open'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      const sample = event.data.usage ?? streamUsage(event.data.stream)\n      if (sample !== undefined) state = { ...state, sample }\n      if (!closeOpen(messageRoute(event.data.message))) invalid = true\n      else state = { kind: 'settled', turn, step: event.data.step, by: 'message' }\n      continue\n    }\n    if (event.type === 'llm/retry') {\n      if (event.data.turn !== turn || state.kind === 'idle'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      if (state.kind === 'settled' || (state.kind === 'open' && !closeOpen())) invalid = true\n      if (!invalid) state = { kind: 'settled', turn, step: event.data.step, by: 'retry' }\n      continue\n    }\n    if (event.type === 'step/end') {\n      if (event.data.turn !== turn || state.kind === 'idle'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      if (state.kind === 'open' && !closeOpen()) invalid = true\n      if (!invalid) state = { kind: 'idle' }\n    }\n  }\n\n  return invalid || !sawEnd || state.kind !== 'idle' ? undefined : aggregateAttempts(attempts)\n}",
+          "params": [
+            {
+              "name": "events",
+              "type": "readonly SessionEvent[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TurnTokenUsage | undefined",
+          "body": "{\n  let state: AttemptState = { kind: 'idle' }\n  const attempts: NormalizedAttempt[] = []\n  let turn: number | undefined\n  let sawEnd = false\n  let invalid = false\n\n  const closeOpen = (route?: TurnTokenUsageRoute): boolean => {\n    if (state.kind !== 'open' || state.sample === undefined) return false\n    const normalized = normalizeUsage(state.sample, route)\n    if (normalized === undefined) return false\n    attempts.push(normalized)\n    return true\n  }\n\n  for (const event of events) {\n    if (invalid) break\n    if (event.type === 'turn/start') {\n      if (turn !== undefined || state.kind !== 'idle') invalid = true\n      else turn = event.data.turn\n      continue\n    }\n    if (turn === undefined) {\n      invalid = true\n      break\n    }\n    if (event.type === 'turn/end') {\n      if (event.data.turn !== turn || state.kind !== 'idle' || sawEnd) invalid = true\n      else sawEnd = true\n      continue\n    }\n    if (sawEnd) {\n      invalid = true\n      break\n    }\n    if (event.type === 'step/start') {\n      if (event.data.turn !== turn || state.kind !== 'idle') invalid = true\n      else state = { kind: 'open', turn, step: event.data.step }\n      continue\n    }\n    if (event.type === 'llm/retry-started') {\n      if (event.data.turn !== turn\n        || state.kind !== 'settled'\n        || state.by !== 'retry'\n        || !sameAttempt(state, event.data.turn, event.data.step)) invalid = true\n      else state = { kind: 'open', turn, step: event.data.step }\n      continue\n    }\n    if (event.type === 'assistant/attempt') {\n      if (event.data.turn !== turn\n        || state.kind !== 'open'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      const sample: TokenUsage | undefined = streamUsage(event.data.stream) ?? state.sample\n      state = { kind: 'open', turn, step: event.data.step, ...(sample === undefined ? {} : { sample }) }\n      if (!closeOpen()) invalid = true\n      else state = { kind: 'finishClosed', turn, step: event.data.step }\n      continue\n    }\n    if (event.type === 'assistant/message') {\n      if (event.data.turn !== turn\n        || state.kind !== 'open'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      const sample = event.data.usage ?? streamUsage(event.data.stream)\n      if (sample !== undefined) state = { ...state, sample }\n      if (!closeOpen(messageRoute(event.data.message))) invalid = true\n      else state = { kind: 'settled', turn, step: event.data.step, by: 'message' }\n      continue\n    }\n    if (event.type === 'llm/retry') {\n      if (event.data.turn !== turn || state.kind === 'idle'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      if (state.kind === 'settled' || (state.kind === 'open' && !closeOpen())) invalid = true\n      if (!invalid) state = { kind: 'settled', turn, step: event.data.step, by: 'retry' }\n      continue\n    }\n    if (event.type === 'step/end') {\n      if (event.data.turn !== turn || state.kind === 'idle'\n        || !sameAttempt(state, event.data.turn, event.data.step)) {\n        invalid = true\n        continue\n      }\n      if (state.kind === 'open' && !closeOpen()) invalid = true\n      if (!invalid) state = { kind: 'idle' }\n    }\n  }\n\n  return invalid || !sawEnd || state.kind !== 'idle' ? undefined : aggregateAttempts(attempts)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
