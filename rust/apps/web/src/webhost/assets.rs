@@ -403,6 +403,8 @@ mod tests {
         assert!(html.contains("\"apiBase\":\"api\""));
         assert!(html.contains("\"assetBase\":\"./\""));
         assert!(!html.contains("unsafe-inline"));
+        assert!(!html.contains("globalThis.__DSH_BOOT_READY__"));
+        assert!(!html.contains("<script>("));
     }
 
     #[tokio::test]
@@ -1018,24 +1020,19 @@ pub fn register_boot_config_injection(
     Ok(server.on_index_inject(boot_config_injection_hook(host_origin)?))
 }
 
-/// Build the production injection hook used by the integrated host. The hook
-/// derives the actual listened origin at render time, so an ephemeral port 0
-/// configuration never publishes a dead stream base. Before listen, or in an
-/// embedded caller that renders without a socket, the stream base is omitted
-/// and the client resolves the document mount instead.
-pub fn dynamic_boot_config_injection_hook(server: &Arc<WebServer>) -> BootConfigInjectionHook {
-    let server = Arc::downgrade(server);
+/// Build the production injection hook used by the integrated host. API,
+/// WebSocket, and asset bases deliberately stay document-relative: a reverse
+/// proxy or non-root public mount is the browser's authoritative transport
+/// base, whereas the privately bound socket origin is not meaningful to a
+/// remote client. Explicit desktop/embedded carriers can still use
+/// [`host_boot_config`] to inject a validated transport override.
+pub fn dynamic_boot_config_injection_hook(_server: &Arc<WebServer>) -> BootConfigInjectionHook {
+    let injection = boot_config_injection(
+        &served_boot_config(None).expect("fixed document-relative boot bases are valid"),
+    )
+    .expect("validated served boot config always renders as JSON data");
     Arc::new(move |rows, _peer| {
-        let Some(server) = server.upgrade() else {
-            return;
-        };
-        let config = served_boot_config(server.origin().ok())
-            .expect("webserver origins and fixed document-relative bases are validated");
-        rows.insert(
-            0,
-            boot_config_injection(&config)
-                .expect("validated served boot config always renders as JSON data"),
-        );
+        rows.insert(0, injection.clone());
     })
 }
 

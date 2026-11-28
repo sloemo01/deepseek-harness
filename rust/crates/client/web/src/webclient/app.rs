@@ -37,6 +37,8 @@ pub struct BrowserClientComposition {
     pub context: BrowserCompositionContext,
     pub registry: BrowserModuleRegistry,
     pub status: BrowserCompositionStatus,
+    boot_app: Option<BrowserApp>,
+    initial_route: Option<InitialRoute>,
 }
 
 impl BrowserClientComposition {
@@ -45,7 +47,28 @@ impl BrowserClientComposition {
             context: BrowserCompositionContext::new(),
             registry: BrowserModuleRegistry::new(),
             status: BrowserCompositionStatus::Created,
+            boot_app: None,
+            initial_route: None,
         }
+    }
+
+    /// Attach the validated boot application state before activation. The
+    /// composition consumes its workspace/session deep link exactly once during
+    /// activation and keeps the transport/asset resolver available to the boot
+    /// host through [`BrowserApp::transport_hooks`].
+    pub fn attach_boot_app(&mut self, app: BrowserApp) {
+        self.boot_app = Some(app);
+    }
+
+    /// Boot application state attached by the host, when present.
+    pub fn boot_app(&self) -> Option<&BrowserApp> {
+        self.boot_app.as_ref()
+    }
+
+    /// Startup route consumed at activation. Later remounts read this consumed
+    /// composition value rather than re-consuming browser boot state.
+    pub fn initial_route(&self) -> Option<&InitialRoute> {
+        self.initial_route.as_ref()
     }
 
     /// Install the static shell graph. The root shell entry declares exactly the
@@ -94,6 +117,9 @@ impl BrowserClientComposition {
     /// factories are statically linked; asynchronous bundle loading remains in
     /// the u143c adapter lane above this composition root.
     pub fn activate(&mut self) {
+        if let Some(app) = &mut self.boot_app {
+            self.initial_route = app.consume_initial_route();
+        }
         if let Err(error) = self.install_shell() {
             self.status = BrowserCompositionStatus::Failed(vec![error]);
             return;
@@ -449,6 +475,30 @@ mod composition_tests {
                 .diagnostics()
                 .iter()
                 .any(|row| row.contains("ui-chat installed"))
+        );
+    }
+
+    #[test]
+    fn activation_consumes_the_boot_deep_link_exactly_once() {
+        let app = BrowserApp::with_location_text(
+            "https://page.test/mount/",
+            "https://page.test/mount/#/workspace/ws",
+            "{}",
+        )
+        .unwrap();
+        let mut composition = BrowserClientComposition::new();
+        composition.attach_boot_app(app);
+        composition.activate();
+        assert_eq!(
+            composition
+                .initial_route()
+                .and_then(InitialRoute::workspace_id),
+            Some("ws")
+        );
+        assert!(
+            composition
+                .boot_app()
+                .is_some_and(|app| app.initial_route().is_none())
         );
     }
 
