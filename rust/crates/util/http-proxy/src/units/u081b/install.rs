@@ -31,6 +31,17 @@ struct ProcessProxyState {
 static PROCESS_PROXY_STATE: LazyLock<Mutex<ProcessProxyState>> =
     LazyLock::new(|| Mutex::new(ProcessProxyState::default()));
 
+/// Serialize this module's process-environment write batches against one
+/// another. Reads remain ordinary `std::env` reads, matching the process-wide
+/// contract the TypeScript package exposes.
+static ENVIRONMENT_WRITE_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
+
+fn environment_write_lock() -> MutexGuard<'static, ()> {
+    ENVIRONMENT_WRITE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 fn process_proxy_state() -> MutexGuard<'static, ProcessProxyState> {
     PROCESS_PROXY_STATE
         .lock()
@@ -160,7 +171,10 @@ fn snapshot_proxy_env() -> BTreeMap<String, Option<String>> {
         POLICY_ENV_NAMES.no_proxy,
     ] {
         for name in names {
-            snapshot.insert(name.to_string(), std::env::var(name).ok());
+            snapshot.insert(
+                name.to_string(),
+                std::env::var_os(name).map(|value| value.to_string_lossy().into_owned()),
+            );
         }
     }
     snapshot
@@ -170,9 +184,10 @@ fn write_environment(name: &str, value: Option<&str>) {
     match value {
         // Environment mutation is process-global on every supported platform.
         // The original library's contract is expressly to publish and restore
-        // this process-wide state; all writes made by this module are serialized
-        // through `PROCESS_PROXY_STATE`, and callers retain the same responsibility
-        // they have in Node not to mutate these names concurrently.
+        // this process-wide state. Writes made by this module are serialized
+        // against one another; as with the Node library, no in-process component
+        // may concurrently mutate or read these names while installation or
+        // disposal is applying a batch.
         Some(value) => unsafe { std::env::set_var(name, value) },
         None => unsafe { std::env::remove_var(name) },
     }
@@ -185,6 +200,7 @@ struct EnvWriteUndo {
 
 impl EnvWriteUndo {
     fn restore(self) {
+        let _lock = environment_write_lock();
         for (name, value) in self.previous {
             write_environment(&name, value.as_deref());
         }
@@ -195,6 +211,7 @@ impl EnvWriteUndo {
 /// whose value is `None`. The snapshot is taken before the first write so a
 /// case-folded platform cannot read back a value written by this same batch.
 fn write_proxy_env(values: &BTreeMap<String, Option<String>>) -> EnvWriteUndo {
+    let _lock = environment_write_lock();
     let previous = snapshot_proxy_env();
     for name in previous.keys() {
         write_environment(name, values.get(name).and_then(Option::as_deref));
@@ -641,10 +658,61 @@ mod tests {
             [format!("GET http://origin.test/probe HTTP/1.1")]
         );
 
+        // The same installed dispatcher still bypasses loopback: this request
+        // reaches the local server directly, which observes origin-form rather
+        // than the absolute-form target a proxy receives.
+        let (direct_origin, direct_seen, direct_server) = start_recording_proxy().await;
+        let direct_target = test_url(&format!("{direct_origin}/probe"));
+        assert!(matches!(
+            proxy_route_for(&direct_target),
+            ProxyRoute::Direct
+        ));
+        let direct_body = dispatcher
+            .client()
+            .get(direct_target.clone())
+            .send()
+            .await
+            .expect("direct response")
+            .text()
+            .await
+            .expect("direct body");
+        assert_eq!(direct_body, "VIA-PROXY");
+        assert_eq!(
+            direct_seen
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .as_slice(),
+            ["GET /probe HTTP/1.1"]
+        );
+
         installation.dispose().await;
         assert!(matches!(proxy_route_for(&target), ProxyRoute::Direct));
         assert!(std::env::var("HTTP_PROXY").is_err());
         assert!(std::env::var("http_proxy").is_err());
+        server.await.expect("proxy server task");
+        direct_server.await.expect("direct server task");
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn https_requests_open_a_connect_tunnel_through_the_installed_policy() {
+        let (_lock, _restore_env) = clean_proxy_environment().await;
+        let (proxy_url, seen, server) = start_recording_proxy().await;
+        let lookup = env(&[("HTTPS_PROXY", &proxy_url)]);
+        let (installation, _) = install(&lookup).await;
+        let target = test_url("https://origin.test/probe");
+        let ProxyRoute::Proxied { dispatcher, .. } = proxy_route_for(&target) else {
+            panic!("https target must route through the installed proxy");
+        };
+        // The fake proxy closes instead of completing TLS. The assertion is on
+        // the wire-level CONNECT request emitted before that failure.
+        assert!(dispatcher.client().get(target).send().await.is_err());
+        assert_eq!(
+            seen.lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .as_slice(),
+            ["CONNECT origin.test:443 HTTP/1.1"]
+        );
+        installation.dispose().await;
         server.await.expect("proxy server task");
     }
 
@@ -821,6 +889,33 @@ mod tests {
             Ok("http://user-proxy.example:8080")
         );
         outer.dispose().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn disposal_restores_every_environment_name_from_one_pre_write_snapshot() {
+        let (_lock, _restore_env) = clean_proxy_environment().await;
+        unsafe {
+            std::env::set_var("http_proxy", "http://before-lower.example");
+            std::env::set_var("HTTP_PROXY", "http://before-upper.example");
+        }
+        let lookup = env(&[
+            ("HTTP_PROXY", "http://127.0.0.1:9"),
+            ("HTTPS_PROXY", "http://127.0.0.1:9"),
+        ]);
+        let (installation, _) = install(&lookup).await;
+        assert_eq!(
+            std::env::var("HTTP_PROXY").as_deref(),
+            Ok("http://127.0.0.1:9")
+        );
+        installation.dispose().await;
+        assert_eq!(
+            std::env::var("http_proxy").as_deref(),
+            Ok("http://before-lower.example")
+        );
+        assert_eq!(
+            std::env::var("HTTP_PROXY").as_deref(),
+            Ok("http://before-upper.example")
+        );
     }
 
     #[dsh_prelude::tokio::test]

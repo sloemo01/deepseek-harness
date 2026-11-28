@@ -141,12 +141,37 @@ pub struct ProxyResolution {
     pub diagnostics: Vec<ProxyDiagnostic>,
 }
 
+/// ECMAScript White_Space plus Line_Terminator, including U+FEFF and
+/// excluding U+0085. Rust's `char::is_whitespace` makes the opposite choice
+/// for those two scalars, while both `String.trim()` and `\s` in the source
+/// follow the ECMAScript set.
+fn is_js_whitespace(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{0009}'..='\u{000d}'
+            | '\u{0020}'
+            | '\u{00a0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200a}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202f}'
+            | '\u{205f}'
+            | '\u{3000}'
+            | '\u{feff}'
+    )
+}
+
+fn trim_js(value: &str) -> &str {
+    value.trim_matches(is_js_whitespace)
+}
+
 /// Read one environment name in undici's precedence order — lowercase first,
 /// uppercase as fallback — treating a blank value as unset.
 fn read_env<E: EnvLookup + ?Sized>(env: &E, lower: &str) -> Option<(String, String)> {
     let upper = lower.to_uppercase();
     for name in [lower, upper.as_str()] {
-        let value = env.get(name).map(|value| value.trim().to_string());
+        let value = env.get(name).map(|value| trim_js(&value).to_string());
         if let Some(value) = value {
             if !value.is_empty() {
                 return Some((value, name.to_string()));
@@ -230,8 +255,8 @@ fn resolve_scheme(own: ProxyCandidate, fallbacks: &[Option<String>]) -> Option<S
 fn with_loopback(no_proxy: Option<&str>) -> String {
     let entries: Vec<&str> = no_proxy
         .unwrap_or("")
-        .split(|ch: char| ch == ',' || ch.is_whitespace())
-        .map(str::trim)
+        .split(|ch: char| ch == ',' || is_js_whitespace(ch))
+        .map(trim_js)
         .filter(|entry| !entry.is_empty())
         .collect();
     if entries.contains(&"*") {
@@ -342,8 +367,8 @@ pub fn bypasses_proxy(no_proxy: &str, url: &Url) -> bool {
         },
         |port| port.to_string(),
     );
-    for raw in no_proxy.split(|ch: char| ch == ',' || ch.is_whitespace()) {
-        let entry = raw.trim().to_lowercase();
+    for raw in no_proxy.split(|ch: char| ch == ',' || is_js_whitespace(ch)) {
+        let entry = trim_js(raw).to_lowercase();
         if entry.is_empty() {
             continue;
         }
@@ -687,6 +712,24 @@ mod tests {
             proxy_for_url(&DIRECT_POLICY, &url("https://example.com/")),
             None
         );
+    }
+
+    #[test]
+    fn whitespace_handling_follows_the_ecmascript_set() {
+        // U+FEFF is ECMAScript whitespace and therefore blank after trimming;
+        // U+0085 is Unicode White_Space but not ECMAScript whitespace, so it
+        // neither trims nor separates a bypass entry in the source grammar.
+        let resolution =
+            resolve_proxy_policy(&env(&[("http_proxy", "\u{feff}"), ("HTTP_PROXY", PROXY)]));
+        assert_eq!(resolution.policy.http_proxy.as_deref(), Some(PROXY));
+        assert!(!bypasses_proxy(
+            "example.com\u{0085}",
+            &url("http://example.com/")
+        ));
+        assert!(bypasses_proxy(
+            "example.com\u{feff}",
+            &url("http://example.com/")
+        ));
     }
 
     #[test]
