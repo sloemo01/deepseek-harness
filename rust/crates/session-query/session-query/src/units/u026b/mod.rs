@@ -1,115 +1,46 @@
-//! Session query service: filtering, sorting, pagination, and full-text search over sessions.
+//! Rust migration of `packages/session-query/session-query` (`u026b`).
 //!
-//! Ported from `packages/session-query/session-query/src/index.ts`.
+//! This unit owns logical session metadata, semantic extraction/filtering,
+//! positional surface projection, lineage/event tracing, and live-preferred
+//! corpus resolution.  Durable encoding, write ownership, live event emission,
+//! the native UI host, and HTTP routing remain in their owning migration lanes;
+//! they connect through the narrow persistence/live-store traits declared in
+//! `corpus` and `cold_read`.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
+pub mod cold_read;
+pub mod config;
+pub mod corpus;
+pub mod cursor;
+pub mod documents;
+pub mod extraction;
+pub mod filters;
+pub mod index;
+pub mod observation;
+pub mod sources;
+pub mod surface;
+pub mod tracing;
+pub mod types;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct SessionIndexRow {
-    pub session_id: String,
-    pub title: String,
-    pub workspace_id: Option<String>,
-    pub created_at_ms: i64,
-    pub updated_at_ms: i64,
-    pub event_count: u64,
-    pub archived: bool,
-    pub pinned: bool,
-    pub searchable_text: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct SessionQueryFilter {
-    pub workspace_id: Option<String>,
-    pub include_archived: bool,
-    pub query: Option<String>,
-    pub limit: Option<usize>,
-    pub offset: usize,
-}
-
-/// Filter, rank (pinned first, then newest `updated_at_ms`), and paginate session rows.
-pub fn query_sessions(
-    rows: &[SessionIndexRow],
-    filter: &SessionQueryFilter,
-) -> Vec<SessionIndexRow> {
-    let q_lower = filter
-        .query
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(str::to_ascii_lowercase);
-
-    let mut matched: Vec<SessionIndexRow> = rows
-        .iter()
-        .filter(|r| filter.include_archived || !r.archived)
-        .filter(|r| {
-            filter
-                .workspace_id
-                .as_deref()
-                .is_none_or(|ws| r.workspace_id.as_deref() == Some(ws))
-        })
-        .filter(|r| {
-            q_lower.as_deref().is_none_or(|q| {
-                r.title.to_ascii_lowercase().contains(q)
-                    || r.searchable_text.to_ascii_lowercase().contains(q)
-            })
-        })
-        .cloned()
-        .collect();
-
-    matched.sort_by(|a, b| {
-        b.pinned
-            .cmp(&a.pinned)
-            .then_with(|| b.updated_at_ms.cmp(&a.updated_at_ms))
-            .then_with(|| a.session_id.cmp(&b.session_id))
-    });
-
-    let iter = matched.into_iter().skip(filter.offset);
-    match filter.limit {
-        Some(lim) => iter.take(lim).collect(),
-        None => iter.collect(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn filters_and_orders_pinned_before_recent() {
-        let rows = vec![
-            SessionIndexRow {
-                session_id: "s1".into(),
-                title: "Old pinned".into(),
-                workspace_id: Some("w1".into()),
-                created_at_ms: 1,
-                updated_at_ms: 10,
-                event_count: 5,
-                archived: false,
-                pinned: true,
-                searchable_text: "sqlite".into(),
-            },
-            SessionIndexRow {
-                session_id: "s2".into(),
-                title: "Newer".into(),
-                workspace_id: Some("w1".into()),
-                created_at_ms: 2,
-                updated_at_ms: 20,
-                event_count: 3,
-                archived: false,
-                pinned: false,
-                searchable_text: "sqlite query".into(),
-            },
-        ];
-        let res = query_sessions(
-            &rows,
-            &SessionQueryFilter {
-                query: Some("sqlite".into()),
-                ..Default::default()
-            },
-        );
-        assert_eq!(res[0].session_id, "s1");
-        assert_eq!(res[1].session_id, "s2");
-    }
-}
+pub use cold_read::{
+    ColdSessionLog, SessionColdPersistence, SessionHandleReadResult, SessionReadHandle,
+    interrupted_turn_closers, read_cold_session_log,
+};
+pub use config::*;
+pub use corpus::{
+    LiveSessionSnapshot, LiveSessionStore, LogicalSession, MemoryLiveSessionStore, SessionCorpus,
+    SessionPersistenceSnapshot, SessionQueryPersistence,
+};
+pub use cursor::SessionSearchCursor;
+pub use documents::{build_session_event_records, build_session_event_search_documents};
+pub use extraction::extract_session_event_text;
+pub use filters::{
+    compile_session_text_filter, filter_session_event_documents, filter_session_results,
+    materialize_session_event_result_filters, materialize_session_result_filters,
+    text_filter_matches,
+};
+pub use index::{SessionQueryEngine, apply_session_list_metadata, fold_session_title};
+pub use observation::{SessionObservation, SessionObservationOptions, SessionObservationReader};
+pub use sources::assert_session_headers_compatible;
+pub use surface::{SurfaceFoldReplacement, SurfaceFoldResult, fold_surface};
+pub use tracing::{current_surface_events, event_records, trace_event, trace_session};
+pub use types::*;

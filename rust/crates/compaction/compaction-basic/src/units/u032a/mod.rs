@@ -1,80 +1,49 @@
-//! Basic compaction strategy: token estimation, tail preservation, summary assembly,
-//! and durable `surfaceOp: { op: "replace" }` event construction.
+//! Migration unit `u032a`: basic replay-aware compaction backend.
 //!
-//! Ported from `packages/compaction/compaction-basic/src/index.ts`.
+//! The unit implements the TypeOracle's load-time policy validation, exact
+//! provider/model overrides, pressure budget scaling, tool-pairing-safe surface
+//! selection, durable `compaction/start`/`summary`/`end` transaction semantics,
+//! stream assembly, summary safety checks, and checkpoint framing.  Session,
+//! token-meter, LLM-streaming, model-info, pruning, and agent-maintenance seams
+//! are narrow documented facades so their owning crates can integrate without
+//! weakening this unit's behavior.
 
-use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::{Value, json};
+pub mod config;
+pub mod engine;
+pub mod region;
+pub mod session;
+pub mod summarizer;
+pub mod types;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct BasicCompactionConfig {
-    pub trigger_tokens: usize,
-    pub target_tokens: usize,
-    pub keep_recent_messages: usize,
-}
-
-impl Default for BasicCompactionConfig {
-    fn default() -> Self {
-        Self {
-            trigger_tokens: 96_000,
-            target_tokens: 48_000,
-            keep_recent_messages: 6,
-        }
-    }
-}
-
-/// Fast conservative token estimator (~4 UTF-8 bytes per token).
-pub fn estimate_message_tokens(message: &Value) -> usize {
-    let serialized = message.to_string();
-    serialized.len().div_ceil(4)
-}
-
-pub fn estimate_total_tokens(messages: &[Value]) -> usize {
-    messages.iter().map(estimate_message_tokens).sum()
-}
-
-/// Partition messages into `(older_to_summarize, preserved_tail)`.
-pub fn split_for_compaction(messages: &[Value], keep_recent: usize) -> (&[Value], &[Value]) {
-    if messages.len() <= keep_recent {
-        return (&[], messages);
-    }
-    let split = messages.len() - keep_recent;
-    (&messages[..split], &messages[split..])
-}
-
-/// Build the durable `compaction/commit` replacement payload with `surfaceOp: { op: "replace" }`.
-pub fn build_compaction_replace_payload(summary: &str, preserved_tail: &[Value]) -> Value {
-    let mut messages = Vec::with_capacity(preserved_tail.len() + 1);
-    messages.push(json!({
-        "role": "system",
-        "content": format!("<compaction-summary>\n{}\n</compaction-summary>", summary.trim()),
-    }));
-    messages.extend(preserved_tail.iter().cloned());
-    json!({
-        "type": "compaction/commit",
-        "surfaceOp": { "op": "replace" },
-        "data": {
-            "summary": summary,
-            "messages": messages,
-        }
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn splits_tail_and_builds_replace_payload() {
-        let msgs: Vec<Value> = (0..8)
-            .map(|i| json!({ "role": "user", "content": format!("msg-{i}") }))
-            .collect();
-        let (older, tail) = split_for_compaction(&msgs, 3);
-        assert_eq!(older.len(), 5);
-        assert_eq!(tail.len(), 3);
-        let ev = build_compaction_replace_payload("condensed", tail);
-        assert_eq!(ev["surfaceOp"]["op"], "replace");
-        assert_eq!(ev["data"]["messages"].as_array().unwrap().len(), 4);
-    }
-}
+pub use config::{
+    ConfigError, DEFAULT_HEADROOM_TOKENS, DEFAULT_RETAIN_RATIO, DEFAULT_THRESHOLD_RATIO,
+    TargetPressureConfigError, resolve_compact_spec, resolve_config, resolve_config_value,
+    resolve_target_policy,
+};
+pub use engine::{
+    BasicCompactionEngine, CompactionTrigger, ModelContextInfo, ModelInfoProvider,
+    StaticModelInfoProvider, ToolResultPruner,
+};
+pub use region::{
+    CompactionError, CompactionResult, CompactionStability, CompactionSummarizer,
+    CompactionTransactionOptions, CompactionTransactionResult, ManualCompactionError,
+    ManualCompactionErrorCode, RegionDependencies, ShadowedRange, SummaryRecovery,
+    answered_route_apply, assert_no_active_compaction, compact_surface_region,
+    select_compactable_range,
+};
+pub use session::{
+    CommandId, CompactionId, EpochHeader, HeuristicTokenMeter, RequestConfig, Session,
+    SessionEvent, SessionSeq, SurfaceOp, TokenMeasurement, TokenMeter, TokenNode,
+    compact_checkpoint_source, create_user_message, is_compact_checkpoint_source,
+    is_surface_eligible_type, tool_pairing_balanced_after, tool_pairing_balanced_before,
+};
+pub use summarizer::{
+    BlockAssembler, CHECKPOINT_PREAMBLE, COMPACTION_INSTRUCTION, CancellationToken, ContentBlock,
+    FinishReason, GenerateOptions, HarnessError, LlmStreamProvider, Message, SUMMARY_CLOSE_TAG,
+    SUMMARY_OPEN_TAG, StreamChunk, SummarizationInput, SummaryResult, SummaryRoute, TokenUsage,
+    frame_summary, summarize_with_llm, summary_text,
+};
+pub use types::{
+    BasicCompactionConfig, CompactionPolicyConfig, ModelCompactPolicyConfig, ResolvedCompactSpec,
+    ResolvedConfig, ResolvedRetention, ResolvedTargetPolicy, RouteTarget,
+};

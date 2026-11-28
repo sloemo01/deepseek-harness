@@ -1,3 +1,27 @@
-//! Migration unit `u021a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Rust migration of `packages/subagent/subagent` (`u021a`).
+pub mod archive;
+pub mod assistant_output;
+pub mod catalog;
+pub mod control;
+pub mod depth;
+pub mod error;
+pub mod lifecycle;
+pub mod manager;
+pub mod names;
+pub mod out_of_process;
+pub mod projection;
+pub mod structured;
+pub mod types;
+pub use archive::*;
+pub use assistant_output::*;
+pub use catalog::*;
+pub use control::*;
+pub use depth::*;
+pub use error::*;
+pub use lifecycle::*;
+pub use manager::*;
+pub use names::*;
+pub use out_of_process::*;
+pub use projection::*;
+pub use structured::*;
+pub use types::*;
