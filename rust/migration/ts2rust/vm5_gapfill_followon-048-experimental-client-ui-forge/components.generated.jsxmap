@@ -1,0 +1,947 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/client-ui-forge/src/client/BaseMenu.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{group.id}",
+    "role": "\"group\"",
+    "aria-label": "{group.label}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "group.id !== 'automatic' && <div className={css.label} role=\"presentation\">{group.label}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "group.options.map((option) => {\n          const selected = (option.base?.ref ?? null) === (chosen?.ref ?? null)\n          return (\n            <MenuItemButton key={option.key} icon={<IconBranchOutlineRegular size={14} />} current={selected}\n              onSelect={() => { pick(option.base) }}>\n              <span className={css.option}>\n                <span className={css.name}>{option.name}</span>\n                {option.tag !== undefined && <span className={css.tag}>{option.tag}</span>}\n                {selected && <IconCheckOutlineRegular size={14} className={css.check} />}\n              </span>\n            </MenuItemButton>\n          )\n        })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/BaseMenu.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{shown}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"start\"",
+    "className": "{css.anchor}",
+    "listClassName": "{css.menu}",
+    "onClose": "{close}",
+    "search": "{{ label: t('diff.base.search'), value: query, onChange: setQuery, skipAutoFocusOnTouch: true }}",
+    "anchor": "{(\n        <Tooltip label={t('diff.base.aria', { base: label })} side=\"bottom\" portal delayMs={500}>\n          <button type=\"button\" className={clsx(css.trigger, missing && css.missing)} aria-haspopup=\"menu\" aria-expanded={shown}\n            aria-label={t('diff.base.aria', { base: label })} data-forge-base={chosen?.ref ?? ''}\n            onClick={() => { if (shown) close(); else setOpen(true) }}>\n            {missing && <IconWarningTriangleOutlineRegular size={12} className={css.warning} />}\n            <span className={css.triggerName}>{label}</span>\n            <IconChevronDownOutlineRegular size={12} />\n          </button>\n        </Tooltip>\n      )}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.root}",
+        "data-forge-base-menu": "\"\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.rows}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "body"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.note}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('diff.base.note')"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "Row",
+  "props": {
+    "key": "{node.path}",
+    "node": "{node}",
+    "depth": "{depth}",
+    "done": "{done}",
+    "props": "{props}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "role": "{menu ? 'menuitem' : undefined}",
+    "className": "{clsx(css.row, !directory && state.selected === node.path && css.selected, viewed && css.viewed)}",
+    "style": "{{ paddingInlineStart: `${8 + depth * 14}px` }}",
+    "aria-label": "{renamed ?? node.path}",
+    "aria-expanded": "{directory ? expanded : undefined}",
+    "aria-description": "{viewed ? t(directory ? 'viewed.directory' : 'viewed.label') : undefined}",
+    "data-viewed": "{viewed ? '' : undefined}",
+    "aria-current": "{!directory && state.selected === node.path ? 'true' : undefined}",
+    "...marquee": "spread",
+    "onKeyDown": "{(event) => {\n        if (!directory || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return\n        event.preventDefault()\n        if ((event.key === 'ArrowRight') !== expanded) toggle(node.path)\n      }}",
+    "onClick": "{(event) => { if (directory) { event.stopPropagation(); toggle(node.path) } else jump(node.path) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.chevron}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "directory && <IconChevronDownOutlineRegular size={12} className={clsx(!expanded && css.collapsed)} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "directory ? <IconFolderCloseRegular size={14} /> : <FileTypeIcon path={node.path} size={14} />"
+    },
+    {
+      "type": "element",
+      "tag": "MarqueeText",
+      "props": {
+        "ref": "{nameRef}",
+        "className": "{css.name}",
+        "data-forge-tree-name": "\"\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "node.name"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "threads > 0 && (\n        <Tooltip label={t('thread.treeCount', { count: threads })} portal side=\"bottom\" delayMs={500}>\n          <span className={css.threads}>{threads}</span>\n        </Tooltip>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "node.kind === 'file' && <Counts file={node.file} t={t} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {},
+  "children": [
+    {
+      "type": "expression",
+      "text": "renamed === null ? button : <Tooltip label={renamed} portal side=\"left\" delayMs={500}>{button}</Tooltip>"
+    },
+    {
+      "type": "expression",
+      "text": "node.kind === 'directory' && expanded && <Rows nodes={node.children} depth={depth + 1} done={done} props={props} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-forge-file-tree": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.search}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Input",
+          "props": {
+            "className": "{clsx(css.searchInput)}",
+            "aria-label": "{props.t('diff.filterFiles')}",
+            "placeholder": "{props.t('diff.filterFiles')}",
+            "value": "{props.state.query}",
+            "onChange": "{(event) => { props.filter(event.target.value) }}",
+            "onKeyDown": "{(event) => { if (['Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(event.key)) event.stopPropagation() }}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{rows}",
+        "className": "{css.rows}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "nodes.length === 0 ? <div className={css.empty}>{props.t('diff.noMatchingFiles')}</div> : <Rows nodes={nodes} depth={0} done={done} props={props} />"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{visible && open}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"start\"",
+    "className": "{css.anchor}",
+    "listClassName": "{css.menu}",
+    "onClose": "{() => { setOpen(false) }}",
+    "anchor": "{<button type=\"button\" className={css.trigger} aria-haspopup=\"menu\" aria-expanded={visible && open} disabled={props.files.length === 0}\n      onClick={() => { setOpen(value => !value) }}>\n      <span className={css.triggerLabel}>{loading ? props.t('diff.allFilesLoading') : props.t('diff.allFiles', { count: props.files.length })}</span>\n      <IconChevronDownOutlineRegular size={12} className={css.triggerChevron} />\n    </button>}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "ChangedFiles",
+      "props": {
+        "...props": "spread",
+        "menu": "true",
+        "jump": "{(path) => { setOpen(false); props.jump(path) }}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/CommitMenu.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "StateDot",
+      "props": {
+        "state": "\"ongoing\""
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "t('commits.loading')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/CommitMenu.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('commits.failed')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "variant": "\"outline\"",
+        "onClick": "{() => { setAttempt(count => count + 1) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/CommitMenu.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "MenuItemButton",
+      "props": {
+        "current": "{chosen === null}",
+        "onSelect": "{() => { pick(null) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.option}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.allTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('commits.all')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.meta}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('commits.count', { count: commits.commits.length })"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "chosen === null && <IconCheckOutlineRegular size={14} className={css.check} />"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "commits.commits.length > 0 && <div className={css.label} role=\"presentation\">{t('commits.shiftHint')}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "commits.commits.map((commit, index) => {\n        const selected = inChosen(index)\n        return (\n          <MenuItemButton key={commit.sha} current={selected} onSelect={() => { pick(commit.sha) }}>\n            <span className={css.option} data-forge-commit={commit.sha}>\n              <span className={css.sha}>{commit.sha.slice(0, SHORT)}</span>\n              <span className={css.title}>{commit.title}</span>\n              <span className={css.meta}>{formatAgo(commit.authoredAt, now, t) ?? ''}</span>\n              <span className={clsx(css.check, !selected && css.unchecked)}><IconCheckOutlineRegular size={14} /></span>\n            </span>\n          </MenuItemButton>\n        )\n      })"
+    },
+    {
+      "type": "expression",
+      "text": "commits.truncated && (\n        <div className={css.note}>\n          {t(kept === 'oldest' ? 'commits.truncatedOldest' : 'commits.truncatedNewest', { count: commits.commits.length })}\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/CommitMenu.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{shown}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"end\"",
+    "className": "{css.anchor}",
+    "listClassName": "{css.menu}",
+    "onClose": "{close}",
+    "anchor": "{(\n        <Tooltip label={t('commits.aria', { commits: label })} side=\"bottom\" portal delayMs={500}>\n          <button type=\"button\" className={clsx(css.trigger, chosen !== null && css.chosen)} aria-haspopup=\"menu\" aria-expanded={shown}\n            aria-label={t('commits.aria', { commits: label })} data-forge-commits={chosen === null ? '' : `${chosen.from}..${chosen.to}`}\n            onClick={() => { setOpen(value => !value); setRejected(false) }}>\n            <span className={css.triggerName}>{label}</span>\n            <IconChevronDownOutlineRegular size={12} />\n          </button>\n        </Tooltip>\n      )}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.rows}",
+        "data-forge-commit-menu": "\"\"",
+        "onClickCapture": "{(event) => { shift.current = event.shiftKey }}",
+        "onKeyDownCapture": "{(event) => { shift.current = event.shiftKey }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "body"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "rejected && <div className={css.rejected} role=\"status\">{t('commits.notLinear')}</div>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewComposer.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.gitAction}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "variant": "\"primary\"",
+        "className": "{clsx(other !== undefined && css.gitMain)}",
+        "disabled": "{disabled}",
+        "onClick": "{run}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "other !== undefined && <Menu open={open && !disabled} portal dense align=\"end\" autoFocus onClose={() => { setOpen(false) }}\n      anchor={<Button size=\"sm\" variant=\"primary\" className={clsx(css.gitArrow)} disabled={disabled} aria-haspopup=\"menu\" aria-expanded={open && !disabled}\n        aria-label={menuLabel} onClick={() => { setOpen(value => !value) }}><IconChevronDownOutlineRegular size={14} /></Button>}>\n      <MenuItemButton onSelect={() => { setOpen(false); menu() }}>{other}</MenuItemButton>\n    </Menu>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewComposer.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.root}",
+    "aria-label": "{t('review.range', { range })}",
+    "data-forge-comment": "{`${selection.comment.side}${selection.comment.startLine}-${selection.comment.endLine}`}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.title}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('review.range', { range })"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "textarea",
+      "props": {
+        "ref": "{input}",
+        "className": "{css.input}",
+        "rows": "{3}",
+        "defaultValue": "{selection.comment.body}",
+        "disabled": "{busy}",
+        "aria-label": "{t('review.comment')}",
+        "placeholder": "{t('review.comment')}",
+        "onChange": "{(event) => {\n          body.current = event.target.value\n          const nextEmpty = body.current.trim() === ''\n          if (nextEmpty !== empty) setEmpty(nextEmpty)\n          if (error !== null) setError(null)\n        }}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "error !== null && <div className={css.error} role=\"alert\">{error}</div>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.actions}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "className": "{clsx(css.cancel)}",
+            "disabled": "{busy}",
+            "onClick": "{close}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('review.cancel')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "variant": "{actions.queue === undefined ? 'primary' : 'outline'}",
+            "disabled": "{busy || empty}",
+            "onClick": "{() => {\n          const selected = comment()\n          settleQuote(actions.addToInput(selected), (accepted) => {\n            if (accepted) { actions.onQuoted?.(selected); close() }\n            else setError(t(copy.failed))\n          })\n        }}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t(copy.add)"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "actions.renderActions?.({\n          selection: {\n            path: selection.comment.path, side: selection.comment.side,\n            startLine: selection.comment.startLine, endLine: selection.comment.endLine,\n          },\n          empty,\n          busy,\n          send: (deliver) => { void send(async () => await deliver(body.current)) },\n        })"
+        },
+        {
+          "type": "expression",
+          "text": "visible && actions.queue !== undefined && <SplitAction disabled={busy || actions.publishingBlocked === true || empty}\n          label={t(busy ? 'review.publishing' : actions.reviewStarted === true ? 'review.queue' : 'review.startReview')}\n          run={() => { void send(actions.queue) }} menuLabel={t('review.hostActions')}\n          other={actions.publish === undefined ? undefined : t('review.publish')} menu={() => { void send(actions.publish) }} />"
+        },
+        {
+          "type": "expression",
+          "text": "actions.queue === undefined && actions.publish !== undefined && <Button size=\"sm\" variant=\"primary\"\n          disabled={busy || actions.publishingBlocked === true || empty} onClick={() => { void send(actions.publish) }}>{t('review.publish')}</Button>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ReviewThread.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.card}",
+    "data-forge-review-thread": "{thread.kind}",
+    "data-side": "{comment.side}",
+    "aria-label": "{t('review.range', { range })}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.recordHeader}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.recordInfo}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.place}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "range"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tag",
+              "props": {
+                "tone": "\"neutral\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t(status)"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "outdated && <Tag tone=\"neutral\">{t('review.outdated')}</Tag>"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "!confirming && <CardMenu label={t('review.recordActions', { range })} disabled={thread.kind === 'pending' && waiting}\n        select={select} items={thread.kind === 'pending'\n          // A draft being edited keeps Delete, the way out of a draft whose text the reader emptied.\n          ? [...editing ? [] : [{ id: 'edit', label: t('review.edit') }], { id: 'delete', label: t('review.remove') }]\n          : [{ id: 'remove', label: t('review.removeRecord') }]} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "editing\n      ? <textarea autoFocus className={composerCss.input} rows={3} value={body} disabled={locked} aria-label={t('review.comment')}\n        onChange={(event) => {\n          setBody(event.target.value)\n          if (actions.records?.editThread(thread.key, event.target.value) === true) setError(null)\n          else setError(t('review.saveFailed'))\n        }} />\n      : <div className={css.plain}>{comment.body}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "confirming && <DeleteConfirm question={t('thread.deleteConfirm')} confirmLabel={t('review.remove')} disabled={waiting} error={error}\n      cancel={() => { setError(null); setMode('view') }}\n      confirm={() => { if (actions.records?.editThread(thread.key, null) !== true) setError(t('review.saveFailed')) }} t={t} />"
+    },
+    {
+      "type": "expression",
+      "text": "error !== null && !confirming && <div className={composerCss.error} role=\"alert\">{error}</div>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.actions}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Button",
+          "props": {
+            "size": "\"sm\"",
+            "disabled": "{quoted.comment.body.trim() === ''}",
+            "onClick": "{() => {\n        settleQuote(actions.addToInput(quoted), (accepted) => { if (!accepted) setError(t(copy.failed)) })\n      }}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t(copy.add)"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "editing && <Button size=\"sm\" disabled={waiting || body.trim() === ''} onClick={() => {\n        if (save()) { setMode('view'); setError(null) } else setError(t('review.saveFailed'))\n      }}>{t('review.done')}</Button>"
+        },
+        {
+          "type": "expression",
+          "text": "thread.kind === 'pending' && queue !== undefined && mode === 'view' && !outdated && <Button size=\"sm\" disabled={waiting}\n        onClick={() => { void move(queue) }}>\n        {t(moving ? 'review.publishing' : actions.reviewStarted === true ? 'review.queue' : 'review.startReview')}\n      </Button>"
+        },
+        {
+          "type": "expression",
+          "text": "thread.kind === 'published' && actions.openLink !== undefined && <Button size=\"sm\" onClick={() => { actions.openLink?.(thread.url) }}>{t('review.recheck')}</Button>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ThreadList.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{css.item}",
+    "data-forge-thread-item": "{thread.id}",
+    "onClick": "{() => { open(entry) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Avatar",
+      "props": {
+        "author": "{first?.author ?? null}",
+        "size": "{22}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.itemMain}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.meta}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "meta(thread, place, t)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.excerpt}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "plainExcerpt(first?.body ?? '')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.tags}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "place.kind === 'outdated' && <Tag tone=\"warning\">{t('thread.outdatedTag')}</Tag>"
+            },
+            {
+              "type": "expression",
+              "text": "place.kind === 'elsewhere' && <Tag tone=\"neutral\">{t('thread.elsewhereTag')}</Tag>"
+            },
+            {
+              "type": "expression",
+              "text": "thread.resolved && <Tag tone=\"success\">{t('thread.filter.resolved')}</Tag>"
+            },
+            {
+              "type": "expression",
+              "text": "first?.author?.bot === true && <Tag tone=\"outline\">{t('thread.bot')}</Tag>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ThreadList.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.scrim}",
+        "aria-hidden": "\"true\"",
+        "onClick": "{props.close}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "aside",
+      "props": {
+        "ref": "{pane}",
+        "className": "{css.pane}",
+        "tabIndex": "{-1}",
+        "aria-label": "{t('thread.listAria', { count: threads.length })}",
+        "data-forge-thread-list": "\"\"",
+        "onKeyDown": "{escape}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.header}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.back}",
+                "onClick": "{props.close}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconChevronLeftOutlineRegular",
+                  "props": {
+                    "size": "{14}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "t('thread.back')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('thread.list')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.total}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "threads.length"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.spacer}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{t('thread.close')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.close}",
+                    "aria-label": "{t('thread.close')}",
+                    "onClick": "{props.close}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconCloseOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.filters}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "SegmentedChoice",
+              "props": {
+                "label": "{t('thread.filterAria')}",
+                "value": "{filter}",
+                "choose": "{props.choose}",
+                "segments": "{THREAD_FILTERS.map(item => ({ value: item, label: t(`thread.filter.${item}`), count: counts[item], disabledTip: null }))}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.rows}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "threads.length === 0 ? <div className={css.note}>{t('thread.empty')}</div>\n          : groups.length === 0 ? <div className={css.note}>{t('thread.none')}</div>\n            : groups.map(([path, list]) => <section key={path} className={css.group} data-forge-thread-group={path}>\n              <h3 className={css.path}><FileLabel path={path} /></h3>\n              {list.map(entry => <Item key={entry.thread.id} entry={entry} open={open} t={t} />)}\n            </section>)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.footer}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "props.truncated && <>{t('thread.truncated', { count: threads.length })}{' · '}</>"
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.link}",
+                "onClick": "{() => { props.openLink(props.url) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconRightUpOutlineRegular",
+                  "props": {
+                    "size": "{14}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "t('thread.openAll')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
