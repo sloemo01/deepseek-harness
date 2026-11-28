@@ -305,6 +305,7 @@ fn is_builtin(request: &str) -> bool {
         "readline",
         "readline/promises",
         "repl",
+        "sqlite",
         "stream",
         "stream/consumers",
         "stream/promises",
@@ -905,6 +906,11 @@ impl ResolutionRouter {
         self.moved.relocate(filename, parent)
     }
 
+    /// Node applies its realpath step before the moved-link relocation step.
+    fn relocate_resolved(&self, filename: &Path, parent: Option<&Path>) -> PathBuf {
+        self.relocate(&canonical_path(filename), parent)
+    }
+
     fn create_parent_routes(
         parent: PathBuf,
         resolution: &CompiledResolution,
@@ -1349,13 +1355,23 @@ fn exports_target(
             None => None,
         };
         if resolved.is_none() {
+            let mut best: Option<(&String, &Value)> = None;
             for (key, value) in map {
-                if key.contains('*')
-                    && let Some(pattern) = pattern_resolve(key, subpath, value, conditions)?
+                let Some(star) = key.find('*') else { continue };
+                let prefix = &key[..star];
+                let suffix = &key[star + 1..];
+                if subpath.starts_with(prefix)
+                    && subpath.ends_with(suffix)
+                    && best.is_none_or(|(selected, _)| {
+                        let selected_star = selected.find('*').unwrap_or(selected.len());
+                        prefix.len() > selected[..selected_star].len()
+                    })
                 {
-                    resolved = Some(pattern);
-                    break;
+                    best = Some((key, value));
                 }
+            }
+            if let Some((key, value)) = best {
+                resolved = pattern_resolve(key, subpath, value, conditions)?;
             }
         }
         resolved.ok_or_else(not_exported)?
@@ -1434,6 +1450,17 @@ fn resolve_as_directory(
     Ok(index.is_file().then_some(index))
 }
 
+fn directory_import(path: &Path, importer: Option<&Path>) -> ResolutionError {
+    let mut message = format!(
+        "Directory import '{}' is not supported resolving ES modules",
+        path_text(path)
+    );
+    if let Some(importer) = importer {
+        message.push_str(&format!(" imported from {}", path_text(importer)));
+    }
+    ResolutionError::new("ERR_UNSUPPORTED_DIR_IMPORT", message).with_path(path)
+}
+
 pub(crate) fn module_not_found(
     request: &str,
     importer: Option<&Path>,
@@ -1473,11 +1500,17 @@ fn resolve_package_dir(
         if file.is_file() {
             return Ok(file);
         }
+        if flavor == ModuleFlavor::Esm && file.is_dir() {
+            return Err(directory_import(&file, importer));
+        }
         return Err(module_not_found(request, importer, require_stack).with_path(&file));
     }
     if subpath != "." {
         let relative = subpath.trim_start_matches("./");
         let target = package_dir.join(relative);
+        if flavor == ModuleFlavor::Esm && target.is_dir() {
+            return Err(directory_import(&target, importer));
+        }
         if let Some(file) = resolve_as_file(&target, flavor) {
             return Ok(file);
         }
@@ -1495,12 +1528,20 @@ fn resolve_package_dir(
         if let Some(file) = resolve_as_file(&target, flavor) {
             return Ok(file);
         }
+        if let Some(file) = resolve_index(&target) {
+            return Ok(file);
+        }
         return Err(module_not_found(request, importer, require_stack).with_path(package_dir));
     }
     if let Some(file) = resolve_index(package_dir) {
         return Ok(file);
     }
-    Err(module_not_found(request, importer, require_stack).with_path(package_dir))
+    let error = module_not_found(request, importer, require_stack);
+    if manifest.is_some() {
+        Err(error.with_path(package_dir))
+    } else {
+        Err(error)
+    }
 }
 
 fn package_subpath(request: &str, name: &str) -> String {
@@ -1530,7 +1571,7 @@ pub(crate) fn native_resolve_bare(
     for search_path in &paths {
         let candidate = join_package_name(search_path, &name);
         if candidate.is_dir() {
-            return resolve_package_dir(
+            match resolve_package_dir(
                 &candidate,
                 &subpath,
                 flavor,
@@ -1538,7 +1579,14 @@ pub(crate) fn native_resolve_bare(
                 Some(parent_file),
                 vec![parent_file.to_path_buf()],
                 request,
-            );
+            ) {
+                Ok(file) => return Ok(file),
+                // A miss that never selected a file continues Node's outer
+                // node_modules lookup; package-config, exports, and selected-file
+                // failures remain fatal at the first owning copy.
+                Err(error) if error.code == "MODULE_NOT_FOUND" && error.path.is_none() => {}
+                Err(error) => return Err(error),
+            }
         }
         if flavor == ModuleFlavor::Cjs && subpath == "." {
             if candidate.is_file() {
@@ -1595,9 +1643,10 @@ fn format_for_file(file: &Path) -> ModuleFormat {
 }
 
 pub(crate) fn result_for_file(file: &Path) -> ResolveResult {
+    let file = canonical_path(file);
     ResolveResult {
-        format: format_for_file(file),
-        url: path_to_file_url(file),
+        format: format_for_file(&file),
+        url: path_to_file_url(&file),
     }
 }
 
@@ -1633,16 +1682,26 @@ pub(crate) fn imports_target(
         return Ok(None);
     };
     let mut value = imports.get(request);
+    let mut pattern_key: Option<&String> = None;
     if value.is_none() {
         for (key, candidate) in imports {
-            if key.contains('*') {
-                let star = key.find('*').unwrap_or(key.len());
-                let prefix = &key[..star];
-                let suffix = &key[star + 1..];
-                if request.starts_with(prefix) && request.ends_with(suffix) {
-                    value = Some(candidate);
-                    break;
-                }
+            if !key.contains('*') {
+                continue;
+            }
+            let star = key.find('*').unwrap_or(key.len());
+            let prefix = &key[..star];
+            let suffix = &key[star + 1..];
+            if request.starts_with(prefix)
+                && request.ends_with(suffix)
+                && pattern_key.is_none_or(|selected| {
+                    prefix.len() > {
+                        let star = selected.find('*').unwrap_or(selected.len());
+                        selected[..star].len()
+                    }
+                })
+            {
+                value = Some(candidate);
+                pattern_key = Some(key);
             }
         }
     }
@@ -1657,12 +1716,7 @@ pub(crate) fn imports_target(
         )
         .with_path(&manifest_path)
     })?;
-    if let Some(key) = imports.keys().find(|key| {
-        key.contains('*') && {
-            let star = key.find('*').unwrap_or(key.len());
-            request.starts_with(&key[..star]) && request.ends_with(&key[star + 1..])
-        }
-    }) {
+    if let Some(key) = pattern_key {
         let star = key.find('*').unwrap_or(key.len());
         let prefix = &key[..star];
         let suffix = &key[star + 1..];
@@ -1710,6 +1764,28 @@ pub(crate) fn resolve_file_url_specifier(
     Ok(Some(path))
 }
 
+fn rewrite_imported_package_error(
+    mut error: ResolutionError,
+    routed_parent_url: &str,
+    parent_url: &str,
+) -> ResolutionError {
+    if !matches!(
+        error.code.as_str(),
+        "ERR_MODULE_NOT_FOUND" | "ERR_PACKAGE_PATH_NOT_EXPORTED"
+    ) {
+        return error;
+    }
+    let mut message = error.message.replace(routed_parent_url, parent_url);
+    if let (Ok(routed_path), Ok(parent_path)) = (
+        file_url_to_path(routed_parent_url),
+        file_url_to_path(parent_url),
+    ) {
+        message = message.replace(&path_text(routed_path), &path_text(parent_path));
+    }
+    error.message = message;
+    error
+}
+
 fn conditions_are_defaults(conditions: &BTreeSet<String>, flavor: ModuleFlavor) -> bool {
     let expected: BTreeSet<String> = match flavor {
         ModuleFlavor::Esm => ["node".to_owned(), "import".to_owned()]
@@ -1742,8 +1818,14 @@ impl ResolutionRouter {
         if let Some(file) = resolve_file_url_specifier(request, parent_url)? {
             if file.is_file() {
                 let parent = file_url_to_path(parent_url).ok();
-                let relocated = self.relocate(&file, parent.as_deref());
+                let relocated = self.relocate_resolved(&file, parent.as_deref());
                 return Ok(result_for_file(&relocated));
+            }
+            if file.is_dir() {
+                return Err(directory_import(
+                    &file,
+                    file_url_to_path(parent_url).ok().as_deref(),
+                ));
             }
             return Err(ResolutionError::new(
                 "ERR_MODULE_NOT_FOUND",
@@ -1758,7 +1840,11 @@ impl ResolutionRouter {
             {
                 if bare_package_name(&target).is_some() {
                     let manifest_url = path_to_file_url(&manifest_path);
-                    return self.resolve_esm(&target, &manifest_url, conditions);
+                    return self
+                        .resolve_esm(&target, &manifest_url, conditions)
+                        .map_err(|error| {
+                            rewrite_imported_package_error(error, &manifest_url, parent_url)
+                        });
                 }
                 if target.starts_with("./") || target.starts_with("../") {
                     let file = manifest_path
@@ -1798,7 +1884,7 @@ impl ResolutionRouter {
                 Vec::new(),
                 request,
             )?;
-            let relocated = self.relocate(&file, Some(&parent_path));
+            let relocated = self.relocate_resolved(&file, Some(&parent_path));
             return Ok(result_for_file(&relocated));
         }
         let state = self.route_url(request, parent_url);
@@ -1806,7 +1892,7 @@ impl ResolutionRouter {
             if let Ok(url) = Url::parse(&cached.url)
                 && let Ok(file) = url.to_file_path()
             {
-                let relocated = self.relocate(&file, Some(&parent_path));
+                let relocated = self.relocate_resolved(&file, Some(&parent_path));
                 if relocated != file {
                     return Ok(result_for_file(&relocated));
                 }
@@ -1828,7 +1914,7 @@ impl ResolutionRouter {
             }
             _ => native_resolve_bare(request, &parent_path, ModuleFlavor::Esm, conditions, None)?,
         };
-        let relocated = self.relocate(&file, Some(&parent_path));
+        let relocated = self.relocate_resolved(&file, Some(&parent_path));
         let result = result_for_file(&relocated);
         if state.is_some() {
             self.update_cached_esm(parent_url, request, &result);
@@ -1844,7 +1930,8 @@ impl ResolutionRouter {
         conditions: &BTreeSet<String>,
     ) -> Result<PathBuf, ResolutionError> {
         let cacheable = conditions_are_defaults(conditions, ModuleFlavor::Cjs);
-        if explicit_paths.is_some() {
+        let bypass_interception = explicit_paths.is_some();
+        if explicit_paths.is_some() && bare_package_name(request).is_some() {
             let paths = explicit_paths.map(|roots| {
                 roots
                     .into_iter()
@@ -1852,13 +1939,10 @@ impl ResolutionRouter {
                     .collect()
             });
             return native_resolve_bare(request, parent, ModuleFlavor::Cjs, conditions, paths)
-                .map(|file| self.relocate(&file, Some(parent)));
+                .map(|file| self.relocate_resolved(&file, Some(parent)));
         }
         if is_builtin(request) {
-            return Err(ResolutionError::new(
-                "MODULE_NOT_FOUND",
-                format!("Cannot find module '{request}'"),
-            ));
+            return Ok(PathBuf::from(request));
         }
         if request.starts_with("./")
             || request.starts_with("../")
@@ -1874,10 +1958,10 @@ impl ResolutionRouter {
                     .join(request)
             };
             if let Some(file) = resolve_as_file(&base, ModuleFlavor::Cjs) {
-                return Ok(self.relocate(&file, Some(parent)));
+                return Ok(self.relocate_resolved(&file, Some(parent)));
             }
             if let Some(file) = resolve_as_directory(&base, ModuleFlavor::Cjs, conditions)? {
-                return Ok(self.relocate(&file, Some(parent)));
+                return Ok(self.relocate_resolved(&file, Some(parent)));
             }
             return Err(module_not_found(request, None, vec![parent.to_path_buf()]).with_path(base));
         }
@@ -1885,7 +1969,15 @@ impl ResolutionRouter {
             if let Some((target, manifest_path)) = imports_target(parent, request, conditions)? {
                 if bare_package_name(&target).is_some() {
                     let anchor = manifest_path.clone();
-                    return self.resolve_cjs(&target, &anchor, None, conditions);
+                    return self
+                        .resolve_cjs(&target, &anchor, None, conditions)
+                        .map_err(|error| {
+                            rewrite_imported_package_error(
+                                error,
+                                &path_to_file_url(&manifest_path),
+                                &path_to_file_url(parent),
+                            )
+                        });
                 }
                 if target.starts_with("./") || target.starts_with("../") {
                     let base = manifest_path
@@ -1915,14 +2007,19 @@ impl ResolutionRouter {
                 vec![parent.to_path_buf()],
                 request,
             )
-            .map(|file| self.relocate(&file, Some(parent)));
+            .map(|file| self.relocate_resolved(&file, Some(parent)));
         }
-        let Some(state) = self.route_path(request, parent, cacheable, conditions) else {
+        let state = if bypass_interception {
+            None
+        } else {
+            self.route_path(request, parent, cacheable, conditions)
+        };
+        let Some(state) = state else {
             return native_resolve_bare(request, parent, ModuleFlavor::Cjs, conditions, None)
-                .map(|file| self.relocate(&file, Some(parent)));
+                .map(|file| self.relocate_resolved(&file, Some(parent)));
         };
         if let Some(cached) = &state.cjs {
-            return Ok(self.relocate(cached, Some(parent)));
+            return Ok(self.relocate_resolved(cached, Some(parent)));
         }
         let file = match &state.route {
             ResolutionRoute::Native { .. } => {
@@ -1949,7 +2046,7 @@ impl ResolutionRouter {
                 }
             }
         };
-        let relocated = self.relocate(&file, Some(parent));
+        let relocated = self.relocate_resolved(&file, Some(parent));
         if cacheable {
             self.update_cached_cjs(parent, request, &relocated);
         }
@@ -1978,6 +2075,12 @@ pub(crate) fn resolve_native_esm(
         if file.is_file() {
             return Ok(result_for_file(&file));
         }
+        if file.is_dir() {
+            return Err(directory_import(
+                &file,
+                file_url_to_path(parent_url).ok().as_deref(),
+            ));
+        }
         return Err(ResolutionError::new(
             "ERR_MODULE_NOT_FOUND",
             format!("Cannot find module '{request}' imported from {parent_url}"),
@@ -1989,7 +2092,9 @@ pub(crate) fn resolve_native_esm(
         && let Some((target, manifest_path)) = imports_target(&parent_path, request, conditions)?
     {
         if bare_package_name(&target).is_some() {
-            return resolve_native_esm(&target, &path_to_file_url(&manifest_path), conditions);
+            let manifest_url = path_to_file_url(&manifest_path);
+            return resolve_native_esm(&target, &manifest_url, conditions)
+                .map_err(|error| rewrite_imported_package_error(error, &manifest_url, parent_url));
         }
         if target.starts_with("./") || target.starts_with("../") {
             let file = manifest_path
@@ -2368,7 +2473,7 @@ mod tests {
             interception
                 .resolve_cjs("@deepseek-ai/dsh-core/sub.cjs", &profile.join("entry.cjs"))
                 .unwrap(),
-            ancestor
+            canonical_path(ancestor)
         );
         fs::remove_dir_all(root).ok();
     }

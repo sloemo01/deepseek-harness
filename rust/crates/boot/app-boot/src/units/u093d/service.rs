@@ -549,10 +549,10 @@ fn media_type(path: &Path) -> Option<&'static str> {
         .map(str::to_lowercase)
         .as_deref()
     {
-        Some(".svg") => Some("image/svg+xml"),
-        Some(".png") => Some("image/png"),
-        Some(".jpg") | Some(".jpeg") => Some("image/jpeg"),
-        Some(".webp") => Some("image/webp"),
+        Some("svg") => Some("image/svg+xml"),
+        Some("png") => Some("image/png"),
+        Some("jpg") | Some("jpeg") => Some("image/jpeg"),
+        Some("webp") => Some("image/webp"),
         _ => None,
     }
 }
@@ -832,6 +832,41 @@ mod tests {
             .unwrap();
         assert_eq!(first, second);
         assert_eq!(first.version.as_deref(), Some("1.2.3"));
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn metadata_reads_exported_and_manifest_icons_without_executing_entries() {
+        let root = temp_root();
+        let package = root.join("node_modules/iconized");
+        write(
+            &package.join("package.json"),
+            r#"{"name":"iconized","exports":{"./package.json":"./package.json","./icon":"./icon.svg"}}"#,
+        );
+        write(&package.join("icon.svg"), "<svg/>");
+        let parent = path_to_file_url(root.join("entry.mjs"));
+        let service = PluginPackages::new(PluginPackagesConfig::default());
+        let meta = service.meta_of("iconized", &parent).unwrap();
+        assert_eq!(
+            meta.icon.as_deref(),
+            Some("data:image/svg+xml;base64,PHN2Zy8+")
+        );
+        fs::remove_dir_all(&root).ok();
+
+        let root = temp_root();
+        let package = root.join("node_modules/legacy-iconized");
+        write(
+            &package.join("package.json"),
+            r#"{"name":"legacy-iconized","icon":"legacy.svg","exports":{"./package.json":"./package.json"}}"#,
+        );
+        write(&package.join("legacy.svg"), "legacy");
+        let parent = path_to_file_url(root.join("entry.mjs"));
+        let service = PluginPackages::new(PluginPackagesConfig::default());
+        let meta = service.meta_of("legacy-iconized", &parent).unwrap();
+        assert_eq!(
+            meta.icon.as_deref(),
+            Some("data:image/svg+xml;base64,bGVnYWN5")
+        );
         fs::remove_dir_all(root).ok();
     }
 
