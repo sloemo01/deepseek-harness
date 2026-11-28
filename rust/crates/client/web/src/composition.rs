@@ -12,7 +12,10 @@ use std::sync::Arc;
 use dsh_ui_prelude::serde::{Deserialize, Serialize};
 use dsh_ui_prelude::serde_json::{self, Value};
 
-use crate::navigation::{SessionRow, SidebarProjection, WorkspaceRow};
+use crate::navigation::{
+    NavigationAction, NavigationController, NavigationEffect, NavigationStreamEvent, SessionRow,
+    SidebarProjection, WorkspaceRow,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "dsh_ui_prelude::serde", rename_all = "kebab-case")]
@@ -347,6 +350,11 @@ pub struct ActivationDiagnostic {
 #[derive(Default)]
 pub struct BrowserModuleRegistry {
     pub slots: BrowserSlotRegistry,
+    /// Continuous workspace/session navigation projection owned by the
+    /// composition rather than recreated per sidebar render. Transport adapters
+    /// feed follow frames into this object; render passes read its revisioned
+    /// projection.
+    pub navigation: NavigationController,
     modules: BTreeMap<String, BrowserModuleRecord>,
     registration_order: Vec<String>,
     activation_order: Vec<String>,
@@ -354,6 +362,32 @@ pub struct BrowserModuleRegistry {
 }
 
 impl BrowserModuleRegistry {
+    /// Ingest one continuous workspace/session stream frame. Duplicate frames
+    /// are invalidation-neutral inside the navigation controller.
+    pub fn apply_navigation_stream_event(&mut self, event: NavigationStreamEvent) -> bool {
+        self.navigation.apply_stream_event(event)
+    }
+
+    /// Dispatch a user navigation gesture and return backend effects for the
+    /// transport/object-layer adapter to execute.
+    pub fn dispatch_navigation_action(
+        &mut self,
+        action: NavigationAction,
+    ) -> Vec<NavigationEffect> {
+        self.navigation.dispatch(action)
+    }
+
+    /// Render the sidebar from the live controller projection. The host does
+    /// not need to reconstruct or cache Workspace/Session lists independently.
+    pub fn render_navigation_sidebar_slot(&self) -> Result<Vec<String>, String> {
+        self.slots.render_slot(
+            "shell.sidebar",
+            None,
+            serde_json::to_value(self.navigation.projection())
+                .map_err(|error| format!("navigation projection is not serializable: {error}"))?,
+        )
+    }
+
     pub fn register_module(
         &mut self,
         id: impl Into<String>,
@@ -938,6 +972,7 @@ mod tests {
                 id: "w".into(),
                 title: "<bad>".into(),
                 path: None,
+                session_ids: vec!["s".into()],
                 created_at: 1,
                 updated_at: 1,
             }],
@@ -956,6 +991,8 @@ mod tests {
                 running: false,
                 continuation_of: None,
             }],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
         });
         let input = BrowserRendererInput {
             slot: "shell.sidebar".into(),
