@@ -536,9 +536,9 @@ fn file_wrap(mark: &str, color: Rgba, muted: bool, transform: Option<&str>) -> S
     let body = css_color(color);
     let fold = if muted {
         css_color(Rgba {
-            r: 0.62,
-            g: 0.65,
-            b: 0.69,
+            r: 0.635294,
+            g: 0.643137,
+            b: 0.650980,
             a: 1.0,
         })
     } else {

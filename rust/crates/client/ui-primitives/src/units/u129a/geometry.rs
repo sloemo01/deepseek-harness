@@ -250,6 +250,8 @@ pub struct CompactPosition {
 pub enum CompactSide {
     End,
     Start,
+    EndLow,
+    StartLow,
     Below,
     Above,
     Held,
@@ -262,45 +264,78 @@ pub fn compact_position(
     viewport: Viewport,
 ) -> CompactPosition {
     let margin = VIEWPORT_MARGIN;
-    let right_left = anchor.right + ANCHOR_GAP;
-    if right_left + card_width <= viewport.width - margin {
+    let viewport_right = viewport.width - margin;
+    let viewport_bottom = viewport.height - margin;
+    let fits_horizontal = |left: f32| left >= margin && left + card_width <= viewport_right;
+    let fits_vertical = |top: f32| top >= margin && top + card_height <= viewport_bottom;
+
+    // Primary `inline-end span-block-end`: end edge, with the card's top at the anchor top.
+    let end_left = anchor.right + ANCHOR_GAP;
+    if fits_horizontal(end_left) && fits_vertical(anchor.top) {
         return CompactPosition {
-            left: right_left,
-            top: anchor
-                .top
-                .clamp(margin, (viewport.height - card_height - margin).max(margin)),
+            left: end_left,
+            top: anchor.top,
             side: CompactSide::End,
         };
     }
-    let left = anchor.left - ANCHOR_GAP - card_width;
-    if left >= margin {
+
+    // `flip-inline`: start edge, retaining the same vertical alignment.
+    let start_left = anchor.left - ANCHOR_GAP - card_width;
+    if fits_horizontal(start_left) && fits_vertical(anchor.top) {
         return CompactPosition {
-            left,
-            top: anchor
-                .top
-                .clamp(margin, (viewport.height - card_height - margin).max(margin)),
+            left: start_left,
+            top: anchor.top,
             side: CompactSide::Start,
         };
     }
-    let horizontal = (viewport.width - card_width - margin).max(margin);
-    let left = anchor.left.clamp(margin, horizontal);
-    if anchor.bottom + ANCHOR_GAP + card_height <= viewport.height - margin {
-        return CompactPosition {
-            left,
-            top: anchor.bottom + ANCHOR_GAP,
-            side: CompactSide::Below,
-        };
+
+    // `--dsh-hover-card-low` and its inline flip: remain beside the anchor but align
+    // the card's bottom with the viewport margin rather than the anchor top.
+    let low_top = viewport_bottom - card_height;
+    if low_top >= margin {
+        if fits_horizontal(end_left) {
+            return CompactPosition {
+                left: end_left,
+                top: low_top,
+                side: CompactSide::EndLow,
+            };
+        }
+        if fits_horizontal(start_left) {
+            return CompactPosition {
+                left: start_left,
+                top: low_top,
+                side: CompactSide::StartLow,
+            };
+        }
     }
-    if anchor.top - ANCHOR_GAP - card_height >= margin {
-        return CompactPosition {
-            left,
-            top: anchor.top - ANCHOR_GAP - card_height,
-            side: CompactSide::Above,
-        };
+
+    // `--dsh-hover-card-below`, then `--dsh-hover-card-above`: use the anchor's start
+    // edge and do not cover the anchor. These candidates are attempted only when both
+    // dimensions fit the inset viewport.
+    if fits_horizontal(anchor.left) {
+        let below_top = anchor.bottom + ANCHOR_GAP;
+        if fits_vertical(below_top) {
+            return CompactPosition {
+                left: anchor.left,
+                top: below_top,
+                side: CompactSide::Below,
+            };
+        }
+        let above_top = anchor.top - ANCHOR_GAP - card_height;
+        if fits_vertical(above_top) {
+            return CompactPosition {
+                left: anchor.left,
+                top: above_top,
+                side: CompactSide::Above,
+            };
+        }
     }
+
+    // `--dsh-hover-card-held`: hold the viewport's bottom and end margins. Values are
+    // floored at the opposite margin for windows smaller than the card.
     CompactPosition {
-        left: (viewport.width - card_width - margin).max(margin),
-        top: (viewport.height - card_height - margin).max(margin),
+        left: (viewport_right - card_width).max(margin),
+        top: (viewport_bottom - card_height).max(margin),
         side: CompactSide::Held,
     }
 }

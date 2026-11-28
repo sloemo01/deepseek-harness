@@ -464,7 +464,9 @@ impl Render for SearchBlockView {
         let labels = self.labels.clone();
         let summary = self.summary_text();
         let code_size = cx.theme().typography.code_font_size;
-        let code_line_height = 16.0 + code_size - 11.0;
+        // `--dsw-font-markdown-code-block`: size / calc(19px + code-size-delta),
+        // with the delta measured from the 11px default.
+        let code_line_height = 19.0 + code_size - 11.0;
         let mut rows = Vec::new();
         for row in &projection.head {
             rows.push(self.row_element(row, cx));
@@ -502,6 +504,7 @@ impl Render for SearchBlockView {
         let mut body = div()
             .id("search-body")
             .pt(px(8.0))
+            .pr(px(14.0))
             .pb(px(12.0))
             .font_family(code_family.clone())
             .text_size(px(code_size))
@@ -616,7 +619,7 @@ mod tests {
         view.toggle_file(0);
         assert_eq!(view.copy_text(), "a.rs\n3: hit");
         assert_eq!(view.shown_count(), 1);
-        assert_eq!(view.summary_text(), "1 / 1 matches · 1 files");
+        assert_eq!(view.summary_text(), "1 matches · 1 files");
     }
 
     #[test]

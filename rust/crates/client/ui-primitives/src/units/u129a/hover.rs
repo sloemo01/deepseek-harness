@@ -5,13 +5,13 @@
 //! deferred layer for the common compact case while exposing the full state machine
 //! and measured placement inputs to hosts that need preview/media positioning.
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use dsh_ui_prelude::{
-    ActiveTheme, div,
+    ActiveTheme, FocusRing, div,
     gpui::{
-        self, AnyElement, ClipboardItem, Context, Corner, IntoElement, MouseButton, Render, Timer,
-        Window, point, prelude::*,
+        self, AnyElement, ClipboardItem, Context, Corner, Entity, FocusHandle, IntoElement,
+        MouseButton, Render, Timer, WeakEntity, Window, point, prelude::*,
     },
     metrics::radius,
     px,
@@ -19,6 +19,9 @@ use dsh_ui_prelude::{
 
 use super::geometry::{COPY_FEEDBACK_MS, POINTER_GRACE_MS, PREVIEW_FADE_MS, PREVIEW_MAX_HEIGHT};
 use super::styles::shadow_lv3;
+
+/// Fixed compact-card width from `HoverCard.module.css`.
+pub const COMPACT_CARD_WIDTH: f32 = 244.0;
 
 /// Card presentation variants from `HoverCard.tsx`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -248,6 +251,7 @@ struct GroupInner {
     pointer: GroupPointer,
     warm: bool,
     active_owner: Option<usize>,
+    entities: HashMap<usize, WeakEntity<HoverCardView>>,
 }
 
 impl Default for GroupPointer {
@@ -292,6 +296,8 @@ impl HoverCardGroup {
     }
 
     /// Register the visible card. Returns the replaced owner; the caller must dismiss it.
+    ///
+    /// This owner-only form is useful to hosts that coordinate dismissal themselves.
     pub fn shown(&self, owner: usize) -> Option<usize> {
         let mut inner = self.inner.borrow_mut();
         if inner.pointer == GroupPointer::Card {
@@ -306,8 +312,21 @@ impl HoverCardGroup {
         previous.filter(|previous| *previous != owner)
     }
 
+    /// Register a GPUI card entity and return the replaced card, ready to dismiss.
+    pub fn shown_entity(
+        &self,
+        owner: usize,
+        entity: &Entity<HoverCardView>,
+    ) -> Option<WeakEntity<HoverCardView>> {
+        let previous = self.shown(owner);
+        let mut inner = self.inner.borrow_mut();
+        inner.entities.insert(owner, entity.downgrade());
+        previous.and_then(|owner| inner.entities.get(&owner).cloned())
+    }
+
     pub fn release(&self, owner: usize) {
         let mut inner = self.inner.borrow_mut();
+        inner.entities.remove(&owner);
         if inner.active_owner != Some(owner) {
             return;
         }
@@ -339,6 +358,7 @@ pub struct HoverCardView {
     close_generation: u64,
     fade_generation: u64,
     copy_generation: u64,
+    focus_handle: Option<FocusHandle>,
 }
 
 impl HoverCardView {
@@ -357,6 +377,7 @@ impl HoverCardView {
             close_generation: 0,
             fade_generation: 0,
             copy_generation: 0,
+            focus_handle: None,
         }
     }
 
@@ -448,6 +469,12 @@ impl HoverCardView {
         .detach();
     }
 
+    fn release_group(&self) {
+        if let Some(group) = self.group.as_ref() {
+            group.release(self.owner);
+        }
+    }
+
     fn schedule_fade_finish(&mut self, cx: &mut Context<Self>) {
         self.fade_generation = self.fade_generation.wrapping_add(1);
         let generation = self.fade_generation;
@@ -456,6 +483,7 @@ impl HoverCardView {
             let _ = view.update(cx, |this, cx| {
                 if this.fade_generation == generation {
                     this.model.fade_finished();
+                    this.release_group();
                     cx.notify();
                 }
             });
@@ -470,6 +498,8 @@ impl HoverCardView {
         self.model.close();
         if self.model.closing() {
             self.schedule_fade_finish(cx);
+        } else {
+            self.release_group();
         }
         cx.notify();
     }
@@ -480,6 +510,7 @@ impl HoverCardView {
         self.cancel_close();
         self.fade_generation = self.fade_generation.wrapping_add(1);
         self.model.dismiss_immediately();
+        self.release_group();
         cx.notify();
     }
 
@@ -504,6 +535,15 @@ impl HoverCardView {
         }
     }
 
+    /// Escape dismissal is scoped exactly as in the web component.
+    pub fn escape(&mut self, cx: &mut Context<Self>) -> bool {
+        if !self.model.open() || self.model.variant == HoverCardVariant::Compact {
+            return false;
+        }
+        self.close(cx);
+        true
+    }
+
     fn copy(&mut self, cx: &mut Context<Self>) {
         let Some(text) = self.copy_text.clone() else {
             return;
@@ -512,7 +552,10 @@ impl HoverCardView {
             return;
         };
         cx.write_to_clipboard(ClipboardItem::new_string(text));
-        self.model.finish_copy(epoch, true, None);
+        // GPUI clipboard writes are synchronous and do not expose the web clipboard
+        // permission result; reaching this point is the native accepted-write path.
+        self.model
+            .finish_copy(epoch, true, self.model.copy_feedback_min_height());
         self.copy_generation = self.copy_generation.wrapping_add(1);
         let generation = self.copy_generation;
         cx.spawn(async move |view, cx| {
@@ -551,6 +594,18 @@ impl Render for HoverCardView {
         };
 
         let owner = self.owner;
+        if open {
+            if let Some(group) = self.group.clone() {
+                let entity = cx.entity();
+                if let Some(previous) = group.shown_entity(owner, &entity) {
+                    let _ = previous.update(cx, |other, cx| other.dismiss_immediately(cx));
+                }
+            }
+        }
+        if copyable && self.focus_handle.is_none() {
+            self.focus_handle = Some(cx.focus_handle());
+        }
+        let focus_handle = self.focus_handle.clone();
         let mut root = div()
             .id(("hover-card", owner))
             .relative()
@@ -566,7 +621,12 @@ impl Render for HoverCardView {
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| this.close(cx)),
             )
-            .on_click(cx.listener(|this, _, _, cx| this.close(cx)));
+            .on_click(cx.listener(|this, _, _, cx| this.close(cx)))
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape" && this.escape(cx) {
+                    cx.stop_propagation();
+                }
+            }));
 
         if open {
             let mut card = div()
@@ -588,7 +648,9 @@ impl Render for HoverCardView {
                 })
                 .child(content);
             card = match model.variant {
-                HoverCardVariant::Compact => card.w(px(244.0)).px(px(16.0)).py(px(12.0)),
+                HoverCardVariant::Compact => {
+                    card.w(px(COMPACT_CARD_WIDTH)).px(px(16.0)).py(px(12.0))
+                }
                 HoverCardVariant::Preview => card
                     .flex()
                     .flex_col()
@@ -604,11 +666,31 @@ impl Render for HoverCardView {
                     }
                 }
             };
+            // Portal content is a logical child for hit-testing, but its clicks and
+            // text selection must never activate or dismiss the anchor. Copyable
+            // cards use the same click for copying and still stop anchor propagation.
+            card = card.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
             if copyable {
+                let focus = focus_handle
+                    .clone()
+                    .expect("copy focus handle")
+                    .tab_stop(true);
                 card = card
+                    .track_focus(&focus)
+                    .focus_ring(cx)
                     .cursor_pointer()
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_click(cx.listener(|this, _, _, cx| this.copy(cx)));
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        cx.stop_propagation();
+                        this.copy(cx);
+                    }))
+                    .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                        if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                            cx.stop_propagation();
+                            this.copy(cx);
+                        }
+                    }));
+            } else {
+                card = card.on_click(|_, _, cx| cx.stop_propagation());
             }
             let corner = match model.variant {
                 HoverCardVariant::Compact => Corner::TopLeft,
@@ -618,8 +700,14 @@ impl Render for HoverCardView {
                 HoverCardVariant::Compact => point(px(8.0), px(0.0)),
                 _ => point(px(0.0), px(8.0)),
             };
+            let anchor_origin = match model.variant {
+                HoverCardVariant::Compact => div().absolute().top_0().left(gpui::relative(1.0)),
+                HoverCardVariant::Preview | HoverCardVariant::Inline => {
+                    div().absolute().left_0().top(gpui::relative(1.0))
+                }
+            };
             root = root.child(
-                div().absolute().top_0().left_0().child(
+                anchor_origin.child(
                     gpui::deferred(
                         gpui::anchored()
                             .anchor(corner)
@@ -677,6 +765,8 @@ mod tests {
         );
         assert_eq!(group.shown(2), Some(1));
         group.release(2);
+        assert!(group.is_warm());
+        group.leave();
         assert!(!group.is_warm());
     }
 
