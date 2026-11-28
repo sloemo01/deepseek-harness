@@ -1,12 +1,14 @@
 use super::*;
+use dsh_prelude::futures::future::join_all;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Mutex, Weak},
 };
-use tokio::sync::{Mutex as AsyncMutex, watch};
+use tokio::sync::watch;
 
 type Error = TerminalError;
 type SendOutcome = Result<SendResult, Error>;
+type CloseOutcome = Result<(), Error>;
 
 #[derive(Default)]
 struct State {
@@ -16,6 +18,7 @@ struct State {
     retired: BTreeSet<OwnerId>,
     backends: Vec<Arc<dyn Backend>>,
     pending: BTreeMap<SessionId, Arc<Pending>>,
+    reserved_names: BTreeMap<OwnerId, BTreeSet<String>>,
     sessions: BTreeMap<SessionId, Arc<Session>>,
 }
 
@@ -24,23 +27,121 @@ struct Pending {
     owner: OwnerId,
     name: Option<String>,
     cancellation: CancellationToken,
-    done: CancellationToken,
-    failure: Mutex<Option<Error>>,
+    internal_abort: Mutex<Option<Error>>,
+    cleanup_failure: Mutex<Option<Error>>,
+    settled: watch::Sender<bool>,
 }
 
-struct Reservation {
+impl Pending {
+    fn abort(&self, reason: Error) {
+        {
+            let mut internal = self.internal_abort.lock().expect("terminal spawn abort");
+            if internal.is_none() {
+                *internal = Some(reason);
+            }
+        }
+        self.cancellation.cancel();
+    }
+
+    fn internal_abort_reason(&self) -> Option<Error> {
+        self.internal_abort
+            .lock()
+            .expect("terminal spawn abort")
+            .clone()
+    }
+
+    fn set_cleanup_failure(&self, error: Error) {
+        *self
+            .cleanup_failure
+            .lock()
+            .expect("terminal spawn cleanup failure") = Some(error);
+    }
+
+    fn cleanup_failure(&self) -> Option<Error> {
+        self.cleanup_failure
+            .lock()
+            .expect("terminal spawn cleanup failure")
+            .clone()
+    }
+
+    fn settle(&self) {
+        self.settled.send_replace(true);
+    }
+
+    async fn wait_settled(&self) {
+        let mut settled = self.settled.subscribe();
+        if *settled.borrow() {
+            return;
+        }
+        let _ = settled.wait_for(|value| *value).await;
+    }
+}
+
+/// The Rust async cancellation analogue of the service's unpublished-spawn
+/// reservation. Dropping the caller's spawn future aborts unpublished backend
+/// setup; completing the join disarms this guard because settlement is then
+/// already guaranteed by the driver task.
+struct SpawnAbortOnDrop {
+    pending: Arc<Pending>,
+    armed: bool,
+}
+
+impl SpawnAbortOnDrop {
+    fn new(pending: Arc<Pending>) -> Self {
+        Self {
+            pending,
+            armed: true,
+        }
+    }
+
+    fn disarm(mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for SpawnAbortOnDrop {
+    fn drop(&mut self) {
+        if self.armed {
+            self.pending.abort(TerminalError::aborted());
+        }
+    }
+}
+
+struct SpawnSettlement {
     state: Arc<Mutex<State>>,
     pending: Arc<Pending>,
+    cleanup_failure: Option<Error>,
 }
 
-impl Drop for Reservation {
+impl SpawnSettlement {
+    fn new(state: Arc<Mutex<State>>, pending: Arc<Pending>) -> Self {
+        Self {
+            state,
+            pending,
+            cleanup_failure: None,
+        }
+    }
+}
+
+impl Drop for SpawnSettlement {
     fn drop(&mut self) {
-        self.state
-            .lock()
-            .expect("terminal registry")
-            .pending
-            .remove(&self.pending.id);
-        self.pending.done.cancel();
+        {
+            let mut state = self.state.lock().expect("terminal registry");
+            if let Some(name) = &self.pending.name
+                && let Some(names) = state.reserved_names.get_mut(&self.pending.owner)
+            {
+                names.remove(name);
+                if names.is_empty() {
+                    state.reserved_names.remove(&self.pending.owner);
+                }
+            }
+            if let Some(error) = self.cleanup_failure.take() {
+                self.pending.set_cleanup_failure(error);
+            } else {
+                state.pending.remove(&self.pending.id);
+            }
+        }
+        self.pending.settle();
     }
 }
 
@@ -49,13 +150,12 @@ struct Session {
     backend: String,
     session: Arc<dyn BackendSession>,
     operation: Mutex<Operation>,
-    close_lock: AsyncMutex<()>,
 }
 
 #[derive(Default)]
 struct Operation {
     active: Option<Arc<TrackedSend>>,
-    closing: bool,
+    close: Option<watch::Receiver<Option<CloseOutcome>>>,
     closed: bool,
 }
 
@@ -85,16 +185,34 @@ impl SendOperation for TrackedSend {
             .await
             .ok()
             .and_then(|value| value.clone())
-            .unwrap_or_else(|| Err(Error::new("CLEANUP_FAILED", "terminal send did not settle")))
+            .unwrap_or_else(|| {
+                Err(Error::new(
+                    error_codes::CLEANUP_FAILED,
+                    "terminal send did not settle",
+                ))
+            })
     }
+
     fn read_output(&self) -> SendRead {
         self.backend.read_output()
     }
+
     fn cancel(&self) -> bool {
         self.backend.cancel()
     }
 }
 
+enum CloseInvocation {
+    Started(watch::Receiver<Option<CloseOutcome>>),
+    Joined(watch::Receiver<Option<CloseOutcome>>),
+    AlreadyClosed,
+}
+
+/// In-process registry for replaceable PTY backends and owner-scoped sessions.
+///
+/// The service owns id minting, publication, authorization, pending-spawn
+/// cancellation, exact-owner fencing, concurrent close joining, and awaited
+/// cleanup. Backend implementations own PTY mechanics.
 #[derive(Clone, Default)]
 pub struct TerminalService(Arc<Mutex<State>>);
 
@@ -102,6 +220,7 @@ pub struct BackendRegistration {
     state: Weak<Mutex<State>>,
     backend: Arc<dyn Backend>,
 }
+
 impl Drop for BackendRegistration {
     fn drop(&mut self) {
         if let Some(state) = self.state.upgrade() {
@@ -115,21 +234,25 @@ impl Drop for BackendRegistration {
 }
 
 impl TerminalService {
+    /// Register one backend type. Dropping the returned registration removes
+    /// exactly that contribution, even if another backend reused the type.
     pub fn register_backend(
         &self,
         backend: Arc<dyn Backend>,
     ) -> Result<BackendRegistration, Error> {
         let mut state = self.0.lock().expect("terminal registry");
-        if backend.kind().is_empty()
-            || state
-                .backends
-                .iter()
-                .any(|existing| existing.kind() == backend.kind())
+        if backend.kind().is_empty() {
+            return Err(Error::plain("pty backend type must be non-empty"));
+        }
+        if state
+            .backends
+            .iter()
+            .any(|existing| existing.kind() == backend.kind())
         {
             return Err(Error::new(
-                "DUPLICATE_BACKEND",
+                error_codes::DUPLICATE_BACKEND,
                 format!(
-                    "a PTY backend named \"{}\" is already registered or invalid",
+                    "a PTY backend named \"{}\" is already registered",
                     backend.kind()
                 ),
             ));
@@ -141,6 +264,7 @@ impl TerminalService {
         })
     }
 
+    /// List registered backend types in registration order.
     pub fn list_backends(&self) -> Vec<String> {
         self.0
             .lock()
@@ -151,34 +275,42 @@ impl TerminalService {
             .collect()
     }
 
+    /// Register the unique live owner identity. Integration calls this when
+    /// the corresponding agent becomes live and `dispose_owner` when its
+    /// scope is retired.
     pub fn register_owner(&self, owner: OwnerId) -> Result<(), Error> {
         let mut state = self.0.lock().expect("terminal registry");
         if state.disposing {
             return Err(disposing());
         }
         if state.retired.contains(&owner) {
-            return Err(not_live(&owner));
+            return Err(owner_not_registered(&owner));
         }
         state.owners.insert(owner);
         Ok(())
     }
 
+    /// Create and publish one owner-scoped session after backend setup succeeds.
     pub async fn spawn(
         &self,
         owner: &OwnerId,
         request: SpawnRequest,
         cancellation: &CancellationToken,
     ) -> Result<SpawnResult, Error> {
-        if cancellation.is_cancelled() {
-            return Err(aborted());
+        if self.0.lock().expect("terminal registry").disposing {
+            return Err(disposing());
         }
+        if cancellation.is_cancelled() {
+            return Err(TerminalError::aborted());
+        }
+
         let (backend, pending) = {
             let mut state = self.0.lock().expect("terminal registry");
             if state.disposing {
                 return Err(disposing());
             }
             if !state.owners.contains(owner) {
-                return Err(not_live(owner));
+                return Err(owner_not_registered(owner));
             }
             let backend = state
                 .backends
@@ -187,86 +319,72 @@ impl TerminalService {
                 .cloned()
                 .ok_or_else(|| {
                     Error::new(
-                        "NO_BACKEND",
+                        error_codes::NO_BACKEND,
                         format!("no PTY backend registered for \"{}\"", request.backend),
                     )
                 })?;
-            if let Some(name) = &request.name
-                && (name.is_empty()
-                    || state
-                        .pending
-                        .values()
-                        .chain(state.sessions.values().map(|session| &session.pending))
-                        .any(|record| &record.owner == owner && record.name.as_ref() == Some(name)))
-            {
-                return Err(Error::new(
-                    "DUPLICATE_NAME",
-                    format!("PTY session name \"{name}\" is not available"),
-                ));
+            if request.name.as_deref() == Some("") {
+                return Err(Error::plain("PTY session name must be non-empty"));
+            }
+            if let Some(name) = &request.name {
+                if state.sessions.values().any(|session| {
+                    &session.pending.owner == owner && session.pending.name.as_ref() == Some(name)
+                }) {
+                    return Err(Error::new(
+                        error_codes::DUPLICATE_NAME,
+                        format!("PTY session name \"{name}\" already exists for this owner"),
+                    ));
+                }
+                if state
+                    .reserved_names
+                    .get(owner)
+                    .is_some_and(|names| names.contains(name))
+                {
+                    return Err(Error::new(
+                        error_codes::DUPLICATE_NAME,
+                        format!("PTY session name \"{name}\" is already being created"),
+                    ));
+                }
+                state
+                    .reserved_names
+                    .entry(owner.clone())
+                    .or_default()
+                    .insert(name.clone());
             }
             state.next_id += 1;
+            let (settled, _) = watch::channel(false);
             let pending = Arc::new(Pending {
-                id: SessionId(state.next_id),
+                id: SessionId::mint(state.next_id),
                 owner: owner.clone(),
                 name: request.name.clone(),
                 cancellation: cancellation.child_token(),
-                done: CancellationToken::new(),
-                failure: Mutex::new(None),
+                internal_abort: Mutex::new(None),
+                cleanup_failure: Mutex::new(None),
+                settled,
             });
             state.pending.insert(pending.id, pending.clone());
             (backend, pending)
         };
-        let cancel_abandoned = pending.cancellation.clone().drop_guard();
-        let reservation = Reservation {
-            state: self.0.clone(),
-            pending: pending.clone(),
+
+        let abort_on_drop = SpawnAbortOnDrop::new(pending.clone());
+        let caller = cancellation.clone();
+        let driver_state = self.0.clone();
+        let driver = tokio::spawn(async move {
+            run_spawn(driver_state, backend, pending, request, caller).await
+        });
+        let result = match driver.await {
+            Ok(result) => result,
+            Err(error) if error.is_panic() => std::panic::resume_unwind(error.into_panic()),
+            Err(error) => Err(Error::new(
+                error_codes::CLEANUP_FAILED,
+                format!("PTY spawn driver failed: {error}"),
+            )),
         };
-        let result = tokio::spawn(async move {
-            let spec = SpawnSpec {
-                id: pending.id,
-                owner: pending.owner.clone(),
-                request,
-            };
-            let backend_kind = spec.request.backend.clone();
-            let session = backend.spawn(spec, &pending.cancellation).await?;
-            let record = Arc::new(Session {
-                session,
-                pending: pending.clone(),
-                backend: backend_kind,
-                operation: Mutex::new(Operation::default()),
-                close_lock: AsyncMutex::new(()),
-            });
-            let result = {
-                let mut state = reservation.state.lock().expect("terminal registry");
-                if state.disposing {
-                    Err(disposing())
-                } else if !state.owners.contains(&pending.owner) {
-                    Err(not_live(&pending.owner))
-                } else if pending.cancellation.is_cancelled() {
-                    Err(aborted())
-                } else {
-                    let output = SpawnResult {
-                        session: record.snapshot(),
-                        motd: record.session.motd().to_owned(),
-                    };
-                    state.sessions.insert(pending.id, record.clone());
-                    Ok(output)
-                }
-            };
-            if result.is_err()
-                && let Err(error) = record.session.close("PTY spawn rolled back").await
-            {
-                *pending.failure.lock().expect("terminal rollback failure") = Some(error.clone());
-                return Err(error);
-            }
-            result
-        })
-        .await
-        .map_err(|error| Error::new("CLEANUP_FAILED", error.to_string()))?;
-        cancel_abandoned.disarm();
+        abort_on_drop.disarm();
         result
     }
 
+    /// Test whether an exact owner has a published session or unpublished spawn.
     pub fn has_owner_activity(&self, owner: &OwnerId) -> bool {
         let state = self.0.lock().expect("terminal registry");
         state
@@ -276,6 +394,7 @@ impl TerminalService {
             .any(|record| &record.owner == owner)
     }
 
+    /// List fresh snapshots for exactly one owner in publication order.
     pub fn list(&self, owner: &OwnerId) -> Vec<SessionSnapshot> {
         self.0
             .lock()
@@ -283,28 +402,25 @@ impl TerminalService {
             .sessions
             .values()
             .filter(|session| &session.pending.owner == owner)
-            .cloned()
-            .collect::<Vec<_>>()
-            .iter()
             .map(|session| session.snapshot())
             .collect()
     }
 
     fn owned(&self, owner: &OwnerId, id: SessionId) -> Result<Arc<Session>, Error> {
         let state = self.0.lock().expect("terminal registry");
-        let session = state
-            .sessions
-            .get(&id)
-            .ok_or_else(|| Error::new("NO_SESSION", format!("PTY session {id} does not exist")))?;
+        let session = state.sessions.get(&id).ok_or_else(|| {
+            Error::new(error_codes::NO_SESSION, format!("unknown PTY session {id}"))
+        })?;
         if &session.pending.owner != owner {
             return Err(Error::new(
-                "FOREIGN_SESSION",
-                format!("PTY session {id} belongs to another owner"),
+                error_codes::FOREIGN_SESSION,
+                format!("PTY session {id} belongs to another agent"),
             ));
         }
         Ok(session.clone())
     }
 
+    /// Start one exclusive interactive send.
     pub fn start_send(
         &self,
         owner: &OwnerId,
@@ -312,36 +428,41 @@ impl TerminalService {
         request: SendRequest,
     ) -> Result<Arc<dyn SendOperation>, Error> {
         let session = self.owned(owner, id)?;
-        let mut operation = session.operation.lock().expect("terminal send");
-        if operation.closing || operation.closed {
-            return Err(Error::new(
-                "SESSION_CLOSING",
-                format!("PTY session {id} is closing"),
-            ));
-        }
-        if operation.active.is_some() {
-            return Err(Error::new(
-                "SEND_ACTIVE",
-                format!("PTY session {id} already has an active send"),
-            ));
-        }
-        let backend = session.session.start_send(request)?;
-        let (settled, result) = watch::channel(None);
-        let tracked = Arc::new(TrackedSend {
-            backend: backend.clone(),
-            result,
-        });
-        operation.active = Some(tracked.clone());
-        drop(operation);
+        let backend = {
+            let mut operation = session.operation.lock().expect("terminal send");
+            if operation.close.is_some() || operation.closed {
+                return Err(Error::new(
+                    error_codes::SESSION_CLOSING,
+                    format!("PTY session {id} is closing"),
+                ));
+            }
+            if operation.active.is_some() {
+                return Err(Error::new(
+                    error_codes::SEND_ACTIVE,
+                    format!("PTY session {id} already has an active send"),
+                ));
+            }
+            let backend = session.session.start_send(request)?;
+            let (settled, result) = watch::channel(None);
+            let tracked = Arc::new(TrackedSend {
+                backend: backend.clone(),
+                result,
+            });
+            operation.active = Some(tracked.clone());
+            (backend, tracked, settled)
+        };
+        let (backend, tracked, settled) = backend;
         tokio::spawn(async move {
             let result = backend.done().await;
             let mut operation = session.operation.lock().expect("terminal send");
             operation.active = None;
+            drop(operation);
             settled.send_replace(Some(result));
         });
         Ok(tracked)
     }
 
+    /// Read one bounded scrollback page from an owned session.
     pub fn read(
         &self,
         owner: &OwnerId,
@@ -351,6 +472,7 @@ impl TerminalService {
         Ok(self.owned(owner, id)?.session.read(request))
     }
 
+    /// Deliver an allowed signal through an owned backend session.
     pub async fn signal(
         &self,
         owner: &OwnerId,
@@ -360,243 +482,881 @@ impl TerminalService {
         self.owned(owner, id)?.session.signal(signal).await
     }
 
+    /// Close one owned session and remove it only after quiescent backend cleanup.
     pub async fn kill(&self, owner: &OwnerId, id: SessionId, reason: &str) -> Result<bool, Error> {
-        self.close(self.owned(owner, id)?, reason).await
+        let session = self.owned(owner, id)?;
+        self.close(session, reason).await
+    }
+
+    fn begin_close(&self, session: &Arc<Session>, reason: &str) -> CloseInvocation {
+        let mut operation = session.operation.lock().expect("terminal close");
+        if operation.closed {
+            return CloseInvocation::AlreadyClosed;
+        }
+        if let Some(close) = &operation.close {
+            return CloseInvocation::Joined(close.clone());
+        }
+        let (settled, result) = watch::channel(None);
+        operation.close = Some(result.clone());
+        drop(operation);
+
+        let driver_session = session.clone();
+        let backend_session = session.session.clone();
+        let state = self.0.clone();
+        let reason = reason.to_owned();
+        tokio::spawn(async move {
+            let close_result = backend_session.close(&reason).await;
+            let succeeded = close_result.is_ok();
+            {
+                let mut operation = driver_session.operation.lock().expect("terminal close");
+                if succeeded {
+                    operation.closed = true;
+                } else {
+                    operation.close = None;
+                }
+            }
+            if succeeded {
+                state
+                    .lock()
+                    .expect("terminal registry")
+                    .sessions
+                    .remove(&driver_session.pending.id);
+            }
+            settled.send_replace(Some(close_result));
+        });
+        CloseInvocation::Started(result)
+    }
+
+    async fn wait_close(mut close: watch::Receiver<Option<CloseOutcome>>) -> Result<(), Error> {
+        close
+            .wait_for(Option::is_some)
+            .await
+            .ok()
+            .and_then(|value| value.clone())
+            .unwrap_or_else(|| {
+                Err(Error::new(
+                    error_codes::CLEANUP_FAILED,
+                    "PTY session close did not settle",
+                ))
+            })
     }
 
     async fn close(&self, session: Arc<Session>, reason: &str) -> Result<bool, Error> {
-        let _close = session.close_lock.lock().await;
-        let active = {
-            let mut operation = session.operation.lock().expect("terminal send");
-            if operation.closed {
-                return Ok(false);
-            }
-            operation.closing = true;
-            operation.active.clone()
-        };
-        if let Some(active) = &active {
-            active.cancel();
+        match self.begin_close(&session, reason) {
+            CloseInvocation::Started(close) => Self::wait_close(close).await.map(|_| true),
+            CloseInvocation::Joined(close) => Self::wait_close(close).await.map(|_| false),
+            CloseInvocation::AlreadyClosed => Ok(false),
         }
-        let result = session.session.close(reason).await;
-        if result.is_ok()
-            && let Some(active) = active
-        {
-            let _ = active.done().await;
-        }
-        let mut operation = session.operation.lock().expect("terminal send");
-        operation.closing = false;
-        if result.is_ok() {
-            operation.closed = true;
-            self.0
-                .lock()
-                .expect("terminal registry")
-                .sessions
-                .remove(&session.pending.id);
-        }
-        result.map(|_| true)
     }
 
+    /// Retire one owner, abort unpublished setup, close published sessions, and
+    /// await every owned lifecycle operation before returning.
     pub async fn dispose_owner(&self, owner: &OwnerId) -> Result<(), Error> {
         {
             let mut state = self.0.lock().expect("terminal registry");
             state.owners.remove(owner);
             state.retired.insert(owner.clone());
         }
-        self.cleanup(Some(owner), "PTY owner disposed").await
+        let result = self
+            .abort_and_close(
+                Some(owner),
+                Error::new(error_codes::OWNER_NOT_LIVE, "PTY owner is no longer live"),
+                "PTY owner disposed",
+            )
+            .await;
+        self.0
+            .lock()
+            .expect("terminal registry")
+            .reserved_names
+            .remove(owner);
+        result
     }
 
+    /// Dispose the service. Cleanup is best-effort: all sessions are attempted,
+    /// backend registrations and pending reservations are cleared even when a
+    /// close fails, and every collected failure is aggregated.
     pub async fn dispose(&self) -> Result<(), Error> {
         self.0.lock().expect("terminal registry").disposing = true;
-        self.cleanup(None, "PTY service disposed").await
+        let result = self
+            .abort_and_close(
+                None,
+                Error::new(error_codes::SERVICE_DISPOSING, "PTY service is disposing"),
+                "PTY service disposed",
+            )
+            .await;
+        {
+            let mut state = self.0.lock().expect("terminal registry");
+            state.backends.clear();
+            state.pending.clear();
+            state.reserved_names.clear();
+            let owners = state.owners.iter().cloned().collect::<Vec<_>>();
+            state.retired.extend(owners);
+            state.owners.clear();
+        }
+        result
     }
 
-    async fn cleanup(&self, owner: Option<&OwnerId>, reason: &str) -> Result<(), Error> {
-        let (pending, sessions) = {
+    async fn abort_pending_spawns(
+        &self,
+        owner: Option<&OwnerId>,
+        reason: Error,
+    ) -> Result<(), Error> {
+        let pending = {
             let state = self.0.lock().expect("terminal registry");
-            let owned = |record: &Pending| owner.is_none_or(|owner| owner == &record.owner);
-            (
-                state
-                    .pending
-                    .values()
-                    .filter(|record| owned(record))
-                    .cloned()
-                    .collect::<Vec<_>>(),
-                state
-                    .sessions
-                    .values()
-                    .filter(|session| owned(&session.pending))
-                    .cloned()
-                    .collect::<Vec<_>>(),
-            )
+            state
+                .pending
+                .values()
+                .filter(|pending| owner.is_none_or(|owner| owner == &pending.owner))
+                .cloned()
+                .collect::<Vec<_>>()
         };
         for spawn in &pending {
-            spawn.cancellation.cancel();
+            spawn.abort(reason.clone());
         }
-        let mut failure = None;
-        for session in sessions {
-            if let Err(error) = self.close(session, reason).await {
-                failure.get_or_insert(error);
+        for spawn in &pending {
+            spawn.wait_settled().await;
+        }
+        let mut failures = Vec::new();
+        {
+            let mut state = self.0.lock().expect("terminal registry");
+            for spawn in pending {
+                if let Some(error) = spawn.cleanup_failure() {
+                    failures.push(error);
+                }
+                state.pending.remove(&spawn.id);
             }
         }
-        for spawn in pending {
-            spawn.done.cancelled().await;
-            if let Some(error) = spawn
-                .failure
-                .lock()
-                .expect("terminal rollback failure")
-                .clone()
-            {
-                failure.get_or_insert(error);
-            }
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::aggregate(
+                failures,
+                "failed to roll back unpublished PTY setup",
+            ))
         }
-        failure.map_or(Ok(()), Err)
     }
+
+    async fn close_records(&self, records: Vec<Arc<Session>>, reason: &str) -> Result<(), Error> {
+        let results = join_all(records.into_iter().map(|record| {
+            let reason = reason.to_owned();
+            async move { self.close(record, &reason).await }
+        }))
+        .await;
+        let failures = results
+            .into_iter()
+            .filter_map(Result::err)
+            .collect::<Vec<_>>();
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            let count = failures.len();
+            Err(Error::aggregate(
+                failures,
+                format!("failed to close {count} PTY session(s)"),
+            ))
+        }
+    }
+
+    async fn abort_and_close(
+        &self,
+        owner: Option<&OwnerId>,
+        abort_reason: Error,
+        close_reason: &str,
+    ) -> Result<(), Error> {
+        let mut failures = Vec::new();
+        if let Err(error) = self.abort_pending_spawns(owner, abort_reason).await {
+            failures.push(error);
+        }
+        let records = {
+            let state = self.0.lock().expect("terminal registry");
+            state
+                .sessions
+                .values()
+                .filter(|session| owner.is_none_or(|owner| owner == &session.pending.owner))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        if let Err(error) = self.close_records(records, close_reason).await {
+            failures.push(error);
+        }
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(Error::aggregate(
+                failures,
+                "failed to clean up PTY lifecycle",
+            ))
+        }
+    }
+}
+
+async fn run_spawn(
+    state: Arc<Mutex<State>>,
+    backend: Arc<dyn Backend>,
+    pending: Arc<Pending>,
+    request: SpawnRequest,
+    caller: CancellationToken,
+) -> Result<SpawnResult, Error> {
+    let mut settlement = SpawnSettlement::new(state.clone(), pending.clone());
+    let backend_kind = request.backend.clone();
+    let spec = SpawnSpec {
+        id: pending.id,
+        owner: pending.owner.clone(),
+        request,
+    };
+    match backend.spawn(spec, &pending.cancellation).await {
+        Ok(session) => {
+            let publication = {
+                let mut state = state.lock().expect("terminal registry");
+                if caller.is_cancelled() {
+                    Err(TerminalError::aborted())
+                } else if state.disposing {
+                    Err(disposing())
+                } else if !state.owners.contains(&pending.owner) {
+                    Err(Error::new(
+                        error_codes::OWNER_NOT_LIVE,
+                        "PTY owner is no longer live",
+                    ))
+                } else {
+                    let record = Arc::new(Session {
+                        session: session.clone(),
+                        pending: pending.clone(),
+                        backend: backend_kind,
+                        operation: Mutex::new(Operation::default()),
+                    });
+                    let result = SpawnResult {
+                        session: record.snapshot(),
+                        motd: record.session.motd().to_owned(),
+                    };
+                    state.sessions.insert(pending.id, record);
+                    Ok(result)
+                }
+            };
+            match publication {
+                Ok(result) => Ok(result),
+                Err(error) => {
+                    let rollback = match session.close("PTY spawn rolled back").await {
+                        Ok(()) => None,
+                        Err(close_error) => Some(close_error),
+                    };
+                    if let Some(close_error) = &rollback {
+                        settlement.cleanup_failure = Some(close_error.clone());
+                    }
+                    Err(final_spawn_failure(error, &caller, &pending, rollback))
+                }
+            }
+        }
+        Err(error) => {
+            if error.is_backend_cleanup()
+                && let Some(cleanup_error) = error.cleanup_error()
+            {
+                settlement.cleanup_failure = Some(cleanup_error.clone());
+            }
+            Err(final_spawn_failure(error, &caller, &pending, None))
+        }
+    }
+}
+
+fn final_spawn_failure(
+    mut failure: Error,
+    caller: &CancellationToken,
+    pending: &Pending,
+    rollback: Option<Error>,
+) -> Error {
+    if caller.is_cancelled() {
+        failure = TerminalError::aborted();
+    } else if let Some(reason) = pending.internal_abort_reason() {
+        failure = reason;
+    }
+    if let Some(rollback_failure) = rollback
+        && !caller.is_cancelled()
+    {
+        return Error::aggregate(
+            vec![failure, rollback_failure],
+            "PTY spawn and rollback both failed",
+        );
+    }
+    failure
 }
 
 fn disposing() -> Error {
-    Error::new("SERVICE_DISPOSING", "PTY service is disposing")
+    Error::new(error_codes::SERVICE_DISPOSING, "PTY service is disposing")
 }
-fn not_live(owner: &OwnerId) -> Error {
+
+fn owner_not_registered(owner: &OwnerId) -> Error {
     Error::new(
-        "OWNER_NOT_LIVE",
+        error_codes::OWNER_NOT_LIVE,
         format!("agent \"{}\" is not the registered PTY owner", owner.0),
     )
-}
-fn aborted() -> Error {
-    Error::new("ABORTED", "tool call aborted")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use tokio::sync::Notify;
 
     #[derive(Default)]
     struct Fixture {
-        started: CancellationToken,
-        closed: AtomicBool,
+        closed: Mutex<Vec<String>>,
+        close_gate: Mutex<Option<Arc<Notify>>>,
+        reject_close: AtomicBool,
+        send_tokens: Mutex<Vec<CancellationToken>>,
+        spawns: AtomicUsize,
     }
-    struct BackendFixture(Arc<Fixture>);
+
+    struct BackendFixture {
+        fixture: Arc<Fixture>,
+        kind: &'static str,
+    }
+
     #[async_trait]
     impl Backend for BackendFixture {
         fn kind(&self) -> &str {
-            "fixture"
+            self.kind
         }
+
         async fn spawn(
             &self,
-            spec: SpawnSpec,
-            token: &CancellationToken,
+            _: SpawnSpec,
+            _: &CancellationToken,
         ) -> Result<Arc<dyn BackendSession>, Error> {
-            if spec.request.name.as_deref() == Some("pending") {
-                self.0.started.cancel();
-                token.cancelled().await;
-            }
-            Ok(self.0.clone())
+            self.fixture.spawns.fetch_add(1, Ordering::Relaxed);
+            Ok(self.fixture.clone())
         }
     }
+
     #[async_trait]
     impl BackendSession for Fixture {
         fn motd(&self) -> &str {
-            "ready"
+            "stub ready"
         }
+
         fn pid(&self) -> Option<u32> {
-            None
+            Some(123)
         }
+
         fn start_send(&self, _: SendRequest) -> Result<Arc<dyn SendOperation>, Error> {
-            Ok(Arc::new(Blocking(CancellationToken::new())))
+            let token = CancellationToken::new();
+            self.send_tokens
+                .lock()
+                .expect("fixture sends")
+                .push(token.clone());
+            Ok(Arc::new(BlockingSend(token)))
         }
-        fn read(&self, _: ReadRequest) -> ReadResult {
-            ReadResult::default()
+
+        fn read(&self, request: ReadRequest) -> ReadResult {
+            ReadResult {
+                text: format!(
+                    "{}:{}",
+                    request.offset.unwrap_or(0),
+                    request.count.unwrap_or(0)
+                ),
+                total_lines: 1,
+                line_begin: 0,
+                line_end: 1,
+                truncated: false,
+            }
         }
-        async fn signal(&self, _: Signal) -> Result<u32, Error> {
-            Ok(42)
+
+        async fn signal(&self, signal: Signal) -> Result<u32, Error> {
+            Ok(if signal == Signal::Int { 12 } else { 13 })
         }
+
         fn status(&self) -> Status {
-            Status::Running
+            if self.closed.lock().expect("fixture close").is_empty() {
+                Status::Running
+            } else {
+                Status::Exited {
+                    exit_code: Some(0),
+                    signal: None,
+                }
+            }
         }
-        async fn close(&self, _: &str) -> Result<(), Error> {
-            self.closed.store(true, Ordering::Release);
+
+        async fn close(&self, reason: &str) -> Result<(), Error> {
+            self.closed
+                .lock()
+                .expect("fixture close")
+                .push(reason.to_owned());
+            if self.reject_close.load(Ordering::Acquire) {
+                return Err(Error::plain("close failed"));
+            }
+            let gate = self.close_gate.lock().expect("fixture gate").clone();
+            if let Some(gate) = gate {
+                gate.notified().await;
+            }
+            for token in self.send_tokens.lock().expect("fixture sends").drain(..) {
+                token.cancel();
+            }
             Ok(())
         }
     }
-    struct Blocking(CancellationToken);
+
+    struct BlockingSend(CancellationToken);
+
     #[async_trait]
-    impl SendOperation for Blocking {
+    impl SendOperation for BlockingSend {
         async fn done(&self) -> SendOutcome {
             self.0.cancelled().await;
             Ok(SendResult {
-                viewport: String::new(),
-                truncated: false,
-                wait_reason: WaitReason::InferredIdle,
+                viewport: "done".into(),
+                wait_reason: WaitReason::StdinRead,
                 session_status: Status::Running,
+                truncated: false,
             })
         }
+
         fn read_output(&self) -> SendRead {
-            SendRead::default()
+            SendRead {
+                delta: "delta".into(),
+                truncated: false,
+            }
         }
+
         fn cancel(&self) -> bool {
             self.0.cancel();
             true
         }
     }
 
+    fn fixture(kind: &'static str) -> (Arc<BackendFixture>, Arc<Fixture>) {
+        let fixture = Arc::new(Fixture::default());
+        (
+            Arc::new(BackendFixture {
+                fixture: fixture.clone(),
+                kind,
+            }),
+            fixture,
+        )
+    }
+
+    fn owner() -> OwnerId {
+        OwnerId("owner".into())
+    }
+
+    fn spawn_request(name: Option<&str>) -> SpawnRequest {
+        SpawnRequest {
+            backend: "stub".into(),
+            name: name.map(str::to_owned),
+            cwd: None,
+        }
+    }
+
     #[tokio::test]
-    async fn owns_sessions_and_awaits_spawn_rollback_and_send_close() {
-        tokio::time::timeout(std::time::Duration::from_secs(5), async {
-            let service = TerminalService::default();
-            let fixture = Arc::new(Fixture::default());
-            let registration = service
-                .register_backend(Arc::new(BackendFixture(fixture.clone())))
-                .ok()
-                .unwrap();
-            let owner = OwnerId("agent".into());
-            let foreign = OwnerId("foreign".into());
-            service.register_owner(owner.clone()).unwrap();
-            assert!(service.list(&owner).is_empty());
-            let token = CancellationToken::new();
-            let spawn = |name| SpawnRequest {
-                backend: "fixture".into(),
-                cwd: None,
-                name: Some(String::from(name)),
-            };
-            let result = service.spawn(&owner, spawn("one"), &token).await.unwrap();
-            assert_eq!(result.motd, "ready");
-            let id = result.session.id;
-            assert_eq!(
+    async fn publishes_only_after_spawn_and_fences_operations_to_owner() {
+        let service = TerminalService::default();
+        let (backend, _fixture) = fixture("stub");
+        let registration = service.register_backend(backend).unwrap();
+        let owner = owner();
+        let foreign = OwnerId("foreign".into());
+        service.register_owner(owner.clone()).unwrap();
+        let token = CancellationToken::new();
+
+        let created = service
+            .spawn(&owner, spawn_request(Some("main")), &token)
+            .await
+            .unwrap();
+        assert_eq!(created.session.id.to_string(), "pty-1");
+        assert_eq!(created.session.name.as_deref(), Some("main"));
+        assert_eq!(created.session.backend, "stub");
+        assert_eq!(created.session.pid, Some(123));
+        assert_eq!(created.session.status, Status::Running);
+        assert_eq!(created.motd, "stub ready");
+        assert!(service.has_owner_activity(&owner));
+        assert_eq!(service.list(&owner).len(), 1);
+        assert!(service.list(&foreign).is_empty());
+        assert_eq!(
+            service
+                .read(&foreign, created.session.id, ReadRequest::default())
+                .unwrap_err()
+                .code,
+            error_codes::FOREIGN_SESSION
+        );
+        assert_eq!(
+            service
+                .read(
+                    &owner,
+                    created.session.id,
+                    ReadRequest {
+                        offset: Some(2),
+                        count: Some(3),
+                    },
+                )
+                .unwrap()
+                .text,
+            "2:3"
+        );
+        assert_eq!(
+            service
+                .signal(&owner, created.session.id, Signal::Int)
+                .await
+                .unwrap(),
+            12
+        );
+        drop(registration);
+        assert!(service.list_backends().is_empty());
+    }
+
+    #[tokio::test]
+    async fn rejects_unknown_backend_inactive_owner_duplicate_names_and_active_sends() {
+        let service = TerminalService::default();
+        let owner = owner();
+        let token = CancellationToken::new();
+        assert_eq!(
+            service
+                .spawn(&owner, spawn_request(None), &token)
+                .await
+                .unwrap_err()
+                .code,
+            error_codes::OWNER_NOT_LIVE
+        );
+        service.register_owner(owner.clone()).unwrap();
+        assert_eq!(
+            service
+                .spawn(&owner, spawn_request(None), &token)
+                .await
+                .unwrap_err()
+                .code,
+            error_codes::NO_BACKEND
+        );
+        let (backend, _fixture) = fixture("stub");
+        let _registration = service.register_backend(backend).unwrap();
+        let created = service
+            .spawn(&owner, spawn_request(Some("main")), &token)
+            .await
+            .unwrap();
+        let empty = service
+            .spawn(&owner, spawn_request(Some("")), &token)
+            .await
+            .unwrap_err();
+        assert_eq!(empty.name, "Error");
+        assert_eq!(empty.message, "PTY session name must be non-empty");
+        assert_eq!(
+            service
+                .spawn(&owner, spawn_request(Some("main")), &token)
+                .await
+                .unwrap_err()
+                .message,
+            "PTY session name \"main\" already exists for this owner"
+        );
+
+        let send = || SendRequest {
+            text: "echo hi".into(),
+            submit: true,
+            cancellation: token.clone(),
+        };
+        let operation = service
+            .start_send(&owner, created.session.id, send())
+            .unwrap();
+        assert_eq!(
+            service
+                .start_send(&owner, created.session.id, send())
+                .err()
+                .expect("active send is rejected")
+                .code,
+            error_codes::SEND_ACTIVE
+        );
+        assert_eq!(
+            operation.read_output(),
+            SendRead {
+                delta: "delta".into(),
+                truncated: false,
+            }
+        );
+        assert!(operation.cancel());
+        operation.done().await.unwrap();
+        tokio::task::yield_now().await;
+        let next = service
+            .start_send(&owner, created.session.id, send())
+            .unwrap();
+        next.cancel();
+        next.done().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn joins_running_close_refuses_sends_and_allows_retry_after_failure() {
+        let service = TerminalService::default();
+        let (backend, fixture) = fixture("stub");
+        let _registration = service.register_backend(backend).unwrap();
+        let owner = owner();
+        service.register_owner(owner.clone()).unwrap();
+        let token = CancellationToken::new();
+        let created = service
+            .spawn(&owner, spawn_request(None), &token)
+            .await
+            .unwrap();
+
+        let gate = Arc::new(Notify::new());
+        *fixture.close_gate.lock().expect("fixture gate") = Some(gate.clone());
+        let first = tokio::spawn({
+            let service = service.clone();
+            let owner = owner.clone();
+            let id = created.session.id;
+            async move { service.kill(&owner, id, "first close").await }
+        });
+        tokio::task::yield_now().await;
+        assert_eq!(
+            service
+                .start_send(
+                    &owner,
+                    created.session.id,
+                    SendRequest {
+                        text: String::new(),
+                        submit: false,
+                        cancellation: token.clone(),
+                    },
+                )
+                .err()
+                .expect("send during close is rejected")
+                .code,
+            error_codes::SESSION_CLOSING
+        );
+        let second = tokio::spawn({
+            let service = service.clone();
+            let owner = owner.clone();
+            let id = created.session.id;
+            async move { service.kill(&owner, id, "second close").await }
+        });
+        tokio::task::yield_now().await;
+        gate.notify_one();
+        assert!(first.await.unwrap().unwrap());
+        assert!(!second.await.unwrap().unwrap());
+        assert_eq!(
+            service
+                .read(&owner, created.session.id, ReadRequest::default())
+                .unwrap_err()
+                .code,
+            error_codes::NO_SESSION
+        );
+        assert_eq!(
+            fixture.closed.lock().expect("fixture close").as_slice(),
+            ["first close"]
+        );
+        *fixture.close_gate.lock().expect("fixture gate") = None;
+
+        let created = service
+            .spawn(&owner, spawn_request(None), &token)
+            .await
+            .unwrap();
+        fixture.reject_close.store(true, Ordering::Release);
+        let error = service
+            .kill(&owner, created.session.id, "failing close")
+            .await
+            .unwrap_err();
+        assert_eq!(error.message, "close failed");
+        assert_eq!(service.list(&owner).len(), 1);
+        fixture.reject_close.store(false, Ordering::Release);
+        assert!(
+            service
+                .kill(&owner, created.session.id, "retry")
+                .await
+                .unwrap()
+        );
+        assert_eq!(
+            fixture.closed.lock().expect("fixture close").as_slice(),
+            ["first close", "failing close", "retry"]
+        );
+    }
+
+    #[tokio::test]
+    async fn owner_disposal_aborts_and_awaits_unpublished_setup_then_rolls_back() {
+        let service = TerminalService::default();
+        let started = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        let fixture = Arc::new(Fixture::default());
+        struct Slow {
+            started: Arc<Notify>,
+            release: Arc<Notify>,
+            fixture: Arc<Fixture>,
+        }
+        #[async_trait]
+        impl Backend for Slow {
+            fn kind(&self) -> &str {
+                "slow"
+            }
+
+            async fn spawn(
+                &self,
+                _: SpawnSpec,
+                _: &CancellationToken,
+            ) -> Result<Arc<dyn BackendSession>, Error> {
+                self.started.notify_one();
+                self.release.notified().await;
+                Ok(self.fixture.clone())
+            }
+        }
+        let _registration = service
+            .register_backend(Arc::new(Slow {
+                started: started.clone(),
+                release: release.clone(),
+                fixture: fixture.clone(),
+            }))
+            .unwrap();
+        let owner = owner();
+        service.register_owner(owner.clone()).unwrap();
+        let token = CancellationToken::new();
+        let pending = tokio::spawn({
+            let service = service.clone();
+            let owner = owner.clone();
+            let token = token.clone();
+            async move {
                 service
-                    .read(&foreign, id, ReadRequest::default())
-                    .err()
-                    .unwrap()
-                    .code,
-                "FOREIGN_SESSION"
-            );
-            let send = || SendRequest {
-                text: "test".into(),
-                submit: true,
-                cancellation: token.clone(),
-            };
-            let operation = service.start_send(&owner, id, send()).unwrap();
-            assert_eq!(
-                service.start_send(&owner, id, send()).err().unwrap().code,
-                "SEND_ACTIVE"
-            );
-            assert!(service.kill(&owner, id, "test").await.unwrap());
-            assert!(operation.done().await.is_ok());
-            fixture.closed.store(false, Ordering::Release);
-            let (spawn, ()) =
-                tokio::join!(service.spawn(&owner, spawn("pending"), &token), async {
-                    fixture.started.cancelled().await;
-                    assert!(service.has_owner_activity(&owner));
-                    assert!(service.list(&owner).is_empty());
-                    service.dispose_owner(&owner).await.unwrap();
-                });
-            assert_eq!(spawn.err().unwrap().code, "OWNER_NOT_LIVE");
-            assert!(fixture.closed.load(Ordering::Acquire));
-            assert!(!service.has_owner_activity(&owner));
-            drop(registration);
-            assert!(service.list_backends().is_empty());
-        })
-        .await
-        .unwrap();
+                    .spawn(
+                        &owner,
+                        SpawnRequest {
+                            backend: "slow".into(),
+                            name: Some("main".into()),
+                            cwd: None,
+                        },
+                        &token,
+                    )
+                    .await
+            }
+        });
+        started.notified().await;
+        assert!(
+            service
+                .spawn(
+                    &owner,
+                    SpawnRequest {
+                        backend: "slow".into(),
+                        name: Some("main".into()),
+                        cwd: None,
+                    },
+                    &token,
+                )
+                .await
+                .unwrap_err()
+                .message
+                .contains("already being created")
+        );
+        let disposal = tokio::spawn({
+            let service = service.clone();
+            let owner = owner.clone();
+            async move { service.dispose_owner(&owner).await }
+        });
+        tokio::task::yield_now().await;
+        release.notify_one();
+        let error = pending.await.unwrap().unwrap_err();
+        assert_eq!(error.code, error_codes::OWNER_NOT_LIVE);
+        disposal.await.unwrap().unwrap();
+        assert_eq!(
+            fixture.closed.lock().expect("fixture close").as_slice(),
+            ["PTY spawn rolled back"]
+        );
+        assert!(!service.has_owner_activity(&owner));
+    }
+
+    #[tokio::test]
+    async fn caller_cancellation_wins_and_rollback_failure_is_reported_on_disposal() {
+        let service = TerminalService::default();
+        let started = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        let fixture = Arc::new(Fixture::default());
+        fixture.reject_close.store(true, Ordering::Release);
+        struct Slow {
+            started: Arc<Notify>,
+            release: Arc<Notify>,
+            fixture: Arc<Fixture>,
+        }
+        #[async_trait]
+        impl Backend for Slow {
+            fn kind(&self) -> &str {
+                "slow"
+            }
+
+            async fn spawn(
+                &self,
+                _: SpawnSpec,
+                _: &CancellationToken,
+            ) -> Result<Arc<dyn BackendSession>, Error> {
+                self.started.notify_one();
+                self.release.notified().await;
+                Ok(self.fixture.clone())
+            }
+        }
+        let _registration = service
+            .register_backend(Arc::new(Slow {
+                started,
+                release: release.clone(),
+                fixture: fixture.clone(),
+            }))
+            .unwrap();
+        let owner = owner();
+        service.register_owner(owner.clone()).unwrap();
+        let caller = CancellationToken::new();
+        let pending = tokio::spawn({
+            let service = service.clone();
+            let owner = owner.clone();
+            let caller = caller.clone();
+            async move {
+                service
+                    .spawn(
+                        &owner,
+                        SpawnRequest {
+                            backend: "slow".into(),
+                            name: None,
+                            cwd: None,
+                        },
+                        &caller,
+                    )
+                    .await
+            }
+        });
+        tokio::task::yield_now().await;
+        caller.cancel();
+        release.notify_one();
+        let error = pending.await.unwrap().unwrap_err();
+        assert_eq!(error.name, "AbortError");
+        assert_eq!(error.code, error_codes::ABORTED);
+        assert!(service.has_owner_activity(&owner));
+        let disposal = service.dispose().await.unwrap_err();
+        assert_eq!(disposal.message, "failed to clean up PTY lifecycle");
+        assert!(!service.has_owner_activity(&owner));
+        assert_eq!(
+            fixture.closed.lock().expect("fixture close").as_slice(),
+            ["PTY spawn rolled back"]
+        );
+    }
+
+    #[tokio::test]
+    async fn backend_cleanup_error_shape_and_disposal_close_aggregation() {
+        let service = TerminalService::default();
+        let (backend, fixture) = fixture("stub");
+        let _registration = service.register_backend(backend).unwrap();
+        let owner = owner();
+        service.register_owner(owner.clone()).unwrap();
+        let token = CancellationToken::new();
+        service
+            .spawn(&owner, spawn_request(None), &token)
+            .await
+            .unwrap();
+
+        let cleanup = TerminalError::backend_cleanup(
+            TerminalError::plain("setup failed"),
+            TerminalError::plain("backend cleanup failed"),
+        );
+        assert_eq!(cleanup.name, "TerminalBackendCleanupError");
+        assert_eq!(cleanup.code, error_codes::CLEANUP_FAILED);
+        assert_eq!(cleanup.errors().len(), 2);
+        assert_eq!(
+            cleanup.cleanup_error().unwrap().message,
+            "backend cleanup failed"
+        );
+
+        fixture.reject_close.store(true, Ordering::Release);
+        let error = service.dispose().await.unwrap_err();
+        assert_eq!(error.name, "AggregateError");
+        assert_eq!(error.message, "failed to clean up PTY lifecycle");
+        assert!(service.list_backends().is_empty());
+        assert_eq!(
+            service
+                .spawn(&owner, spawn_request(None), &token)
+                .await
+                .unwrap_err()
+                .code,
+            error_codes::SERVICE_DISPOSING
+        );
     }
 }
