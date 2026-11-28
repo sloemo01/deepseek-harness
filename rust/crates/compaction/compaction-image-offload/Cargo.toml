@@ -8,6 +8,7 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-core = { path = "../../core" }
+dsh-core-session = { path = "../../core/session" }
 dsh-llm-llm = { path = "../../llm/llm" }
 serde.workspace = true
 serde_json.workspace = true

@@ -33,7 +33,7 @@ use crate::units::u120d::events::{
 };
 use crate::units::u120d::{assistant, tool, turn_process};
 
-const SEQ_SCALE: f64 = 1024.0;
+pub(crate) const SEQ_SCALE: f64 = 1024.0;
 const MAX_PREPARING_ARGUMENT_BYTES: usize = 256 * 1024;
 const MAX_PREPARING_TOTAL_BYTES: usize = 1024 * 1024;
 const MAX_REQUEST_CONFIGS: usize = 64;
@@ -1475,6 +1475,34 @@ mod tests {
         let mut event = BrowserEvent::durable(kind, seq, seq * 10.0, data);
         event.surface_op = Some(Value::String("append".into()));
         event
+    }
+
+    #[test]
+    fn automatic_compaction_checkpoint_projects_one_marker_without_user_echo() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "compaction/summary",
+            4.0,
+            40.0,
+            json!({"compactionId":"cmp","shadowedSeqs":[1,2,3],"shadowedTokenCount":42}),
+        ));
+        let mut checkpoint = BrowserEvent::durable(
+            "user/message",
+            6.0,
+            60.0,
+            json!({"id":"checkpoint","content":[{"type":"text","text":"summary"}],"source":{"kind":"compact-checkpoint","compactionId":"cmp"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":3}));
+        assembler.apply(checkpoint);
+        let snapshot = assembler.snapshot();
+        assert_eq!(snapshot.rows.len(), 1);
+        let BrowserTranscriptRow::Surface(row) = &snapshot.rows[0] else {
+            panic!("expected one surface compaction row");
+        };
+        assert_eq!(row.kind, "compaction");
+        assert_eq!(row.seq, 6.0);
+        assert_eq!(row.data.as_ref().unwrap()["shadowedItemCount"], 3);
+        assert_eq!(row.data.as_ref().unwrap()["shadowedTokenCount"], 42);
     }
 
     #[test]

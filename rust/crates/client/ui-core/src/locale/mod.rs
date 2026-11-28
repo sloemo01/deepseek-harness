@@ -7,6 +7,8 @@ pub mod dictionaries;
 mod generated;
 pub mod runtime;
 
+pub use generated::{MESSAGES, NAMESPACES};
+
 /// Namespaces carried by the generated and browser-overlay tables.
 pub mod ns {
     pub const COMMON: &str = "common";

@@ -1,4 +1,4 @@
-use crate::{CancelCause, Cancellation};
+use crate::{CancelCause, Cancellation, units::u029a::AssistantStreamRecord};
 use dsh_core::{SessionId, SessionSeq, ToolCallId, events::Message};
 use dsh_prelude::{async_trait, futures::stream::BoxStream, serde_json::Value};
 use serde::{Deserialize, Serialize};
@@ -285,12 +285,6 @@ pub enum StreamChunk {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TimedChunk {
-    pub time: i64,
-    pub chunk: StreamChunk,
-}
-
 /// Attempt identities are local to one attached session driver.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
@@ -354,7 +348,7 @@ pub struct AssistantMessage {
     pub interrupted: bool,
     pub usage: Option<TokenUsage>,
     pub replay_state: Option<ReplayState>,
-    pub stream: Vec<TimedChunk>,
+    pub stream: Vec<AssistantStreamRecord>,
 }
 
 #[derive(Debug)]
@@ -388,7 +382,7 @@ pub enum TurnEvent {
     AssistantMessage(AssistantMessage),
     AssistantAttempt {
         position: StepPosition,
-        stream: Vec<TimedChunk>,
+        stream: Vec<AssistantStreamRecord>,
     },
     ToolCall {
         position: StepPosition,
@@ -439,6 +433,12 @@ pub trait TurnSession: Send + Sync {
     async fn commit(&self, event: TurnEvent) -> Result<SessionSeq, Failure>;
     async fn current_header(&self) -> Result<Option<RequestHeader>, Failure>;
     async fn model_messages(&self) -> Result<Vec<ModelMessage>, Failure>;
+
+    /// Remove the complete pending next-step input batch for the upcoming step.
+    /// The oracle's durable inbox claim is atomic with its splice commits; the
+    /// owner must not include next-turn followups in this batch. The driver
+    /// calls this only after the previous step has settled.
+    async fn claim_step_input(&self, position: StepPosition) -> Result<Vec<Message>, Failure>;
 
     /// Ordered transient notification. The observer must return promptly and without panicking.
     fn publish_assistant_frame(&self, frame: AssistantFrame);

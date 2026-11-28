@@ -12,9 +12,36 @@ pub fn lookup(language: &str, key: &str) -> Option<&'static str> {
     })
 }
 
+/// Shared common-namespace lookup mirroring the web locale runtime's
+/// namespace fallback: feature dictionaries resolve first, then common copy
+/// (`number.thousand` and friends) through the language→English chain.
+fn common_lookup(language: &str, key: &str) -> Option<&'static str> {
+    use dsh_client_ui_core::locale::dictionaries as d;
+    let primary: &[(&str, &str)] = match language {
+        "zh" => d::COMMON_ZH,
+        "ja" => d::COMMON_JA,
+        "es" => d::COMMON_ES,
+        "fr" => d::COMMON_FR,
+        "de" => d::COMMON_DE,
+        "ru" => d::COMMON_RU,
+        "pt" => d::COMMON_PT,
+        _ => d::COMMON_EN,
+    };
+    primary
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, m)| *m)
+        .or_else(|| {
+            d::COMMON_EN
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, m)| *m)
+        })
+}
+
 /// Translate `key` and substitute `{name}` placeholders; a missing key renders as `namespace:key`.
 pub fn t(language: &str, key: &str, args: &[(&str, &str)]) -> String {
-    let Some(message) = lookup(language, key) else {
+    let Some(message) = lookup(language, key).or_else(|| common_lookup(language, key)) else {
         return format!("{}:{key}", super::locales::NS);
     };
     args.iter().fold(message.to_string(), |acc, (name, value)| {

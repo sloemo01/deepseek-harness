@@ -58,6 +58,17 @@ fn scaled_compact(candidate: f64) -> String {
     }
 }
 
+fn compact_number_template(language: &str, key: &str, value: &str) -> String {
+    let locale = dsh_ui_prelude::Locale::from_tag(language).unwrap_or_default();
+    dsh_ui_prelude::locale::Catalog::new(locale)
+        .lookup("common", key)
+        .unwrap_or(match key {
+            "number.thousand" => "{value}K",
+            _ => "{value}M",
+        })
+        .replace("{value}", value)
+}
+
 /// Compact localized count using K or M templates when needed.
 pub fn format_tokens(value: u64, language: &str) -> String {
     if value < 1_000 {
@@ -65,10 +76,10 @@ pub fn format_tokens(value: u64, language: &str) -> String {
     }
     if value < 1_000_000 {
         let scaled = scaled_compact(value as f64 / 1_000.0);
-        return translate(language, "number.thousand", &[("value", &scaled)]);
+        return compact_number_template(language, "number.thousand", &scaled);
     }
     let scaled = scaled_compact(value as f64 / 1_000_000.0);
-    translate(language, "number.million", &[("value", &scaled)])
+    compact_number_template(language, "number.million", &scaled)
 }
 
 /// One proportional segment in the panel bar.

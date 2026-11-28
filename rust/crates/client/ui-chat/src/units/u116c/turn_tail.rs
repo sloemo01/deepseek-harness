@@ -10,7 +10,8 @@ use crate::units::u115a::model::{
 use super::chat_nodes::{ChatLocationNodeIndex, ChatNode, ChatNodeData, ChatNodeStore};
 use super::common::{ChatNodeOptions, chat_node, chat_synthetic_seq_offsets};
 use super::framework::{
-    ConversationMatch, ConversationMatchResult, ConversationNodeContext, SessionEventLike,
+    ConversationMatch, ConversationMatchResult, ConversationNodeContext, SessionEventFacts,
+    SessionEventLike,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -198,7 +199,11 @@ fn same_attempt(
 }
 
 /// Exact port of token-meter's complete-turn lifecycle fold.
-pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenUsage> {
+pub fn derive_turn_token_usage<'a, E, I>(events: I) -> Option<TurnTokenUsage>
+where
+    E: SessionEventFacts + 'a,
+    I: IntoIterator<Item = &'a E>,
+{
     let mut state = AttemptState::Idle;
     let mut attempts = Vec::new();
     let mut turn = None::<u32>;
@@ -227,7 +232,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             break;
         }
         let event_turn = event.data_u64("turn");
-        if event.event_type == "turn/start" {
+        if event.event_type() == "turn/start" {
             if turn.is_some() || state != AttemptState::Idle {
                 invalid = true
             } else {
@@ -242,7 +247,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             invalid = true;
             break;
         };
-        if event.event_type == "turn/end" {
+        if event.event_type() == "turn/end" {
             if event_turn != Some(current_turn as u64) || state != AttemptState::Idle || saw_end {
                 invalid = true
             } else {
@@ -254,7 +259,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             invalid = true;
             break;
         }
-        if event.event_type == "step/start" {
+        if event.event_type() == "step/start" {
             if event_turn != Some(current_turn as u64) || state != AttemptState::Idle {
                 invalid = true
             } else if let Some(step) = event.data_u64("step") {
@@ -268,7 +273,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             }
             continue;
         }
-        if event.event_type == "llm/retry-started" {
+        if event.event_type() == "llm/retry-started" {
             let valid = matches!(state, AttemptState::Settled { turn: t, step: s, by: "retry" }
                 if t == current_turn && same_attempt(t, s, event_turn, event.data_u64("step")));
             if valid {
@@ -283,7 +288,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             continue;
         }
         if matches!(
-            event.event_type.as_str(),
+            event.event_type(),
             "assistant/attempt" | "assistant/message"
         ) {
             let valid = matches!(state, AttemptState::Open { turn: t, step: s, .. }
@@ -292,10 +297,9 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
                 invalid = true;
                 continue;
             }
-            let stream = event.data.get("stream").cloned().unwrap_or(Value::Null);
-            let stream_usage = last_stream_usage(&stream);
-            let route = if event.event_type == "assistant/message" {
-                event.data.get("message").and_then(message_route)
+            let stream_usage = event.data().get("stream").and_then(last_stream_usage);
+            let route = if event.event_type() == "assistant/message" {
+                event.data().get("message").and_then(message_route)
             } else {
                 None
             };
@@ -305,9 +309,9 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
                 sample,
             } = &state
             {
-                let usage = if event.event_type == "assistant/message" {
+                let usage = if event.event_type() == "assistant/message" {
                     event
-                        .data
+                        .data()
                         .get("usage")
                         .cloned()
                         .or(stream_usage)
@@ -328,7 +332,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
                     } => (t, s),
                     _ => unreachable!(),
                 };
-                state = if event.event_type == "assistant/attempt" {
+                state = if event.event_type() == "assistant/attempt" {
                     AttemptState::FinishClosed { turn: t, step: s }
                 } else {
                     AttemptState::Settled {
@@ -342,7 +346,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             }
             continue;
         }
-        if event.event_type == "llm/retry" {
+        if event.event_type() == "llm/retry" {
             let valid = !matches!(state, AttemptState::Idle)
                 && match &state {
                     AttemptState::Open {
@@ -376,7 +380,7 @@ pub fn derive_turn_token_usage(events: &[SessionEventLike]) -> Option<TurnTokenU
             };
             continue;
         }
-        if event.event_type == "step/end" {
+        if event.event_type() == "step/end" {
             let valid = match &state {
                 AttemptState::Open {
                     turn: t, step: s, ..
@@ -592,8 +596,8 @@ pub fn turn_tail_publication(match_: &ConversationMatch) -> bool {
 /// assistant selection, and branch availability — and emits the transcript
 /// row surface the shell renders. Events are filtered per Turn by their
 /// `turn` coordinate, mirroring `turnTailDefinition.match`.
-pub fn transcript_tail_rows(
-    events: &[SessionEventLike],
+pub fn transcript_tail_rows<E: SessionEventFacts>(
+    events: &[E],
 ) -> Vec<crate::units::u115a::transcript::Row> {
     use crate::units::u115a::model::{AssistantMessageNode, AssistantStatus};
     use crate::units::u115a::transcript::Row;
@@ -631,8 +635,7 @@ pub fn transcript_tail_rows(
 
     // Group events by their turn coordinate in durable order.
     let mut order: Vec<u64> = Vec::new();
-    let mut turns: std::collections::BTreeMap<u64, Vec<SessionEventLike>> =
-        std::collections::BTreeMap::new();
+    let mut turns: std::collections::BTreeMap<u64, Vec<&E>> = std::collections::BTreeMap::new();
     for event in events {
         let Some(turn) = event.data_u64("turn") else {
             continue;
@@ -641,7 +644,7 @@ pub fn transcript_tail_rows(
             order.push(turn);
             Vec::new()
         });
-        bucket.push(event.clone());
+        bucket.push(event);
     }
 
     let mut rows = Vec::new();
@@ -649,31 +652,34 @@ pub fn transcript_tail_rows(
         let Some(bucket) = turns.get(&turn) else {
             continue;
         };
-        if bucket.iter().all(|event| event.event_type != "turn/start")
-            || bucket.iter().all(|event| event.event_type != "turn/end")
+        if bucket
+            .iter()
+            .all(|event| event.event_type() != "turn/start")
+            || bucket.iter().all(|event| event.event_type() != "turn/end")
         {
             continue;
         }
-        let durable: Vec<SessionEventLike> = bucket
+        let durable: Vec<&E> = bucket
             .iter()
-            .filter(|event| event.event_type != "assistant/live-chunk")
-            .cloned()
+            .filter(|event| event.event_type() != "assistant/live-chunk")
+            .copied()
             .collect();
-        let token_usage = derive_turn_token_usage(&durable);
+        let token_usage = derive_turn_token_usage(durable.iter().copied());
         let end = bucket
             .iter()
-            .find(|event| event.event_type == "turn/end")
+            .find(|event| event.event_type() == "turn/end")
             .expect("turn bucket checked for turn/end");
 
         // Finalized assistants in publication order; the closing one is the
         // last whose durable message bears visible text.
-        let messages: Vec<&SessionEventLike> = bucket
+        let messages: Vec<&E> = bucket
             .iter()
-            .filter(|event| event.event_type == "assistant/message")
+            .filter(|event| event.event_type() == "assistant/message")
+            .copied()
             .collect();
         let mut closing = None;
         for event in messages.iter().rev() {
-            let Some(message) = event.data.get("message") else {
+            let Some(message) = event.data().get("message") else {
                 continue;
             };
             let blocks = message_blocks(message);
@@ -685,13 +691,13 @@ pub fn transcript_tail_rows(
             }
             let step = event.data_u64("step").unwrap_or(0) as u32;
             let final_node = AssistantMessageNode {
-                seq: event.seq,
+                seq: event.seq(),
                 message_id: message.get("id").and_then(Value::as_str).map(str::to_owned),
-                time: event.time,
+                time: event.time(),
                 turn: turn as u32,
                 step,
                 blocks: blocks.clone(),
-                usage: event.data.get("usage").cloned(),
+                usage: event.data().get("usage").cloned(),
                 provider_metadata: None,
                 request_config: None,
                 timing: None,
@@ -702,8 +708,8 @@ pub fn transcript_tail_rows(
                 turn: turn as u32,
                 step,
                 blocks,
-                time: event.time,
-                usage: event.data.get("usage").cloned(),
+                time: event.time(),
+                usage: event.data().get("usage").cloned(),
                 final_node: Some(final_node),
             });
             break;
@@ -711,21 +717,21 @@ pub fn transcript_tail_rows(
 
         // Branch availability follows the finalized-assistant boundary unless
         // later transcript evidence (tool work, retries, error ends) moved past it.
-        let mut latest_transcript_seq = messages.last().map(|event| event.seq);
+        let mut latest_transcript_seq = messages.last().map(|event| event.seq());
         for event in bucket {
-            let candidate = if event.event_type == "tool/call"
-                || (event.event_type == "tool/result"
-                    && event.surface_op == Some(super::framework::SurfaceOp::Append))
-                || (event.event_type == "turn/end"
+            let candidate = if event.event_type() == "tool/call"
+                || (event.event_type() == "tool/result"
+                    && event.surface_op() == Some(super::framework::SurfaceOp::Append))
+                || (event.event_type() == "turn/end"
                     && event
-                        .data
+                        .data()
                         .get("reason")
                         .and_then(|reason| reason.get("kind"))
                         .and_then(Value::as_str)
                         == Some("error"))
-                || event.event_type == "llm/retry"
+                || event.event_type() == "llm/retry"
             {
-                Some(event.seq)
+                Some(event.seq())
             } else {
                 None
             };
@@ -748,9 +754,9 @@ pub fn transcript_tail_rows(
             .map(|final_node| final_node.seq);
         let has_later_chat_node = closing_seq.is_some_and(|boundary| {
             bucket.iter().any(|event| {
-                event.seq > boundary
+                event.seq() > boundary
                     && matches!(
-                        event.event_type.as_str(),
+                        event.event_type(),
                         "assistant/message"
                             | "user/message"
                             | "system/message"
@@ -761,11 +767,11 @@ pub fn transcript_tail_rows(
         });
 
         rows.push(Row::TurnTail {
-            seq: end.seq,
+            seq: end.seq(),
             data: Box::new(TurnTailChatData {
                 turn: end.data_u64("turn").unwrap_or(turn) as u32,
-                seq: end.seq,
-                time: end.time,
+                seq: end.seq(),
+                time: end.time(),
                 closing,
                 branch_unavailable,
                 token_usage,

@@ -14,6 +14,14 @@ use facade::{
 
 use super::*;
 
+struct AbortJoinOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortJoinOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 fn canonical_error(error: ToolError) -> HarnessError {
     match error {
         ToolError::Args(error) => dsh_core_tools::units::u022b::ToolArgsError::new(error.0).into(),
@@ -56,15 +64,17 @@ pub fn canonical_definition(
             Box::pin(async move {
                 let local_signal = CancellationToken::new();
                 let canonical_signal = exec.signal();
-                if canonical_signal.aborted() {
+                let relay = if canonical_signal.aborted() {
                     local_signal.cancel();
+                    None
                 } else {
                     let local_signal_clone = local_signal.clone();
-                    tokio::spawn(async move {
+                    Some(tokio::spawn(async move {
                         canonical_signal.wait().await;
                         local_signal_clone.cancel();
-                    });
-                }
+                    }))
+                };
+                let _relay_cleanup = relay.map(AbortJoinOnDrop);
                 let local_exec = ToolExecution {
                     agent: exec
                         .agent

@@ -86,10 +86,14 @@ use dsh_client_ui_chat::units::u115a::stats_pills::{
     session_stats_projection, token_usage_projection, usage_pill_model,
 };
 use dsh_client_ui_chat::units::u115a::transcript::{
-    CompactionRowBinding, Row, browser_rows_within, render_row, render_row_with_compaction,
+    CompactionRowBinding, Row, TurnTailInteraction, browser_rows_tail_within, enforce_row_budget,
+    merge_turn_tail_rows, render_row_with_interactions, retain_rows_tail_within,
+    scale_turn_tail_rows_for_browser,
 };
+use dsh_client_ui_chat::units::u116c::framework::{SessionEventLikeRef, SurfaceOp};
+use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
 use dsh_client_ui_chat::units::u120a::{
-    builtin_composer_dock_entries, resolve_composer_dock_entries,
+    builtin_composer_dock_entries, fork_at_plan, resolve_composer_dock_entries,
 };
 use dsh_client_ui_chat::units::u126a::{LIVE_RUN_CLOCK_INTERVAL_MS, render_running_status};
 use dsh_client_ui_conversation::units::u117a::assembler::{
@@ -209,7 +213,9 @@ use dsh_client_ui_theme::units::u138b::{
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_workspace::units::u163a::locales::workspace_copy;
 use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
-use dsh_client_ui_workspace::units::u163a::stores::{SessionGroupBy, WorkspaceViewStore};
+use dsh_client_ui_workspace::units::u163a::stores::{
+    SessionGroupBy, WorkspaceViewStore, pin_order_accounts, pin_order_source,
+};
 use dsh_client_ui_workspace::units::u163a::tree::{ArchivedFilter, SessionOrderBy};
 use dsh_client_ui_workspace::units::u163b::contract::{
     RowToast, SessionArchiveConfirmRequest, SessionRenameTarget, ToastActionId,
@@ -262,6 +268,8 @@ use workspace_files::{
     BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, available_open_apps,
     open_target_path,
 };
+
+const MAX_RESIDENT_TURN_TAILS: usize = 256;
 
 actions!(
     dsh,
@@ -419,6 +427,32 @@ fn completed_turn_evidence(entries: &[api::SessionEventLikeEntry]) -> Vec<Comple
         .collect()
 }
 
+fn project_turn_tail_rows(entries: &[api::SessionEventLikeEntry]) -> Vec<Row> {
+    let events: Vec<SessionEventLikeRef<'_>> = entries
+        .iter()
+        .filter_map(|entry| {
+            let event = entry.as_event()?;
+            Some(SessionEventLikeRef {
+                event_type: &event.event_type,
+                seq: event.seq.max(0) as u64,
+                time: event.time.max(0) as u64,
+                data: &event.data,
+                surface_op: event
+                    .surface_op
+                    .as_ref()
+                    .and_then(|op| serde_json::from_value::<SurfaceOp>(op.clone()).ok()),
+            })
+        })
+        .collect();
+    let mut rows = scale_turn_tail_rows_for_browser(transcript_tail_rows(&events));
+    let limits = ResidencyLimits::default();
+    for row in &mut rows {
+        enforce_row_budget(row, limits.max_item_bytes);
+    }
+    retain_rows_tail_within(&mut rows, MAX_RESIDENT_TURN_TAILS, limits.max_bytes);
+    rows
+}
+
 fn completed_turn_rows(turns: &[CompletedTurnEvidence], locale: Locale) -> Vec<Row> {
     turns
         .iter()
@@ -465,11 +499,15 @@ struct ChatRuntime {
     /// Payloads are dropped after assembly; each row keeps only ordering,
     /// timestamps, and terminal reason needed for exact elapsed copy.
     turn_statuses: Vec<CompletedTurnEvidence>,
+    /// Completed-turn footer rows projected while the owned event window is
+    /// in hand, then bounded and retained without duplicating the raw events.
+    turn_tail_rows: Vec<Row>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     session_client: Option<remote::HostUnaryClient>,
     workspaces: Option<Arc<ClientWorkspaceModel>>,
     workspace_follow: Option<remote::NativeWorkspaceFollowControl>,
+    session_control: Option<remote::NativeSessionControlControl>,
     workspace_subscription: Option<workspace_api::WorkspaceSubscription>,
     active_session_id: Option<api::SessionId>,
     running_turn_start_ms: Option<i64>,
@@ -571,6 +609,7 @@ impl ChatRuntime {
     ) {
         self.running_turn_start_ms = running_turn_start_ms(&entries);
         self.turn_statuses = completed_turn_evidence(&entries);
+        self.turn_tail_rows = project_turn_tail_rows(&entries);
         let central_events = entries.iter().map(runtime_central_event).collect();
         self.assembler.replace(entries.iter().map(runtime_event));
         self.pending_central_events = Some(central_events);
@@ -881,10 +920,13 @@ fn project_browser_snapshot(
                 ui_workspace_views(snapshot),
                 snapshot.archived_session_ids.clone(),
                 snapshot.pinned_session_ids.clone(),
-                matches!(snapshot.phase, workspace_api::WorkspaceListPhase::Ready),
+                matches!(snapshot.phase, workspace_api::WorkspaceListPhase::Ready)
+                    && snapshot.state != workspace_api::WorkspaceLoadState::Loading,
             ),
             None => (Vec::new(), Vec::new(), Vec::new(), false),
         };
+    let workspace_phase_ready = workspace_snapshot
+        .is_some_and(|snapshot| matches!(snapshot.phase, workspace_api::WorkspaceListPhase::Ready));
     BrowserSnapshot {
         wide: true,
         panel_active: false,
@@ -892,7 +934,7 @@ fn project_browser_snapshot(
         statuses: ui_workspace_model::SessionStatuses::new(),
         workspaces,
         workspace_ready,
-        workspace_phase_ready: workspace_ready,
+        workspace_phase_ready,
         archived_session_ids,
         pinned_session_ids,
         group_by: state.group_by,
@@ -1132,50 +1174,6 @@ fn file_workspace_target_with_hint(
         }
     }
     target
-}
-
-fn row_resident_bytes(row: &Row) -> usize {
-    let text_bytes =
-        match row {
-            Row::User {
-                text, attachments, ..
-            } => text.len() + attachments.iter().map(String::len).sum::<usize>(),
-            Row::Assistant { text, metadata, .. } => {
-                text.len() + metadata.as_ref().map_or(0, String::len)
-            }
-            Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
-                text.len()
-            }
-            Row::Process { title, running, .. } => {
-                title.len() + running.as_ref().map_or(0, String::len)
-            }
-            Row::Tool {
-                args_raw,
-                result_text,
-                metadata,
-                ..
-            } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
-            Row::Command {
-                title,
-                summary,
-                body,
-                ..
-            } => title.len() + summary.len() + body.as_ref().map_or(0, String::len),
-            Row::Compaction {
-                progress,
-                fallback_summary,
-                ..
-            } => fallback_summary.as_ref().map_or(0, String::len) + match progress {
-                Some(
-                    dsh_client_ui_conversation::units::u117a::records::CompactionProgress::Ended {
-                        error: Some(error),
-                    },
-                ) => error.len(),
-                _ => 0,
-            },
-            _ => 0,
-        };
-    std::mem::size_of::<Row>() + text_bytes
 }
 
 #[derive(Clone)]
@@ -2456,6 +2454,8 @@ struct HarnessShell {
     terminal_scrolls: HashMap<(String, String), ScrollHandle>,
     terminal_pump_started: bool,
     runtime: Entity<ChatRuntime>,
+    usage_open_turns: BTreeSet<u32>,
+    copied_turn: Option<(u32, u64)>,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
     compaction_interactions: RefCell<BTreeMap<u64, CompactionInteractionState>>,
@@ -3569,6 +3569,8 @@ impl HarnessShell {
             terminal_scrolls: HashMap::new(),
             terminal_pump_started: false,
             runtime,
+            usage_open_turns: BTreeSet::new(),
+            copied_turn: None,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
             compaction_interactions: RefCell::new(BTreeMap::new()),
@@ -7041,6 +7043,8 @@ impl HarnessShell {
         draft_prompt: Option<String>,
         cx: &mut Context<Self>,
     ) {
+        self.usage_open_turns.clear();
+        self.copied_turn = None;
         let previous_draft = if draft_prompt.is_some() {
             Some(self.composer.read(cx).draft().text().to_owned())
         } else {
@@ -7457,24 +7461,54 @@ impl HarnessShell {
             } else {
                 workspaces.unpin_session(id.clone()).await
             };
-            if let workspace_api::RemoteResult::Err(error) = result {
-                eprintln!(
-                    "dsh-gpui: session pin toggle rejected: {}: {}",
-                    error.code, error.message
-                );
-                let _ = this.update(cx, |this, cx| {
-                    this.show_workspace_notice(
-                        if pinned {
-                            RowToast::PinFailed
-                        } else {
-                            RowToast::UnpinFailed
-                        },
-                        cx,
+            match result {
+                workspace_api::RemoteResult::Ok(_) if pinned => {
+                    let _ = this.update(cx, |this, cx| {
+                        this.apply_pin_order(&id, cx);
+                    });
+                }
+                workspace_api::RemoteResult::Ok(_) => {}
+                workspace_api::RemoteResult::Err(error) => {
+                    eprintln!(
+                        "dsh-gpui: session pin toggle rejected: {}: {}",
+                        error.code, error.message
                     );
-                });
+                    let _ = this.update(cx, |this, cx| {
+                        this.show_workspace_notice(
+                            if pinned {
+                                RowToast::PinFailed
+                            } else {
+                                RowToast::UnpinFailed
+                            },
+                            cx,
+                        );
+                    });
+                }
             }
         })
         .detach();
+    }
+
+    fn apply_pin_order(&mut self, session_id: &str, cx: &mut Context<Self>) {
+        let runtime = self.runtime.read(cx);
+        let (Some(sessions), Some(workspaces)) =
+            (runtime.sessions.as_ref(), runtime.workspaces.as_ref())
+        else {
+            return;
+        };
+        let list = ui_session_list(&sessions.list_snapshot(), None);
+        let workspace_snapshot = workspaces.snapshot();
+        let workspace_views = ui_workspace_views(&workspace_snapshot);
+        let row_state = dsh_client_ui_workspace::units::u163a::tree::SessionRowState {
+            pinned_session_ids: workspace_snapshot.pinned_session_ids.clone(),
+            archived_session_ids: workspace_snapshot.archived_session_ids.clone(),
+            archived_filter: self.workspace_view_store.state().archived_filter,
+        };
+        let source = pin_order_source(&workspace_views, &list, row_state);
+        let accounts = pin_order_accounts(&workspace_views, session_id);
+        self.workspace_view_store
+            .pin_session_order(session_id, &accounts, &source);
+        self.publish_workspace_snapshot(cx);
     }
 
     fn archive_workspace_session(&mut self, session_id: &str, cx: &mut Context<Self>) {
@@ -7976,6 +8010,8 @@ impl HarnessShell {
 
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
         self.composer_stats_open = ComposerStatsOpen::default();
+        self.usage_open_turns.clear();
+        self.copied_turn = None;
         self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
         let Some((sessions, terminals)) = runtime_state
@@ -8000,6 +8036,72 @@ impl HarnessShell {
         let focus = self.composer.read(cx).focus_handle(cx);
         window.focus(&focus);
         cx.notify();
+    }
+
+    fn branch_turn_at(
+        &mut self,
+        at_seq: u64,
+        parent_message_id: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let (sessions, terminals, source_session_id) = {
+            let runtime = self.runtime.read(cx);
+            (
+                runtime.sessions.clone(),
+                runtime.terminals.clone(),
+                runtime.active_session_id.clone(),
+            )
+        };
+        let (Some(sessions), Some(terminals), Some(source_session_id)) =
+            (sessions, terminals, source_session_id)
+        else {
+            self.runtime.update(cx, |runtime, cx| {
+                runtime.error = Some("Session fork is unavailable until the host connects".into());
+                cx.notify();
+            });
+            return;
+        };
+        let plan = fork_at_plan(
+            source_session_id.as_str(),
+            at_seq,
+            parent_message_id.as_deref(),
+        );
+        let at_seq = i64::try_from(plan.at_seq).unwrap_or(i64::MAX);
+        let shell_entity = cx.entity();
+        let runtime_entity = self.runtime.clone();
+        cx.spawn(async move |_, cx| {
+            let result = sessions
+                .fork(
+                    source_session_id,
+                    Some(at_seq),
+                    plan.increase_title,
+                    None,
+                    None,
+                )
+                .await;
+            match result {
+                Ok(child_id) => {
+                    let _ = shell_entity.update(cx, |this, cx| {
+                        this.publish_workspace_snapshot(cx);
+                        install_session_runtime(
+                            runtime_entity.clone(),
+                            sessions.clone(),
+                            terminals.clone(),
+                            child_id,
+                            None,
+                            cx,
+                        );
+                    });
+                }
+                Err(error) => {
+                    let _ = runtime_entity.update(cx, |runtime, cx| {
+                        runtime.error = Some(error.to_string());
+                        cx.notify();
+                    });
+                }
+            }
+        })
+        .detach();
     }
 
     fn submit_composer(&mut self, cx: &mut Context<Self>) {
@@ -11529,16 +11631,18 @@ impl HarnessShell {
             snapshot,
             runtime_error,
             turn_statuses,
+            turn_tail_rows,
             session_running,
             running_turn_start_ms,
             compaction_session,
-            compaction_available,
+            session_connected,
         ) = {
             let runtime_state = self.runtime.read(cx);
             (
                 runtime_state.snapshot(),
                 runtime_state.error.clone(),
                 runtime_state.turn_statuses.clone(),
+                runtime_state.turn_tail_rows.clone(),
                 runtime_state
                     .session
                     .as_ref()
@@ -11727,53 +11831,36 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let mut transcript_rows = Vec::new();
-            let mut resident_bytes = 0usize;
             let mut terminal_rows = completed_turn_rows(&turn_statuses, chat_locale);
             for row in &mut terminal_rows {
                 if let Row::TurnStatus { seq, .. } = row {
                     *seq *= 1024;
                 }
             }
-            let mut visible_rows = browser_rows_within(
+            let browser_rows = browser_rows_tail_within(
                 &snapshot,
                 chat_language,
                 self.transcript_limits.max_item_bytes,
+                self.transcript_limits.max_items,
+                self.transcript_limits.max_bytes,
             );
-            visible_rows.extend(terminal_rows);
-            visible_rows.sort_by_key(|row| match row {
-                Row::User { seq, .. }
-                | Row::Assistant { seq, .. }
-                | Row::Reasoning { seq, .. }
-                | Row::Process { seq, .. }
-                | Row::Tool { seq, .. }
-                | Row::Compaction { seq, .. }
-                | Row::Command { seq, .. }
-                | Row::Notice { seq, .. }
-                | Row::Error { seq, .. }
-                | Row::TurnStatus { seq, .. }
-                | Row::TurnTail { seq, .. } => *seq,
-                Row::RunningStatus { .. } => 0,
-            });
+            let mut base_rows = browser_rows;
+            base_rows.extend(terminal_rows);
+            base_rows.sort_by_key(Row::seq);
+            let mut transcript_rows = merge_turn_tail_rows(base_rows, turn_tail_rows);
             if session_running || running_turn_start_ms.is_some() {
-                visible_rows.push(Row::RunningStatus {
+                transcript_rows.push(Row::RunningStatus {
                     start_time_ms: running_turn_start_ms,
                     now_ms: chrono::Utc::now().timestamp_millis(),
                     holding: !session_running && running_turn_start_ms.is_some(),
                 });
             }
-            for row in visible_rows.into_iter().rev() {
-                let row_bytes = row_resident_bytes(&row);
-                if transcript_rows.len() >= self.transcript_limits.max_items
-                    || resident_bytes + row_bytes > self.transcript_limits.max_bytes
-                {
-                    break;
-                }
-                resident_bytes += row_bytes;
-                transcript_rows.push(row);
-            }
-            transcript_rows.reverse();
-            let compaction_available = compaction_available && compaction_session.is_some();
+            retain_rows_tail_within(
+                &mut transcript_rows,
+                self.transcript_limits.max_items,
+                self.transcript_limits.max_bytes,
+            );
+            let compaction_available = session_connected && compaction_session.is_some();
             if let Some(session) = compaction_session.as_ref() {
                 let prefix = format!("{}:", session.as_str());
                 let mut retired = Vec::new();
@@ -11884,11 +11971,125 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
+            let detailed_usage = self
+                .setting("ui-chat", "performanceUsage")
+                .and_then(Value::as_str)
+                .and_then(PerformanceUsageMode::parse)
+                .unwrap_or_default()
+                == PerformanceUsageMode::Detailed;
+            let usage_open_turns = self.usage_open_turns.clone();
+            let copied_turn = self.copied_turn.map(|(turn, _)| turn);
+            let shell_entity = cx.entity();
+            let now_ms = chrono::Utc::now().timestamp_millis();
+            let latest_tail_turn = transcript_rows
+                .iter()
+                .filter_map(|row| match row {
+                    Row::TurnTail { data, .. } => Some(data.turn),
+                    _ => None,
+                })
+                .max();
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
+                let turn_tail_interaction;
                 let row = if index < chat_row_count {
-                    render_row_with_compaction(
+                    if let Row::TurnTail {
+                        data,
+                        has_later_chat_node,
+                        ..
+                    } = &transcript_rows[index]
+                    {
+                        let turn = data.turn;
+                        let at_seq = data.seq;
+                        let parent_message_id = data
+                            .closing
+                            .as_ref()
+                            .and_then(|closing| closing.final_node.as_ref())
+                            .and_then(|final_node| final_node.message_id.clone());
+                        let copy_text = data
+                            .closing
+                            .as_ref()
+                            .map(|closing| {
+                                dsh_client_ui_chat::units::u116b::turn_tail::assistant_text(
+                                    &closing.blocks,
+                                )
+                            })
+                            .unwrap_or_default();
+                        let copy_action = {
+                            let entity = shell_entity.clone();
+                            Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(copy_text.clone()));
+                                let mut epoch = 0_u64;
+                                let _ = entity.update(cx, |this, cx| {
+                                    epoch = this
+                                        .copied_turn
+                                        .map(|(_, epoch)| epoch.wrapping_add(1))
+                                        .unwrap_or(0);
+                                    this.copied_turn = Some((turn, epoch));
+                                    cx.notify();
+                                });
+                                let entity = entity.clone();
+                                cx.spawn(async move |cx| {
+                                    Timer::after(Duration::from_secs(1)).await;
+                                    let _ = entity.update(cx, |this, cx| {
+                                        if this.copied_turn == Some((turn, epoch)) {
+                                            this.copied_turn = None;
+                                            cx.notify();
+                                        }
+                                    });
+                                })
+                                .detach();
+                            })
+                                as dsh_client_ui_chat::units::u116b::controls::RowCallback
+                        };
+                        let usage_toggle = {
+                            let entity = shell_entity.clone();
+                            Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                let _ = entity.update(cx, |this, cx| {
+                                    if !this.usage_open_turns.insert(turn) {
+                                        this.usage_open_turns.remove(&turn);
+                                    }
+                                    if this.usage_open_turns.len() > MAX_RESIDENT_TURN_TAILS
+                                        && let Some(oldest) =
+                                            this.usage_open_turns.iter().next().copied()
+                                    {
+                                        this.usage_open_turns.remove(&oldest);
+                                    }
+                                    cx.notify();
+                                });
+                            })
+                                as dsh_client_ui_chat::units::u116b::controls::RowCallback
+                        };
+                        let branch_action = {
+                            let entity = shell_entity.clone();
+                            Rc::new(move |_window: &mut Window, cx: &mut App| {
+                                let _ = entity.update(cx, |this, cx| {
+                                    this.branch_turn_at(at_seq, parent_message_id.clone(), cx);
+                                });
+                            })
+                                as dsh_client_ui_chat::units::u116b::controls::RowCallback
+                        };
+                        turn_tail_interaction = Some(TurnTailInteraction {
+                            view: dsh_client_ui_chat::units::u116b::turn_tail::TurnTailViewModel {
+                                detailed_usage,
+                                fork_allowed: session_connected,
+                                has_later_chat_node: *has_later_chat_node,
+                                ends_with_response: latest_tail_turn == Some(turn)
+                                    && data.closing.is_some(),
+                                usage_open: usage_open_turns.contains(&turn),
+                                copied: copied_turn == Some(turn),
+                                now_ms,
+                            },
+                            copy_action,
+                            branch_action,
+                            usage_toggle,
+                            locale: chat_locale,
+                        });
+                    } else {
+                        turn_tail_interaction = None;
+                    }
+                    render_row_with_interactions(
                         &transcript_rows[index],
                         compaction_bindings[index].as_ref(),
+                        turn_tail_interaction.as_ref(),
                         cx,
                     )
                 } else if index - chat_row_count < workflow_row_count {
@@ -11985,6 +12186,8 @@ impl Render for HarnessShell {
                 // The oracle remounts dock pills per session, so an open
                 // statistics dialog never survives a session switch.
                 self.composer_stats_open = ComposerStatsOpen::default();
+                self.usage_open_turns.clear();
+                self.copied_turn = None;
             }
             if self.right_sidebar.read(cx).controller.session_id != session_id.as_str() {
                 self.right_sidebar.update(cx, |view, cx| {
@@ -12561,7 +12764,10 @@ fn main() {
                                         let terminals = ClientTerminals::start(terminal_remote, terminal_storage);
                                         let remotes = remote::native_session_remotes(client.base_url(), client.cookie());
                                         let sessions = ClientSessions::new(remotes);
-                                        sessions.refresh().await;
+                                        let session_control = remote::NativeSessionControlControl::start(
+                                            client.clone(),
+                                            sessions.clone(),
+                                        );
                                         for _ in 0..16 {
                                             let workspace_ready = matches!(
                                                 workspaces.snapshot().phase,
@@ -12614,6 +12820,7 @@ fn main() {
                                             sessions,
                                             workspaces,
                                             follow,
+                                            session_control,
                                             workspace_subscription,
                                             id,
                                             terminals,
@@ -12638,6 +12845,7 @@ fn main() {
                                     sessions,
                                     workspaces,
                                     follow,
+                                    session_control,
                                     workspace_subscription,
                                     id,
                                     terminals,
@@ -12657,6 +12865,7 @@ fn main() {
                                     let _ = runtime.update(cx, |runtime, cx| {
                                         runtime.workspaces = Some(workspaces);
                                         runtime.workspace_follow = Some(follow);
+                                        runtime.session_control = Some(session_control);
                                         runtime.workspace_subscription = Some(workspace_subscription);
                                         runtime.session_client = Some(client);
                                         runtime.sessions = Some(sessions_for_runtime);

@@ -5,9 +5,10 @@
 //! this module owns the namespace contract and the exact `{name}` substitution
 //! behavior used by the TypeScript locale service.
 
-use dsh_ui_prelude::Locale;
-
 pub use crate::units::u158a::locales::{KEYS, lookup};
+// The canonical non-panicking translate implementation lives in u158a next to
+// the dictionary tables; re-exported here rather than duplicated.
+pub use crate::units::u158a::{copy, copy_with};
 
 /// Dictionary namespace registered by this plugin.
 pub const NAMESPACE: &str = "settings";
@@ -15,28 +16,6 @@ pub const NAMESPACE: &str = "settings";
 /// Whether a key belongs to the zh key-set source of truth.
 pub fn is_settings_key(key: &str) -> bool {
     KEYS.contains(&key)
-}
-
-/// Translate one owned key. Unknown keys stay visible in the same
-/// `namespace:key` form used by the native catalog rather than rendering an
-/// empty string.
-pub fn copy(locale: Locale, key: &str) -> String {
-    lookup(locale, key)
-        .or_else(|| lookup(Locale::En, key))
-        .or_else(|| lookup(Locale::Zh, key))
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("{NAMESPACE}:{key}"))
-}
-
-/// Translate and substitute every `{name}` placeholder. JavaScript template
-/// interpolation stringifies numbers before substitution; callers pass the
-/// already stringified value here, keeping this function locale-independent.
-pub fn copy_with(locale: Locale, key: &str, args: &[(&str, String)]) -> String {
-    let mut text = copy(locale, key);
-    for (name, value) in args {
-        text = text.replace(&format!("{{{name}}}"), value);
-    }
-    text
 }
 
 /// Format a JavaScript finite number in the form relevant to updater percent
@@ -54,6 +33,7 @@ pub fn number_text(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_ui_prelude::Locale;
 
     #[test]
     fn owned_keys_exist_in_every_locale_and_substitute() {

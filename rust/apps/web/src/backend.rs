@@ -9,7 +9,8 @@ use std::future::Future;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex as SyncMutex};
 
 use async_stream::stream;
 use async_trait::async_trait;
@@ -22,9 +23,12 @@ use dsh_api_gateway::units::u001::types::{
     InvocationReceiver, RemoteMethodMode, TypertCodec,
 };
 use dsh_api_session_controller::units::u003::wire::{
-    SessionAddress, SessionCreateRequest, SessionCreateValue, SessionFollowFrame,
-    SessionFollowRequest, SessionListValue, SessionProjectionBaseline, SessionPromptRequest,
-    SessionRenameRequest, SessionRenameValue, SessionSummary, SessionWireEvent, SessionWireHeader,
+    SessionAddress, SessionControlBaseline, SessionControlFrame, SessionCreateRequest,
+    SessionCreateValue, SessionFollowFrame, SessionFollowRequest, SessionListValue,
+    SessionProjectionBaseline, SessionProjectionChangeValue, SessionProjectionHints,
+    SessionProjectionHintsKind, SessionProjectionsRequest, SessionProjectionsValue,
+    SessionPromptRequest, SessionRenameRequest, SessionRenameValue, SessionSummary,
+    SessionWireEvent, SessionWireHeader,
 };
 use dsh_api_workspace_controller::units::u005a::{
     WorkspaceArchiveSessionRequest, WorkspaceArchiveValue, WorkspaceBaseline,
@@ -34,12 +38,14 @@ use dsh_api_workspace_controller::units::u005a::{
 };
 use dsh_core::events::EventEnvelope;
 use dsh_core::ids::{SessionId as CoreSessionId, SessionSeq};
-use dsh_core::session_header::SessionHeader as CoreSessionHeader;
+use dsh_core::session_header::{SessionHeader as CoreSessionHeader, find_inherited_event_count};
 use dsh_session_session_persistence::{
     SessionAccess, SessionHandle, SessionPersistence, SessionPersistenceCreateOptions,
 };
 use dsh_session_session_persistence_jsonl::JsonlCompression;
 use dsh_session_session_persistence_jsonl::units::u020b::JsonlSessionPersistence;
+use dsh_session_session_projection::integration::{SessionProjectionRuntime, projection_event};
+use dsh_session_session_projection::units::u038a::{ProjectionEvent, ProjectionSession};
 use dsh_workspace_workspace::units::u036b::{
     ArchiveSessionOptions, MemorySessionCatalog, SessionCatalog,
     SessionHeader as WorkspaceSessionHeader, SessionId as WorkspaceSessionId, WorkspaceDomainState,
@@ -401,6 +407,46 @@ fn encode(value: impl Serialize) -> Result<Value, RemoteFailure> {
         .map_err(|error| internal(format!("result serialization failed: {error}")))
 }
 
+/// Cold-session projection facade: the registry's lazy catch-up folds the
+/// persisted log in commit order, so a passive read serves exact values
+/// without activating anything. The token is stable per session id for the
+/// host process lifetime, so repeated reads advance the same watermark cells
+/// incrementally instead of refolding — and the cells of one session never
+/// duplicate. Events are shared by reference-counted slice rather than copied
+/// into the facade.
+struct BackendProjectionSession {
+    token: u64,
+    header_json: Value,
+    inherited: u64,
+    events: Arc<Vec<EventEnvelope>>,
+}
+
+impl ProjectionSession for BackendProjectionSession {
+    fn token(&self) -> u64 {
+        self.token
+    }
+
+    fn header(&self) -> Value {
+        self.header_json.clone()
+    }
+
+    fn inherited_event_count(&self) -> u64 {
+        self.inherited
+    }
+
+    fn seq(&self) -> u64 {
+        self.events.len() as u64
+    }
+
+    fn events_since(&self, from: u64) -> Vec<ProjectionEvent> {
+        self.events
+            .iter()
+            .skip(from as usize)
+            .map(projection_event)
+            .collect()
+    }
+}
+
 pub struct BrowserBackend {
     workspace: WorkspaceRegistry,
     persistence: JsonlSessionPersistence,
@@ -408,6 +454,11 @@ pub struct BrowserBackend {
     handles: Mutex<HashMap<String, Arc<dyn SessionHandle>>>,
     workspace_events: broadcast::Sender<WorkspaceFollowFrame>,
     session_events: broadcast::Sender<(String, SessionWireEvent)>,
+    control_events: broadcast::Sender<SessionControlFrame>,
+    projections: Arc<SessionProjectionRuntime>,
+    projection_tokens: SyncMutex<HashMap<String, u64>>,
+    projection_session_ids: Arc<SyncMutex<HashMap<u64, String>>>,
+    next_projection_token: AtomicU64,
     home: String,
     cwd: String,
 }
@@ -441,6 +492,39 @@ impl BrowserBackend {
         workspace.start().await.map_err(|error| error.to_string())?;
         let (workspace_events, _) = broadcast::channel(256);
         let (session_events, _) = broadcast::channel(1024);
+        let (control_events, _) = broadcast::channel(256);
+        let projections = SessionProjectionRuntime::new();
+        projections
+            .register_ready_units()
+            .map_err(|error| format!("projection unit registration failed: {error}"))?;
+        let projection_session_ids: Arc<SyncMutex<HashMap<u64, String>>> =
+            Arc::new(SyncMutex::new(HashMap::new()));
+        {
+            let control_sender = control_events.clone();
+            let ids = Arc::clone(&projection_session_ids);
+            projections
+                .registry()
+                .on_event_change(Box::new(move |token, changes, seq| {
+                    let session_id = ids.lock().expect("poisoned").get(&token).cloned();
+                    let Some(session_id) = session_id else {
+                        return;
+                    };
+                    // A lagging or absent receiver drops the frame here; the
+                    // control stream's next baseline realigns it, matching the
+                    // follow streams' lagged-frame policy.
+                    let _ = control_sender.send(SessionControlFrame::Projection {
+                        session_id: session_id.into(),
+                        seq,
+                        changes: changes
+                            .iter()
+                            .map(|(key, value)| SessionProjectionChangeValue {
+                                key: key.clone(),
+                                val: value.clone(),
+                            })
+                            .collect(),
+                    });
+                }));
+        }
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_else(std::env::temp_dir)
@@ -456,9 +540,78 @@ impl BrowserBackend {
             handles: Mutex::new(HashMap::new()),
             workspace_events,
             session_events,
+            control_events,
+            projections,
+            projection_tokens: SyncMutex::new(HashMap::new()),
+            projection_session_ids,
+            next_projection_token: AtomicU64::new(1),
             home,
             cwd,
         }))
+    }
+
+    /// Stable runtime token for one session id. Tokens are never reused across
+    /// distinct sessions, so watermark cells of different sessions cannot
+    /// alias; the maps grow only with the number of distinct sessions served,
+    /// which the durable session set already bounds.
+    fn projection_token(&self, session_id: &str) -> u64 {
+        let mut tokens = self.projection_tokens.lock().expect("poisoned");
+        if let Some(token) = tokens.get(session_id) {
+            return *token;
+        }
+        let token = self.next_projection_token.fetch_add(1, Ordering::Relaxed);
+        tokens.insert(session_id.to_owned(), token);
+        self.projection_session_ids
+            .lock()
+            .expect("poisoned")
+            .insert(token, session_id.to_owned());
+        token
+    }
+
+    /// One cold projection facade over a session's already-read events.
+    fn projection_facade(
+        &self,
+        session_id: &str,
+        header: &CoreSessionHeader,
+        events: Arc<Vec<EventEnvelope>>,
+    ) -> BackendProjectionSession {
+        BackendProjectionSession {
+            token: self.projection_token(session_id),
+            header_json: serde_json::to_value(header).unwrap_or(Value::Null),
+            inherited: find_inherited_event_count(&events).get(),
+            events,
+        }
+    }
+
+    /// Exact projection baseline at the session's current cursor. The
+    /// registry's watermark cells advance incrementally across calls, so a
+    /// repeated read folds only events committed since the previous read.
+    fn projection_baseline(&self, facade: &BackendProjectionSession) -> SessionProjectionBaseline {
+        let snapshot = self.projections.registry().snapshot(facade, None);
+        SessionProjectionBaseline {
+            as_of_seq: snapshot.as_of_seq,
+            values: snapshot.values.into_iter().collect(),
+        }
+    }
+
+    /// Summary-scoped projection hints for one list row, or `None` when no
+    /// summary key carries a value — the oracle's `hintsOf` empty-block rule.
+    /// The fold is exact rather than cache-served, so the watermark is in the
+    /// session's own sequence space and the kind is `sequenced`.
+    fn projection_hints(
+        &self,
+        facade: &BackendProjectionSession,
+    ) -> Option<SessionProjectionHints> {
+        let keys = self.projections.registry().summary_keys();
+        let snapshot = self.projections.registry().snapshot(facade, Some(&keys));
+        if snapshot.values.is_empty() {
+            return None;
+        }
+        Some(SessionProjectionHints {
+            kind: SessionProjectionHintsKind::Sequenced,
+            as_of_seq: snapshot.as_of_seq,
+            values: snapshot.values.into_iter().collect(),
+        })
     }
 
     fn baseline(&self) -> WorkspaceBaseline {
@@ -572,12 +725,87 @@ impl BrowserBackend {
             .flush()
             .await
             .map_err(|error| failure("session/write-failed", error.to_string()))?;
+        // Drive the projection registry synchronously at the commit point so
+        // per-event control frames reflect every committed event. The facade
+        // re-reads the durable log because a cold cell must fold the full
+        // prefix before the new event; a warm cell advances incrementally and
+        // the prefix read serves only its watermark catch-up. Appends are
+        // rare host operations (rename today), so the re-read is bounded by
+        // the session's own size.
+        if let Ok((header, full)) = self.read_session(session_id).await {
+            let facade = self.projection_facade(session_id, &header, Arc::new(full));
+            for item in &events {
+                self.projections
+                    .registry()
+                    .drive(&facade, &projection_event(item));
+            }
+        }
         for item in &events {
             let _ = self
                 .session_events
                 .send((session_id.to_owned(), wire_event(item)));
         }
         Ok(())
+    }
+
+    /// One non-activating projection read: the exact sequenced baseline at
+    /// the session's current cursor. The oracle's migration-required arm has
+    /// no analogue here because this host folds exactly rather than serving
+    /// persisted-cache hints.
+    async fn session_projections(
+        &self,
+        request: SessionProjectionsRequest,
+    ) -> Result<Value, RemoteFailure> {
+        let session_id = request.session_id.as_str().to_owned();
+        let (header, events) = self.read_session(&session_id).await?;
+        let facade = self.projection_facade(&session_id, &header, Arc::new(events));
+        let baseline = self.projection_baseline(&facade);
+        encode(Some(SessionProjectionsValue::Sequenced {
+            as_of_seq: baseline.as_of_seq,
+            values: baseline.values,
+        }))
+    }
+
+    /// Host-wide live control stream: one baseline of every live (open-handle)
+    /// session's projections followed by per-event projection frames. The
+    /// browser backend's live set is the open write-handle set — the analogue
+    /// of the oracle's attached-session list, since no agent runtime activates
+    /// sessions here yet.
+    async fn session_control_stream(
+        &self,
+    ) -> Result<BoxStream<'static, Result<Option<Value>, RemoteFailure>>, RemoteFailure> {
+        let mut receiver = self.control_events.subscribe();
+        let mut blocks = std::collections::BTreeMap::new();
+        for session_id in self
+            .handles
+            .lock()
+            .await
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+        {
+            if let Ok((header, events)) = self.read_session(&session_id).await {
+                let facade = self.projection_facade(&session_id, &header, Arc::new(events));
+                let baseline = self.projection_baseline(&facade);
+                blocks.insert(session_id.into(), baseline);
+            }
+        }
+        Ok(stream! {
+            yield Ok(Some(serde_json::to_value(SessionControlFrame::Baseline {
+                value: SessionControlBaseline { projections: blocks },
+            }).unwrap_or(Value::Null)));
+            loop {
+                match receiver.recv().await {
+                    Ok(frame) => yield Ok(Some(serde_json::to_value(frame).unwrap_or(Value::Null))),
+                    Err(broadcast::error::RecvError::Lagged(_)) => {
+                        yield Err(failure("gateway/internal", "session control stream lagged"));
+                        break;
+                    }
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        }
+        .boxed())
     }
 
     async fn workspace_initialize_default(&self) -> Result<Value, RemoteFailure> {
@@ -768,11 +996,15 @@ impl BrowserBackend {
         for snapshot in snapshots {
             let mut updated_at = snapshot.header.created_at as i64;
             let mut blank = snapshot.event_count.unwrap_or(0) == 0;
-            if let Ok((_header, events)) = self.read_session(snapshot.header.id.as_str()).await {
+            let mut projections = None;
+            if let Ok((header, events)) = self.read_session(snapshot.header.id.as_str()).await {
                 if let Some(last) = events.last() {
                     updated_at = last.time;
                 }
                 blank = !events.iter().any(|event| event.kind == "user/message");
+                let facade =
+                    self.projection_facade(snapshot.header.id.as_str(), &header, Arc::new(events));
+                projections = self.projection_hints(&facade);
             }
             items.push(SessionSummary {
                 agent_available: self
@@ -794,7 +1026,7 @@ impl BrowserBackend {
                     dsh_api_session_controller::units::u003::wire::SessionOrigin::Subagent
                 }),
                 cwd: snapshot.header.cwd.clone(),
-                projections: None,
+                projections,
             });
         }
         items.sort_by(|left, right| right.updated_at.cmp(&left.updated_at));
@@ -944,6 +1176,9 @@ impl BrowserBackend {
             .last()
             .map(|event| event.seq.get() as i64)
             .unwrap_or(-1);
+        let events = Arc::new(events);
+        let facade = self.projection_facade(session_id.as_str(), &header, Arc::clone(&events));
+        let projections = self.projection_baseline(&facade);
         let records = events
             .iter()
             .map(
@@ -957,10 +1192,7 @@ impl BrowserBackend {
             cursor,
             records,
             has_more: false,
-            projections: SessionProjectionBaseline {
-                as_of_seq: cursor,
-                values: Default::default(),
-            },
+            projections,
             assistant_stream: None,
         };
         let session_key = session_id.as_str().to_owned();
@@ -1162,6 +1394,186 @@ pub fn compose_dispatcher_with_backend(backend: Arc<BrowserBackend>) -> TypertGa
             })
         })
     });
+    register_unary(
+        &mut dispatcher,
+        "session",
+        "projections",
+        vec!["request"],
+        {
+            let backend = backend.clone();
+            Arc::new(move |args, _invocation| {
+                let backend = backend.clone();
+                Box::pin(async move {
+                    let request = decode(&args, 0, "session/projections request")?;
+                    backend.session_projections(request).await
+                })
+            })
+        },
+    );
+    register_stream(&mut dispatcher, "session", "control", vec![], {
+        let backend = backend.clone();
+        Arc::new(move |_args, _invocation| {
+            let backend = backend.clone();
+            Box::pin(async move { backend.session_control_stream().await })
+        })
+    });
 
     dispatcher
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_root() -> PathBuf {
+        std::env::temp_dir().join(format!("dsh-web-projection-test-{}", uuid::Uuid::new_v4()))
+    }
+
+    async fn backend_with_session() -> (Arc<BrowserBackend>, String, PathBuf) {
+        let root = test_root();
+        let backend = BrowserBackend::open(&root).await.expect("open backend");
+        let created = backend
+            .session_create(SessionCreateRequest {
+                workspace_id: None,
+                cwd: Some(std::env::temp_dir().display().to_string()),
+                session_id: None,
+                agent_preset: None,
+            })
+            .await
+            .expect("create session");
+        let session_id = created["sessionId"]
+            .as_str()
+            .expect("session id")
+            .to_owned();
+        (backend, session_id, root)
+    }
+
+    #[tokio::test]
+    async fn projections_read_serves_exact_registered_units() {
+        let (backend, session_id, root) = backend_with_session().await;
+        backend
+            .session_rename(SessionRenameRequest {
+                session_id: session_id.as_str().into(),
+                title: "titled".into(),
+            })
+            .await
+            .expect("rename");
+        let value = backend
+            .session_projections(SessionProjectionsRequest {
+                session_id: session_id.as_str().into(),
+            })
+            .await
+            .expect("projections read");
+        assert_eq!(value["kind"], json!("sequenced"));
+        assert_eq!(value["asOfSeq"], json!(0));
+        let values = value["values"].as_object().expect("values object");
+        for key in ["todos", "turnOutline", "sessionStats", "timeline"] {
+            assert!(values.contains_key(key), "missing projection key {key}");
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn follow_snapshot_carries_real_projection_baseline() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let mut stream = backend
+            .session_follow_stream(SessionFollowRequest {
+                address: SessionAddress::Session {
+                    session_id: session_id.as_str().into(),
+                },
+                max_messages: None,
+                turn_window: None,
+                activate: None,
+                assistant_stream: None,
+            })
+            .await
+            .expect("follow stream");
+        let first = stream
+            .next()
+            .await
+            .expect("snapshot frame")
+            .expect("frame ok");
+        let frame = first.expect("frame value");
+        assert_eq!(frame["type"], json!("snapshot"));
+        let projections = &frame["projections"];
+        let values = projections["values"].as_object().expect("values object");
+        for key in ["todos", "turnOutline", "sessionStats", "timeline"] {
+            assert!(values.contains_key(key), "missing baseline key {key}");
+        }
+        assert_eq!(projections["asOfSeq"], json!(-1));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn control_stream_opens_with_baseline_and_follows_driven_changes() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let mut stream = backend
+            .session_control_stream()
+            .await
+            .expect("control stream");
+        let first = stream
+            .next()
+            .await
+            .expect("baseline frame")
+            .expect("frame ok");
+        let frame = first.expect("frame value");
+        assert_eq!(frame["type"], json!("baseline"));
+        assert!(
+            frame["value"]["projections"][&session_id].is_object(),
+            "live session carries a projection baseline block"
+        );
+        // A rename commits a session/title event; driving it through the
+        // registry emits a per-event control frame when any view changes.
+        backend
+            .session_rename(SessionRenameRequest {
+                session_id: session_id.as_str().into(),
+                title: "renamed".into(),
+            })
+            .await
+            .expect("rename");
+        // session/title may not change any client-visible view; a projection
+        // frame is emitted only when a view changed, so absence is legal too.
+        // If one arrives it must carry the committed event's seq.
+        if let Ok(Some(Ok(Some(frame)))) =
+            tokio::time::timeout(std::time::Duration::from_millis(500), stream.next()).await
+            && frame["type"] == json!("projection")
+        {
+            assert_eq!(frame["sessionId"], json!(session_id.as_str()));
+            assert_eq!(frame["seq"], json!(0));
+            assert!(frame["changes"].is_array());
+        }
+        // What must hold regardless: the committed event drove the registry,
+        // so the exact read covers seq 0.
+        let value = backend
+            .session_projections(SessionProjectionsRequest {
+                session_id: session_id.as_str().into(),
+            })
+            .await
+            .expect("projections read");
+        assert_eq!(value["asOfSeq"], json!(0));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[tokio::test]
+    async fn session_list_rows_carry_summary_projection_hints() {
+        let (backend, session_id, root) = backend_with_session().await;
+        let list = backend.session_list().await.expect("list");
+        let items = list["items"].as_array().expect("items");
+        let row = items
+            .iter()
+            .find(|item| item["sessionId"] == json!(session_id.as_str()))
+            .expect("row present");
+        // Every summary-included key with a value must appear; todos declares
+        // summary=false and must never appear even when present in the log.
+        if let Some(hints) = row["projections"].as_object() {
+            assert_eq!(hints["kind"], json!("sequenced"));
+            assert!(
+                !hints["values"]
+                    .as_object()
+                    .expect("hint values")
+                    .contains_key("todos")
+            );
+        }
+        let _ = std::fs::remove_dir_all(root);
+    }
 }

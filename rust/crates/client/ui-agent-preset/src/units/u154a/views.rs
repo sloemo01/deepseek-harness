@@ -530,6 +530,7 @@ pub struct AgentPresetSectionView {
     card_focus: Vec<(String, FocusHandle, FocusHandle)>,
     viewer_focus: FocusHandle,
     viewer_scroll: ScrollHandle,
+    keepalive: Vec<Box<dyn std::any::Any>>,
 }
 
 impl AgentPresetSectionView {
@@ -552,6 +553,7 @@ impl AgentPresetSectionView {
             card_focus: Vec::new(),
             viewer_focus: cx.focus_handle(),
             viewer_scroll: ScrollHandle::new(),
+            keepalive: Vec::new(),
         }
     }
 
@@ -574,6 +576,11 @@ impl AgentPresetSectionView {
             window.focus(&self.viewer_focus);
         }
         cx.notify();
+    }
+
+    /// Retain integration subscriptions/tasks for this view's lifetime.
+    pub fn hold(&mut self, value: Box<dyn std::any::Any>) {
+        self.keepalive.push(value);
     }
 
     pub fn set_width(&mut self, width: f32, coarse_pointer: bool, cx: &mut Context<Self>) {

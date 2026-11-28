@@ -11,7 +11,7 @@ use dsh_prelude::{
 };
 use std::{
     collections::{HashMap, HashSet},
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, RwLock},
 };
 
 pub trait NativeFactory: Send + Sync {
@@ -66,6 +66,16 @@ impl Registry {
     pub fn register_default(&mut self, name: impl Into<String>, factory: Arc<dyn NativeFactory>) {
         self.native.entry(name.into()).or_insert(factory);
     }
+
+    pub fn has_native(&self, name: &str) -> bool {
+        self.native.contains_key(name)
+    }
+
+    /// Number of registered native factories. This is inventory metadata only;
+    /// factories themselves remain owned by this registry.
+    pub fn native_factory_count(&self) -> usize {
+        self.native.len()
+    }
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -90,10 +100,129 @@ impl std::fmt::Display for StartupError {
 
 impl std::error::Error for StartupError {}
 
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum ActivationKind {
+    Native,
+    Group,
+    Legacy { specifier: String },
+}
+
+/// One successfully mounted composition row. The vec is bounded by the
+/// composed profile entry count and is disposed with `Booted`.
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub struct ActivationRecord {
+    pub id: String,
+    pub name: String,
+    pub kind: ActivationKind,
+}
+
 pub struct Booted {
     pub runtime: Runtime,
     pub active: Vec<String>,
+    pub activations: Vec<ActivationRecord>,
     pub warnings: Vec<Diagnostic>,
+}
+
+/// Serializable activation snapshot for one composed loader row.
+///
+/// This is the native service surface behind the oracle's `loader` key. The
+/// loader owns this state directly, so `fiberLive` changes with activation
+/// rather than being a static copy of the profile composition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoaderEntrySnapshot {
+    /// Qualified loader id; nested rows use the oracle `parent:child` form.
+    pub id: String,
+    /// Tree-local id addressed by profile patches.
+    pub patch_id: String,
+    pub name: String,
+    pub is_tree: bool,
+    pub fiber_live: bool,
+    pub disabled: bool,
+}
+
+/// Live loader service published under the oracle `loader` key.
+///
+/// Cloning is cheap and shares the same bounded entry table. The table is
+/// replaced wholesale when activation starts and individual rows are updated
+/// as their fibers mount or are disabled.
+#[derive(Clone, Default)]
+pub struct LoaderService {
+    entries: Arc<RwLock<Vec<LoaderEntrySnapshot>>>,
+}
+
+impl LoaderService {
+    fn install(entries: Vec<LoaderEntrySnapshot>) -> Self {
+        Self {
+            entries: Arc::new(RwLock::new(entries)),
+        }
+    }
+
+    pub fn entries(&self) -> Vec<LoaderEntrySnapshot> {
+        self.entries
+            .read()
+            .expect("loader entries poisoned")
+            .clone()
+    }
+
+    fn update(&self, id: &str, update: impl FnOnce(&mut LoaderEntrySnapshot)) {
+        if let Some(entry) = self
+            .entries
+            .write()
+            .expect("loader entries poisoned")
+            .iter_mut()
+            .find(|entry| entry.patch_id == id)
+        {
+            update(entry);
+        }
+    }
+
+    pub fn mark_fiber_live(&self, id: &str) {
+        self.update(id, |entry| entry.fiber_live = true);
+    }
+
+    pub fn mark_disabled(&self, id: &str) {
+        self.update(id, |entry| entry.disabled = true);
+    }
+}
+
+struct LoaderServiceProvider {
+    service: LoaderService,
+}
+
+#[async_trait]
+impl Plugin for LoaderServiceProvider {
+    fn name(&self) -> &'static str {
+        "loader"
+    }
+
+    async fn apply(&self, ctx: &Context) -> Result<()> {
+        ctx.provide("loader", Arc::new(self.service.clone()))?;
+        Ok(())
+    }
+}
+
+fn flatten_loader_entries(rows: &[Row]) -> Vec<LoaderEntrySnapshot> {
+    fn visit(row: &Row, parent: Option<&str>, entries: &mut Vec<LoaderEntrySnapshot>) {
+        let id = parent.map_or_else(|| row.id.clone(), |parent| format!("{parent}:{}", row.id));
+        entries.push(LoaderEntrySnapshot {
+            id: id.clone(),
+            patch_id: row.id.clone(),
+            name: row.name.clone(),
+            is_tree: row.children.is_some(),
+            fiber_live: false,
+            disabled: false,
+        });
+        if let Some(children) = &row.children {
+            for child in children {
+                visit(child, Some(&id), entries);
+            }
+        }
+    }
+    let mut entries = Vec::new();
+    for row in rows {
+        visit(row, None, &mut entries);
+    }
+    entries
 }
 
 struct ScopeReader(OnceLock<Context>);
@@ -271,10 +400,19 @@ pub async fn activate_with(
     for row in &rows {
         row.validate_ids(&mut ids)?;
     }
+    let row_ids = ids.clone();
     let mut runtime = Runtime::new();
     let provider = JsBridgeProvider::new(bridge.clone());
     let reader = ScopeReader(OnceLock::new());
     runtime.mount(&reader).await?;
+    let loader_service = LoaderService::install(flatten_loader_entries(&rows));
+    let loader_provider = LoaderServiceProvider {
+        service: loader_service.clone(),
+    };
+    if let Err(error) = runtime.mount(&loader_provider).await {
+        runtime.shutdown().await;
+        return Err(error);
+    }
     if let Err(error) = runtime.mount(&provider).await {
         runtime.shutdown().await;
         return Err(error);
@@ -289,17 +427,19 @@ pub async fn activate_with(
     let facade = provider.facade();
     let mut pending: Vec<Pending> = rows.into_iter().map(Into::into).collect();
     let mut active = Vec::new();
+    let mut activations = Vec::new();
+    let mut disabled_ids = HashSet::new();
     let mut warnings = Vec::new();
     loop {
         let mut progress = false;
         let mut waiting = Vec::new();
-        let mut inactive = Vec::new();
         for Pending { mut row, resolved } in pending {
             let mut scope = base_scope.clone();
             scope.merge_context(context);
             match facade.resolve_disabled(row.disabled.as_ref(), &scope).await {
                 Ok(true) => {
-                    inactive.push(Pending { row, resolved });
+                    loader_service.mark_disabled(&row.id);
+                    disabled_ids.insert(row.id.clone());
                     continue;
                 }
                 Ok(false) => {}
@@ -330,7 +470,7 @@ pub async fn activate_with(
                 });
                 continue;
             }
-            let result = match resolved {
+            let (result, kind) = match resolved {
                 Resolved::Group => {
                     waiting.extend(
                         row.children
@@ -339,7 +479,7 @@ pub async fn activate_with(
                             .into_iter()
                             .map(Pending::from),
                     );
-                    Ok(())
+                    (Ok(()), ActivationKind::Group)
                 }
                 Resolved::Native(factory) => {
                     let config = if factory.defers_config_interpolation() {
@@ -347,27 +487,38 @@ pub async fn activate_with(
                     } else {
                         facade.interpolate_value(&row.config, &scope).await
                     };
-                    match config
+                    let result = match config
                         .map_err(Into::into)
                         .and_then(|config| factory.create(config))
                     {
                         Ok(plugin) => runtime.mount(plugin.as_ref()).await,
                         Err(error) => Err(error.into()),
-                    }
+                    };
+                    (result, ActivationKind::Native)
                 }
                 Resolved::Legacy(module, _) => {
+                    let specifier = module.specifier.clone();
                     let mut spec = JsPluginSpec::new(&row.id, module.specifier)
                         .with_config(row.config.clone())
                         .with_inject(row.inject.clone());
                     spec.base_url = module.base_url;
-                    runtime
-                        .mount(&JsBridgePlugin::new(spec).with_scope(scope))
-                        .await
+                    (
+                        runtime
+                            .mount(&JsBridgePlugin::new(spec).with_scope(scope))
+                            .await,
+                        ActivationKind::Legacy { specifier },
+                    )
                 }
             };
             match result {
                 Ok(()) => {
                     progress = true;
+                    loader_service.mark_fiber_live(&row.id);
+                    activations.push(ActivationRecord {
+                        id: row.id.clone(),
+                        name: row.name.clone(),
+                        kind,
+                    });
                     active.push(row.id);
                 }
                 Err(error) => warnings.push(row.diagnostic(format!("{error:#}"))),
@@ -390,13 +541,12 @@ pub async fn activate_with(
             }
             break;
         }
-        waiting.extend(inactive);
         pending = waiting;
     }
 
     let failed = required_ids
         .iter()
-        .filter(|id| !active.contains(id))
+        .filter(|id| row_ids.contains(*id) && !disabled_ids.contains(*id) && !active.contains(id))
         .map(|id| {
             warnings
                 .iter()
@@ -416,6 +566,7 @@ pub async fn activate_with(
     Ok(Booted {
         runtime,
         active,
+        activations,
         warnings,
     })
 }
@@ -451,6 +602,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn absent_required_entries_are_ignored() {
+        let boot = activate(
+            vec![],
+            &Registry::default(),
+            Arc::new(DisabledJsBridge::default()),
+            EvalScope::default(),
+            &["agent-loop".into()],
+        )
+        .await
+        .unwrap();
+        assert!(boot.active.is_empty());
+    }
+
+    #[tokio::test]
+    async fn disabled_required_entries_are_ignored_without_resolution() {
+        let boot = activate(
+            vec![json!({"id":"agent-loop", "name":"absent", "disabled":true})],
+            &Registry::default(),
+            Arc::new(DisabledJsBridge::default()),
+            EvalScope::default(),
+            &["agent-loop".into()],
+        )
+        .await
+        .unwrap();
+        assert!(boot.active.is_empty());
+    }
+
+    #[tokio::test]
     async fn an_earlier_entry_waits_for_a_group_provider() {
         let mut registry = Registry::default();
         registry.register("provide", Arc::new(Factory)).unwrap();
@@ -469,6 +648,8 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(boot.active, ["provide", "use"]);
+        assert_eq!(boot.activations[0].kind, ActivationKind::Native);
+        assert_eq!(boot.activations[1].kind, ActivationKind::Group);
         assert_eq!(boot.warnings[0].id, "optional");
         boot.runtime.shutdown().await;
     }

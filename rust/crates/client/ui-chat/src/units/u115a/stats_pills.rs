@@ -192,6 +192,17 @@ fn nonnegative_ms(delta: f64) -> u64 {
 /// Live rows are excluded because the oracle fold reads the settled legacy
 /// node window; durable whole-log values still come from `sessionStats`.
 pub fn derive_stats_from_browser_rows(rows: &[BrowserTranscriptRow]) -> WindowStats {
+    fn tool_wall_ms(call: &crate::browser::BrowserToolCall) -> u64 {
+        let mut total = 0u64;
+        if let Some(result_time) = call.result_time {
+            total += nonnegative_ms(result_time - call.time);
+        }
+        for child in &call.sub_calls {
+            total += tool_wall_ms(child);
+        }
+        total
+    }
+
     let mut turns = BTreeSet::new();
     let mut stats = WindowStats::default();
     for row in rows {
@@ -216,9 +227,7 @@ pub fn derive_stats_from_browser_rows(rows: &[BrowserTranscriptRow]) -> WindowSt
                 }
             }
             BrowserTranscriptRow::Tool(row) => {
-                if let Some(result_time) = row.call.result_time {
-                    stats.tool_ms += nonnegative_ms(result_time - row.call.time);
-                }
+                stats.tool_ms += tool_wall_ms(&row.call);
             }
             _ => {}
         }
@@ -887,7 +896,23 @@ mod tests {
                 is_error: false,
                 error: None,
                 meta: None,
-                sub_calls: Vec::new(),
+                sub_calls: vec![BrowserToolCall {
+                    call_id: "child".into(),
+                    parent_call_id: Some("call".into()),
+                    name: "child".into(),
+                    turn: 1,
+                    step: 1,
+                    time: 5_000.0,
+                    phase: "result".into(),
+                    args_raw: String::new(),
+                    result_seq: Some(6.0),
+                    result_time: Some(5_500.0),
+                    result_content: Vec::new(),
+                    is_error: false,
+                    error: None,
+                    meta: None,
+                    sub_calls: Vec::new(),
+                }],
             },
         });
         let stats =
@@ -895,7 +920,7 @@ mod tests {
         assert_eq!(stats.turns, 1);
         assert_eq!(stats.steps, 1);
         assert_eq!(stats.llm_ms, 3_800);
-        assert_eq!(stats.tool_ms, 3_000);
+        assert_eq!(stats.tool_ms, 3_500);
         assert_eq!(stats.ttft_ms, 800);
         assert_eq!(stats.ttft_steps, 1);
         assert_eq!(stats.decode_ms, 3_000);

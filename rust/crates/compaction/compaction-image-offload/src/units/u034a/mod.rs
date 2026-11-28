@@ -16,6 +16,6 @@ pub use plugin::{
 };
 pub use project_message::offload_message_images;
 pub use projection::{
-    ImageOffloadError, ImageOffloadProjectionContext, ImageOffloadTarget, image_offload_event_data,
-    project_image_offload,
+    ImageOffloadError, ImageOffloadMessageProjection, ImageOffloadProjectionContext,
+    ImageOffloadTarget, image_offload_event_data, project_image_offload,
 };

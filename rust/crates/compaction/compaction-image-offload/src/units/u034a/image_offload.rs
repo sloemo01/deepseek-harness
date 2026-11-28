@@ -143,12 +143,17 @@ mod tests {
     fn image() -> ContentBlock {
         ContentBlock::Image {
             attachment: ImageAttachmentRef {
-                attachment_id: format!("sha256:{}", "a".repeat(64)),
+                attachment_id: dsh_llm_llm::units::u085a::AttachmentId::new(format!(
+                    "sha256:{}",
+                    "a".repeat(64)
+                ))
+                .unwrap(),
                 width: 1,
                 height: 1,
                 bytes: 1,
-                media_type: "image/png".into(),
+                media_type: dsh_llm_llm::units::u085a::ImageMediaType::Png,
                 name: None,
+                original_dimensions: None,
             },
             offloaded: None,
         }

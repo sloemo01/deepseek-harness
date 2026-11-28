@@ -5,8 +5,9 @@
 //! Cross-lane facade: the TypeScript plugin listens on the cordis waterfalls
 //! `agent/request-error` (yielding `RequestErrorAction`) and
 //! `compaction/summary-error` (yielding `boolean`), owned by the agent-loop
-//! and compaction lanes; neither waterfall type nor the `sessions` service
-//! registration surface exists in Rust yet. The decision logic below is the
+//! and compaction lanes; the waterfall composition remains outside this crate.
+//! The canonical session projection itself is implemented by
+//! [`super::projection::ImageOffloadMessageProjection`]. The decision logic below is the
 //! exact listener body in both cases, so the wiring pass only has to adapt
 //! the inputs and map [`RequestErrorRecovery`] / [`SummaryRecovery`] onto the
 //! waterfall outcomes (`Delegate` = `next()`, `Retry` = `{ kind: 'retry' }`,
@@ -131,12 +132,17 @@ mod tests {
     fn image() -> ContentBlock {
         ContentBlock::Image {
             attachment: ImageAttachmentRef {
-                attachment_id: format!("sha256:{}", "a".repeat(64)),
+                attachment_id: dsh_llm_llm::units::u085a::AttachmentId::new(format!(
+                    "sha256:{}",
+                    "a".repeat(64)
+                ))
+                .unwrap(),
                 width: 1,
                 height: 1,
                 bytes: 1,
-                media_type: "image/png".into(),
+                media_type: dsh_llm_llm::units::u085a::ImageMediaType::Png,
                 name: None,
+                original_dimensions: None,
             },
             offloaded: None,
         }

@@ -3,10 +3,10 @@
 //! This is the Rust port of `packages/session/session-persistence-jsonl/src/index.ts`.
 //! It implements lazy session materialization, atomic concatenated-frame writes,
 //! torn-tail recovery, write ownership, stable-revision reads, header-only
-//! listings, and legacy-layout / encoding-mismatch refusals.  The migration
-//! catalog assembly itself is owned by sibling format crates; historical logs
-//! are detected and classified here and are refused through the persistence
-//! seam until that cross-crate assembly hook is integrated.
+//! listings, and legacy-layout / encoding-mismatch refusals. Historical logs
+//! are consumed through the installed v0–v4 catalog migration chain, isolated
+//! verification, immutable successor publication, and prepared-commit source
+//! revalidation. Unsupported or competing historical input remains fail-closed.
 
 use async_trait::async_trait;
 use dsh_core::events::{EventEnvelope, SESSION_FORMAT_VERSION};
@@ -35,8 +35,8 @@ use crate::migration_generation::{
     prepare_jsonl_migration, read_decoded_jsonl_source,
 };
 use crate::{
-    JsonlCompression, JsonlPhysicalIdentity, SessionLogScanner, decode_header_line,
-    encode_event_lines, encode_header_line, generation_log_filename, generation_log_path, log_path,
+    JsonlCompression, JsonlPhysicalIdentity, SessionLogScanner, encode_event_lines,
+    encode_header_line, generation_log_filename, generation_log_path, log_path,
     parse_generation_log_filename, project_dir, scan_log, session_dir,
 };
 use dsh_session_session_format::generation::SessionFormatRecovery as CatalogRecovery;
@@ -82,9 +82,12 @@ pub struct LegacySessionSnapshot {
     pub events: Vec<EventEnvelope>,
 }
 
-/// Prepared legacy history. `commit` validates again before delegating publication.
+/// Prepared legacy history. `commit` validates related historical sources again
+/// before delegating publication.
 pub struct PreparedLegacySession {
     snapshot: LegacySessionSnapshot,
+    validate_related_sources:
+        Option<Arc<dyn Fn() -> Result<(), SessionPersistenceError> + Send + Sync>>,
 }
 
 impl PreparedLegacySession {
@@ -98,6 +101,9 @@ impl PreparedLegacySession {
         F: FnOnce(LegacySessionSnapshot) -> Fut,
         Fut: std::future::Future<Output = Result<(), SessionPersistenceError>>,
     {
+        if let Some(validate_related_sources) = &self.validate_related_sources {
+            validate_related_sources()?;
+        }
         publish(self.snapshot).await
     }
 }
@@ -1562,12 +1568,30 @@ impl JsonlSessionPersistence {
     ) -> Result<PreparedLegacySession, SessionPersistenceError> {
         self.ensure_root_encoding().await?;
         let stored = self.require_stored_log(id).await?;
+        let validate_related_sources = match &stored {
+            StoredLog::Prepared(prepared) => {
+                let validate = prepared.validate_related_sources.clone();
+                let publication_source = prepared.publication_source.clone();
+                let service = self.clone();
+                let id = id.clone();
+                Some(Arc::new(move || {
+                    validate().map_err(|error| {
+                        service.generation_failure(&id, &publication_source, error)
+                    })
+                })
+                    as Arc<
+                        dyn Fn() -> Result<(), SessionPersistenceError> + Send + Sync,
+                    >)
+            }
+            StoredLog::Current(_) => None,
+        };
         Ok(PreparedLegacySession {
             snapshot: LegacySessionSnapshot {
                 header: stored.meta().clone(),
                 inherited_event_count: stored.inherited_event_count(),
                 events: stored.events().to_vec(),
             },
+            validate_related_sources,
         })
     }
 
@@ -3257,6 +3281,15 @@ mod tests {
 
     /// Build a physical v3 generation through the released V3 encoder.
     fn write_v3_generation(root: &Path, id: &SessionId, compression: JsonlCompression) -> PathBuf {
+        write_v3_generation_with_header(root, id, compression, |_| {})
+    }
+
+    fn write_v3_generation_with_header(
+        root: &Path,
+        id: &SessionId,
+        compression: JsonlCompression,
+        configure: impl FnOnce(&mut serde_json::Map<String, Value>),
+    ) -> PathBuf {
         use dsh_session_session_format::units::u034a::SessionFormatCurrentEncoder;
         use dsh_session_session_format_v2_to_v3::units::u027a::catalog::ReleasedV3SessionFormatCodec;
         let dir = session_dir(root, None, id).expect("session dir");
@@ -3268,6 +3301,7 @@ mod tests {
         header.insert("createdAt".into(), json!(100));
         header.insert("isSeeded".into(), json!(false));
         header.insert("delegationDepth".into(), json!(0));
+        configure(&mut header);
         let encoded = codec.encode_header(&header, 0).expect("encode v3 header");
         let header_line = format!(
             "{}\n",
@@ -3390,6 +3424,38 @@ mod tests {
         assert_eq!(read.events[0].kind, "turn/start");
         assert_eq!(read.events[3].kind, "turn/end");
         writer.close().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn prepared_legacy_commit_revalidates_related_child_sources() {
+        let compression = JsonlCompression::None;
+        let root = tempdir("prepare-revalidates-children");
+        let service = JsonlSessionPersistence::open_root(&root, compression).unwrap();
+        let parent = SessionId::from("historical-parent");
+        let child = SessionId::from("historical-child");
+        write_v3_generation(&root, &parent, compression);
+        let child_path = write_v3_generation_with_header(&root, &child, compression, |header| {
+            header.insert("parentSession".into(), json!(parent.as_str()));
+            header.insert("origin".into(), json!("subagent"));
+        });
+
+        let prepared = service.prepare(&parent).await.unwrap();
+        OpenOptions::new()
+            .append(true)
+            .open(&child_path)
+            .unwrap()
+            .write_all(b"{}\n")
+            .unwrap();
+        let result = prepared
+            .commit(|_snapshot| async { Ok::<(), SessionPersistenceError>(()) })
+            .await;
+        let error = result.expect_err("child source replacement must refuse commit");
+        assert!(
+            error
+                .to_string()
+                .contains("historical session generation changed"),
+            "unexpected error: {error}"
+        );
     }
 
     #[tokio::test]

@@ -28,6 +28,25 @@ pub const TOOL_APPLY_PATCH_ORDER: i64 = 1350;
 pub const TOOL_GLOB_ORDER: i64 = 1400;
 pub const TOOL_GREP_ORDER: i64 = 1500;
 pub const TOOL_JOBS_ORDER: i64 = 1600;
+pub const TOOL_PTY_ORDER: i64 = 1700;
+pub const TOOL_PTY_PANEL_ORDER: i64 = 1710;
+pub const TOOL_WEB_SEARCH_ORDER: i64 = 2000;
+pub const TOOL_WEB_FETCH_ORDER: i64 = 2100;
+pub const TOOL_LSP_ORDER: i64 = 2200;
+pub const TOOL_SESSION_QUERY_ORDER: i64 = 2300;
+pub const TOOL_GOAL_ORDER: i64 = 2400;
+pub const TOOL_SCHEDULE_ORDER: i64 = 2500;
+pub const TOOL_WORKFLOW_ORDER: i64 = 2600;
+pub const TOOL_RALPH_ORDER: i64 = 2700;
+pub const TOOL_SUBAGENT_ORDER: i64 = 2800;
+pub const TOOL_REPORT_ORDER: i64 = 2900;
+pub const TOOL_COMPUTER_USE_ORDER: i64 = 3000;
+pub const MCP_SERVERS_ORDER: i64 = 3100;
+pub const TOOLS_SDK_ORDER: i64 = 5000;
+pub const DELIVERABLE_FILE_REFERENCES_ORDER: i64 = 9000;
+pub const STRUCTURED_OUTPUT_ORDER: i64 = 9900;
+pub const HARNESS_SOURCE_ORDER: i64 = 10000;
+pub const WEB_SURFACE_ORDER: i64 = 10100;
 pub const DEPLOYMENT_PERSONA_SUFFIX_ORDER: i64 = 10200;
 
 pub const WORKING_DIRECTORY_CONTEXT_ORDER: i64 = 100;
@@ -37,6 +56,66 @@ pub const SUBAGENT_DELEGATION_CONTEXT_ORDER: i64 = 120;
 pub const HARNESS_SOURCE_CONTEXT_ORDER: i64 = 200;
 pub const WEB_SURFACE_CONTEXT_ORDER: i64 = 210;
 pub const PLUGIN_CLIS_CONTEXT_ORDER: i64 = 220;
+
+/// Owner-resolved placement of a repository prompt section, keyed by the exact
+/// `SECTION_ORDERS` member name in `packages/core/system-prompt/src/index.ts`.
+/// `None` for names outside the owner table, matching the oracle's compile-time
+/// rejection of keys outside `keyof typeof SECTION_ORDERS`.
+pub fn section_order(name: &str) -> Option<i64> {
+    Some(match name {
+        "HARNESS_IDENTITY" => HARNESS_IDENTITY_ORDER,
+        "DEPLOYMENT_PERSONA_PREFIX" => DEPLOYMENT_PERSONA_PREFIX_ORDER,
+        "PLAN_POLICY" => PLAN_POLICY_ORDER,
+        "TEAM_POLICY" => TEAM_POLICY_ORDER,
+        "PTC_ONLY" => PTC_ONLY_ORDER,
+        "FILE_REFERENCE" => FILE_REFERENCE_ORDER,
+        "TOOL_BASH" => TOOL_BASH_ORDER,
+        "TOOL_PWSH" => TOOL_PWSH_ORDER,
+        "TOOL_READ" => TOOL_READ_ORDER,
+        "TOOL_WRITE" => TOOL_WRITE_ORDER,
+        "TOOL_EDIT" => TOOL_EDIT_ORDER,
+        "TOOL_APPLY_PATCH" => TOOL_APPLY_PATCH_ORDER,
+        "TOOL_GLOB" => TOOL_GLOB_ORDER,
+        "TOOL_GREP" => TOOL_GREP_ORDER,
+        "TOOL_JOBS" => TOOL_JOBS_ORDER,
+        "TOOL_PTY" => TOOL_PTY_ORDER,
+        "TOOL_PTY_PANEL" => TOOL_PTY_PANEL_ORDER,
+        "TOOL_WEB_SEARCH" => TOOL_WEB_SEARCH_ORDER,
+        "TOOL_WEB_FETCH" => TOOL_WEB_FETCH_ORDER,
+        "TOOL_LSP" => TOOL_LSP_ORDER,
+        "TOOL_SESSION_QUERY" => TOOL_SESSION_QUERY_ORDER,
+        "TOOL_GOAL" => TOOL_GOAL_ORDER,
+        "TOOL_SCHEDULE" => TOOL_SCHEDULE_ORDER,
+        "TOOL_WORKFLOW" => TOOL_WORKFLOW_ORDER,
+        "TOOL_RALPH" => TOOL_RALPH_ORDER,
+        "TOOL_SUBAGENT" => TOOL_SUBAGENT_ORDER,
+        "TOOL_REPORT" => TOOL_REPORT_ORDER,
+        "TOOL_COMPUTER_USE" => TOOL_COMPUTER_USE_ORDER,
+        "MCP_SERVERS" => MCP_SERVERS_ORDER,
+        "TOOLS_SDK" => TOOLS_SDK_ORDER,
+        "DELIVERABLE_FILE_REFERENCES" => DELIVERABLE_FILE_REFERENCES_ORDER,
+        "STRUCTURED_OUTPUT" => STRUCTURED_OUTPUT_ORDER,
+        "HARNESS_SOURCE" => HARNESS_SOURCE_ORDER,
+        "WEB_SURFACE" => WEB_SURFACE_ORDER,
+        "DEPLOYMENT_PERSONA_SUFFIX" => DEPLOYMENT_PERSONA_SUFFIX_ORDER,
+        _ => return None,
+    })
+}
+
+/// Owner-resolved placement of a repository runtime context, keyed by the exact
+/// `CONTEXT_ORDERS` member name in the oracle.
+pub fn context_order(name: &str) -> Option<i64> {
+    Some(match name {
+        "WORKING_DIRECTORY" => WORKING_DIRECTORY_CONTEXT_ORDER,
+        "SANDBOX_POLICY" => SANDBOX_POLICY_CONTEXT_ORDER,
+        "APPROVAL_POLICY" => APPROVAL_POLICY_CONTEXT_ORDER,
+        "SUBAGENT_DELEGATION" => SUBAGENT_DELEGATION_CONTEXT_ORDER,
+        "HARNESS_SOURCE" => HARNESS_SOURCE_CONTEXT_ORDER,
+        "WEB_SURFACE" => WEB_SURFACE_CONTEXT_ORDER,
+        "PLUGIN_CLIS" => PLUGIN_CLIS_CONTEXT_ORDER,
+        _ => return None,
+    })
+}
 
 /// One section of an assembly with provider text already resolved.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

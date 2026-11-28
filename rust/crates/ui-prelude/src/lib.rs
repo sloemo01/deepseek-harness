@@ -8,8 +8,9 @@
 //! [`assets`]), localized copy ([`locale`]), focus/scroll helpers
 //! ([`components`]), and platform window behavior ([`window`]).
 
-mod generated {
+pub mod generated {
     pub mod icons;
+    pub mod locales;
     pub mod tokens;
 }
 
@@ -53,12 +54,12 @@ pub fn init(cx: &mut gpui::App, system: Appearance, locale: Locale) {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn generated_locale_catalog_is_not_duplicated_into_prelude() {
-        assert!(
-            !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("src/generated/locales.rs")
-                .exists(),
-            "generated locale catalog must remain canonical in dsh-client-ui-core"
-        );
+    fn generated_locale_catalog_reexports_canonical_ui_core() {
+        let source = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/generated/locales.rs"),
+        )
+        .expect("generated locale compatibility module");
+        assert!(source.contains("pub use dsh_client_ui_core::locale::{MESSAGES, NAMESPACES};"));
+        assert!(!source.contains("pub static MESSAGES"));
     }
 }

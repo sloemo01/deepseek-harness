@@ -19,6 +19,7 @@ dsh-host-webserver = { path = "../../crates/host/webserver" }
 dsh-core = { path = "../../crates/core" }
 dsh-api-session-controller = { path = "../../crates/api/session-controller" }
 dsh-api-workspace-controller = { path = "../../crates/api/workspace-controller" }
+dsh-session-session-projection = { path = "../../crates/session/session-projection" }
 dsh-session-session-persistence = { path = "../../crates/session/session-persistence" }
 dsh-session-session-persistence-jsonl = { path = "../../crates/session/session-persistence-jsonl" }
 dsh-workspace-workspace = { path = "../../crates/workspace/workspace" }

@@ -13,6 +13,11 @@ semver = "1"
 regex = "1"
 url = "2"
 dsh-cordis = { path = "../../cordis" }
+dsh-core-agent = { path = "../../core/agent" }
+dsh-core-agent-loop = { path = "../../core/agent-loop" }
+dsh-core-session = { path = "../../core/session" }
+dsh-core-system-prompt = { path = "../../core/system-prompt" }
+dsh-core-tools = { path = "../../core/tools" }
 dsh-prelude = { path = "../../prelude" }
 dsh-vendor-include = { path = "../../vendor/include" }
 dsh-vendor-loader = { path = "../../vendor/loader" }
@@ -22,11 +27,24 @@ dsh-bundle-headless = { path = "../../bundle/headless" }
 dsh-bundle-sdk-app = { path = "../../bundle/sdk-app" }
 dsh-bundle-sdk-minimal = { path = "../../bundle/sdk-minimal" }
 dsh-bundle-web-app = { path = "../../bundle/web-app" }
+dsh-host-webserver = { path = "../../host/webserver" }
+dsh-client-modules = { path = "../../client/modules" }
+dsh-client-connection = { path = "../../client/connection" }
 dsh-preset-agent-preset = { path = "../../preset/agent-preset" }
 dsh-preset-agent-preset-registry = { path = "../../preset/agent-preset-registry" }
 dsh-preset-persona = { path = "../../preset/persona" }
 dsh-session-session-persistence-jsonl = { path = "../../session/session-persistence-jsonl" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
 dsh-session-session-persistence-sqlite = { path = "../../session/session-persistence-sqlite" }
+dsh-extensions-tool-cordis = { path = "../../extensions/tool-cordis" }
+dsh-interaction-user-approval = { path = "../../interaction/user-approval" }
+dsh-llm-llm = { path = "../../llm/llm" }
+dsh-session-session-checkpoint-policy = { path = "../../session/session-checkpoint-policy" }
+dsh-session-session-telemetry-otel = { path = "../../session/session-telemetry-otel" }
+dsh-session-session-turn-outline = { path = "../../session/session-turn-outline" }
+dsh-spill-spill = { path = "../../spill/spill" }
+dsh-spill-spill-local = { path = "../../spill/spill-local" }
 
 [dev-dependencies]
 tempfile = "3"
+tokio = { workspace = true }

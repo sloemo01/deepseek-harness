@@ -263,6 +263,7 @@ pub struct PiStreamTranslator {
     prefix_digest: Option<String>,
 }
 
+#[derive(Debug)]
 pub struct Translation {
     pub chunks: Vec<StreamChunk>,
     pub terminal: bool,

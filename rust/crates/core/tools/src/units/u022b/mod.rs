@@ -4,21 +4,26 @@
 //! The module is intentionally self-contained behind JSON-valued opaque
 //! boundaries while preserving the oracle's wire shapes and result semantics.
 
+pub mod batch;
 pub mod contracts;
 pub mod pipeline;
 pub mod presentation;
 pub mod schema;
 
+pub use batch::{
+    ToolBatchError, ToolBatchExecutionError, ToolBatchInput, ToolBatchLog, ToolBatchResult,
+    ToolCallResult, execute_tool_batch,
+};
 pub use contracts::{
     APPROVAL_CANCELLED, APPROVAL_ERROR_NAME, APPROVAL_REJECTED, APPROVAL_UNAVAILABLE,
     ApprovalOutcome, BoxFuture, ContentBlock, ExecuteFn, FinalizeContentFn, HarnessError,
     IsConcurrencySafeFn, JsonValue, PostToolDecision, PreToolDecision, PresentCallFn,
     PresentResultFn, PresentationMetaFn, ProjectContentFn, RUN_CODE_NAME, RenderFn,
     ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, TOOL_CONTEXT_UNAVAILABLE,
-    ToolArgsError, ToolContextUnavailableError, ToolDefinition, ToolErrorInfo, ToolExecutionInput,
-    ToolExecutionMode, ToolExecutionResult, ToolExecutionToken, ToolFailure, ToolGuardDenial,
-    ToolOutputDefinition, ToolResult, ToolRunContext, ToolSchema, ToolSignal, UserMessage,
-    tool_args_error, tool_not_found_error, tool_output_error,
+    ToolArgsError, ToolCallBlock, ToolContextUnavailableError, ToolDefinition, ToolErrorInfo,
+    ToolExecutionInput, ToolExecutionMode, ToolExecutionResult, ToolExecutionToken, ToolFailure,
+    ToolGuardDenial, ToolOutputDefinition, ToolResult, ToolRunContext, ToolSchema, ToolSignal,
+    UserMessage, tool_args_error, tool_not_found_error, tool_output_error,
 };
 pub use pipeline::{
     ApprovalRequest, ApprovalService, ExecuteListener, ExecuteOutput, Next, PostExecuteInput,

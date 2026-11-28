@@ -4,29 +4,46 @@
 //! markdown, step-process groups (consecutive tool/context work between
 //! assistant prose), retry/max-token notices, and turn errors.
 
+use std::collections::VecDeque;
+use std::rc::Rc;
+
 use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
+use dsh_client_ui_conversation::units::u117a::records::{
+    AssistantBlock, CompactionProgress, ConversationNode, ToolCallBlock, content_text,
+};
+use dsh_ui_prelude::gpui::prelude::*;
+use dsh_ui_prelude::gpui::{App, Window};
+use dsh_ui_prelude::locale::Catalog;
+use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
 
 use crate::browser::{
     BrowserAssistantBlock, BrowserSurfaceRow, BrowserToolCall, BrowserTranscriptRow,
     BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_conversation::units::u117a::records::{
-    AssistantBlock, CompactionProgress, ConversationNode, ToolCallBlock, content_text,
-};
-use dsh_ui_prelude::gpui::App;
-use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::locale::Catalog;
-use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
 
 use super::compaction_preview::{CompactionInteractionState, render_compaction_item};
 use super::format::RunDurationPart;
 use super::l10n::t;
 use super::locale::t as locale_t;
-use super::model::TurnTailChatData;
+use super::model::{
+    AssistantBlock as ChatAssistantBlock, AssistantChatData, AssistantMessageNode, TurnTailChatData,
+};
 use super::process::{process_title, running_title, summarize};
 use crate::units::u115a::model::CompactionSummaryNode;
 use crate::units::u116b::controls::RowCallback;
+use crate::units::u116b::turn_tail::{TurnTailViewModel, render_turn_tail_node};
 use crate::units::u126a::running::render_running_status;
+
+/// Shell-owned interaction state for one rendered turn-tail footer row. The
+/// pure renderer stays platform-neutral while the shell supplies clipboard,
+/// fork, usage disclosure, locale, and clock facts as plain values/callbacks.
+pub struct TurnTailInteraction {
+    pub view: TurnTailViewModel,
+    pub copy_action: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub branch_action: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub usage_toggle: Rc<dyn Fn(&mut Window, &mut App)>,
+    pub locale: Locale,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
@@ -104,6 +121,67 @@ pub enum Row {
         data: Box<TurnTailChatData>,
         has_later_chat_node: bool,
     },
+}
+
+impl Row {
+    pub fn seq(&self) -> u64 {
+        match self {
+            Self::User { seq, .. }
+            | Self::Assistant { seq, .. }
+            | Self::Reasoning { seq, .. }
+            | Self::Process { seq, .. }
+            | Self::Tool { seq, .. }
+            | Self::Compaction { seq, .. }
+            | Self::Command { seq, .. }
+            | Self::Notice { seq, .. }
+            | Self::Error { seq, .. }
+            | Self::TurnStatus { seq, .. }
+            | Self::TurnTail { seq, .. } => *seq,
+            Self::RunningStatus { .. } => u64::MAX,
+        }
+    }
+}
+
+/// Turn-tail facts are derived in durable Session sequence coordinates, while
+/// browser rows scale integer seqs to preserve fractional live positions.
+/// Scale only the row ordering key; `data.seq` remains the exact fork boundary
+/// sent back to the Session service.
+pub fn scale_turn_tail_rows_for_browser(rows: Vec<Row>) -> Vec<Row> {
+    rows.into_iter()
+        .map(|row| match row {
+            Row::TurnTail {
+                seq,
+                data,
+                has_later_chat_node,
+            } => Row::TurnTail {
+                seq: seq.saturating_mul(crate::browser::SEQ_SCALE as u64),
+                data,
+                has_later_chat_node,
+            },
+            row => row,
+        })
+        .collect()
+}
+
+/// Merge completed-turn footer rows into transcript rows in durable order. At
+/// an equal `turn/end` seq the footer follows the final content row, matching
+/// the finalized-followup ordering of the oracle conversation-node pipeline.
+pub fn merge_turn_tail_rows(rows: Vec<Row>, tails: Vec<Row>) -> Vec<Row> {
+    let mut merged = Vec::with_capacity(rows.len() + tails.len());
+    let mut tails = tails.into_iter().peekable();
+    for row in rows {
+        while tails.peek().is_some_and(|tail| tail.seq() < row.seq()) {
+            merged.push(tails.next().expect("peeked tail"));
+        }
+        let mut same_seq = Vec::new();
+        while tails.peek().is_some_and(|tail| tail.seq() == row.seq()) {
+            same_seq.push(tails.next().expect("peeked tail"));
+        }
+        merged.push(row);
+        merged.extend(same_seq);
+    }
+    merged.extend(tails);
+    merged
 }
 
 #[derive(Default)]
@@ -314,7 +392,7 @@ fn assistant_metadata(row: &crate::browser::BrowserAssistantRow) -> Option<Strin
     (value != serde_json::json!({"status": row.status})).then(|| compact_json(&value))
 }
 
-fn push_browser_tool(rows: &mut Vec<Row>, call: &BrowserToolCall, depth: usize) {
+fn push_browser_tool(rows: &mut impl FnMut(Row), call: &BrowserToolCall, depth: usize) {
     let result_text = call
         .result_content
         .iter()
@@ -347,7 +425,7 @@ fn push_browser_tool(rows: &mut Vec<Row>, call: &BrowserToolCall, depth: usize) 
     } else {
         Some(compact_json(&serde_json::Value::Object(metadata)))
     };
-    rows.push(Row::Tool {
+    rows(Row::Tool {
         seq: browser_seq(call.result_seq.unwrap_or(call.time)),
         call_id: call.call_id.clone(),
         name: call.name.clone(),
@@ -404,196 +482,228 @@ fn compaction_progress(value: Option<&serde_json::Value>) -> Option<CompactionPr
 /// Project the lossless browser transcript into native display rows. Unlike
 /// [`rows`], this path does not collapse tool calls into process summaries and
 /// carries attachment/request/provider/tool metadata through to the renderer.
-fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
-    let mut out = Vec::new();
-    for row in &snapshot.rows {
-        match row {
-            BrowserTranscriptRow::Assistant(row) => {
-                let metadata = assistant_metadata(row);
-                let mut visible_text = false;
-                for block in &row.blocks {
-                    match block {
-                        BrowserAssistantBlock::Text { text } if !text.trim().is_empty() => {
-                            visible_text = true;
-                            out.push(Row::Assistant {
-                                seq: browser_seq(row.anchor_seq),
-                                text: text.clone(),
-                                streaming: row.status == "running",
-                                metadata: metadata.clone(),
-                            });
-                        }
-                        BrowserAssistantBlock::Reasoning { text } if !text.trim().is_empty() => {
-                            out.push(Row::Reasoning {
-                                seq: browser_seq(row.anchor_seq),
-                                text: text.clone(),
-                            });
-                        }
-                        _ => {}
+fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang: &str) {
+    match row {
+        BrowserTranscriptRow::Assistant(row) => {
+            let metadata = assistant_metadata(row);
+            let mut visible_text = false;
+            for block in &row.blocks {
+                match block {
+                    BrowserAssistantBlock::Text { text } if !text.trim().is_empty() => {
+                        visible_text = true;
+                        out(Row::Assistant {
+                            seq: browser_seq(row.anchor_seq),
+                            text: text.clone(),
+                            streaming: row.status == "running",
+                            metadata: metadata.clone(),
+                        });
                     }
-                }
-                if !visible_text && metadata.is_some() {
-                    out.push(Row::Assistant {
-                        seq: browser_seq(row.anchor_seq),
-                        text: String::new(),
-                        streaming: row.status == "running",
-                        metadata,
-                    });
+                    BrowserAssistantBlock::Reasoning { text } if !text.trim().is_empty() => {
+                        out(Row::Reasoning {
+                            seq: browser_seq(row.anchor_seq),
+                            text: text.clone(),
+                        });
+                    }
+                    _ => {}
                 }
             }
-            BrowserTranscriptRow::Tool(row) => push_browser_tool(&mut out, &row.call, 0),
-            BrowserTranscriptRow::Turn(row) => out.push(Row::Notice {
-                seq: browser_seq(row.anchor_seq),
-                text: format!(
-                    "Turn {} · {} · {} tools · {} messages",
-                    row.turn, row.status, row.tool_call_count, row.message_count
-                ),
-            }),
-            BrowserTranscriptRow::Surface(row) => {
-                let seq = browser_seq(row.seq);
-                match row.kind.as_str() {
-                    "user" | "steering" => out.push(Row::User {
-                        seq,
-                        text: surface_display_text(row),
-                        attachments: row
-                            .attachments
-                            .iter()
-                            .take(4)
-                            .map(|attachment| {
-                                let label = attachment
-                                    .name
-                                    .clone()
-                                    .or_else(|| attachment.path.clone())
-                                    .or_else(|| attachment.url.clone())
-                                    .unwrap_or_else(|| attachment.kind.clone());
-                                format!("{} {}", label, compact_json(&attachment.raw))
-                            })
-                            .collect(),
-                    }),
-                    "compaction" => out.push(Row::Compaction {
-                        seq,
-                        summary_event_seq: row
-                            .data
-                            .as_ref()
-                            .and_then(|data| json_u64(data.get("summaryEventSeq"))),
-                        shadowed_item_count: row
-                            .data
-                            .as_ref()
-                            .and_then(|data| json_u64(data.get("shadowedItemCount"))),
-                        shadowed_token_count: row
-                            .data
-                            .as_ref()
-                            .and_then(|data| json_u64(data.get("shadowedTokenCount"))),
-                        progress: compaction_progress(
-                            row.data.as_ref().and_then(|data| data.get("progress")),
-                        ),
-                        manual: false,
-                        fallback_summary: None,
-                    }),
-                    "manual-compaction" | "command" => {
-                        let data = row.data.as_ref();
-                        let compaction = data.and_then(|data| data.get("compaction"));
-                        if row.kind == "manual-compaction"
-                            && compaction.is_some_and(|value| !value.is_null())
-                        {
-                            let outcome_text = data
-                                .and_then(|data| data.get("outcome"))
-                                .and_then(|outcome| outcome.get("text"))
-                                .and_then(serde_json::Value::as_str)
-                                .map(str::to_owned);
-                            out.push(Row::Compaction {
-                                seq,
-                                summary_event_seq: compaction
-                                    .and_then(|data| json_u64(data.get("summaryEventSeq"))),
-                                shadowed_item_count: compaction
-                                    .and_then(|data| json_u64(data.get("shadowedItemCount"))),
-                                shadowed_token_count: compaction
-                                    .and_then(|data| json_u64(data.get("shadowedTokenCount"))),
-                                progress: None,
-                                manual: true,
-                                fallback_summary: outcome_text,
-                            });
-                        } else {
-                            let name = data
-                                .and_then(|data| data.get("name"))
-                                .and_then(serde_json::Value::as_str)
-                                .map(str::to_owned);
-                            let outcome = data.and_then(|data| data.get("outcome"));
-                            let outcome_present = outcome.is_some_and(|value| !value.is_null());
-                            let success = outcome
-                                .and_then(|outcome| outcome.get("success"))
-                                .and_then(serde_json::Value::as_bool)
-                                .unwrap_or(false);
-                            let text = outcome
-                                .and_then(|outcome| outcome.get("text"))
-                                .and_then(serde_json::Value::as_str)
-                                .map(str::to_owned);
-                            let compact = name.as_deref() == Some("compact");
-                            let summary = if !outcome_present {
-                                if compact {
-                                    t(lang, "message.compaction.running", &[])
-                                } else {
-                                    t(lang, "command.running", &[])
-                                }
+            if !visible_text && metadata.is_some() {
+                out(Row::Assistant {
+                    seq: browser_seq(row.anchor_seq),
+                    text: String::new(),
+                    streaming: row.status == "running",
+                    metadata,
+                });
+            }
+        }
+        BrowserTranscriptRow::Tool(row) => push_browser_tool(out, &row.call, 0),
+        BrowserTranscriptRow::Turn(row) => out(Row::Notice {
+            seq: browser_seq(row.anchor_seq),
+            text: format!(
+                "Turn {} · {} · {} tools · {} messages",
+                row.turn, row.status, row.tool_call_count, row.message_count
+            ),
+        }),
+        BrowserTranscriptRow::Surface(row) => {
+            let seq = browser_seq(row.seq);
+            match row.kind.as_str() {
+                "user" | "steering" => out(Row::User {
+                    seq,
+                    text: surface_display_text(row),
+                    attachments: row
+                        .attachments
+                        .iter()
+                        .take(4)
+                        .map(|attachment| {
+                            let label = attachment
+                                .name
+                                .clone()
+                                .or_else(|| attachment.path.clone())
+                                .or_else(|| attachment.url.clone())
+                                .unwrap_or_else(|| attachment.kind.clone());
+                            format!("{} {}", label, compact_json(&attachment.raw))
+                        })
+                        .collect(),
+                }),
+                "compaction" => out(Row::Compaction {
+                    seq,
+                    summary_event_seq: row
+                        .data
+                        .as_ref()
+                        .and_then(|data| json_u64(data.get("summaryEventSeq"))),
+                    shadowed_item_count: row
+                        .data
+                        .as_ref()
+                        .and_then(|data| json_u64(data.get("shadowedItemCount"))),
+                    shadowed_token_count: row
+                        .data
+                        .as_ref()
+                        .and_then(|data| json_u64(data.get("shadowedTokenCount"))),
+                    progress: compaction_progress(
+                        row.data.as_ref().and_then(|data| data.get("progress")),
+                    ),
+                    manual: false,
+                    fallback_summary: None,
+                }),
+                "manual-compaction" | "command" => {
+                    let data = row.data.as_ref();
+                    let compaction = data.and_then(|data| data.get("compaction"));
+                    if row.kind == "manual-compaction"
+                        && compaction.is_some_and(|value| !value.is_null())
+                    {
+                        let outcome_text = data
+                            .and_then(|data| data.get("outcome"))
+                            .and_then(|outcome| outcome.get("text"))
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned);
+                        out(Row::Compaction {
+                            seq,
+                            summary_event_seq: compaction
+                                .and_then(|data| json_u64(data.get("summaryEventSeq"))),
+                            shadowed_item_count: compaction
+                                .and_then(|data| json_u64(data.get("shadowedItemCount"))),
+                            shadowed_token_count: compaction
+                                .and_then(|data| json_u64(data.get("shadowedTokenCount"))),
+                            progress: None,
+                            manual: true,
+                            fallback_summary: outcome_text,
+                        });
+                    } else {
+                        let name = data
+                            .and_then(|data| data.get("name"))
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned);
+                        let outcome = data.and_then(|data| data.get("outcome"));
+                        let outcome_present = outcome.is_some_and(|value| !value.is_null());
+                        let success = outcome
+                            .and_then(|outcome| outcome.get("success"))
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false);
+                        let text = outcome
+                            .and_then(|outcome| outcome.get("text"))
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned);
+                        let compact = name.as_deref() == Some("compact");
+                        let summary = if !outcome_present {
+                            if compact {
+                                t(lang, "message.compaction.running", &[])
                             } else {
-                                text.clone().unwrap_or_else(|| {
-                                    if success {
-                                        t(lang, "command.done", &[])
-                                    } else {
-                                        t(lang, "command.failed", &[])
-                                    }
-                                })
-                            };
-                            out.push(Row::Command {
-                                seq,
-                                title: name.unwrap_or_else(|| t(lang, "command.title", &[])),
-                                summary,
-                                state: if !outcome_present {
-                                    "running".into()
-                                } else if success {
-                                    "ok".into()
+                                t(lang, "command.running", &[])
+                            }
+                        } else {
+                            text.clone().unwrap_or_else(|| {
+                                if success {
+                                    t(lang, "command.done", &[])
                                 } else {
-                                    "error".into()
-                                },
-                                body: text.filter(|text| text.contains('\n')),
-                            });
-                        }
+                                    t(lang, "command.failed", &[])
+                                }
+                            })
+                        };
+                        out(Row::Command {
+                            seq,
+                            title: name.unwrap_or_else(|| t(lang, "command.title", &[])),
+                            summary,
+                            state: if !outcome_present {
+                                "running".into()
+                            } else if success {
+                                "ok".into()
+                            } else {
+                                "error".into()
+                            },
+                            body: text.filter(|text| text.contains('\n')),
+                        });
                     }
-                    "turn-error" => out.push(Row::Error {
-                        seq,
-                        text: surface_display_text(row),
-                    }),
-                    "turn-max-tokens" => out.push(Row::Notice {
-                        seq,
-                        text: t(lang, "message.maxTokens", &[]),
-                    }),
-                    "model-retry" => out.push(Row::Notice {
-                        seq,
-                        text: t(lang, "message.retry.started", &[]),
-                    }),
-                    _ => out.push(Row::Notice {
-                        seq,
-                        text: surface_display_text(row),
-                    }),
                 }
+                "turn-error" => out(Row::Error {
+                    seq,
+                    text: surface_display_text(row),
+                }),
+                "turn-max-tokens" => out(Row::Notice {
+                    seq,
+                    text: t(lang, "message.maxTokens", &[]),
+                }),
+                "model-retry" => out(Row::Notice {
+                    seq,
+                    text: t(lang, "message.retry.started", &[]),
+                }),
+                _ => out(Row::Notice {
+                    seq,
+                    text: surface_display_text(row),
+                }),
             }
         }
     }
+}
+
+fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Vec<Row> {
+    let mut out = Vec::new();
+    for row in &snapshot.rows {
+        push_browser_row(&mut |row| out.push(row), row, lang);
+    }
     out
+}
+
+fn truncate_within_budget(text: &mut String, max_bytes: usize) {
+    let mut end = max_bytes.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text.truncate(end);
 }
 
 fn clip_budget(text: &mut String, max_bytes: usize) {
     if text.len() <= max_bytes {
         return;
     }
-    let mut end = max_bytes.saturating_sub(1);
-    while !text.is_char_boundary(end) {
-        end -= 1;
+    const ELLIPSIS_BYTES: usize = 3;
+    if max_bytes <= ELLIPSIS_BYTES {
+        truncate_within_budget(text, max_bytes);
+        return;
     }
-    text.truncate(end);
+    truncate_within_budget(text, max_bytes - ELLIPSIS_BYTES);
     text.push('…');
 }
 
-fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
+fn clip_turn_tail_blocks(blocks: &mut Vec<ChatAssistantBlock>, max_bytes: usize) {
+    let mut remaining = max_bytes;
+    let mut kept = Vec::new();
+    for block in std::mem::take(blocks) {
+        let ChatAssistantBlock::Text { mut text } = block else {
+            continue;
+        };
+        clip_budget(&mut text, remaining);
+        remaining = remaining.saturating_sub(text.len());
+        if !text.is_empty() {
+            kept.push(ChatAssistantBlock::Text { text });
+        }
+    }
+    *blocks = kept;
+}
+
+/// Apply the display payload budget to one row. Turn-tail footers keep only
+/// the text blocks their copy action consumes; durable non-text content stays
+/// in the Session event window rather than being duplicated into the footer.
+pub fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
     let field_budget = (max_item_bytes / 8).max(256);
     match row {
         Row::User {
@@ -625,10 +735,6 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
         Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
             clip_budget(text, field_budget);
         }
-        Row::Process { .. }
-        | Row::RunningStatus { .. }
-        | Row::TurnStatus { .. }
-        | Row::TurnTail { .. } => {}
         Row::Command {
             title,
             summary,
@@ -653,7 +759,149 @@ fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
                 clip_budget(fallback_summary, field_budget);
             }
         }
+        Row::TurnTail { data, .. } => {
+            let data = data.as_mut();
+            if let Some(closing) = data.closing.as_mut() {
+                closing.usage = None;
+                clip_turn_tail_blocks(&mut closing.blocks, field_budget);
+                if let Some(final_node) = closing.final_node.as_mut() {
+                    final_node.usage = None;
+                    final_node.blocks.clear();
+                }
+            }
+        }
+        Row::Process { .. } | Row::RunningStatus { .. } | Row::TurnStatus { .. } => {}
     }
+}
+
+fn json_resident_bytes(value: &serde_json::Value) -> usize {
+    std::mem::size_of::<serde_json::Value>()
+        + match value {
+            serde_json::Value::String(text) => text.len(),
+            serde_json::Value::Array(items) => items.iter().map(json_resident_bytes).sum(),
+            serde_json::Value::Object(entries) => entries
+                .iter()
+                .map(|(key, value)| key.len() + json_resident_bytes(value))
+                .sum(),
+            _ => 0,
+        }
+}
+
+fn chat_assistant_block_resident_bytes(block: &ChatAssistantBlock) -> usize {
+    std::mem::size_of::<ChatAssistantBlock>()
+        + match block {
+            ChatAssistantBlock::Text { text } | ChatAssistantBlock::Reasoning { text } => {
+                text.len()
+            }
+            ChatAssistantBlock::Image { attachment } => json_resident_bytes(attachment),
+            ChatAssistantBlock::ToolCall {
+                call_id,
+                name,
+                args_raw,
+            } => call_id.len() + name.len() + args_raw.len(),
+            ChatAssistantBlock::Other { block } => json_resident_bytes(block),
+        }
+}
+
+fn assistant_message_resident_bytes(message: &AssistantMessageNode) -> usize {
+    std::mem::size_of::<AssistantMessageNode>()
+        + message.message_id.as_ref().map_or(0, String::len)
+        + message
+            .blocks
+            .iter()
+            .map(chat_assistant_block_resident_bytes)
+            .sum::<usize>()
+        + message.usage.as_ref().map_or(0, json_resident_bytes)
+        + message
+            .provider_metadata
+            .as_ref()
+            .map_or(0, |provider| provider.provider.len() + provider.model.len())
+        + message.request_config.as_ref().map_or(0, |config| {
+            config.provider.len()
+                + config.model.len()
+                + config.purpose.as_ref().map_or(0, String::len)
+                + config.thinking.as_ref().map_or(0, String::len)
+                + config.reasoning_effort.as_ref().map_or(0, String::len)
+                + config.stop.iter().map(String::len).sum::<usize>()
+        })
+}
+
+fn assistant_chat_resident_bytes(assistant: &AssistantChatData) -> usize {
+    std::mem::size_of::<AssistantChatData>()
+        + assistant
+            .blocks
+            .iter()
+            .map(chat_assistant_block_resident_bytes)
+            .sum::<usize>()
+        + assistant.usage.as_ref().map_or(0, json_resident_bytes)
+        + assistant
+            .final_node
+            .as_ref()
+            .map_or(0, assistant_message_resident_bytes)
+}
+
+fn turn_tail_resident_bytes(data: &TurnTailChatData) -> usize {
+    std::mem::size_of::<TurnTailChatData>()
+        + data
+            .closing
+            .as_ref()
+            .map_or(0, assistant_chat_resident_bytes)
+        + data.token_usage.as_ref().map_or(0, |usage| {
+            usage.routes.as_ref().map_or(0, |routes| {
+                routes
+                    .iter()
+                    .map(|route| route.provider.len() + route.model.len())
+                    .sum()
+            })
+        })
+}
+
+/// Approximate resident cost of one projected row, including payload strings
+/// retained by the row but excluding renderer-owned element state.
+pub fn row_resident_bytes(row: &Row) -> usize {
+    let text_bytes = match row {
+        Row::User {
+            text, attachments, ..
+        } => text.len() + attachments.iter().map(String::len).sum::<usize>(),
+        Row::Assistant { text, metadata, .. } => {
+            text.len() + metadata.as_ref().map_or(0, String::len)
+        }
+        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
+            text.len()
+        }
+        Row::Process { title, running, .. } => {
+            title.len() + running.as_ref().map_or(0, String::len)
+        }
+        Row::Tool {
+            args_raw,
+            result_text,
+            metadata,
+            ..
+        } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
+        Row::Compaction {
+            progress,
+            fallback_summary,
+            ..
+        } => {
+            fallback_summary.as_ref().map_or(0, String::len)
+                + match progress {
+                    Some(CompactionProgress::Ended { error: Some(error) }) => error.len(),
+                    _ => 0,
+                }
+        }
+        Row::Command {
+            title,
+            summary,
+            body,
+            ..
+        } => title.len() + summary.len() + body.as_ref().map_or(0, String::len),
+        Row::RunningStatus { .. } => 0,
+        Row::TurnStatus {
+            label, duration, ..
+        } => label.len() + duration.iter().map(|part| part.text.len()).sum::<usize>(),
+        Row::TurnTail { data, .. } => turn_tail_resident_bytes(data),
+    };
+    std::mem::size_of::<Row>() + text_bytes
 }
 
 /// Project rows with a hard per-item byte ceiling. The shell combines this
@@ -688,31 +936,6 @@ pub struct CompactionRowBinding {
 fn render_locale(cx: &App) -> Locale {
     cx.try_global::<Catalog>()
         .map_or_else(Locale::detect, |catalog| catalog.locale())
-}
-
-fn compaction_progress_copy(
-    progress: Option<&CompactionProgress>,
-    locale: Locale,
-) -> (Option<String>, Option<String>) {
-    match progress {
-        None => (None, None),
-        Some(CompactionProgress::Running) => (
-            Some(locale_t(locale, "message.compaction.commandTitle")),
-            Some(locale_t(locale, "message.compaction.running")),
-        ),
-        Some(CompactionProgress::Interrupted) => (
-            Some(locale_t(locale, "message.compaction.commandTitle")),
-            Some(locale_t(locale, "message.taskStopped")),
-        ),
-        Some(CompactionProgress::Ended { error }) => (
-            Some(locale_t(locale, "message.compaction.commandTitle")),
-            Some(
-                error
-                    .clone()
-                    .unwrap_or_else(|| locale_t(locale, "command.done")),
-            ),
-        ),
-    }
 }
 
 fn render_command_status_row(
@@ -818,22 +1041,16 @@ pub fn render_compaction_row(
         };
         return render_command_status_row(&title, &summary, state, body, cx);
     }
-    let (progress_title, progress_fallback) = compaction_progress_copy(progress.as_ref(), locale);
-    let title = if *manual {
-        Some(locale_t(locale, "message.compaction.commandTitle"))
-    } else {
-        progress_title
-    };
-    let fallback = progress_fallback.or_else(|| fallback_summary.clone());
+    let title = manual.then(|| locale_t(locale, "message.compaction.commandTitle"));
     let identity = format!("{}:{:?}", node.seq, node.summary_event_seq);
     let default_interaction = CompactionInteractionState::new(identity);
     let interaction = binding.map_or(&default_interaction, |binding| &binding.interaction);
-    let noop: RowCallback = std::rc::Rc::new(|_, _| {});
+    let noop: RowCallback = Rc::new(|_, _| {});
     let open = binding.map_or(&noop, |binding| &binding.open);
     render_compaction_item(
         &node,
         title.as_deref(),
-        fallback.as_deref(),
+        fallback_summary.as_deref(),
         binding.is_some_and(|binding| binding.available),
         interaction,
         open.clone(),
@@ -842,23 +1059,117 @@ pub fn render_compaction_row(
     )
 }
 
+/// Render one row with shell bindings for both compaction preview and the
+/// interactive turn-tail footer.
+pub fn render_row_with_interactions(
+    row: &Row,
+    compaction: Option<&CompactionRowBinding>,
+    turn_tail: Option<&TurnTailInteraction>,
+    cx: &App,
+) -> gpui::AnyElement {
+    if let Row::Compaction { .. } = row {
+        return render_compaction_row(row, compaction, cx);
+    }
+    render_row(row, turn_tail, cx)
+}
+
 /// Render one row with an optional shell compaction opener. [`render_row`]
-/// remains the static adapter for previewless surfaces.
+/// remains the adapter for rows without compaction preview state.
 pub fn render_row_with_compaction(
     row: &Row,
     binding: Option<&CompactionRowBinding>,
     cx: &App,
 ) -> gpui::AnyElement {
-    if let Row::Compaction { .. } = row {
-        return render_compaction_row(row, binding, cx);
+    render_row_with_interactions(row, binding, None, cx)
+}
+
+/// Project only the tail that fits the shell residency budget.
+///
+/// Rows are emitted through a bounded sink as the transcript is folded. Unlike
+/// [`browser_rows_within`], this never materializes one display row for every
+/// transcript row only to discard the older majority in the caller; peak row
+/// projection memory is bounded by the budget plus the single row currently
+/// being produced.
+pub fn browser_rows_tail_within(
+    snapshot: &BrowserTranscriptSnapshot,
+    lang: &str,
+    max_item_bytes: usize,
+    max_items: usize,
+    max_bytes: usize,
+) -> Vec<Row> {
+    if max_items == 0 || max_bytes <= std::mem::size_of::<Row>() {
+        return Vec::new();
     }
-    render_row(row, cx)
+    let mut out = VecDeque::new();
+    let mut resident_bytes = 0usize;
+    for transcript_row in &snapshot.rows {
+        let mut emit = |mut row: Row| {
+            enforce_row_budget(&mut row, max_item_bytes);
+            let row_bytes = row_resident_bytes(&row);
+            while !out.is_empty()
+                && (out.len() >= max_items || resident_bytes + row_bytes > max_bytes)
+            {
+                if let Some(evicted) = out.pop_front() {
+                    resident_bytes = resident_bytes.saturating_sub(row_resident_bytes(&evicted));
+                }
+            }
+            if row_bytes <= max_bytes
+                && out.len() < max_items
+                && resident_bytes + row_bytes <= max_bytes
+            {
+                resident_bytes += row_bytes;
+                out.push_back(row);
+            }
+        };
+        push_browser_row(&mut emit, transcript_row, lang);
+    }
+    out.into_iter().collect()
+}
+
+/// Retain only the newest rows fitting count and total-byte residency budgets.
+/// Rows must already be in durable order. This is shared by merged transcripts
+/// because turn-tail rows are added after the bounded browser projection.
+pub fn retain_rows_tail_within(rows: &mut Vec<Row>, max_items: usize, max_bytes: usize) {
+    let mut resident_bytes = rows.iter().map(row_resident_bytes).sum::<usize>();
+    let mut evict_front = 0usize;
+    while rows.len() - evict_front > max_items || resident_bytes > max_bytes {
+        if evict_front == rows.len() {
+            break;
+        }
+        resident_bytes = resident_bytes.saturating_sub(row_resident_bytes(&rows[evict_front]));
+        evict_front += 1;
+    }
+    if evict_front > 0 {
+        rows.drain(..evict_front);
+    }
 }
 
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
-pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
+/// Interactive turn tails require the shell-owned interaction state.
+pub fn render_row(
+    row: &Row,
+    interaction: Option<&TurnTailInteraction>,
+    cx: &App,
+) -> gpui::AnyElement {
     let c = cx.theme().palette;
     match row {
+        Row::TurnTail { data, .. } => {
+            let interaction =
+                interaction.expect("rendering a turn-tail row requires shell interaction state");
+            render_turn_tail_node(
+                &format!("shell-turn-tail-{}", data.turn),
+                data,
+                &interaction.view,
+                None,
+                Vec::new(),
+                None,
+                interaction.copy_action.clone(),
+                interaction.branch_action.clone(),
+                interaction.usage_toggle.clone(),
+                interaction.locale,
+                cx,
+            )
+        }
         Row::User {
             text, attachments, ..
         } => div()
@@ -952,7 +1263,7 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
             start_time_ms,
             now_ms,
             holding,
-        } => render_running_status(*start_time_ms, *now_ms, *holding, Locale::detect(), cx),
+        } => render_running_status(*start_time_ms, *now_ms, *holding, render_locale(cx), cx),
         Row::TurnStatus {
             label, duration, ..
         } => {
@@ -985,11 +1296,6 @@ pub fn render_row(row: &Row, cx: &App) -> gpui::AnyElement {
                 .child(content)
                 .into_any_element()
         }
-        Row::TurnTail { data, .. } => div()
-            .text_size(px(13.))
-            .text_color(c.alias_label_secondary)
-            .child(format!("Turn {}", data.turn))
-            .into_any_element(),
         Row::Error { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_state_warn_primary)
@@ -1006,7 +1312,7 @@ pub fn render_transcript(snapshot: &ConversationSnapshot, lang: &str, cx: &App) 
         .gap(px(16.))
         .w_full()
         .max_w(px(760.))
-        .children(rows(snapshot, lang).iter().map(|r| render_row(r, cx)))
+        .children(rows(snapshot, lang).iter().map(|r| render_row(r, None, cx)))
 }
 
 #[cfg(test)]
@@ -1023,6 +1329,154 @@ mod tests {
             data,
             surface_op: None,
         }
+    }
+
+    fn tail_row(seq: u64, turn: u32) -> Row {
+        Row::TurnTail {
+            seq,
+            data: Box::new(TurnTailChatData {
+                turn,
+                seq,
+                time: seq,
+                closing: None,
+                branch_unavailable: false,
+                token_usage: None,
+            }),
+            has_later_chat_node: false,
+        }
+    }
+
+    #[test]
+    fn browser_scaling_changes_only_the_ordering_key() {
+        let scaled = scale_turn_tail_rows_for_browser(vec![tail_row(7, 1)]);
+        let Row::TurnTail { seq, data, .. } = &scaled[0] else {
+            panic!("expected turn tail");
+        };
+        assert_eq!(*seq, 7 * 1024);
+        assert_eq!(data.seq, 7);
+    }
+
+    #[test]
+    fn turn_tail_budget_bounds_copy_text_and_drops_duplicate_usage() {
+        use crate::units::u115a::model::AssistantStatus;
+
+        let long = "x".repeat(4096);
+        let mut row = tail_row(9, 1);
+        let Row::TurnTail { data, .. } = &mut row else {
+            panic!("expected turn tail");
+        };
+        data.closing = Some(AssistantChatData {
+            status: AssistantStatus::Settled,
+            turn: 1,
+            step: 1,
+            blocks: vec![
+                ChatAssistantBlock::Reasoning { text: long.clone() },
+                ChatAssistantBlock::Text { text: long.clone() },
+            ],
+            time: 1,
+            usage: Some(json!({"large": long.clone()})),
+            final_node: Some(AssistantMessageNode {
+                seq: 8,
+                message_id: Some("m".into()),
+                time: 1,
+                turn: 1,
+                step: 1,
+                blocks: vec![ChatAssistantBlock::Text { text: long }],
+                usage: Some(json!({"large": "usage"})),
+                provider_metadata: None,
+                request_config: None,
+                timing: None,
+                interrupted: false,
+            }),
+        });
+        enforce_row_budget(&mut row, 1024);
+        let Row::TurnTail { data, .. } = &row else {
+            panic!("expected turn tail");
+        };
+        let closing = data.closing.as_ref().expect("closing");
+        assert!(closing.usage.is_none());
+        assert_eq!(closing.blocks.len(), 1);
+        let ChatAssistantBlock::Text { text } = &closing.blocks[0] else {
+            panic!("expected only copy text");
+        };
+        assert!(text.len() <= 256);
+        let final_node = closing.final_node.as_ref().expect("final node");
+        assert!(final_node.usage.is_none());
+    }
+
+    #[test]
+    fn merged_tail_follows_same_position_rows_and_precedes_later_rows() {
+        let tail = Row::TurnTail {
+            seq: 91 * 1024,
+            data: Box::new(TurnTailChatData {
+                turn: 1,
+                seq: 91,
+                time: 91,
+                closing: None,
+                branch_unavailable: false,
+                token_usage: None,
+            }),
+            has_later_chat_node: false,
+        };
+        let merged = merge_turn_tail_rows(
+            vec![
+                Row::Notice {
+                    seq: 90 * 1024,
+                    text: "before".into(),
+                },
+                Row::Notice {
+                    seq: 91 * 1024,
+                    text: "same".into(),
+                },
+                Row::Notice {
+                    seq: 92 * 1024,
+                    text: "after".into(),
+                },
+            ],
+            vec![tail],
+        );
+        assert!(matches!(&merged[1], Row::Notice { text, .. } if text == "same"));
+        assert!(matches!(&merged[2], Row::TurnTail { .. }));
+        assert!(matches!(&merged[3], Row::Notice { text, .. } if text == "after"));
+    }
+
+    #[test]
+    fn merged_tail_retention_respects_count_and_byte_budgets() {
+        let tail = Row::TurnTail {
+            seq: 92 * 1024,
+            data: Box::new(TurnTailChatData {
+                turn: 1,
+                seq: 92,
+                time: 92,
+                closing: None,
+                branch_unavailable: false,
+                token_usage: None,
+            }),
+            has_later_chat_node: false,
+        };
+        assert!(row_resident_bytes(&tail) > std::mem::size_of::<Row>());
+        let mut merged = merge_turn_tail_rows(
+            vec![
+                Row::Notice {
+                    seq: 90 * 1024,
+                    text: "before".into(),
+                },
+                Row::Notice {
+                    seq: 91 * 1024,
+                    text: "same".into(),
+                },
+            ],
+            vec![tail],
+        );
+        retain_rows_tail_within(&mut merged, 2, usize::MAX);
+        assert_eq!(merged.len(), 2);
+        assert!(matches!(&merged[0], Row::Notice { text, .. } if text == "same"));
+        assert!(matches!(&merged[1], Row::TurnTail { .. }));
+
+        let tail_bytes = row_resident_bytes(&merged[1]);
+        let mut only_tail = vec![merged[1].clone()];
+        retain_rows_tail_within(&mut only_tail, 2, tail_bytes - 1);
+        assert!(only_tail.is_empty());
     }
 
     #[test]
@@ -1150,5 +1604,56 @@ mod tests {
         assert!(matches!(&r[0], Row::User { text, .. } if text == "hi"));
         assert!(matches!(&r[1], Row::Process { calls: 1, .. }));
         assert!(matches!(&r[2], Row::Assistant { text, .. } if text == "done"));
+    }
+
+    fn browser_user_row(seq: f64, text: &str) -> BrowserTranscriptRow {
+        BrowserTranscriptRow::Surface(BrowserSurfaceRow {
+            key: format!("user:{seq}"),
+            kind: "user".into(),
+            seq,
+            time: seq,
+            message_id: None,
+            content: vec![json!({"type":"text","text":text})],
+            attachments: Vec::new(),
+            source: None,
+            data: None,
+        })
+    }
+
+    #[test]
+    fn tail_projection_preserves_order_within_count_and_byte_budgets() {
+        let snapshot = BrowserTranscriptSnapshot {
+            rows: (1..=32)
+                .map(|seq| browser_user_row(seq as f64, &format!("row-{seq}")))
+                .collect(),
+            running: false,
+            revision: 32,
+            diagnostics: Vec::new(),
+        };
+        let rows = browser_rows_tail_within(&snapshot, "en", 64 * 1024, 5, usize::MAX);
+        let texts: Vec<&str> = rows
+            .iter()
+            .map(|row| match row {
+                Row::User { text, .. } => text.as_str(),
+                other => panic!("unexpected row: {other:?}"),
+            })
+            .collect();
+        assert_eq!(texts, ["row-28", "row-29", "row-30", "row-31", "row-32"]);
+
+        let uncounted = browser_rows_tail_within(&snapshot, "en", 64 * 1024, 32, usize::MAX);
+        let tail_two_bytes = uncounted[30..]
+            .iter()
+            .map(row_resident_bytes)
+            .sum::<usize>();
+        let byte_bounded = browser_rows_tail_within(&snapshot, "en", 64 * 1024, 32, tail_two_bytes);
+        let byte_texts: Vec<&str> = byte_bounded
+            .iter()
+            .map(|row| match row {
+                Row::User { text, .. } => text.as_str(),
+                other => panic!("unexpected row: {other:?}"),
+            })
+            .collect();
+        assert_eq!(byte_texts, ["row-31", "row-32"]);
+        assert!(byte_bounded.iter().map(row_resident_bytes).sum::<usize>() <= tail_two_bytes);
     }
 }

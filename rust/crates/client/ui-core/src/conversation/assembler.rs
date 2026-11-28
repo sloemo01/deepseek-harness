@@ -101,11 +101,38 @@ struct ManualCompactionTransaction {
     checkpoint: Option<(u64, i64)>,
 }
 
+fn nonnegative_integer(value: Option<&Value>) -> Option<u64> {
+    match value? {
+        Value::Number(number) => number
+            .as_u64()
+            .filter(|value| *value <= 9_007_199_254_740_991)
+            .or_else(|| {
+                number.as_f64().and_then(|value| {
+                    (value.is_finite()
+                        && value >= 0.0
+                        && value.fract() == 0.0
+                        && value <= 9_007_199_254_740_991.0)
+                        .then_some(value as u64)
+                })
+            }),
+        _ => None,
+    }
+}
+
+fn valid_seq_array_len(value: Option<&Value>) -> Option<u64> {
+    let seqs = value?.as_array()?;
+    if seqs
+        .iter()
+        .all(|seq| nonnegative_integer(Some(seq)).is_some())
+    {
+        Some(seqs.len() as u64)
+    } else {
+        None
+    }
+}
+
 fn valid_shadowed_item_count(data: &Value) -> Option<u64> {
-    data.get("shadowedSeqs")
-        .and_then(Value::as_array)
-        .filter(|seqs| seqs.iter().all(|seq| seq.as_u64().is_some()))
-        .map(|seqs| seqs.len() as u64)
+    valid_seq_array_len(data.get("shadowedSeqs"))
 }
 
 fn replacement_surface(surface_op: Option<&Value>) -> bool {
@@ -123,7 +150,10 @@ fn compact_checkpoint(e: &Event) -> Option<(String, Option<String>)> {
     if source.get("kind").and_then(Value::as_str) != Some("compact-checkpoint") {
         return None;
     }
-    let compaction_id = source.get("compactionId").and_then(Value::as_str)?;
+    let compaction_id = source
+        .get("compactionId")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())?;
     let source_command_id = source
         .get("sourceCommandId")
         .and_then(Value::as_str)
@@ -547,7 +577,7 @@ impl ConversationAssembler {
                     transaction.summary_seq = Some(e.seq);
                     transaction.shadowed_item_count = valid_shadowed_item_count(d);
                     transaction.shadowed_token_count =
-                        d.get("shadowedTokenCount").and_then(Value::as_u64);
+                        nonnegative_integer(d.get("shadowedTokenCount"));
                 }
                 self.refresh_manual_compaction(&command_id, false);
                 true
@@ -569,7 +599,7 @@ impl ConversationAssembler {
                         transaction.summary_seq = Some(e.seq);
                         transaction.shadowed_item_count = valid_shadowed_item_count(d);
                         transaction.shadowed_token_count =
-                            d.get("shadowedTokenCount").and_then(Value::as_u64);
+                            nonnegative_integer(d.get("shadowedTokenCount"));
                     }
                     "compaction/end" => {
                         transaction.end = Some(CompactionEnd {
@@ -1095,6 +1125,31 @@ mod tests {
         assert_eq!(compaction.summary_event_seq, Some(3));
         assert_eq!(compaction.shadowed_item_count, Some(2));
         assert_eq!(compaction.shadowed_token_count, Some(17));
+    }
+
+    #[test]
+    fn compaction_summary_before_checkpoint_is_not_a_transcript_row() {
+        let a = ConversationAssembler::load([ev(
+            4,
+            "compaction/summary",
+            json!({"compactionId":"cmp","shadowedSeqs":[1],"shadowedTokenCount":10}),
+        )]);
+        assert!(a.nodes().is_empty());
+    }
+
+    #[test]
+    fn compaction_counts_follow_safe_integer_validation() {
+        assert_eq!(valid_seq_array_len(Some(&json!([0, 1, 2]))), Some(3));
+        assert_eq!(valid_seq_array_len(Some(&json!([0, -1]))), None);
+        assert_eq!(valid_seq_array_len(Some(&json!([0, 1.5]))), None);
+        assert_eq!(
+            nonnegative_integer(Some(&json!(9_007_199_254_740_991_u64))),
+            Some(9_007_199_254_740_991)
+        );
+        assert_eq!(
+            nonnegative_integer(Some(&json!(9_007_199_254_740_992_u64))),
+            None
+        );
     }
 
     #[test]

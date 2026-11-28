@@ -5,6 +5,8 @@
 
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     AssistantEventType, AssistantFrame, AssistantSettlement, AttemptId, BlockType, ContentBlock,
     FinishReason, ReplayState, StreamChunk, TokenUsage,
@@ -16,32 +18,35 @@ use dsh_prelude::chrono::Utc;
 ///
 /// Delta runs pack consecutive same-index deltas; every other chunk is a raw
 /// `chunk` record. The wire spelling follows the oracle's record union.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type")]
 pub enum AssistantStreamRecord {
+    #[serde(rename = "text-chunks")]
     TextChunks {
         time0: i64,
         index: u64,
         dt: Vec<i64>,
         texts: Vec<String>,
     },
+    #[serde(rename = "reasoning-chunks")]
     ReasoningChunks {
         time0: i64,
         index: u64,
         dt: Vec<i64>,
         texts: Vec<String>,
     },
+    #[serde(rename = "tool-call-chunks")]
     ToolCallChunks {
         time0: i64,
         index: u64,
         dt: Vec<i64>,
         id: ToolCallId,
+        #[serde(skip_serializing_if = "Option::is_none")]
         name: Option<String>,
         args: Vec<String>,
     },
-    Chunk {
-        time: i64,
-        chunk: StreamChunk,
-    },
+    #[serde(rename = "chunk")]
+    Chunk { time: i64, chunk: StreamChunk },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -552,6 +557,11 @@ impl AssistantStreamAttempt {
             time,
             chunk,
         }
+    }
+
+    /// Number of delivered raw stream chunks; terminal frames use this exact index.
+    pub fn frame_index(&self) -> usize {
+        self.index as usize
     }
 
     /// The chunk timestamp source the oracle uses (`Date.now()`).

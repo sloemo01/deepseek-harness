@@ -44,8 +44,44 @@ pub fn nav_icon_glyph(section_id: &str) -> &'static str {
     }
 }
 
-pub fn copy(locale: Locale, key: &str) -> &'static str {
-    locales::lookup(locale, key).expect("owned settings shell copy")
+/// Translate one owned key. Unknown keys never panic: the lookup falls back
+/// through English and Chinese (the oracle per-key fallback chain, where the
+/// shipped zh/en key sets are identical) and finally renders the visible
+/// `namespace:key` form used by the native catalog, matching the TypeScript
+/// locale service showing the key itself instead of crashing the shell.
+pub fn copy(locale: Locale, key: &str) -> String {
+    locales::lookup(locale, key)
+        .or_else(|| locales::lookup(Locale::En, key))
+        .or_else(|| locales::lookup(Locale::Zh, key))
+        .map(str::to_owned)
+        .unwrap_or_else(|| format!("{LOCALE_NAMESPACE}:{key}"))
+}
+
+/// Translate and substitute every `{name}` placeholder, matching the oracle
+/// `translate` interpolation that stringifies each substituted value.
+pub fn copy_with(locale: Locale, key: &str, args: &[(&str, String)]) -> String {
+    let mut text = copy(locale, key);
+    for (name, value) in args {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    text
+}
+
+struct TextTooltip(String);
+
+impl Render for TextTooltip {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        div()
+            .px(px(8.0))
+            .py(px(4.0))
+            .rounded(px(radius::SM))
+            .bg(p.alias_tooltip_bg)
+            .text_color(p.alias_tooltip_label)
+            .text_size(px(12.0))
+            .line_height(px(18.0))
+            .child(self.0.clone())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -345,38 +381,28 @@ pub fn render_settings_modal(
     let mut nav_list = div()
         .flex()
         .flex_col()
-        .gap(px(2.0))
+        .gap(px(4.0))
         .px(px(12.0))
-        .pb(px(16.0));
+        .pt(px(10.0));
     for (idx, row) in rows.iter().enumerate() {
         let is_active = active == Some(row.id.as_str());
         let cell = div()
             .flex()
             .items_center()
             .gap(px(8.0))
-            .h(px(36.0))
-            .px(px(10.0))
-            .rounded(px(radius::SM))
+            .h(px(40.0))
+            .pl(px(12.0))
+            .pr(px(16.0))
+            .rounded(px(radius::MD))
             .text_size(px(14.0))
-            .line_height(px(20.0))
-            .text_color(if is_active {
-                p.alias_label_primary
-            } else {
-                p.alias_label_secondary
-            })
-            .when(is_active, |d| {
-                d.bg(p.alias_interactive_bg_hover)
-                    .font_weight(FontWeight::MEDIUM)
-            })
+            .line_height(px(22.0))
+            .text_color(p.alias_label_primary)
+            .when(is_active, |d| d.bg(p.specific_sidebar_nav_item_active))
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(
                 icon(section_icon(&row.id, is_active))
                     .size(16.0)
-                    .color(if is_active {
-                        p.alias_label_primary
-                    } else {
-                        p.alias_label_secondary
-                    }),
+                    .color(p.alias_label_primary),
             )
             .child(components::truncated(row.label.clone()));
 
@@ -392,6 +418,20 @@ pub fn render_settings_modal(
     let mut header_actions = div().flex().items_center().gap(px(8.0));
     if let Some(doc) = document {
         if doc.status == SettingsDocumentStatus::Ready {
+            let mut action = div().flex().min_w_0().items_center().gap(px(8.0));
+            if doc.error.is_some() {
+                action = action.child(
+                    div()
+                        .max_w(px(180.0))
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_state_error_primary)
+                        .child(copy(locale, "openDocument.error")),
+                );
+            }
             let doc_btn = div()
                 .px(px(10.0))
                 .py(px(4.0))
@@ -400,15 +440,23 @@ pub fn render_settings_modal(
                 .border_color(p.alias_border_l1)
                 .text_size(px(12.0))
                 .text_color(p.alias_label_secondary)
-                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .when(doc.opening, |d| d.opacity(0.55))
+                .when(!doc.opening, |d| {
+                    d.hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                })
                 .child(copy(locale, "openDocument"));
-            header_actions = header_actions.child(interactive_row(
-                "settings-open-document",
-                doc_btn,
-                Gesture::OpenSettingsDocument,
-                dispatch,
-                cx,
-            ));
+            if doc.opening {
+                action = action.child(doc_btn);
+            } else {
+                action = action.child(interactive_row(
+                    "settings-open-document",
+                    doc_btn,
+                    Gesture::OpenSettingsDocument,
+                    dispatch,
+                    cx,
+                ));
+            }
+            header_actions = header_actions.child(action);
         }
     }
 
@@ -420,13 +468,17 @@ pub fn render_settings_modal(
             .justify_center()
             .size(px(28.0))
             .rounded(px(radius::SM))
-            .text_color(p.alias_label_secondary)
+            .text_color(p.alias_label_primary)
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(icon("close-outline").size(14.0)),
         Gesture::Close,
         dispatch,
         cx,
-    );
+    )
+    .tooltip({
+        let label = copy(locale, "close").to_owned();
+        move |_, cx| cx.new(|_| TextTooltip(label.clone())).into()
+    });
 
     let left_column = div()
         .flex()
@@ -434,17 +486,17 @@ pub fn render_settings_modal(
         .flex_none()
         .w(px(NAV_RAIL_WIDTH))
         .h_full()
-        .border_r(px(0.5))
-        .border_color(p.alias_border_l2)
         .child(
             div()
-                .flex()
                 .flex_none()
-                .items_center()
-                .h(px(56.0))
-                .px(px(20.0))
+                .h(px(54.0))
+                .pl(px(24.0))
+                .pr(px(12.0))
+                .pt(px(22.0))
+                .pb(px(8.0))
                 .text_size(px(16.0))
-                .font_weight(FontWeight::SEMIBOLD)
+                .line_height(px(24.0))
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(p.alias_label_primary)
                 .child(copy(locale, "title")),
         )
@@ -467,11 +519,14 @@ pub fn render_settings_modal(
                 div()
                     .flex()
                     .flex_none()
-                    .items_center()
+                    .items_start()
                     .justify_end()
                     .gap(px(8.0))
-                    .h(px(56.0))
-                    .px(px(20.0))
+                    .h(px(54.0))
+                    .pl(px(10.0))
+                    .pr(px(14.0))
+                    .pt(px(20.0))
+                    .pb(px(8.0))
                     .child(header_actions)
                     .child(close_btn),
             )
@@ -528,6 +583,90 @@ mod tests {
     use super::*;
 
     #[test]
+    fn smp001_copy_never_panics_on_unknown_keys() {
+        // The invalid key is built at runtime so the static key-reference
+        // check below does not flag this deliberate fallback probe.
+        let missing = format!("version.{}", "label");
+        assert_eq!(copy(Locale::En, &missing), "settings:version.label");
+        assert_eq!(
+            copy_with(
+                Locale::En,
+                "general.currentVersion",
+                &[("version", "1.2.3".into())]
+            ),
+            "Current version: 1.2.3"
+        );
+    }
+
+    /// Static locale-key reference check (SMP-001): every literal key passed
+    /// to `copy`/`copy_with` in production sources of this crate and in the
+    /// gpui shell must belong to the settings dictionary. Dynamic keys are
+    /// validated at runtime by the non-panicking fallback chain.
+    #[test]
+    fn smp001_static_copy_key_references_exist() {
+        fn collect_sources(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for entry in std::fs::read_dir(dir).expect("read source dir") {
+                let path = entry.expect("dir entry").path();
+                if path.is_dir() {
+                    collect_sources(&path, out);
+                } else if path.extension().is_some_and(|ext| ext == "rs") {
+                    out.push(path);
+                }
+            }
+        }
+        let crate_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut sources = Vec::new();
+        collect_sources(&crate_root.join("src"), &mut sources);
+        let shell_main = crate_root
+            .join("../../..")
+            .join("apps/dsh-gpui/src/main.rs");
+        assert!(shell_main.exists(), "gpui shell main.rs missing");
+        sources.push(shell_main);
+
+        let mut violations = Vec::new();
+        for path in sources {
+            let text = std::fs::read_to_string(&path).expect("read source");
+            // Only production code is scanned: tests may probe the fallback
+            // with deliberately unknown keys.
+            let production = text.split("#[cfg(test)]").next().expect("split");
+            // Whitespace removal is safe for key extraction because dictionary
+            // keys never contain whitespace.
+            let collapsed: String = production.chars().filter(|c| !c.is_whitespace()).collect();
+            for marker in ["copy_with(locale,\"", "copy(locale,\""] {
+                for (at, _) in collapsed.match_indices(marker) {
+                    // Skip namespaced lookalikes such as `account_copy` or
+                    // `session_log_copy` whose dictionaries live elsewhere.
+                    let preceded = collapsed.as_bytes()[..at]
+                        .last()
+                        .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_');
+                    if preceded {
+                        continue;
+                    }
+                    let after = &collapsed[at + marker.len()..];
+                    let end = after.find('"').expect("closing quote");
+                    let key = &after[..end];
+                    assert!(
+                        !key.is_empty()
+                            && key
+                                .chars()
+                                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_'),
+                        "{}:{key} does not look like a settings key literal; \
+                         dynamic keys must use variables instead",
+                        path.display()
+                    );
+                    if !locales::KEYS.contains(&key) {
+                        violations.push(format!("{}: {key}", path.display()));
+                    }
+                }
+            }
+        }
+        assert!(
+            violations.is_empty(),
+            "unknown settings keys: {violations:?}"
+        );
+    }
+
+    #[test]
     fn all_eight_locales_cover_all_65_keys() {
         for locale in [
             Locale::En,
@@ -542,6 +681,41 @@ mod tests {
             for key in locales::KEYS {
                 assert!(locales::lookup(locale, key).is_some(), "missing {key}");
             }
+        }
+    }
+
+    #[test]
+    fn literal_copy_keys_exist_in_the_settings_catalog() {
+        let source = include_str!("mod.rs");
+        let production = source.split("#[cfg(test)]").next().unwrap_or(source);
+        let marker = concat!("copy(locale, ", "\"");
+        let mut rest = production;
+        let mut referenced = Vec::new();
+        while let Some(start) = rest.find(marker) {
+            rest = &rest[start + marker.len()..];
+            let Some(end) = rest.find('"') else {
+                break;
+            };
+            referenced.push(&rest[..end]);
+            rest = &rest[end + 1..];
+        }
+        assert!(referenced.len() > 10);
+        for key in referenced {
+            assert!(
+                locales::KEYS.contains(&key),
+                "copy key {key} is absent from the settings catalog"
+            );
+        }
+        for key in ["desktop.channel.stable", "desktop.channel.nightly"] {
+            assert!(locales::KEYS.contains(&key));
+        }
+        for legacy in [
+            "desktopChannel.",
+            "developerTools.label",
+            "hostRelease.body",
+            "version.label",
+        ] {
+            assert!(!production.contains(legacy), "legacy invalid key {legacy}");
         }
     }
 
