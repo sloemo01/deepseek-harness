@@ -259,7 +259,7 @@ pub fn child_request(value: &Value) -> Result<ChildStartRequest, String> {
 fn safe_integer(value: &Value) -> Option<i64> {
     const MAX_SAFE: i64 = 9_007_199_254_740_991;
     if let Some(integer) = value.as_i64() {
-        return (integer.abs() <= MAX_SAFE).then_some(integer);
+        return (integer.unsigned_abs() <= MAX_SAFE as u64).then_some(integer);
     }
     if let Some(integer) = value.as_u64() {
         return (integer <= MAX_SAFE as u64).then_some(integer as i64);
@@ -505,7 +505,10 @@ impl RunState {
         let activation = record.activation.clone();
         let call_id = record.call_id;
         let state = Arc::clone(self);
-        let disposal = async move {
+        // JavaScript promises begin their underlying disposal work when the
+        // method is invoked, even if the caller drops the returned promise.
+        // Spawn the operation so Rust future laziness cannot pause cleanup.
+        let task = tokio::spawn(async move {
             let outcome = (activation.dispose)().await;
             if let Err(error) = outcome {
                 tracing::warn!("workflow-ptc: child dispose failed: {error}");
@@ -516,7 +519,12 @@ impl RunState {
                 .expect("workflow run state poisoned")
                 .children
                 .remove(&call_id);
-            Ok(())
+        });
+        let disposal = async move {
+            match task.await {
+                Ok(()) => Ok(()),
+                Err(error) => Err(format!("workflow child disposal task failed: {error}")),
+            }
         }
         .boxed()
         .shared();
@@ -1103,6 +1111,11 @@ mod tests {
         );
         assert!(
             progress_batch(&json!([{"type":"agent-start","info":{"seq":0}}]))
+                .expect_err("reject")
+                .contains("sequence must be a positive integer")
+        );
+        assert!(
+            progress_batch(&json!([{"type":"agent-start","info":{"seq":i64::MIN}}]))
                 .expect_err("reject")
                 .contains("sequence must be a positive integer")
         );

@@ -322,4 +322,24 @@ mod tests {
                 .any(|item| item.contains("object-rooted"))
         );
     }
+
+    #[test]
+    fn one_of_branch_violations_precede_the_sibling_tail() {
+        let error = super::assert_supported_json_schema(&json!({
+            "oneOf": [
+                {"type": "object", "pattern": "x"},
+                {"type": "array", "items": 3}
+            ],
+            "properties": {}
+        }))
+        .expect_err("invalid oneOf schema");
+        assert_eq!(
+            error.violations,
+            vec![
+                "schema.oneOf[0].pattern is not a supported keyword (subset: type/oneOf/properties/required/additionalProperties/items/enum/const + annotations)",
+                "schema.oneOf[1].items must be a schema object",
+                "schema.properties is not supported beside oneOf",
+            ]
+        );
+    }
 }

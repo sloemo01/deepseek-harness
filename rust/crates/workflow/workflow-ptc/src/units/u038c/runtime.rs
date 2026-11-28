@@ -712,4 +712,78 @@ mod tests {
         assert_eq!(result.stop_reason, WorkflowStopReason::Completed);
         assert_eq!(result.value, json!({"ok": true}));
     }
+
+    #[test]
+    fn agent_option_validation_uses_exact_taxonomy() {
+        let execution = execution(Arc::new(NoopExecutionObserver));
+        for (options, fragment) in [
+            (json!(null), "agent() options must be an object"),
+            (
+                json!({"isolation":"worktree"}),
+                "option \"isolation\" is deferred",
+            ),
+            (
+                json!({"unexpected":true}),
+                "option \"unexpected\" is not recognized",
+            ),
+            (json!({"label":7}), "option \"label\" must be a string"),
+        ] {
+            let error = execution
+                .read_agent_options(Some(&options))
+                .expect_err("invalid options reject");
+            assert!(
+                error.render().contains(fragment),
+                "{} missing {fragment}",
+                error.render()
+            );
+        }
+        let error = execution
+            .read_agent_options(Some(&json!({"schema":{"type":"array"}})))
+            .expect_err("non-object schema rejects");
+        match error {
+            ScriptFailure::Workflow(error) => {
+                assert_eq!(error.code, WorkflowErrorCode::UnsupportedSchema)
+            }
+            ScriptFailure::Ordinary(error) => panic!("ordinary failure: {error}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn combinators_null_ordinary_failures_and_propagate_fatal_errors() {
+        use crate::units::u038c::types::WorkflowError;
+        use dsh_prelude::futures::FutureExt;
+        use dsh_prelude::futures::future::BoxFuture;
+
+        let execution = execution(Arc::new(NoopExecutionObserver));
+        let ordinary: Vec<BoxFuture<'static, Result<Value, ScriptFailure>>> = vec![
+            async { Ok(json!("kept")) }.boxed(),
+            async { Err(ScriptFailure::ordinary("ordinary")) }.boxed(),
+        ];
+        assert_eq!(
+            execution.parallel(ordinary).await.expect("parallel"),
+            vec![json!("kept"), Value::Null]
+        );
+
+        let fatal: Vec<BoxFuture<'static, Result<Value, ScriptFailure>>> = vec![
+            async { Err(WorkflowError::new("fatal", WorkflowErrorCode::AgentCap).into()) }.boxed(),
+        ];
+        let error = execution.parallel(fatal).await.expect_err("fatal escapes");
+        match error {
+            ScriptFailure::Workflow(error) => assert_eq!(error.code, WorkflowErrorCode::AgentCap),
+            ScriptFailure::Ordinary(error) => panic!("ordinary failure: {error}"),
+        }
+
+        let stage = |value: Value, _item: Value, index: usize| async move {
+            if index == 1 {
+                Err(ScriptFailure::ordinary("stage failed"))
+            } else {
+                Ok(value)
+            }
+        };
+        let pipelined = execution
+            .pipeline(vec![json!(1), json!(2)], vec![stage, stage])
+            .await
+            .expect("pipeline");
+        assert_eq!(pipelined, vec![json!(1), Value::Null]);
+    }
 }
