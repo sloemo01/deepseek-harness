@@ -559,7 +559,7 @@ fn write_indent(out: &mut String, spaces: usize) {
 /// directory entry on platforms that support directory fsync.
 fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
     let parent = path.parent().unwrap_or_else(|| Path::new("."));
-    fs::create_dir_all(parent)?;
+    create_private_dir_all(parent)?;
     static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
     let tmp = parent.join(format!(
         ".{}-{}.tmp",
@@ -586,6 +586,28 @@ fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
         let _remove_residue = fs::remove_file(&tmp);
     }
     result
+}
+
+fn create_private_dir_all(path: &Path) -> std::io::Result<()> {
+    if path.is_dir() {
+        return Ok(());
+    }
+    if let Some(parent) = path.parent() {
+        if parent != path {
+            create_private_dir_all(parent)?;
+        }
+    }
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    match builder.create(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && path.is_dir() => Ok(()),
+        Err(error) => Err(error),
+    }
 }
 
 #[cfg(not(windows))]
