@@ -1,5 +1,3 @@
-pub use crate::LocalFileSystem;
-
 //! Migration unit `u112a`: exact host-filesystem execution facade.
 //!
 //! `LocalFileSystem` in this crate owns canonical resolution, no-follow stat,
@@ -9,7 +7,6 @@ pub use crate::LocalFileSystem;
 //! native patch executor without widening the core `dsh-fs-fs` trait before
 //! remote providers have the same capability.
 
-use crate::LocalFileSystem;
 use dsh_fs_fs::{
     DirEntry, EditOutcome, EditRequest, FileSystem, FsError, FsErrorCode, FsInfo, FsResult,
     FsTarget, FsVersion, WriteIntent, WriteOutcome,
