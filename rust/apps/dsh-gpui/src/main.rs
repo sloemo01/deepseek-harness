@@ -1,6 +1,7 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod models_host;
 mod remote;
 mod resilience;
 mod settings_integrations;
@@ -88,7 +89,9 @@ use dsh_client_ui_settings_general::units::u158a::{
     SettingsSectionRow, SettingsShellState,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
-use dsh_client_ui_settings_models::units::u155c::{ModelsSettingsStore, ModelsStatus};
+use dsh_client_ui_settings_models::units::u155c::{
+    ModelsSettingsSection, ModelsSettingsStore, ModelsStatus,
+};
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
@@ -168,9 +171,7 @@ use dsh_ui_prelude::{
 use futures::future::{FutureExt, LocalBoxFuture};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
-use settings_integrations::{
-    NativeAgentPresetsRemote, NativeModelsHost, NativeSettingsSchema, NativeSettingsUpdateRemote,
-};
+use settings_integrations::{NativeAgentPresetsRemote, NativeSettingsUpdateRemote};
 use terminal::TerminalPresentation;
 use workspace_files::{
     BINARY_PREVIEW_BYTES, FileOperationKind, WorkspaceBackend, available_open_apps,
@@ -811,11 +812,9 @@ async fn host_rpc(
         .map_err(|error| error.message)
 }
 
-pub(crate) async fn host_rpc_typed(
+pub(crate) async fn host_ready(
     backend: &Arc<BackendController<ProcessBackend>>,
-    method: &str,
-    args: Vec<Value>,
-) -> Result<Value, HostRpcError> {
+) -> Result<dsh_host::supervisor::HostReady, HostRpcError> {
     let (_, process_backend) = backend
         .host()
         .ok_or_else(|| HostRpcError::transport("desktop backend is not ready"))?;
@@ -823,13 +822,21 @@ pub(crate) async fn host_rpc_typed(
         .process()
         .ok_or_else(|| HostRpcError::transport("desktop host process is not ready"))?;
     let mut ready_receiver = process.ready_receiver();
-    let ready = ready_receiver
+    ready_receiver
         .wait_for(Option::is_some)
         .await
         .map_err(|_| HostRpcError::transport("desktop host readiness channel closed"))?
         .clone()
         .expect("ready receiver settled")
-        .map_err(|error| HostRpcError::transport(error.to_string()))?;
+        .map_err(|error| HostRpcError::transport(error.to_string()))
+}
+
+pub(crate) async fn host_rpc_typed(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    let ready = host_ready(backend).await?;
     let url = format!(
         "{}/api/{method}",
         ready.url.trim_end_matches('/'),
@@ -907,6 +914,7 @@ struct HarnessShell {
     settings_writable: bool,
     settings_error: Option<String>,
     models_store: Arc<ModelsSettingsStore>,
+    models_section: Entity<ModelsSettingsSection>,
     browser_settings_report: BrowserActivationReport,
     account_ui: Entity<AccountUi>,
     account_state: Option<Value>,
@@ -1285,10 +1293,18 @@ impl HarnessShell {
         let account_events = cx.subscribe(&account_ui, |this, _, command, cx| {
             this.handle_account_command(command.clone(), cx);
         });
-        let models_store = ModelsSettingsStore::new(
-            NativeModelsHost::new(host_bridge.clone()),
-            NativeSettingsSchema::new(),
-        );
+        let (models_store, models_write, models_editor_host) =
+            models_host::build_models_store(host_bridge.clone());
+        let models_section = cx.new(|cx| {
+            ModelsSettingsSection::with_native_schema(
+                models_store.clone(),
+                models_write,
+                models_editor_host.clone(),
+                models_editor_host,
+                window,
+                cx,
+            )
+        });
         let browser_settings_report = activate_static_settings_manifest();
 
         let (workspace, workspace_error) = match WorkspaceBackend::current() {
@@ -1388,6 +1404,7 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             models_store,
+            models_section,
             browser_settings_report,
             account_ui,
             account_state: None,
@@ -5387,206 +5404,6 @@ impl HarnessShell {
         )
     }
 
-    fn bounded_text(text: &str, max: usize) -> String {
-        if text.len() <= max {
-            return text.to_owned();
-        }
-        let mut end = max.min(text.len());
-        while !text.is_char_boundary(end) {
-            end -= 1;
-        }
-        format!("{}…", &text[..end])
-    }
-
-    fn json_path<'a>(root: &'a Value, path: &[String]) -> Option<&'a Value> {
-        path.iter().try_fold(root, |node, key| match node {
-            Value::Object(object) => object.get(key),
-            Value::Array(values) => key
-                .parse::<usize>()
-                .ok()
-                .and_then(|index| values.get(index)),
-            _ => None,
-        })
-    }
-
-    /// Models settings projection over the redacted joined Host store. The
-    /// shell caps rows and long wire text: it never retains additional render
-    /// copies proportional to an unbounded provider catalog.
-    fn models_settings_body(&mut self, cx: &mut Context<Self>) -> Div {
-        self.ensure_models_loaded(cx);
-        let p = cx.theme().palette;
-        let copy = ModelsCopy::current(cx);
-        let snapshot = self.models_store.snapshot();
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
-            .w_full()
-            .child(
-                div()
-                    .text_size(px(15.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(p.alias_label_primary)
-                    .child(copy.text("title")),
-            )
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .line_height(px(20.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(copy.text("intro")),
-            );
-        match snapshot.status {
-            ModelsStatus::Idle | ModelsStatus::Loading => {
-                body = body.child(
-                    div()
-                        .text_color(p.alias_label_secondary)
-                        .child(cx.t(ns::COMMON, "loading")),
-                );
-            }
-            ModelsStatus::Error => {
-                body = body.child(
-                    div().text_color(p.alias_state_error_primary).child(
-                        snapshot
-                            .error
-                            .clone()
-                            .unwrap_or_else(|| copy.text("loadFailed").to_string()),
-                    ),
-                );
-            }
-            ModelsStatus::Ready => {}
-        }
-        if let Some(error) = &snapshot.credential_error {
-            body = body.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.alias_state_error_primary)
-                    .child(Self::bounded_text(error, 240)),
-            );
-        }
-        const PROVIDER_BUDGET: usize = 64;
-        const MODEL_BUDGET: usize = 12;
-        let total_providers = snapshot.rows.len();
-        for row in snapshot.rows.iter().take(PROVIDER_BUDGET) {
-            let declaration = &row.entry.declaration;
-            let mut facts = vec![if row.entry.active {
-                "active"
-            } else {
-                "inactive"
-            }];
-            if row.configured {
-                facts.push("configured");
-            }
-            let credential = row.credential.as_ref().or(row.derived_credential.as_ref());
-            if let Some(credential) = credential {
-                facts.push(if credential.configured {
-                    "credential stored"
-                } else {
-                    "credential missing"
-                });
-            }
-            if declaration.provider == "deepseek-account" {
-                facts.push(match row.account_available {
-                    Some(true) => "account catalog available",
-                    Some(false) => "account catalog empty",
-                    None => "account catalog unknown",
-                });
-            }
-            let mut card = div()
-                .flex()
-                .flex_col()
-                .gap(px(5.0))
-                .w_full()
-                .px(px(12.0))
-                .py(px(10.0))
-                .rounded(px(radius::MD))
-                .border(px(0.5))
-                .border_color(p.alias_border_l3)
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.alias_label_primary)
-                        .child(Self::bounded_text(&declaration.display_name, 96)),
-                )
-                .child(
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(facts.join(" · ")),
-                );
-            if let Some(credential) = credential
-                && let Some(masked) = &credential.masked
-            {
-                card = card.child(
-                    div()
-                        .text_size(px(11.0))
-                        .text_color(p.alias_label_tertiary)
-                        .child(format!("Credential: {}", Self::bounded_text(masked, 64))),
-                );
-            }
-            if let Some(namespace) = snapshot.namespaces.get(&declaration.settings_ns) {
-                let profile = Self::json_path(&namespace.value, &declaration.settings_path)
-                    .unwrap_or(&namespace.value);
-                if let Some(models) = profile.get("models").and_then(Value::as_array) {
-                    let total = models.len();
-                    for model in models.iter().take(MODEL_BUDGET) {
-                        let id = model.get("id").and_then(Value::as_str).unwrap_or("");
-                        let name = model.get("name").and_then(Value::as_str).unwrap_or(id);
-                        let context = model
-                            .get("contextWindow")
-                            .and_then(Value::as_f64)
-                            .map(|value| format!(" · context {value}"))
-                            .unwrap_or_default();
-                        card = card.child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .justify_between()
-                                .pl(px(8.0))
-                                .child(
-                                    div()
-                                        .text_size(px(12.0))
-                                        .text_color(p.alias_label_primary)
-                                        .child(Self::bounded_text(name, 96)),
-                                )
-                                .child(
-                                    div()
-                                        .text_size(px(11.0))
-                                        .text_color(p.alias_label_tertiary)
-                                        .child(Self::bounded_text(&context, 64)),
-                                ),
-                        );
-                    }
-                    if total > MODEL_BUDGET {
-                        card = card.child(
-                            div()
-                                .text_size(px(11.0))
-                                .text_color(p.alias_label_tertiary)
-                                .child(format!(
-                                    "+{} more models retained only on the Host",
-                                    total - MODEL_BUDGET
-                                )),
-                        );
-                    }
-                }
-            }
-            body = body.child(card);
-        }
-        if total_providers > PROVIDER_BUDGET {
-            body = body.child(
-                div()
-                    .text_size(px(12.0))
-                    .text_color(p.alias_label_tertiary)
-                    .child(format!(
-                        "+{} more providers retained only on the Host",
-                        total_providers - PROVIDER_BUDGET
-                    )),
-            );
-        }
-        body
-    }
-
     fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
         let locale = cx.global::<Catalog>().locale();
         let p = cx.theme().palette;
@@ -5741,7 +5558,7 @@ impl HarnessShell {
     ) -> gpui::AnyElement {
         match active.unwrap_or("general") {
             "general" => self.general_settings_body(cx).into_any_element(),
-            "models" => self.models_settings_body(cx).into_any_element(),
+            "models" => self.models_section.clone().into_any_element(),
             "account" => self
                 .account_ui
                 .update(cx, |ui, cx| ui.render_section(window, cx)),

@@ -29,7 +29,67 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::Message;
 
-use super::{HostBridge, host_rpc_remote};
+use super::{HostBridge, HostRpcError, host_rpc_typed};
+
+fn refusal(error: HostRpcError) -> RemoteRefusal {
+    RemoteRefusal {
+        code: error.code,
+        message: error.message,
+    }
+}
+
+const REMOTE_JSON_NODE_BUDGET: usize = 20_000;
+const REMOTE_JSON_TEXT_BUDGET: usize = 2 * 1024 * 1024;
+
+fn json_within_budget(value: &Value, nodes: &mut usize, text: &mut usize) -> bool {
+    *nodes = nodes.saturating_add(1);
+    if *nodes > REMOTE_JSON_NODE_BUDGET {
+        return false;
+    }
+    match value {
+        Value::String(text_value) => {
+            *text = text.saturating_add(text_value.len());
+            *text <= REMOTE_JSON_TEXT_BUDGET
+        }
+        Value::Array(values) => values
+            .iter()
+            .all(|value| json_within_budget(value, nodes, text)),
+        Value::Object(object) => object
+            .values()
+            .all(|value| json_within_budget(value, nodes, text)),
+        _ => true,
+    }
+}
+
+fn enforce_remote_json_budget(value: &Value, method: &str) -> dsh_prelude::anyhow::Result<()> {
+    let mut nodes = 0;
+    let mut text = 0;
+    if json_within_budget(value, &mut nodes, &mut text) {
+        Ok(())
+    } else {
+        Err(dsh_prelude::anyhow::anyhow!(
+            "{method} exceeded the shell settings memory budget"
+        ))
+    }
+}
+
+fn fold_settings_answer(
+    mirror: &mut SettingsMirrorSnapshot,
+    answer: RemoteAnswer<SettingsDescription>,
+) {
+    match answer {
+        Ok(Ok(view)) => {
+            mirror.view = Some(view);
+            mirror.error = None;
+        }
+        Ok(Err(refusal)) => {
+            mirror.error = Some(refusal.message);
+        }
+        Err(error) => {
+            mirror.error = Some(error.to_string());
+        }
+    }
+}
 
 /// Shared mirror and RPC access used by the Models store and editor cards.
 pub struct NativeModelsHost {
@@ -64,27 +124,27 @@ impl NativeModelsHost {
                 "desktop backend is unavailable"
             ));
         };
-        let answer = host_rpc_remote(&backend, method, args)
+        let task = self
+            .bridge
+            .runtime
+            .spawn(async move { host_rpc_typed(&backend, method, args).await });
+        let value = task
             .await
-            .map_err(|message| dsh_prelude::anyhow::anyhow!(message))?;
-        Ok(match answer {
-            Ok(value) => Ok(serde_json::from_value(value).map_err(|error| {
-                dsh_prelude::anyhow::anyhow!("invalid response for {method}: {error}")
-            })?),
-            Err(refusal) => Err(refusal),
-        })
+            .map_err(|error| dsh_prelude::anyhow::anyhow!("Host task failed: {error}"))?;
+        let value = match value {
+            Ok(value) => value,
+            Err(error) => return Ok(Err(refusal(error))),
+        };
+        enforce_remote_json_budget(&value, method)?;
+        Ok(Ok(serde_json::from_value(value).map_err(|error| {
+            dsh_prelude::anyhow::anyhow!("invalid response for {method}: {error}")
+        })?))
     }
 
     async fn rpc_unit(&self, method: &'static str, args: Vec<Value>) -> RemoteAnswer<()> {
-        let Some(backend) = self.bridge.backend.clone() else {
-            return Err(dsh_prelude::anyhow::anyhow!(
-                "desktop backend is unavailable"
-            ));
-        };
-        let answer = host_rpc_remote(&backend, method, args)
+        self.rpc::<Value>(method, args)
             .await
-            .map_err(|message| dsh_prelude::anyhow::anyhow!(message))?;
-        Ok(answer.map(|_| ()))
+            .map(|answer| answer.map(|_| ()))
     }
 }
 
@@ -101,17 +161,7 @@ impl ModelsReadHost for NativeModelsHost {
     async fn ensure_settings(&self) -> dsh_prelude::anyhow::Result<()> {
         let answer: RemoteAnswer<SettingsDescription> =
             self.rpc("settings/describe", Vec::new()).await;
-        match answer? {
-            Ok(view) => {
-                *self.mirror.lock().unwrap() = SettingsMirrorSnapshot {
-                    view: Some(view),
-                    error: None,
-                };
-            }
-            Err(refusal) => {
-                self.mirror.lock().unwrap().error = Some(refusal.message);
-            }
-        }
+        fold_settings_answer(&mut self.mirror.lock().unwrap(), answer);
         Ok(())
     }
 
@@ -213,10 +263,13 @@ async fn event_connection(
     backend: &Arc<dsh_host::supervisor::BackendController<dsh_host::supervisor::ProcessBackend>>,
     store: &Arc<ModelsSettingsStore>,
 ) -> Result<(), String> {
-    let (base_url, cookie) = super::host_ready(backend).await?;
+    let ready = super::host_ready(backend)
+        .await
+        .map_err(|error| error.message)?;
+    let base_url = ready.url;
     let request = tokio_tungstenite::tungstenite::http::Request::builder()
         .uri(remote_mux_url(&base_url))
-        .header("cookie", cookie)
+        .header("cookie", ready.authentication_cookie)
         .header("origin", base_url)
         .body(())
         .map_err(|error| format!("remote events request failed: {error}"))?;
@@ -474,4 +527,51 @@ pub fn build_models_store(
     });
     spawn_invalidation_bridge(&host.bridge, &store);
     (store, host, custom)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn description() -> SettingsDescription {
+        SettingsDescription {
+            writable: true,
+            has_document: true,
+            namespaces: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn settings_describe_failures_settle_the_mirror_and_retain_last_good_view() {
+        let mut mirror = SettingsMirrorSnapshot::default();
+        fold_settings_answer(
+            &mut mirror,
+            Ok(Err(RemoteRefusal {
+                code: "settings/unavailable".into(),
+                message: "settings refused".into(),
+            })),
+        );
+        assert!(mirror.view.is_none());
+        assert_eq!(mirror.error.as_deref(), Some("settings refused"));
+
+        fold_settings_answer(&mut mirror, Ok(Ok(description())));
+        assert!(mirror.view.is_some());
+        assert!(mirror.error.is_none());
+
+        fold_settings_answer(
+            &mut mirror,
+            Err(dsh_prelude::anyhow::anyhow!("connection lost")),
+        );
+        assert!(mirror.view.is_some());
+        assert_eq!(mirror.error.as_deref(), Some("connection lost"));
+    }
+
+    #[test]
+    fn remote_json_budget_rejects_oversized_payloads() {
+        assert!(enforce_remote_json_budget(&json!({"ok": true}), "test/ok").is_ok());
+        assert!(
+            enforce_remote_json_budget(&json!("x".repeat(2 * 1024 * 1024 + 1)), "test/large")
+                .is_err()
+        );
+    }
 }
