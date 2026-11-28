@@ -419,8 +419,8 @@ impl<'agent, 'signal> ToolExecutionContext<'agent, 'signal> {
     }
 
     /// Construct an agent-less context.
-    pub fn agentless(signal: Option<SignalRef<'signal>>) -> Self {
-        Self {
+    pub fn agentless(signal: Option<SignalRef<'signal>>) -> ToolExecutionContext<'static, 'signal> {
+        ToolExecutionContext {
             agent: None,
             signal,
         }
@@ -1342,9 +1342,9 @@ mod tests {
             }
         }
 
-        fn context(&self) -> ToolExecutionContext<'_, '_> {
-            let agent: AgentRef<'_> = &self.agent;
-            let signal: SignalRef<'_> = &self.signal;
+        fn context<'a>(&'a self) -> ToolExecutionContext<'a, 'a> {
+            let agent: AgentRef<'a> = &self.agent;
+            let signal: SignalRef<'a> = &self.signal;
             ToolExecutionContext::new(Some(agent), Some(signal))
         }
     }
