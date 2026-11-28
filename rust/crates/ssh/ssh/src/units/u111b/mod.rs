@@ -416,15 +416,20 @@ pub struct MoveOptionsWire {
 #[serde(untagged)]
 pub enum MoveResultWire {
     Complete {
-        sourceBefore: Option<String>,
+        #[serde(rename = "sourceBefore")]
+        source_before: Option<String>,
         destination: WriteResultWire,
-        sourceDeleted: bool,
+        #[serde(rename = "sourceDeleted")]
+        source_deleted: bool,
     },
     Partial {
-        sourceBefore: Option<String>,
+        #[serde(rename = "sourceBefore")]
+        source_before: Option<String>,
         destination: WriteResultWire,
-        sourceDeleted: bool,
-        sourceFailure: RemoteErrorBody,
+        #[serde(rename = "sourceDeleted")]
+        source_deleted: bool,
+        #[serde(rename = "sourceFailure")]
+        source_failure: RemoteErrorBody,
     },
 }
 
