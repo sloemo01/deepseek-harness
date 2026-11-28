@@ -317,6 +317,7 @@ struct AppStore {
     session_generation: Rc<Cell<u64>>,
     reconnect_nonce: RwSignal<u64>,
     uploads: Rc<RefCell<HashMap<String, XmlHttpRequest>>>,
+    upload_files: Rc<RefCell<HashMap<String, web_sys::File>>>,
     command_abort: Rc<RefCell<Option<AbortController>>>,
 }
 
@@ -345,6 +346,7 @@ impl AppStore {
             session_generation: Rc::new(Cell::new(0)),
             reconnect_nonce: RwSignal::new(0),
             uploads: Rc::new(RefCell::new(HashMap::new())),
+            upload_files: Rc::new(RefCell::new(HashMap::new())),
             command_abort: Rc::new(RefCell::new(None)),
         }
     }
@@ -543,6 +545,10 @@ fn upload_file(store: AppStore, session_id: String, file: web_sys::File) {
     store
         .attachments
         .update(|attachments| attachments.push(attachment.clone()));
+    store
+        .upload_files
+        .borrow_mut()
+        .insert(id.clone(), file.clone());
 
     let mut query = format!(
         "sessionId={}&name={}",
@@ -645,6 +651,21 @@ fn upload_file(store: AppStore, session_id: String, file: web_sys::File) {
         };
         update_attachment(&store, attachment);
     }
+}
+
+fn clear_submitted_attachment_files(store: &AppStore) {
+    store.attachments.update(|attachments| {
+        let submitted = attachments
+            .iter()
+            .filter(|attachment| attachment.is_ready())
+            .map(|attachment| attachment.id.clone())
+            .collect::<Vec<_>>();
+        attachments.retain(|attachment| !attachment.is_ready());
+        let mut files = store.upload_files.borrow_mut();
+        for id in submitted {
+            files.remove(&id);
+        }
+    });
 }
 
 fn submit_prompt(store: AppStore) {
@@ -771,9 +792,7 @@ fn submit_prompt(store: AppStore) {
                     .update(|machine| machine.finish(SubmitOutcome::Accepted));
                 prompt_store.busy.set(true);
                 prompt_store.composer_text.set(String::new());
-                prompt_store
-                    .attachments
-                    .update(|attachments| attachments.retain(|attachment| !attachment.is_ready()));
+                clear_submitted_attachment_files(&prompt_store);
             }
             Ok(_) => {
                 prompt_store.set_error("prompt was not accepted");
@@ -1088,6 +1107,7 @@ pub fn BrowserApp() -> impl IntoView {
         if let Some(xhr) = remove_store.uploads.borrow_mut().remove(&id) {
             let _ = xhr.abort();
         }
+        remove_store.upload_files.borrow_mut().remove(&id);
         remove_store.attachments.update(|attachments| {
             if let Some(attachment) = attachments
                 .iter_mut()
@@ -1100,6 +1120,27 @@ pub fn BrowserApp() -> impl IntoView {
                 }
             }
         });
+    });
+
+    let retry_store = store.clone();
+    let on_retry_attachment = UnsyncCallback::new(move |id: String| {
+        let Some(session_id) = retry_store.selected_session.get_untracked() else {
+            retry_store.set_error("Select a session before retrying the upload");
+            return;
+        };
+        let file = retry_store.upload_files.borrow().get(&id).cloned();
+        let Some(file) = file else {
+            retry_store.set_error("The original browser file is no longer available");
+            return;
+        };
+        if let Some(xhr) = retry_store.uploads.borrow_mut().remove(&id) {
+            let _ = xhr.abort();
+        }
+        retry_store
+            .attachments
+            .update(|attachments| attachments.retain(|attachment| attachment.id != id));
+        retry_store.upload_files.borrow_mut().remove(&id);
+        upload_file(retry_store.clone(), session_id, file);
     });
 
     view! {
@@ -1140,6 +1181,7 @@ pub fn BrowserApp() -> impl IntoView {
                     on_cancel=on_cancel
                     on_files=on_files
                     on_remove_attachment=on_remove_attachment
+                    on_retry_attachment=on_retry_attachment
                 />
             </section>
         </main>

@@ -19,5 +19,6 @@ web-sys = { version = "0.3", features = [
   "FileList",
   "HtmlDivElement",
   "HtmlInputElement",
+  "HtmlTextAreaElement",
   "KeyboardEvent",
 ] }

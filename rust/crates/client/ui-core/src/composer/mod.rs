@@ -132,6 +132,52 @@ impl ComposerDraft {
     }
 }
 
+/// Number of UTF-16 code units in a Rust string. Browser selection offsets
+/// use this unit even though Rust string slicing uses byte offsets.
+pub fn utf16_len(text: &str) -> usize {
+    text.encode_utf16().count()
+}
+
+/// Convert one exact browser UTF-16 offset to a Rust byte offset. Offsets in
+/// the middle of a surrogate pair are invalid editor positions.
+pub fn utf16_offset_to_byte(text: &str, offset: usize) -> Option<usize> {
+    let mut units = 0usize;
+    for (byte, ch) in text.char_indices() {
+        if units == offset {
+            return Some(byte);
+        }
+        units += ch.len_utf16();
+        if units > offset {
+            return None;
+        }
+    }
+    (units == offset).then_some(text.len())
+}
+
+/// Replace one browser selection range in a UTF-8 Rust string.
+pub fn splice_utf16(text: &str, start: usize, end: usize, replacement: &str) -> Option<String> {
+    let start = utf16_offset_to_byte(text, start)?;
+    let end = utf16_offset_to_byte(text, end)?;
+    if start > end {
+        return None;
+    }
+    let mut out = String::with_capacity(text.len() + replacement.len());
+    out.push_str(&text[..start]);
+    out.push_str(replacement);
+    out.push_str(&text[end..]);
+    Some(out)
+}
+
+/// Project selected visible text as an ordinary Markdown blockquote.
+pub fn format_quote_text(text: &str) -> String {
+    text.replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .split('\n')
+        .map(|line| format!("> {line}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// Parse one syntactically valid slash-command line using the Host command
 /// grammar: lowercase command name followed by whitespace or end of line.
 /// The returned input preserves its exact separator and trailing text.
@@ -224,5 +270,19 @@ mod tests {
             vec!["@src/main.rs", "#issue-1"]
         );
         assert!(reference_tokens("<script>@x</script>").is_empty());
+    }
+
+    #[test]
+    fn utf16_selection_mapping_handles_astral_text() {
+        let text = "a🐳b";
+        assert_eq!(utf16_len(text), 4);
+        assert_eq!(utf16_offset_to_byte(text, 1), Some(1));
+        assert_eq!(utf16_offset_to_byte(text, 2), None);
+        assert_eq!(splice_utf16(text, 1, 3, "x").as_deref(), Some("axb"));
+    }
+
+    #[test]
+    fn quote_format_prefixes_every_line() {
+        assert_eq!(format_quote_text("a\r\nb"), "> a\n> b");
     }
 }
