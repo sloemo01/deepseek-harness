@@ -922,6 +922,14 @@ impl Render for CordisPreparingRowView {
             .min_h(px(32.0))
             .child(
                 div()
+                    .w(px(0.0))
+                    .h(px(0.0))
+                    .overflow_hidden()
+                    .opacity(0.0)
+                    .child(tr(self.language, "a11y.preparing")),
+            )
+            .child(
+                div()
                     .flex_none()
                     .mr(px(8.0))
                     .text_color(p.alias_state_business_primary)

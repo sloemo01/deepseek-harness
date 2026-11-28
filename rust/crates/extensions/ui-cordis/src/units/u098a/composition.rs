@@ -2,12 +2,21 @@
 
 use std::sync::Arc;
 
-use super::events::{CordisDynamicPluginId, DynamicCordisRunRequest, SessionId};
+use super::events::{
+    ApprovalRequestId, CordisDynamicPluginId, CordisRunActivity, CordisRunFailure,
+    CordisUserRunRequest, DynamicCordisLivePackage, DynamicCordisRenderFailure,
+    DynamicCordisRunRequest, SessionId,
+};
 use super::inventory::{
     CordisActionResult, CordisDynamicPort, CordisInventory, CordisInventoryRow,
     CordisInventorySubscription, InventoryReadFailure, create_cordis_inventory,
 };
+use super::ordered_map::OrderedMap;
 use super::run_card_index::CordisRunCardRegistry;
+use super::slots::{
+    CordisCardFace, CordisCardHooks, CordisPanelActions, CordisPanelHooks, CordisRunCardFace,
+    CordisRunCardHooks, HostObservable,
+};
 
 /// Page-lifetime runtime assembled by the browser plugin body.
 ///
@@ -56,6 +65,39 @@ impl CordisClientRuntime {
         &self.run_cards
     }
 
+    /// Build the exact face injected into every Define card registration.
+    pub fn card_face(
+        &self,
+        loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
+    ) -> CordisCardFace {
+        CordisCardFace {
+            hooks: CordisCardHooks {
+                inventory: Arc::new(self.inventory.clone()),
+                loaded,
+            },
+        }
+    }
+
+    /// Build the exact session-scoped face injected into every Run card.
+    pub fn run_card_face(
+        &self,
+        session_id: &SessionId,
+        loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
+        active_runs: Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, CordisRunActivity>>>,
+    ) -> CordisRunCardFace {
+        let store = self.run_cards.for_session(session_id);
+        let observer = store.clone();
+        CordisRunCardFace {
+            hooks: CordisRunCardHooks {
+                inventory: Arc::new(self.inventory.clone()),
+                loaded,
+                run_cards: Arc::new(store),
+                active_runs,
+            },
+            on_observe_run_card: Arc::new(move |pointer| observer.observe(pointer)),
+        }
+    }
+
     /// `cordis/dynamic-package` and `cordis/dynamic-retract` both invalidate the
     /// whole registry because their announcements carry no labels.
     pub fn on_package_changed(&self) {
@@ -89,6 +131,54 @@ impl CordisClientRuntime {
         self.inventory.refresh();
     }
 
+    /// Reactive facts consumed by the frame-wide panel, with runner-owned maps
+    /// supplied by the composition boundary.
+    pub fn panel_hooks(
+        &self,
+        active_runs: Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, CordisRunActivity>>>,
+        run_errors: Arc<dyn HostObservable<OrderedMap<CordisDynamicPluginId, CordisRunFailure>>>,
+        render_failures: Arc<
+            dyn HostObservable<OrderedMap<CordisDynamicPluginId, DynamicCordisRenderFailure>>,
+        >,
+        loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
+    ) -> CordisPanelHooks {
+        CordisPanelHooks {
+            inventory: Arc::new(self.inventory.clone()),
+            active_runs,
+            run_errors,
+            render_failures,
+            loaded,
+        }
+    }
+
+    /// Exact panel lifecycle verbs. Approval and user-run execution stay in the
+    /// dynamic Client runner; Stop/Remove/Refresh use this unit's inventory port.
+    pub fn panel_actions(
+        self: &Arc<Self>,
+        approve: Arc<
+            dyn Fn(ApprovalRequestId, bool) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+                + Send
+                + Sync,
+        >,
+        decline: Arc<
+            dyn Fn(ApprovalRequestId) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+                + Send
+                + Sync,
+        >,
+        run: Arc<
+            dyn Fn(CordisUserRunRequest) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+                + Send
+                + Sync,
+        >,
+    ) -> Arc<dyn CordisPanelActions> {
+        Arc::new(RuntimePanelActions {
+            runtime: self.clone(),
+            approve,
+            decline,
+            run,
+        })
+    }
+
     /// Stop from the panel, then re-read regardless of the outcome.
     pub async fn stop_from_panel(
         &self,
@@ -118,6 +208,60 @@ impl CordisClientRuntime {
     /// Initial read issued at the end of plugin application.
     pub fn start(&self) {
         self.inventory.refresh();
+    }
+}
+
+struct RuntimePanelActions {
+    runtime: Arc<CordisClientRuntime>,
+    approve: Arc<
+        dyn Fn(ApprovalRequestId, bool) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+            + Send
+            + Sync,
+    >,
+    decline: Arc<
+        dyn Fn(ApprovalRequestId) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+            + Send
+            + Sync,
+    >,
+    run: Arc<
+        dyn Fn(CordisUserRunRequest) -> dsh_prelude::futures::future::BoxFuture<'static, ()>
+            + Send
+            + Sync,
+    >,
+}
+
+#[dsh_prelude::async_trait]
+impl CordisPanelActions for RuntimePanelActions {
+    async fn approve(&self, request_id: ApprovalRequestId, approve_future_versions: bool) {
+        (self.approve)(request_id, approve_future_versions).await
+    }
+
+    async fn decline(&self, request_id: ApprovalRequestId) {
+        (self.decline)(request_id).await
+    }
+
+    async fn run(&self, request: CordisUserRunRequest) {
+        (self.run)(request).await
+    }
+
+    async fn stop(
+        &self,
+        session_id: SessionId,
+        plugin_id: CordisDynamicPluginId,
+    ) -> CordisActionResult {
+        self.runtime.stop_from_panel(session_id, plugin_id).await
+    }
+
+    async fn remove(
+        &self,
+        session_id: SessionId,
+        plugin_id: CordisDynamicPluginId,
+    ) -> CordisActionResult {
+        self.runtime.remove_from_panel(session_id, plugin_id).await
+    }
+
+    fn refresh(&self) {
+        self.runtime.inventory().refresh();
     }
 }
 
