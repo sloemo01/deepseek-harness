@@ -17,7 +17,7 @@ use dsh_ui_prelude::gpui::{
 };
 use dsh_ui_prelude::icons::{IconWeight, icon_asset_path};
 use dsh_ui_prelude::metrics::motion;
-use dsh_ui_prelude::{ActiveTheme, FocusRing};
+use dsh_ui_prelude::{ActiveTheme, FocusRing, InputModality};
 
 use super::assets::UPDATE_CLOSE_ASSET;
 
@@ -297,18 +297,59 @@ impl UpdateDialog {
             "tab" => {
                 window.prevent_default();
                 cx.stop_propagation();
-                if event.keystroke.modifiers.shift {
-                    window.focus_prev();
-                } else {
-                    window.focus_next();
-                }
+                InputModality::set(cx, InputModality::Keyboard);
+                self.cycle_focus(event.keystroke.modifiers.shift, window, cx);
             }
             _ => {}
         }
     }
 
+    fn cycle_focus(&mut self, backward: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(view) = self.interaction.view() else {
+            return;
+        };
+        let busy = view.busy_button.is_some();
+        let mut controls = Vec::new();
+        if !busy {
+            controls.push(self.close_focus.clone());
+        }
+        if !view.technical_details.is_empty() {
+            controls.push(self.summary_focus.clone());
+            if self.interaction.details_open() {
+                controls.push(self.technical_focus.clone());
+            }
+        }
+        if !busy {
+            controls.extend(self.action_focus.iter().take(view.buttons.len()).cloned());
+        }
+        if controls.is_empty() {
+            return;
+        }
+        let current = window
+            .focused(cx)
+            .and_then(|focused| controls.iter().position(|handle| handle == &focused));
+        let next = match current {
+            None => {
+                if backward {
+                    controls.len() - 1
+                } else {
+                    0
+                }
+            }
+            Some(current) => {
+                if backward {
+                    (current + controls.len() - 1) % controls.len()
+                } else {
+                    (current + 1) % controls.len()
+                }
+            }
+        };
+        window.focus(&controls[next]);
+    }
+
     fn activation_key(event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+            InputModality::set(cx, InputModality::Keyboard);
             window.prevent_default();
             cx.stop_propagation();
             true
@@ -384,7 +425,11 @@ impl Render for UpdateDialog {
                     .focus_ring(cx)
                     .cursor_pointer()
                     .hover(move |style| style.bg(close_hover))
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
+                        if event.is_keyboard() {
+                            return;
+                        }
+                        InputModality::set(cx, InputModality::Pointer);
                         if let Some(view) = this.interaction.view() {
                             this.respond(view.cancel_id, cx);
                         }
@@ -457,7 +502,11 @@ impl Render for UpdateDialog {
                             ))),
                     )
                     .child(view.technical_details_label.clone())
-                    .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
+                    .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
+                        if event.is_keyboard() {
+                            return;
+                        }
+                        InputModality::set(cx, InputModality::Pointer);
                         this.toggle_details(cx);
                     }))
                     .on_key_down(cx.listener(|this, event, window, cx| {
@@ -536,7 +585,11 @@ impl Render for UpdateDialog {
                         .focus_ring(cx)
                         .cursor_pointer()
                         .hover(move |style| style.bg(hover))
-                        .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                            if event.is_keyboard() {
+                                return;
+                            }
+                            InputModality::set(cx, InputModality::Pointer);
                             this.respond(index, cx);
                         }))
                         .on_key_down(cx.listener(move |this, event, window, cx| {
