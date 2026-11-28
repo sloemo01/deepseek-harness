@@ -121,10 +121,12 @@ pub fn build_config_schema_document(
                 .to_owned(),
             );
         } else if let Some(native) = &entry.native {
+            // The oracle names projections by the dedup map size; failed
+            // projections do not consume a name.
             let name = format!("config{projection_count}");
-            projection_count += 1;
             match projector.project(native, &name) {
                 Ok(result) => {
+                    projection_count += 1;
                     definitions.insert(name.clone(), result.schema.clone());
                     for (key, value) in &result.definitions {
                         definitions.insert(key.clone(), value.clone());
