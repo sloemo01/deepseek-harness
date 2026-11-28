@@ -4298,7 +4298,11 @@ dependencies = [
 name = "dsh-team-tool-agent-team"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
