@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-api-gateway = { path = "../gateway" }
 dsh-core = { path = "../../core" }
 dsh-core-agent = { path = "../../core/agent" }
 dsh-core-session = { path = "../../core/session" }

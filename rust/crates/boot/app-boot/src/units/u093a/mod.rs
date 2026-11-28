@@ -21,7 +21,9 @@ pub use composition::{
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
 pub use persistence::register_persistence_backends;
-pub use presets::{LoaderPresetMounter, prepare_preset_entries, register_preset_declarations, register_presets};
+pub use presets::{
+    LoaderPresetMounter, prepare_preset_entries, register_preset_declarations, register_presets,
+};
 
 pub mod env;
 pub mod patch;

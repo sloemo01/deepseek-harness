@@ -152,11 +152,7 @@ impl Revision {
 
     fn remove_from_owner(&self) {
         if let Some(owner) = self.owner.upgrade() {
-            owner
-                .revisions_by_key
-                .lock()
-                .unwrap()
-                .remove(&self.key);
+            owner.revisions_by_key.lock().unwrap().remove(&self.key);
         }
     }
 
@@ -317,10 +313,7 @@ impl AgentPresetRegistry {
         }
     }
 
-    pub fn from_config(
-        mounter: Arc<dyn PresetMounter>,
-        config: AgentPresetRegistryConfig,
-    ) -> Self {
+    pub fn from_config(mounter: Arc<dyn PresetMounter>, config: AgentPresetRegistryConfig) -> Self {
         Self::new(mounter, config.default, config.selected_default)
     }
 
@@ -386,7 +379,10 @@ impl AgentPresetRegistry {
                         usage: Mutex::default(),
                         owner: Arc::downgrade(self),
                     });
-                    self.revisions_by_key.lock().unwrap().insert(key, revision.clone());
+                    self.revisions_by_key
+                        .lock()
+                        .unwrap()
+                        .insert(key, revision.clone());
                     Activation::Ready(revision)
                 } else {
                     Activation::Broken(format!(
@@ -461,7 +457,11 @@ impl AgentPresetRegistry {
     }
 
     /// Bind the requested revision to an agent context for its full lifetime.
-    pub async fn bind(self: &Arc<Self>, requested: Option<&str>, agent: &Context) -> Result<String> {
+    pub async fn bind(
+        self: &Arc<Self>,
+        requested: Option<&str>,
+        agent: &Context,
+    ) -> Result<String> {
         let id = requested
             .map(str::to_owned)
             .unwrap_or_else(|| self.default_id());
@@ -513,10 +513,11 @@ impl AgentPresetRegistry {
                 }
             })?;
         }
-        let replaced = self.scope_bindings.lock().unwrap().insert(
-            scope_key,
-            ScopeBinding { _lease: lease },
-        );
+        let replaced = self
+            .scope_bindings
+            .lock()
+            .unwrap()
+            .insert(scope_key, ScopeBinding { _lease: lease });
         self.scope_parents
             .lock()
             .unwrap()
@@ -558,7 +559,8 @@ impl AgentPresetRegistry {
     }
 
     fn join_revision(self: &Arc<Self>, child: &Context, revision: Arc<Revision>) -> Result<()> {
-        let lease = Lease::inherited(revision).ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
+        let lease = Lease::inherited(revision)
+            .ok_or_else(|| anyhow!("The inherited agent-preset revision is unavailable"))?;
         let held = lease.clone();
         let result = (|| {
             let _ = held;
@@ -574,7 +576,11 @@ impl AgentPresetRegistry {
 
     /// Inherit the exact revision of a parent scope. Returns `None` when the
     /// parent itself is uncomposed, matching the oracle's quiet fallback.
-    pub fn compose_from(self: &Arc<Self>, child: &Context, parent: &Context) -> Result<Option<String>> {
+    pub fn compose_from(
+        self: &Arc<Self>,
+        child: &Context,
+        parent: &Context,
+    ) -> Result<Option<String>> {
         if child.scope_key() == parent.scope_key() {
             return Err(anyhow!("A scope cannot inherit its own agent preset"));
         }
@@ -596,7 +602,11 @@ impl AgentPresetRegistry {
     }
 
     /// Async production form of exact-revision inheritance.
-    pub async fn compose_from_async(self: &Arc<Self>, child: &Context, parent: &Context) -> Result<Option<String>> {
+    pub async fn compose_from_async(
+        self: &Arc<Self>,
+        child: &Context,
+        parent: &Context,
+    ) -> Result<Option<String>> {
         if child.scope_key() == parent.scope_key() {
             return Err(anyhow!("A scope cannot inherit its own agent preset"));
         }
@@ -657,10 +667,7 @@ impl AgentPresetRegistry {
             }
         };
         let lease = Lease::new(revision).ok_or_else(|| anyhow!("Agent preset {id} was removed"))?;
-        Ok(PresetScopeLease {
-            id,
-            lease,
-        })
+        Ok(PresetScopeLease { id, lease })
     }
 
     /// Remote `agentPresets/list` projection payload.
@@ -690,7 +697,10 @@ impl AgentPresetRegistry {
     pub fn remote_read_result(
         &self,
         id: &str,
-    ) -> std::result::Result<crate::units::u103b::types::AgentPresetDocument, crate::units::u103b::types::AgentPresetRemoteError> {
+    ) -> std::result::Result<
+        crate::units::u103b::types::AgentPresetDocument,
+        crate::units::u103b::types::AgentPresetRemoteError,
+    > {
         use crate::units::u103b::types::{AgentPresetDocument, AgentPresetRemoteError};
         if !self.entries.lock().unwrap().contains_key(id) {
             return Err(AgentPresetRemoteError::not_found(id, &self.available_ids()));
@@ -708,7 +718,8 @@ impl AgentPresetRegistry {
 
     /// Remote `agentPresets/read` payload.
     pub fn remote_read(&self, id: &str) -> Result<crate::units::u103b::types::AgentPresetDocument> {
-        self.remote_read_result(id).map_err(|error| anyhow!(error.message))
+        self.remote_read_result(id)
+            .map_err(|error| anyhow!(error.message))
     }
 
     /// Resolve the effective id and report declaration health, as the remote
@@ -763,10 +774,11 @@ impl AgentPresetRegistry {
 
     fn install_external_binding(&self, scope_key: u64, lease: Arc<Lease>) {
         let generation_key = lease.revision.key;
-        let replaced = self.scope_bindings.lock().unwrap().insert(
-            scope_key,
-            ScopeBinding { _lease: lease },
-        );
+        let replaced = self
+            .scope_bindings
+            .lock()
+            .unwrap()
+            .insert(scope_key, ScopeBinding { _lease: lease });
         self.scope_parents
             .lock()
             .unwrap()
@@ -820,11 +832,7 @@ impl AgentPresetRegistry {
 
     /// Exact generation key of an external execution scope.
     pub fn generation_key_for_scope(&self, scope_key: u64) -> Option<u64> {
-        self.scope_parents
-            .lock()
-            .unwrap()
-            .get(&scope_key)
-            .copied()
+        self.scope_parents.lock().unwrap().get(&scope_key).copied()
     }
 
     /// Preset identity of an external execution scope.
@@ -928,9 +936,7 @@ impl AgentPresetRegistry {
                 .get(&key)
                 .map(|revision| (revision.preset_id.clone(), revision.key))
         });
-        let target_is_current = current
-            .as_ref()
-            .is_some_and(|(id, _)| id == requested)
+        let target_is_current = current.as_ref().is_some_and(|(id, _)| id == requested)
             && recorded_agent_preset.as_deref() == Some(requested);
         let target_key = match self.acquire_scope(Some(requested)).await {
             Ok(lease) => {
@@ -939,9 +945,18 @@ impl AgentPresetRegistry {
                 key
             }
             Err(error) => {
-                let available = self.entries.lock().unwrap().keys().cloned().collect::<Vec<_>>();
+                let available = self
+                    .entries
+                    .lock()
+                    .unwrap()
+                    .keys()
+                    .cloned()
+                    .collect::<Vec<_>>();
                 if self.entries.lock().unwrap().contains_key(requested) {
-                    return Err(AgentPresetRemoteError::invalid(requested, &error.to_string()));
+                    return Err(AgentPresetRemoteError::invalid(
+                        requested,
+                        &error.to_string(),
+                    ));
                 }
                 return Err(AgentPresetRemoteError::not_found(requested, &available));
             }
@@ -949,9 +964,9 @@ impl AgentPresetRegistry {
         if target_is_current && current.is_some_and(|(_, key)| key == target_key) {
             return Ok(requested.to_owned());
         }
-        self.recompose_external(scope_key, requested).await.map_err(|error| {
-            AgentPresetRemoteError::invalid(requested, &error.to_string())
-        })?;
+        self.recompose_external(scope_key, requested)
+            .await
+            .map_err(|error| AgentPresetRemoteError::invalid(requested, &error.to_string()))?;
         append(SELECTED_EVENT, json!({"agentPreset":requested}))
             .await
             .map_err(|error| AgentPresetRemoteError::invalid(requested, &error.to_string()))?;
@@ -1126,12 +1141,12 @@ impl Plugin for RegistryPlugin {
         // Durable projection registration is an activation effect. Keeping the
         // handle inside the effect preserves the oracle's unregister-without-
         // invalidating-reader semantics while removing live participation.
-        if let Some(projections) = ctx.get::<dsh_session_session_projection::units::u038a::ProjectionRegistry>(
+        if let Some(projections) = ctx
+            .get::<dsh_session_session_projection::units::u038a::ProjectionRegistry>(
             "sessionProjections",
         ) {
-            let mut handle = projections.register(Arc::new(
-                crate::units::u103b::types::AgentPresetProjection,
-            ))?;
+            let mut handle = projections
+                .register(Arc::new(crate::units::u103b::types::AgentPresetProjection))?;
             ctx.effect(move || async move {
                 handle.dispose();
             })?;
@@ -1223,11 +1238,14 @@ pub fn selection_event_data(agent_preset: &str) -> Value {
     json!({"agentPreset": agent_preset})
 }
 
-pub use remote::{AgentPresetAgentLookup, AgentPresetAgentResolver, register_remote_methods, registered_remote_methods};
+pub use remote::{
+    AgentPresetAgentLookup, AgentPresetAgentResolver, register_remote_methods,
+    registered_remote_methods,
+};
 pub use types::{
-    AgentPresetDocument, AgentPresetErrorCode, AgentPresetProjection, AgentPresetProjectionState, AgentPresetRemoteError,
-    AgentPresetRoster, AgentPresetRow, PROJECTION_KEY, PROJECTION_STATE_VERSION, projection_apply,
-    projection_init,
+    AgentPresetDocument, AgentPresetErrorCode, AgentPresetProjection, AgentPresetProjectionState,
+    AgentPresetRemoteError, AgentPresetRoster, AgentPresetRow, PROJECTION_KEY,
+    PROJECTION_STATE_VERSION, projection_apply, projection_init,
 };
 
 #[cfg(test)]
@@ -1332,7 +1350,10 @@ mod tests {
                 .lock()
                 .unwrap()
                 .push(json!({"type":kind,"data":data}));
-            *self.recorded.lock().unwrap() = data.get("agentPreset").and_then(Value::as_str).map(str::to_owned);
+            *self.recorded.lock().unwrap() = data
+                .get("agentPreset")
+                .and_then(Value::as_str)
+                .map(str::to_owned);
             Ok(())
         }
     }
@@ -1361,7 +1382,12 @@ mod tests {
         (runtime, contexts)
     }
 
-    async fn registry() -> (Arc<AgentPresetRegistry>, Arc<Mutex<Vec<Context>>>, Runtime, Arc<AtomicUsize>) {
+    async fn registry() -> (
+        Arc<AgentPresetRegistry>,
+        Arc<Mutex<Vec<Context>>>,
+        Runtime,
+        Arc<AtomicUsize>,
+    ) {
         let (runtime, contexts) = runtime_contexts().await;
         let host = contexts.lock().unwrap()[0].clone();
         let disposed = Arc::new(AtomicUsize::new(0));
@@ -1427,13 +1453,15 @@ mod tests {
             .service_for(&child, "test/service")
             .unwrap()
             .expect("inherited service");
-        assert_eq!(
-            service.downcast::<String>().unwrap().as_str(),
-            "service"
-        );
+        assert_eq!(service.downcast::<String>().unwrap().as_str(), "service");
         registry.recompose(&parent, "a").await.unwrap();
         assert_eq!(registry.composed_preset(&child), Some("standard".into()));
-        assert!(registry.service_for(&child, "test/service").unwrap().is_some());
+        assert!(
+            registry
+                .service_for(&child, "test/service")
+                .unwrap()
+                .is_some()
+        );
         runtime.shutdown().await;
         assert!(disposed.load(AtomicOrdering::Relaxed) >= 1);
     }
@@ -1451,7 +1479,10 @@ mod tests {
             recorded: Mutex::new(Some("standard".into())),
             appended: Mutex::new(Vec::new()),
         };
-        assert_eq!(registry.select(&agent, "standard").await.unwrap(), "standard");
+        assert_eq!(
+            registry.select(&agent, "standard").await.unwrap(),
+            "standard"
+        );
         assert!(agent.appended.lock().unwrap().is_empty());
         assert_eq!(registry.select(&agent, "a").await.unwrap(), "a");
         assert_eq!(agent.appended.lock().unwrap().len(), 1);
@@ -1469,4 +1500,3 @@ mod tests {
         runtime.shutdown().await;
     }
 }
-

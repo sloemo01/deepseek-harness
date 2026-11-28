@@ -10,10 +10,13 @@ use dsh_api_gateway::units::u001::types::{
     InvocationDescriptor, InvocationParameterDescriptor, InvocationParameterSource,
     InvocationReceiver, TypertCodec,
 };
-use dsh_prelude::{async_trait, serde_json::{Value, json}};
+use dsh_prelude::{
+    async_trait,
+    serde_json::{Value, json},
+};
 
-use crate::units::u103b::{AgentPresetSelectionAgent, Registry};
 use crate::units::u103b::types::AgentPresetRemoteError;
+use crate::units::u103b::{AgentPresetSelectionAgent, Registry};
 
 /// Resolver seam supplied by the production agent/session owner. Gateway
 /// lookup resolution intentionally remains an identity validation step; this
@@ -31,9 +34,15 @@ pub struct AgentPresetAgentLookup;
 
 #[async_trait]
 impl LookupProvider for AgentPresetAgentLookup {
-    fn key(&self) -> &str { "agents" }
-    fn wire(&self) -> &str { "agent" }
-    fn wire_type_symbol(&self) -> Option<&str> { None }
+    fn key(&self) -> &str {
+        "agents"
+    }
+    fn wire(&self) -> &str {
+        "agent"
+    }
+    fn wire_type_symbol(&self) -> Option<&str> {
+        None
+    }
 
     async fn resolve(&self, identity: Value) -> Result<Option<Value>, RemoteFailure> {
         Ok(identity
@@ -43,7 +52,10 @@ impl LookupProvider for AgentPresetAgentLookup {
     }
 }
 
-fn direct_descriptor(method: &str, parameters: Vec<InvocationParameterDescriptor>) -> InvocationDescriptor {
+fn direct_descriptor(
+    method: &str,
+    parameters: Vec<InvocationParameterDescriptor>,
+) -> InvocationDescriptor {
     InvocationDescriptor {
         id: format!("agentPresets/{method}"),
         service: "agentPresets".to_owned(),
@@ -72,11 +84,7 @@ fn json_parameter(name: &str) -> InvocationParameterDescriptor {
 }
 
 fn remote_failure(error: AgentPresetRemoteError) -> RemoteFailure {
-    let details = error
-        .details
-        .as_object()
-        .cloned()
-        .unwrap_or_default();
+    let details = error.details.as_object().cloned().unwrap_or_default();
     RemoteFailure::with_details(error.code.as_str(), error.message, details)
 }
 
@@ -103,10 +111,12 @@ impl RemoteMethodHandler for ReadHandler {
         args: Vec<Value>,
         _invocation: Arc<GatewayInvocation>,
     ) -> Result<Value, RemoteFailure> {
-        let id = args
-            .first()
-            .and_then(Value::as_str)
-            .ok_or_else(|| RemoteFailure::new("gateway/input-invalid", "agentPresets/read requires an agentPreset string"))?;
+        let id = args.first().and_then(Value::as_str).ok_or_else(|| {
+            RemoteFailure::new(
+                "gateway/input-invalid",
+                "agentPresets/read requires an agentPreset string",
+            )
+        })?;
         let document = self.0.remote_read_result(id).map_err(remote_failure)?;
         dsh_prelude::serde_json::to_value(document)
             .map_err(|error| RemoteFailure::new("agent-preset/invalid", error.to_string()))
@@ -125,23 +135,28 @@ impl RemoteMethodHandler for SelectHandler {
         args: Vec<Value>,
         _invocation: Arc<GatewayInvocation>,
     ) -> Result<Value, RemoteFailure> {
-        let session_id = args
-            .first()
-            .and_then(Value::as_str)
-            .ok_or_else(|| RemoteFailure::new("gateway/input-invalid", "agentPresets/select requires an agent lookup identity"))?;
-        let requested = args
-            .get(1)
-            .and_then(Value::as_str)
-            .ok_or_else(|| RemoteFailure::new("gateway/input-invalid", "agentPresets/select requires an agentPreset string"))?;
-        let agent = self
-            .agents
-            .agent(session_id)
-            .await
-            .ok_or_else(|| RemoteFailure::with_details(
+        let session_id = args.first().and_then(Value::as_str).ok_or_else(|| {
+            RemoteFailure::new(
+                "gateway/input-invalid",
+                "agentPresets/select requires an agent lookup identity",
+            )
+        })?;
+        let requested = args.get(1).and_then(Value::as_str).ok_or_else(|| {
+            RemoteFailure::new(
+                "gateway/input-invalid",
+                "agentPresets/select requires an agentPreset string",
+            )
+        })?;
+        let agent = self.agents.agent(session_id).await.ok_or_else(|| {
+            RemoteFailure::with_details(
                 "gateway/lookup-not-found",
                 "lookup provider \"agents\" did not resolve the requested identity",
-                json!({"field":"agent"}).as_object().cloned().unwrap_or_default(),
-            ))?;
+                json!({"field":"agent"})
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
+            )
+        })?;
         let selected = self
             .registry
             .select_external(

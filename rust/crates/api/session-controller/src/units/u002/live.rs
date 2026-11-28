@@ -786,7 +786,13 @@ impl AgentHostFacade for LiveAgentHost {
             .map_err(AgentServiceFailure::Internal)?;
         let session = LiveSession::new(header, events)
             .map_err(|error| AgentServiceFailure::Internal(error.to_string()))?;
-        let facade = self.activate_session(session, options_from_model(&request.model), request.agent_preset.as_deref()).await?;
+        let facade = self
+            .activate_session(
+                session,
+                options_from_model(&request.model),
+                request.agent_preset.as_deref(),
+            )
+            .await?;
         Ok(facade as Arc<dyn AgentFacade>)
     }
 
@@ -811,7 +817,13 @@ impl AgentHostFacade for LiveAgentHost {
                 request.session_id
             )));
         }
-        let facade = self.activate_session(session, options_from_model(&request.model), request.agent_preset.as_deref()).await?;
+        let facade = self
+            .activate_session(
+                session,
+                options_from_model(&request.model),
+                request.agent_preset.as_deref(),
+            )
+            .await?;
         Ok(facade as Arc<dyn AgentFacade>)
     }
 
@@ -900,7 +912,8 @@ impl CommandAgentResolver for LiveAgentHost {
 mod tests {
     use super::*;
     use crate::units::u002::agent::{
-        AgentHostFacade, AgentPresetRegistryFacade, ApiSessionAgentController, ApiSessionCreateRequest,
+        AgentHostFacade, AgentPresetRegistryFacade, ApiSessionAgentController,
+        ApiSessionCreateRequest,
     };
     use dsh_core_session::units::u023a::{SessionEventInput, build_fork_seed_events};
 
@@ -1193,7 +1206,9 @@ mod tests {
             &self,
             _ctx: &dsh_cordis::Context,
             _definition: &dsh_preset_agent_preset_registry::units::u103b::Definition,
-        ) -> dsh_prelude::anyhow::Result<Arc<dyn dsh_preset_agent_preset_registry::units::u103b::MountedPreset>> {
+        ) -> dsh_prelude::anyhow::Result<
+            Arc<dyn dsh_preset_agent_preset_registry::units::u103b::MountedPreset>,
+        > {
             Ok(Arc::new(PresetTestMount))
         }
     }
@@ -1253,10 +1268,8 @@ mod tests {
     async fn preset_integration_binds_activation_and_selects_blank_sessions() {
         let (presets, runtime) = preset_registry().await;
         let agents = LiveAgentRegistry::new();
-        let (preset_facade, _) = crate::units::u002::presets::live_agent_preset_integration(
-            presets.clone(),
-            &agents,
-        );
+        let (preset_facade, _) =
+            crate::units::u002::presets::live_agent_preset_integration(presets.clone(), &agents);
         let sessions = Arc::new(MaterializedSessionMap::new());
         let host = LiveAgentHost::new(
             agents.clone(),
@@ -1278,7 +1291,10 @@ mod tests {
             presets.composed_preset_for_scope(scope_key),
             Some("other".into())
         );
-        assert_eq!(preset_facade.preset_for_session(&agent), Some("other".into()));
+        assert_eq!(
+            preset_facade.preset_for_session(&agent),
+            Some("other".into())
+        );
         agents.dispose(&CoreSessionId::from("preset-session"));
         for _ in 0..20 {
             dsh_prelude::tokio::task::yield_now().await;
@@ -1289,5 +1305,4 @@ mod tests {
         assert_eq!(presets.composed_preset_for_scope(scope_key), None);
         runtime.shutdown().await;
     }
-
 }

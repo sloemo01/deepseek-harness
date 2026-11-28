@@ -1,5 +1,8 @@
 use super::{NativeFactory, Registry};
-use dsh_cordis::{Context, Plugin, Runtime, js_bridge::{EvalScope, JsBridge}};
+use dsh_cordis::{
+    Context, Plugin, Runtime,
+    js_bridge::{EvalScope, JsBridge},
+};
 use dsh_prelude::{
     anyhow::{Result, anyhow},
     async_trait,
@@ -65,13 +68,15 @@ pub fn register_presets(registry: &mut Registry, mounter: Arc<dyn PresetMounter>
     Ok(())
 }
 
-
 /// Seeds a scoped preset runtime with the service implementations visible to
 /// the registry activation. Values are shared `Arc`s, not payload copies; the
 /// child runtime's service map itself is private, so services mounted by the
 /// preset cannot leak into the host realm.
 struct ServiceSnapshotProvider(
-    Vec<(std::borrow::Cow<'static, str>, Arc<dyn std::any::Any + Send + Sync>)>,
+    Vec<(
+        std::borrow::Cow<'static, str>,
+        Arc<dyn std::any::Any + Send + Sync>,
+    )>,
 );
 
 #[async_trait]
@@ -99,7 +104,10 @@ fn assign_entry_ids(rows: &mut [Value], preset: &str, path: &mut Vec<usize>) {
         path.push(index + 1);
         let generated = format!(
             "{preset}:{}",
-            path.iter().map(usize::to_string).collect::<Vec<_>>().join(".")
+            path.iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(".")
         );
         if let Some(object) = row.as_object_mut() {
             let needs_generated_id = match object.get("id") {
@@ -111,10 +119,7 @@ fn assign_entry_ids(rows: &mut [Value], preset: &str, path: &mut Vec<usize>) {
                 object.insert("id".to_owned(), Value::String(generated));
             }
             if object.get("group").and_then(Value::as_bool) == Some(true) {
-                if let Some(children) = object
-                    .get_mut("config")
-                    .and_then(Value::as_array_mut)
-                {
+                if let Some(children) = object.get_mut("config").and_then(Value::as_array_mut) {
                     assign_entry_ids(children, preset, path);
                 }
             }
@@ -317,7 +322,6 @@ mod tests {
     #[tokio::test]
     async fn declarative_preset_retains_mounted_revision_and_defers_child_expression() {
         {
-
             let mount = Arc::new(Mount::default());
             let mut registry = Registry::default();
             register_presets(&mut registry, Arc::new(Mounter(mount.clone()))).unwrap();

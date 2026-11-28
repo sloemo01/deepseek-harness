@@ -1,6 +1,9 @@
 //! Client-safe agent-preset payloads and remote error detail shapes.
 
-use dsh_prelude::{serde::{Deserialize, Serialize}, serde_json::{Value, json}};
+use dsh_prelude::{
+    serde::{Deserialize, Serialize},
+    serde_json::{Value, json},
+};
 
 /// One declared preset as a client reads it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -118,16 +121,21 @@ pub fn projection_apply(
 pub const PROJECTION_KEY: &str = "agentPreset";
 pub const PROJECTION_STATE_VERSION: u32 = 1;
 
-
 /// Durable `agentPreset` projection unit. It is intentionally allocation-free:
 /// the state is the small nullable preset id and `apply` returns the previous
 /// value unchanged for unrelated events.
 pub struct AgentPresetProjection;
 
 impl dsh_session_session_projection::units::u038a::SessionProjection for AgentPresetProjection {
-    fn id(&self) -> &str { PROJECTION_KEY }
-    fn version(&self) -> u32 { PROJECTION_STATE_VERSION }
-    fn initial_state(&self) -> Value { Value::Null }
+    fn id(&self) -> &str {
+        PROJECTION_KEY
+    }
+    fn version(&self) -> u32 {
+        PROJECTION_STATE_VERSION
+    }
+    fn initial_state(&self) -> Value {
+        Value::Null
+    }
 
     fn init(
         &self,
@@ -151,10 +159,16 @@ impl dsh_session_session_projection::units::u038a::SessionProjection for AgentPr
         state.is_null() || state.as_str().is_some_and(|value| !value.is_empty())
     }
 
-    fn validate_view(&self, view: &Value) -> bool { self.validate_state(view) }
-    fn has_wire_view(&self) -> bool { true }
+    fn validate_view(&self, view: &Value) -> bool {
+        self.validate_state(view)
+    }
+    fn has_wire_view(&self) -> bool {
+        true
+    }
     fn wire_view(&self, state: &Value) -> Option<Value> {
         self.validate_state(state).then(|| state.clone())
     }
-    fn wire_summary(&self) -> bool { true }
+    fn wire_summary(&self) -> bool {
+        true
+    }
 }

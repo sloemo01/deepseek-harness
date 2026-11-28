@@ -59,7 +59,9 @@ fn recorded_agent_preset(agent: &Arc<dyn AgentFacade>) -> Option<String> {
     selected
 }
 
-fn remote_message(error: dsh_preset_agent_preset_registry::units::u103b::types::AgentPresetRemoteError) -> String {
+fn remote_message(
+    error: dsh_preset_agent_preset_registry::units::u103b::types::AgentPresetRemoteError,
+) -> String {
     format!("{}: {}", error.code.as_str(), error.message)
 }
 
@@ -74,10 +76,7 @@ pub struct LiveAgentPresetRegistryFacade {
 }
 
 impl LiveAgentPresetRegistryFacade {
-    pub fn new(
-        presets: Arc<AgentPresetRegistry>,
-        agents: &LiveAgentRegistry,
-    ) -> Arc<Self> {
+    pub fn new(presets: Arc<AgentPresetRegistry>, agents: &LiveAgentRegistry) -> Arc<Self> {
         let facade = Arc::new(Self {
             presets,
             scopes: Mutex::new(HashMap::new()),
@@ -107,10 +106,7 @@ impl LiveAgentPresetRegistryFacade {
                 agent.id()
             )
         })?;
-        let mut scopes = self
-            .scopes
-            .lock()
-            .expect("agent preset scope map poisoned");
+        let mut scopes = self.scopes.lock().expect("agent preset scope map poisoned");
         scopes
             .entry(agent.id())
             .or_insert_with(|| self.presets.external_scope(scope_key));
@@ -220,7 +216,6 @@ impl AgentPresetRegistryFacade for LiveAgentPresetRegistryFacade {
     }
 }
 
-
 /// Core-Agent selection surface used by `agentPresets/select`.
 struct LiveSelectionAgent {
     agent: Arc<Agent>,
@@ -283,7 +278,9 @@ impl AgentPresetAgentResolver for LiveAgentPresetAgentResolver {
     async fn agent(&self, session_id: &str) -> Option<Arc<dyn AgentPresetSelectionAgent>> {
         self.agents
             .get(&CoreSessionId::from(session_id))
-            .map(|agent| Arc::new(LiveSelectionAgent { agent }) as Arc<dyn AgentPresetSelectionAgent>)
+            .map(|agent| {
+                Arc::new(LiveSelectionAgent { agent }) as Arc<dyn AgentPresetSelectionAgent>
+            })
     }
 }
 
@@ -301,4 +298,24 @@ pub fn live_agent_preset_integration(
         LiveAgentPresetRegistryFacade::new(presets, agents),
         Arc::new(LiveAgentPresetAgentResolver::new(agents.clone())),
     )
+}
+
+/// Wire the complete production agent-preset seam into a Typert gateway in
+/// one step: controller facade construction, exact activation binding through
+/// [`LiveAgentHost`](crate::units::u002::live::LiveAgentHost), lookup
+/// resolution, and `list`/`read`/`select` endpoint registration.
+///
+/// The returned facade must also be passed to `LiveAgentHost::with_presets`
+/// and `ApiSessionAgentController::new`; retaining it preserves scope cleanup
+/// subscriptions for the host lifetime.
+pub fn register_live_agent_preset_remote(
+    dispatcher: &mut dsh_api_gateway::units::u001::gateway::TypertGatewayDispatcher,
+    presets: Arc<AgentPresetRegistry>,
+    agents: &LiveAgentRegistry,
+) -> Arc<LiveAgentPresetRegistryFacade> {
+    let (facade, resolver) = live_agent_preset_integration(presets.clone(), agents);
+    dsh_preset_agent_preset_registry::units::u103b::register_remote_methods(
+        dispatcher, presets, resolver,
+    );
+    facade
 }
