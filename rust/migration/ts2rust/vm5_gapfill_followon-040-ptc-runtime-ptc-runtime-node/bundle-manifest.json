@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-040-ptc-runtime-ptc-runtime-node",
+  "file_count": 15,
+  "files": [
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/async-function.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/index.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/repl.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/scoped-repl-evaluator.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/scoped-repl.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/types.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/vm-script-await.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/evaluators/vm-script.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/imports/evaluation-ended.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/imports/module-hooks.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/imports/vm-modules.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/process.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/protocol.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/rpc.ts",
+    "packages/ptc-runtime/ptc-runtime-node/src/worker.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

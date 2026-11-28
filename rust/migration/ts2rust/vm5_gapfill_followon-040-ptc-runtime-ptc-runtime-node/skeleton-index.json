@@ -1,0 +1,147 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/async-function.ts",
+      "lines": 43,
+      "bytes": 2176
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/index.ts",
+      "lines": 28,
+      "bytes": 1391
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/repl.ts",
+      "lines": 47,
+      "bytes": 2089
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/scoped-repl-evaluator.ts",
+      "lines": 111,
+      "bytes": 6259
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/scoped-repl.ts",
+      "lines": 340,
+      "bytes": 18501
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/types.ts",
+      "lines": 65,
+      "bytes": 3211
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/vm-script-await.ts",
+      "lines": 291,
+      "bytes": 12222
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/evaluators/vm-script.ts",
+      "lines": 84,
+      "bytes": 3984
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/imports/evaluation-ended.ts",
+      "lines": 12,
+      "bytes": 528
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/imports/module-hooks.ts",
+      "lines": 126,
+      "bytes": 5801
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/imports/vm-modules.ts",
+      "lines": 234,
+      "bytes": 10229
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/process.ts",
+      "lines": 239,
+      "bytes": 11874
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/protocol.ts",
+      "lines": 117,
+      "bytes": 5298
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/rpc.ts",
+      "lines": 89,
+      "bytes": 4324
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime-node/src/worker.ts",
+      "lines": 417,
+      "bytes": 22152
+    }
+  ],
+  "interfaces": [
+    "ScopedReplEvaluatorOptions",
+    "ScopedReplBinding",
+    "ScopedReplFinalExpression",
+    "ScopedReplScan",
+    "ScopedReplRedeclaration",
+    "ScopedReplScopesOptions",
+    "ScopedReplCompileOptions",
+    "CarriedValue",
+    "CompiledProgram",
+    "ProgramImportRequest",
+    "ProgramEvaluatorOptions",
+    "ProgramEvaluator",
+    "TransformState",
+    "SourceModule",
+    "ModuleRecord",
+    "ProgramProcess",
+    "Evaluation",
+    "BindingResult",
+    "ProgramBootData",
+    "ProgramResult",
+    "HostMethods",
+    "ProgramMethods",
+    "Evaluation"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AsyncProgram",
+    "ScopedReplBindingKind",
+    "ScopedReplCompletion",
+    "ScopedReplProgram",
+    "ScopedReplFactory",
+    "ProgramImportResult",
+    "ProgramImportHandler",
+    "EvaluationResult",
+    "Visitor",
+    "ImportResult"
+  ],
+  "functions": [
+    "createAsyncFunctionEvaluator",
+    "createProgramEvaluator",
+    "createReplEvaluator",
+    "createScopedReplEvaluator",
+    "describeThrown",
+    "reportRedeclarations",
+    "scanProgram",
+    "buildProgramSource",
+    "withoutCompilerFrames",
+    "bindingNames",
+    "parseFailure",
+    "programSyntaxError",
+    "isTopLevelDeclaration",
+    "assertNever",
+    "processTopLevelAwait",
+    "createVmScriptEvaluator",
+    "createScriptContext",
+    "evaluateScript",
+    "compileScript",
+    "assertNever",
+    "assertNever",
+    "resolveImport",
+    "isSourceModule",
+    "runNodeMain",
+    "readProgramResult",
+    "createProcessRpc"
+  ],
+  "jsxRoots": 0
+}
