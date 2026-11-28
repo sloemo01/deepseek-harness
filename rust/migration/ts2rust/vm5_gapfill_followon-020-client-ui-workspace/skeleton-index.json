@@ -1,0 +1,35 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx",
+      "lines": 1449,
+      "bytes": 62932
+    }
+  ],
+  "interfaces": [
+    "DragState",
+    "WorkspaceDragState",
+    "RemoteSearchState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SessionTreeProps"
+  ],
+  "functions": [
+    "watermarkRows",
+    "requiredWatermark",
+    "raiseWatermarks",
+    "sanitizeSearchQuery",
+    "useNativeDragAcceptance",
+    "ViewOptionsMenu",
+    "sessionDragOrder",
+    "workspaceGroupHalf",
+    "EmptySessions",
+    "SessionTree",
+    "FlatList",
+    "SearchResults",
+    "WorkspaceBrowser"
+  ],
+  "jsxRoots": 7
+}
