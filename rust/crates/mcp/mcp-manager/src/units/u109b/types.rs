@@ -326,21 +326,15 @@ pub enum McpProbeStage {
     List,
 }
 
-/// Outcome of one MCP server probe. Optional fields encode the success/failure
-/// union while the cleanup fields remain independent, exactly as on the wire.
+/// Successful probe: negotiation and any advertised tool listing completed.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct McpProbeResult {
+pub struct McpProbeSuccess {
     pub ok: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stage: Option<McpProbeStage>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server_info: Option<McpServerInfo>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tool_names: Vec<String>,
-    #[serde(default)]
     pub truncated: bool,
     pub duration_ms: f64,
     pub close_confirmed: bool,
@@ -348,11 +342,48 @@ pub struct McpProbeResult {
     pub cleanup_error: Option<String>,
 }
 
+/// Failed probe, attributed to the stage that raised it.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct McpProbeFailure {
+    pub ok: bool,
+    pub stage: McpProbeStage,
+    pub message: String,
+    pub duration_ms: f64,
+    pub close_confirmed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cleanup_error: Option<String>,
+}
+
+/// Outcome of one MCP server probe. The untagged representation preserves the
+/// source union exactly: failure results never gain success-only fields.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(crate = "dsh_prelude::serde", untagged)]
+pub enum McpProbeResult {
+    Success(McpProbeSuccess),
+    Failure(McpProbeFailure),
+}
+
 impl McpProbeResult {
     pub fn close_result(&self) -> McpCloseResult {
+        let (close_confirmed, cleanup_error) = match self {
+            Self::Success(result) => (result.close_confirmed, result.cleanup_error.clone()),
+            Self::Failure(result) => (result.close_confirmed, result.cleanup_error.clone()),
+        };
         McpCloseResult {
-            close_confirmed: self.close_confirmed,
-            cleanup_error: self.cleanup_error.clone(),
+            close_confirmed,
+            cleanup_error,
+        }
+    }
+
+    pub fn close_confirmed(&self) -> bool {
+        self.close_result().close_confirmed
+    }
+
+    pub fn cleanup_error(&self) -> Option<&str> {
+        match self {
+            Self::Success(result) => result.cleanup_error.as_deref(),
+            Self::Failure(result) => result.cleanup_error.as_deref(),
         }
     }
 }
@@ -427,6 +458,22 @@ mod tests {
             }))
             .unwrap(),
             json!({"state":"failed","reason":"cleanup","result":{"closeConfirmed":false,"cleanupError":"close"}})
+        );
+    }
+
+    #[test]
+    fn probe_failure_does_not_gain_success_only_fields() {
+        assert_eq!(
+            dsh_prelude::serde_json::to_value(McpProbeResult::Failure(McpProbeFailure {
+                ok: false,
+                stage: McpProbeStage::Connect,
+                message: "connect failed".into(),
+                duration_ms: 3.0,
+                close_confirmed: true,
+                cleanup_error: None,
+            }))
+            .unwrap(),
+            json!({"ok":false,"stage":"connect","message":"connect failed","durationMs":3.0,"closeConfirmed":true})
         );
     }
 

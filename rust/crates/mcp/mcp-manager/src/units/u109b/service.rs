@@ -434,11 +434,16 @@ impl McpServerManager {
 
     /// Remove a plugin-contributed server and await its unmount.
     pub async fn unregister(&self, name: &str) -> Result<(), String> {
-        {
+        let stopped = {
             let mut state = self.state.lock().expect("MCP manager state");
             state.registrations.shift_remove(name);
+            state.stopped
+        };
+        if stopped {
+            Ok(())
+        } else {
+            self.entries_changed().await
         }
-        self.entries_changed().await
     }
 
     /// Rebuild one server from its current entry and fresh reconnect budget.
@@ -476,12 +481,22 @@ impl McpServerManager {
         }
         probes.finish(&cancellation);
         if let Ok(result) = &result
-            && (!result.close_confirmed || result.cleanup_error.is_some())
+            && (!result.close_confirmed() || result.cleanup_error().is_some())
         {
             let failure = self.retain_cleanup_failure(name, result.close_result());
             self.set_status(name, McpManagedServerStatus::cleanup(failure));
         }
         result
+    }
+
+    /// Remote-operation spelling of `probe`; the caller cancellation token is
+    /// owned by the remote invocation rather than the manager.
+    pub async fn probe_from_client(
+        &self,
+        name: &str,
+        cancellation: CancellationToken,
+    ) -> Result<McpProbeResult, String> {
+        self.probe(name, Some(cancellation)).await
     }
 
     /// Start explicit OAuth authorization, retaining the active grant until a
@@ -626,7 +641,6 @@ impl McpServerManager {
         for (name, record) in records {
             let _ = self.close_record(&name, &record).await;
         }
-        self.publish();
     }
 
     fn authorization_for(&self, name: &str) -> Result<Arc<dyn McpOAuthAuthorization>, String> {
@@ -899,7 +913,12 @@ impl McpServerManager {
         let state_weak = Arc::downgrade(&self.state);
         let views = self.views.clone();
         tokio::spawn(async move {
-            while receiver.changed().await.is_ok() {
+            let mut initial = true;
+            loop {
+                if !initial && receiver.changed().await.is_err() {
+                    break;
+                }
+                initial = false;
                 let status = receiver.borrow().clone();
                 let Some(shared) = state_weak.upgrade() else {
                     return;
@@ -1094,10 +1113,13 @@ impl McpServerManager {
             if state.statuses.get(name) == Some(&status) {
                 return;
             }
+            let stopped = state.stopped;
             state.statuses.insert(name.into(), status);
-            list_from(&state)
+            (!stopped).then(|| list_from(&state))
         };
-        let _ = self.views.send(publish);
+        if let Some(publish) = publish {
+            let _ = self.views.send(publish);
+        }
     }
 
     fn publish(&self) {
@@ -1437,17 +1459,15 @@ mod tests {
     }
 
     fn probe_result(cleanup_error: Option<&str>) -> McpProbeResult {
-        McpProbeResult {
+        McpProbeResult::Success(crate::units::u109b::McpProbeSuccess {
             ok: true,
-            stage: None,
-            message: None,
             server_info: None,
             tool_names: Vec::new(),
             truncated: false,
             duration_ms: 1.0,
             close_confirmed: true,
             cleanup_error: cleanup_error.map(str::to_owned),
-        }
+        })
     }
 
     #[tokio::test]
@@ -1520,10 +1540,7 @@ mod tests {
         )
         .unwrap();
         let result = manager.probe("one", None).await.unwrap();
-        assert_eq!(
-            result.cleanup_error.as_deref(),
-            Some("probe cleanup failure")
-        );
+        assert_eq!(result.cleanup_error(), Some("probe cleanup failure"));
         assert!(matches!(
             manager.list()[0].status,
             McpManagedServerStatus::Cleanup { .. }
@@ -1535,5 +1552,126 @@ mod tests {
                 .unwrap_err()
                 .contains("cleanup")
         );
+    }
+
+    struct OAuth {
+        view: watch::Sender<Option<McpOAuthAttemptView>>,
+    }
+
+    #[async_trait]
+    impl McpOAuthAuthorization for OAuth {
+        fn current(&self) -> Option<McpOAuthAttemptView> {
+            self.view.borrow().clone()
+        }
+        fn subscribe(&self) -> watch::Receiver<Option<McpOAuthAttemptView>> {
+            self.view.subscribe()
+        }
+        async fn start(&self) -> Result<McpOAuthAttemptView, String> {
+            Err("not started".into())
+        }
+        async fn cancel(&self, _id: &str) -> Result<(), String> {
+            Ok(())
+        }
+        fn retire(&self) {}
+        async fn close(&self) -> McpCloseResult {
+            McpCloseResult {
+                close_confirmed: true,
+                cleanup_error: None,
+            }
+        }
+    }
+
+    struct OAuthHost {
+        oauth: Arc<OAuth>,
+    }
+
+    #[async_trait]
+    impl McpClientHost for OAuthHost {
+        fn validate(&self, _name: &str, _entry: &McpManagedServerEntry) -> Result<(), String> {
+            Ok(())
+        }
+        async fn mount(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+        ) -> Result<Arc<dyn McpServerInstance>, String> {
+            Err("not connected".into())
+        }
+        async fn probe(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+            _cancellation: CancellationToken,
+        ) -> Result<McpProbeResult, String> {
+            Err("not probed".into())
+        }
+        fn authorization(
+            &self,
+            _name: &str,
+            _entry: &McpManagedServerEntry,
+        ) -> Result<Arc<dyn McpOAuthAuthorization>, String> {
+            Ok(self.oauth.clone())
+        }
+    }
+
+    struct Credentials {
+        deleted: Arc<Mutex<Vec<String>>>,
+    }
+
+    #[async_trait]
+    impl CredentialsProvider for Credentials {
+        async fn delete_record(&self, key: &str) -> Result<(), String> {
+            self.deleted
+                .lock()
+                .expect("deleted credentials")
+                .push(key.into());
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn sign_out_closes_oauth_deletes_the_grant_and_remounts_disabled() {
+        use crate::units::u109b::McpOAuthConfigInput;
+        let oauth = Arc::new(OAuth {
+            view: watch::channel(None).0,
+        });
+        let deleted = Arc::new(Mutex::new(Vec::new()));
+        let entry = McpManagedServerEntry {
+            oauth: Some(McpOAuthConfigInput {
+                credential_key: "mcp-client/oauth".into(),
+                client_id: None,
+                scope: None,
+                request_timeout_ms: None,
+                authorization_timeout_ms: None,
+                extra: Default::default(),
+            }),
+            transport: McpTransport::StreamableHttp,
+            command: String::new(),
+            args: Vec::new(),
+            env: Default::default(),
+            cwd: String::new(),
+            url: "https://example.invalid/mcp".into(),
+            headers: Default::default(),
+            enabled: false,
+            tool_call_timeout_ms: None,
+            startup_timeout_ms: 30_000.0,
+            close_timeout_ms: None,
+            reconnect: None,
+            tool_loading: EntryToolLoading::Eager,
+        };
+        let manager = McpServerManager::new(
+            Arc::new(OAuthHost { oauth }),
+            ManagedServerEntries::from(vec![("remote".to_string(), entry)]),
+        )
+        .unwrap()
+        .with_credentials(Arc::new(Credentials {
+            deleted: deleted.clone(),
+        }));
+        manager.sign_out("remote").await.unwrap();
+        assert_eq!(
+            deleted.lock().expect("deleted credentials").as_slice(),
+            ["mcp-client/oauth"]
+        );
+        assert_eq!(manager.list()[0].status, McpManagedServerStatus::disabled());
     }
 }
