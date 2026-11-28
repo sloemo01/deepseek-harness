@@ -1,10 +1,9 @@
 //! One reconnecting window hold, shared by all occurrences of a terminal.
 
 use super::reconnect::{is_carrier_failure, wait_for_replacement};
-use super::remote::TerminalRemote;
-use super::remote::{TerminalRemote, is_carrier_failure};
+use super::remote::{RemoteOutput, TerminalRemote};
 use crate::units::u004b::signal::CancelToken;
-use crate::units::u004b::types::{SessionId, WebTerminalId};
+use crate::units::u004b::types::{SessionId, TerminalRetentionFrame, WebTerminalId};
 use dsh_prelude::tokio::sync::Notify;
 use dsh_prelude::tokio::task::JoinHandle;
 use std::sync::{Arc, Mutex};
@@ -129,9 +128,7 @@ impl TerminalWindowHold {
 
     async fn consume_generation(
         &self,
-        mut receiver: super::remote::RemoteOutput<
-            crate::units::u004b::types::TerminalRetentionFrame,
-        >,
+        mut receiver: RemoteOutput<TerminalRetentionFrame>,
     ) -> HoldGenerationOutcome {
         while let Some(item) = receiver.recv().await {
             match item {
@@ -144,30 +141,6 @@ impl TerminalWindowHold {
                 }
                 Err(error) if is_carrier_failure(&error) => {
                     return HoldGenerationOutcome::Carrier;
-            let mut receiver = remote.retain(&session, &id, self.cancellation.clone());
-            let mut carrier_lost = false;
-            while let Some(item) = receiver.recv().await {
-                match item {
-                    Ok(_frame) => {
-                        let mut state = self.state.lock().expect("terminal window hold poisoned");
-                        state.acknowledged_generation += 1;
-                        state.connected = true;
-                        drop(state);
-                        self.changed.notify_waiters();
-                    }
-                    Err(error) if is_carrier_failure(&error) => {
-                        self.state
-                            .lock()
-                            .expect("terminal window hold poisoned")
-                            .connected = false;
-                        self.changed.notify_waiters();
-                        carrier_lost = true;
-                        break;
-                    }
-                    Err(error) => {
-                        self.reject(&error);
-                        return;
-                    }
                 }
                 Err(error) => return HoldGenerationOutcome::Failed(error),
             }
@@ -181,18 +154,6 @@ impl TerminalWindowHold {
             .expect("terminal window hold poisoned")
             .connected = false;
         self.changed.notify_waiters();
-            if self.cancellation.is_aborted() {
-                return;
-            }
-            if !carrier_lost {
-                self.reject("Terminal hold ended");
-                return;
-            }
-            dsh_prelude::tokio::select! {
-                _ = dsh_prelude::tokio::time::sleep(std::time::Duration::from_millis(200)) => {}
-                _ = self.cancellation.cancelled() => return,
-            }
-        }
     }
 
     fn reject(&self, error: &str) {
@@ -212,15 +173,13 @@ mod tests {
         TerminalCreateRequest, TerminalEnvironment, TerminalFrame, TerminalInput, TerminalShell,
         WebTerminalInfo,
     };
-    use crate::units::u004c::remote::{RemoteOutput, TerminalAttachmentStream};
+    use crate::units::u004c::remote::TerminalAttachmentStream;
     use dsh_prelude::tokio::sync::mpsc;
     use dsh_prelude::tokio::time::{Duration, timeout};
 
     #[derive(Default)]
     struct RetainRemote {
-        senders: Mutex<
-            Vec<mpsc::Sender<Result<crate::units::u004b::types::TerminalRetentionFrame, String>>>,
-        >,
+        senders: Mutex<Vec<mpsc::Sender<Result<TerminalRetentionFrame, String>>>>,
     }
 
     #[dsh_prelude::async_trait]
@@ -270,7 +229,7 @@ mod tests {
             _session: &SessionId,
             _id: &WebTerminalId,
             _cancellation: CancelToken,
-        ) -> RemoteOutput<crate::units::u004b::types::TerminalRetentionFrame> {
+        ) -> RemoteOutput<TerminalRetentionFrame> {
             let (sender, receiver) = mpsc::channel(1);
             self.senders
                 .lock()
@@ -337,9 +296,7 @@ mod tests {
             .expect("retain remote senders poisoned")[0]
             .clone();
         first
-            .send(Ok(
-                crate::units::u004b::types::TerminalRetentionFrame::Retained,
-            ))
+            .send(Ok(TerminalRetentionFrame::Retained))
             .await
             .expect("first retain acknowledgement");
         let cancellation = CancelToken::new();
@@ -359,9 +316,7 @@ mod tests {
             .expect("retain remote senders poisoned")[1]
             .clone();
         second
-            .send(Ok(
-                crate::units::u004b::types::TerminalRetentionFrame::Retained,
-            ))
+            .send(Ok(TerminalRetentionFrame::Retained))
             .await
             .expect("replacement retain acknowledgement");
         timeout(Duration::from_secs(1), hold.ready(&cancellation))

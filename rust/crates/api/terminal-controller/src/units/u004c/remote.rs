@@ -15,14 +15,11 @@ use std::sync::Mutex;
 /// the same roster queue bound; filling it applies TCP backpressure instead of
 /// letting terminal output accumulate in the GUI process.
 pub const TERMINAL_STREAM_QUEUE_CAPACITY: usize = 16;
+
 /// Small frame-count backlog at the native transport boundary. Count bounding
 /// prevents an active websocket reader from outpacing the emulator without
 /// changing the Host follower or Client input byte budgets.
 pub const TERMINAL_STREAM_CHANNEL_FRAMES: usize = 8;
-
-pub(crate) fn is_carrier_failure(error: &str) -> bool {
-    error.starts_with("gateway/carrier-lost")
-}
 
 /// Physical output stream plus uplink handle for one terminal attachment generation.
 pub struct TerminalAttachmentStream {

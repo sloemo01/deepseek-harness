@@ -2,7 +2,6 @@
 
 use super::reconnect::{is_carrier_failure, wait_for_replacement};
 use super::remote::TerminalRemote;
-use super::remote::{TerminalRemote, is_carrier_failure};
 use crate::units::u004b::signal::CancelToken;
 use crate::units::u004b::types::{SessionId, WebTerminalInfo};
 use dsh_prelude::tokio::task::JoinHandle;
@@ -182,7 +181,6 @@ impl TerminalRosters {
         let remote = Arc::clone(&self.remote);
         let received = Arc::clone(&self.received);
         let failed = Arc::clone(&self.failed);
-        let rosters = std::sync::Arc::downgrade(self);
         let task = self.runtime.spawn(async move {
             let entry = task_entry;
             while !cancellation.is_aborted() {
@@ -218,26 +216,6 @@ impl TerminalRosters {
                         Err(error) => {
                             terminal_failure = Some(error);
                             break;
-            let mut accepted = false;
-            let mut carrier_lost = false;
-            while let Some(item) = receiver.recv().await {
-                match item {
-                    Ok(terminals) => {
-                        accepted = true;
-                        *entry
-                            .latest
-                            .lock()
-                            .expect("terminal roster latest poisoned") = Some(terminals.clone());
-                        received(&session, &terminals);
-                        let listeners: Vec<_> = entry
-                            .listeners
-                            .lock()
-                            .expect("terminal roster listeners poisoned")
-                            .values()
-                            .cloned()
-                            .collect();
-                        for listener in listeners {
-                            notify_catching(&listener, &terminals, &failed);
                         }
                     }
                 }
@@ -253,13 +231,6 @@ impl TerminalRosters {
                 if replace || accepted {
                     if wait_for_replacement(&cancellation).await {
                         continue;
-                    Err(error) => {
-                        if is_carrier_failure(&error) {
-                            carrier_lost = true;
-                        } else {
-                            failed(error);
-                        }
-                        break;
                     }
                     break;
                 }
@@ -279,30 +250,6 @@ impl TerminalRosters {
                 .lock()
                 .expect("terminal roster entry poisoned")
                 .take();
-            if *entry
-                .stopped
-                .lock()
-                .expect("terminal roster entry poisoned")
-            {
-                return;
-            }
-            if carrier_lost {
-                if let Some(rosters) = rosters.upgrade() {
-                    let runtime = rosters.runtime.clone();
-                    runtime.spawn(async move {
-                        dsh_prelude::tokio::time::sleep(std::time::Duration::from_millis(200))
-                            .await;
-                        rosters.resume();
-                    });
-                }
-                return;
-            }
-            let name = format!("terminal roster {session}");
-            failed(if accepted {
-                format!("{name} ended before release")
-            } else {
-                format!("{name} ended before its first frame")
-            });
         });
         *entry.task.lock().expect("terminal roster task poisoned") = Some(task);
     }
