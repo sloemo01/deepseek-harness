@@ -1,3 +1,36 @@
-//! Migration unit `u057a`.
+//! Timeline durable records, task-tree semantics, checkpoint transfer, live
+//! configuration, projection folding, and system-prompt guidance owned by unit `u057a`.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! This unit is intentionally platform-neutral. Cordis, Session-projection, and tool
+//! registry integration enter through the narrow facades in `guidance`; the pure model
+//! logic is reusable by the native GPUI host and a future browser UI.
+
+pub mod checkpoint;
+pub mod config;
+pub mod controls;
+pub mod error;
+pub mod guidance;
+pub mod periods;
+pub mod policy;
+pub mod projection;
+pub mod records;
+pub mod tasks;
+pub mod time;
+
+pub use checkpoint::{CHECKPOINT_BYTES, Checkpoint, CheckpointData};
+pub use config::{Config, LiveConfig, PluginConfig, Volatile, live_config, volatile};
+pub use error::{TimelineError, TimelineResult};
+pub use guidance::{
+    CONTEXT_ITEM_LIMIT, CONTEXT_NOTE_LIMIT, GuidanceStorage, INSTRUCTIONS, TodoGuardInput,
+    TodoGuardOutcome, WORKER_INSTRUCTIONS, planning_section_text, timeline_turn_context,
+    todo_guard_decision,
+};
+pub use projection::{
+    TimelineCall, TimelineSessionEvent, TimelineState, apply_session_event, fold_record,
+    fold_record_data, fold_record_value,
+};
+pub use records::*;
+pub use tasks::{
+    Measure, PROGRESS_STATES, PrioritizedTask, ProgressParts, measure_all, patch_tasks,
+    priorities_of, prioritized_tasks, record_task_history,
+};
