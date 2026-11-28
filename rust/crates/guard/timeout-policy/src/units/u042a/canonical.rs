@@ -36,6 +36,21 @@ pub struct TimeoutExecuteListener {
     registry: Arc<ToolRegistry>,
 }
 
+struct TimeoutDispatchGuard<'a> {
+    exec: &'a ToolRunContext,
+    upstream: dsh_core_tools::units::u022b::ToolSignal,
+    timer: tokio::task::JoinHandle<()>,
+    upstream_watch: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for TimeoutDispatchGuard<'_> {
+    fn drop(&mut self) {
+        self.exec.replace_signal(self.upstream.clone());
+        self.timer.abort();
+        self.upstream_watch.abort();
+    }
+}
+
 impl TimeoutExecuteListener {
     pub fn new(registry: Arc<ToolRegistry>) -> Self {
         Self { registry }
@@ -76,14 +91,20 @@ impl dsh_core_tools::units::u022b::WaterfallListener<ToolRunContext, ExecuteOutp
                 let upstream = upstream.clone();
                 tokio::spawn(async move {
                     upstream.wait().await;
-                    upstream_signal.abort(HarnessError::abort("tool call aborted", "ABORTED"));
+                    if let Some(reason) = upstream.reason() {
+                        upstream_signal.abort(reason);
+                    }
                 })
             };
             exec.replace_signal(fused.clone());
+            let dispatch_guard = TimeoutDispatchGuard {
+                exec,
+                upstream,
+                timer,
+                upstream_watch,
+            };
             let outcome = next.run().await;
-            exec.replace_signal(upstream);
-            timer.abort();
-            upstream_watch.abort();
+            drop(dispatch_guard);
             if fused.reason().and_then(|error| error.code).as_deref() == Some(TOOL_TIMEOUT) {
                 Ok(canonical_timeout_result(timeout_ms))
             } else {

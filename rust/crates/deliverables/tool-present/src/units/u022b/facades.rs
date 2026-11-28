@@ -106,6 +106,15 @@ use crate::units::u022b::tool::PresentTool;
 use crate::units::u022b::types::{PresentArgs, PresentOutput};
 
 pub type BoxedResultFuture<T> = Pin<Box<dyn Future<Output = Result<T, HarnessError>> + Send>>;
+
+struct AbortJoinOnDrop(tokio::task::JoinHandle<()>);
+
+impl Drop for AbortJoinOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
 pub type EnsureWorkingDirectoryFn =
     dyn Fn(Arc<Agent>, Cancellation) -> BoxedResultFuture<String> + Send + Sync;
 
@@ -207,14 +216,16 @@ pub fn present_tool_definition(
                     .map_err(|error| HarnessError::type_error(error.to_string()))?;
                 let caller_signal = exec.signal();
                 let (source, cancellation) = CancelSource::new();
-                if caller_signal.aborted() {
+                let relay = if caller_signal.aborted() {
                     source.cancel(CancelCause::User);
+                    None
                 } else {
-                    tokio::spawn(async move {
+                    Some(tokio::spawn(async move {
                         caller_signal.wait().await;
                         source.cancel(CancelCause::User);
-                    });
-                }
+                    }))
+                };
+                let _relay_cleanup = relay.map(AbortJoinOnDrop);
                 let execution = CanonicalPresentExecution {
                     agent: exec.agent.clone(),
                     call_id: ToolCallId::from(exec.call_id.as_str()),
