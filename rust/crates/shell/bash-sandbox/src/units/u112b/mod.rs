@@ -2019,4 +2019,63 @@ mod tests {
             })
         );
     }
+    struct LegacyRecordingSandbox {
+        calls: StdMutex<Vec<Vec<OsString>>>,
+    }
+
+    impl ArgvSandbox for LegacyRecordingSandbox {
+        fn confine(
+            &self,
+            argv: Vec<OsString>,
+            policy: &Policy,
+        ) -> Result<dsh_sandbox_sandbox::units::u110b::ConfinedArgv, SandboxError> {
+            assert_eq!(policy.mode, SandboxMode::ReadOnly);
+            self.calls.lock().unwrap().push(argv.clone());
+            Ok(dsh_sandbox_sandbox::units::u110b::ConfinedArgv {
+                argv: std::iter::once(OsString::from("legacy-runner"))
+                    .chain(argv)
+                    .collect(),
+                enforcement: Enforcement::Full,
+                denial_signatures: &[],
+            })
+        }
+    }
+
+    #[test]
+    fn compatibility_constructor_still_confines_unlabelled_shell_requests() {
+        let sandbox = Arc::new(LegacyRecordingSandbox {
+            calls: StdMutex::new(Vec::new()),
+        });
+        let subprocess = Arc::new(FixtureSubprocess::new(outcome(Some(0), "ok", "")));
+        let shell = sandboxed_bash(
+            shell_config(),
+            Policy {
+                mode: SandboxMode::ReadOnly,
+                workspace_root: std::env::current_dir().unwrap(),
+                additional_writable_roots: Vec::new(),
+            },
+            sandbox.clone(),
+            subprocess.clone(),
+        );
+        let spec = shell
+            .resolve(dsh_shell_shell::ShellRequest {
+                command: "true".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        let outcome = block_on(async { shell.execute(spec).unwrap().wait().await }).unwrap();
+        assert_eq!(outcome.exit_code, Some(0));
+        assert_eq!(
+            sandbox.calls.lock().unwrap()[0],
+            vec![
+                OsString::from("bash"),
+                OsString::from("-c"),
+                OsString::from("true")
+            ]
+        );
+        assert_eq!(
+            subprocess.specs.lock().unwrap()[0].program,
+            OsString::from("legacy-runner")
+        );
+    }
 }
