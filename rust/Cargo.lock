@@ -4837,6 +4837,7 @@ name = "dsh-session-query-session-query"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core-session",
  "dsh-prelude",
  "futures",
  "serde",

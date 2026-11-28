@@ -9,6 +9,7 @@
 
 pub mod cold_read;
 pub mod config;
+pub mod core_adapters;
 pub mod corpus;
 pub mod cursor;
 pub mod documents;
@@ -26,6 +27,7 @@ pub use cold_read::{
     interrupted_turn_closers, read_cold_session_log,
 };
 pub use config::*;
+pub use core_adapters::{CoreLiveSessionStore, live_session_snapshot, query_session_event, query_session_header};
 pub use corpus::{
     LiveSessionSnapshot, LiveSessionStore, LogicalSession, MemoryLiveSessionStore, SessionCorpus,
     SessionPersistenceSnapshot, SessionQueryPersistence,

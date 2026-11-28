@@ -615,6 +615,17 @@ impl SessionStore {
             .collect()
     }
 
+    /// Atomically snapshot the live object registry. Consumers that need a
+    /// live-preferred corpus must not race separate `list_ids` and `get` locks.
+    pub fn list(&self) -> Vec<LiveSession> {
+        self.sessions
+            .read()
+            .expect("session store lock poisoned")
+            .values()
+            .cloned()
+            .collect()
+    }
+
     pub fn fork(
         &self,
         source_id: &SessionId,
