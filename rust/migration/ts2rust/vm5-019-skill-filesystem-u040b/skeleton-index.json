@@ -1,0 +1,67 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/skill/skill-filesystem/src/index.ts",
+      "lines": 1065,
+      "bytes": 40125
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SkillRoot",
+    "SkillRootEntry",
+    "SkillText",
+    "ParsedSkill",
+    "LocalLocator",
+    "ResolvedWatchConfig",
+    "RootWatchState",
+    "WatchHandle"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SkillWatchEvent",
+    "RootWatchMode"
+  ],
+  "functions": [
+    "apply",
+    "settleWatcherOpening",
+    "resolveWatchConfig",
+    "resolveRootWatchMode",
+    "sameWatchMode",
+    "isRelevantWatchEvent",
+    "isPotentialSkillPath",
+    "containedSegments",
+    "mutationToolName",
+    "assertPositiveInteger",
+    "isAbsentPathError",
+    "isAbsentSkillPathError",
+    "hasErrorCode",
+    "discoverRoot",
+    "listSkillRootEntries",
+    "listSkillRootEntriesFromFileSystem",
+    "fsListDir",
+    "entryFromFs",
+    "listSkillRootEntriesFromNode",
+    "parseSkillFile",
+    "optionalFileSystem",
+    "readSkillText",
+    "readSkillTextFromFileSystem",
+    "fsReadErrorMessage",
+    "nodeEntryKind",
+    "parseFrontmatter",
+    "findClosingFrontmatter",
+    "findProjectRoot",
+    "pathExists",
+    "pathExistsInFileSystem",
+    "pathExistsInNode",
+    "stringField",
+    "optionalString",
+    "parseInvocationPolicy",
+    "rejectLegacyInvocationKey",
+    "frontmatterBoolean",
+    "optionalMetadata",
+    "errorMessage"
+  ],
+  "jsxRoots": 0
+}
