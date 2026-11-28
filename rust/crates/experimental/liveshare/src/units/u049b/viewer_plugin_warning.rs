@@ -180,6 +180,84 @@ pub fn observe_rpc_failure(
     center.report(&plugin, locale)
 }
 
+/// One structured or textual RPC failure. The text arm is the native equivalent of an
+/// `Error.message`; the JSON arm is the object branch the browser observer stringifies.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ViewerRpcFailure {
+    pub text: Option<String>,
+    pub json: Option<Value>,
+}
+
+impl ViewerRpcFailure {
+    pub fn owner_route_refusal(&self) -> bool {
+        is_owner_route_failure(self.text.as_deref(), self.json.as_ref())
+    }
+}
+
+/// The logical result a Connection RPC returns. `ok: false` is a returned failure, distinct
+/// from the `Err` promise/transport branch.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ViewerRpcCallResult {
+    pub ok: bool,
+    pub value: Option<Value>,
+    pub error: Option<ViewerRpcFailure>,
+}
+
+/// Narrow logical-RPC seam a native Connection adapter exposes to the warning observer. The
+/// adapter owns channel framing, payload encoding, abort signals, and whether a failure is a
+/// returned result or a thrown/transport failure; this wrapper must not alter any of them.
+#[async_trait]
+pub trait ViewerRpcTransport: Send + Sync {
+    async fn call(
+        &self,
+        channel: &str,
+        endpoint: &str,
+        payload: Value,
+    ) -> Result<ViewerRpcCallResult, ViewerRpcFailure>;
+}
+
+/// RPC wrapper preserving every success/failure value while reporting the stable refusal once.
+/// It is the native equivalent of monkey-patching `rpc.call`; installation/restoration of the
+/// patched method belongs to the connection owner because Rust has no mutable global RPC object.
+pub struct ViewerWarningRpc<T> {
+    pub inner: T,
+    pub center: Arc<ViewerPluginWarningCenter>,
+    pub locale: Locale,
+}
+
+#[async_trait]
+impl<T: ViewerRpcTransport> ViewerRpcTransport for ViewerWarningRpc<T> {
+    async fn call(
+        &self,
+        channel: &str,
+        endpoint: &str,
+        payload: Value,
+    ) -> Result<ViewerRpcCallResult, ViewerRpcFailure> {
+        match self.inner.call(channel, endpoint, payload).await {
+            Ok(result) => {
+                if !result.ok
+                    && result
+                        .error
+                        .as_ref()
+                        .is_some_and(ViewerRpcFailure::owner_route_refusal)
+                    && let Some(plugin) = plugin_of_endpoint(endpoint)
+                {
+                    self.center.report(&plugin, self.locale);
+                }
+                Ok(result)
+            }
+            Err(error) => {
+                if error.owner_route_refusal()
+                    && let Some(plugin) = plugin_of_endpoint(endpoint)
+                {
+                    self.center.report(&plugin, self.locale);
+                }
+                Err(error)
+            }
+        }
+    }
+}
+
 /// Transport response face a native fetch observer consumes after the real transport answers.
 #[derive(Clone, Debug)]
 pub struct ViewerFetchResponse {
@@ -251,12 +329,14 @@ impl Render for ViewerPluginWarningsView {
                     .flex()
                     .items_start()
                     .gap(px(8.0))
-                    .p(px(10.0))
+                    .py(px(10.0))
+                    .px(px(12.0))
                     .rounded(px(8.0))
                     .bg(palette.alias_bg_layer_2)
                     .text_color(palette.alias_label_primary)
                     .border(px(1.0))
                     .border_color(palette.alias_border_l2)
+                    .shadow_md()
                     .text_size(px(12.0))
                     .line_height(px(17.4))
                     .child(div().flex_1().child(notice.text.clone()))
@@ -336,6 +416,60 @@ mod tests {
         assert!(!is_owner_route_failure_json(
             &json!({"message":"not shared"})
         ));
+    }
+
+    struct FakeRpc;
+
+    #[async_trait]
+    impl ViewerRpcTransport for FakeRpc {
+        async fn call(
+            &self,
+            _channel: &str,
+            endpoint: &str,
+            _payload: Value,
+        ) -> Result<ViewerRpcCallResult, ViewerRpcFailure> {
+            if endpoint == "returned/failure" {
+                Ok(ViewerRpcCallResult {
+                    ok: false,
+                    value: None,
+                    error: Some(ViewerRpcFailure {
+                        text: Some("owner-route-not-shared".into()),
+                        json: None,
+                    }),
+                })
+            } else {
+                Err(ViewerRpcFailure {
+                    text: None,
+                    json: Some(json!({"message":"owner-route-not-shared"})),
+                })
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn rpc_wrapper_notices_returned_and_thrown_refusals_once_each() {
+        let center = Arc::new(ViewerPluginWarningCenter::new());
+        let rpc = ViewerWarningRpc {
+            inner: FakeRpc,
+            center: center.clone(),
+            locale: Locale::En,
+        };
+        let returned = rpc
+            .call("owner", "returned/failure", Value::Null)
+            .await
+            .expect("returned result stays returned");
+        assert!(!returned.ok);
+        assert!(
+            rpc.call("owner", "thrown/failure", Value::Null)
+                .await
+                .is_err()
+        );
+        assert!(
+            rpc.call("owner", "returned/failure", Value::Null)
+                .await
+                .is_ok()
+        );
+        assert_eq!(center.notices().len(), 2);
     }
 
     #[test]

@@ -203,6 +203,7 @@ pub struct OwnerIdentityLoginController {
     state: Arc<Mutex<OwnerIdentityLoginState>>,
     read_generation: Arc<AtomicU64>,
     cancel_login: Mutex<Option<Box<dyn FnOnce() + Send + 'static>>>,
+    verified_callback: Arc<Mutex<Option<Arc<dyn Fn() + Send + Sync + 'static>>>>,
 }
 
 impl Clone for OwnerIdentityLoginController {
@@ -211,6 +212,7 @@ impl Clone for OwnerIdentityLoginController {
             state: self.state.clone(),
             read_generation: self.read_generation.clone(),
             cancel_login: Mutex::new(None),
+            verified_callback: self.verified_callback.clone(),
         }
     }
 }
@@ -227,7 +229,18 @@ impl OwnerIdentityLoginController {
             state: Arc::new(Mutex::new(OwnerIdentityLoginState::default())),
             read_generation: Arc::new(AtomicU64::new(0)),
             cancel_login: Mutex::new(None),
+            verified_callback: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// Hook invoked before the identity re-read when an attempt verifies. The shell uses this to
+    /// clear dependent relay-permission state and start its async refresh, exactly as the React
+    /// `onVerified` callback does.
+    pub fn set_on_verified(&self, callback: Arc<dyn Fn() + Send + Sync + 'static>) {
+        *self
+            .verified_callback
+            .lock()
+            .expect("verified callback poisoned") = Some(callback);
     }
 
     pub fn snapshot(&self) -> OwnerIdentityLoginState {
@@ -298,12 +311,20 @@ impl OwnerIdentityLoginController {
             .login = Some(attempt);
         let state = self.state.clone();
         let read_generation = self.read_generation.clone();
+        let verified_callback = self.verified_callback.clone();
         let cancel = starter.start(
             relay,
             Box::new(move |phase, failure| {
                 state.lock().expect("owner identity state poisoned").login =
                     Some(OwnerLoginAttempt { phase, failure });
                 if phase == OwnerLoginPhase::Verified {
+                    if let Some(callback) = verified_callback
+                        .lock()
+                        .expect("verified callback poisoned")
+                        .as_ref()
+                    {
+                        callback();
+                    }
                     // The host answer remains authoritative; invalidate any older identity read so
                     // the shell's refresh observes the credential this attempt just installed.
                     read_generation.fetch_add(1, Ordering::SeqCst);

@@ -2,6 +2,9 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+use async_trait::async_trait;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -169,7 +172,10 @@ pub fn viewer_sign_in_href(origin: &str, base_path: &str, pathname: &str, search
 
 /// Exact context endpoint the served viewer page reads.
 pub fn viewer_context_url(base_path: &str, share_id: &str) -> String {
-    format!("{base_path}/__liveshare/context?shareId={share_id}")
+    format!(
+        "{base_path}/__liveshare/context?shareId={}",
+        encode_uri_component(share_id)
+    )
 }
 
 /// Whether one listed Session is a branch this page created.
@@ -285,6 +291,306 @@ pub fn sync_viewer_composer_blocks(
         });
     }
     outcome
+}
+
+/// Facts from which the page's one status derives. Keys use the browser store's camelCase names;
+/// values are absent until a read states them, and an explicit browser `undefined` is a removal.
+pub type ViewerStatusFacts = BTreeMap<String, Value>;
+
+/// Derive the state the page states, in the exact precedence of `viewer-status.ts`.
+pub fn read_viewer_status(facts: &ViewerStatusFacts) -> ViewerDisplayStatus {
+    if facts.get("notFound") == Some(&Value::Bool(true)) {
+        return ViewerDisplayStatus::Invalid;
+    }
+    match facts.get("reason").and_then(Value::as_str) {
+        Some("share-stopped") => return ViewerDisplayStatus::Stopped,
+        Some("share-expired") => return ViewerDisplayStatus::Expired,
+        _ => {}
+    }
+    if facts.get("unauthenticated") == Some(&Value::Bool(true)) {
+        return ViewerDisplayStatus::Reauthenticate;
+    }
+    if facts.get("ownerOnline") == Some(&Value::Bool(false))
+        || facts.get("feedFailed") == Some(&Value::Bool(true))
+    {
+        return ViewerDisplayStatus::Offline;
+    }
+    if facts.get("unreachable") == Some(&Value::Bool(true)) {
+        return ViewerDisplayStatus::Unavailable;
+    }
+    if facts.get("unconfirmed") == Some(&Value::Bool(true)) {
+        return ViewerDisplayStatus::Connecting;
+    }
+    ViewerDisplayStatus::Ready
+}
+
+/// Merge facts one read stated. `None` is the browser's explicit `undefined`: it clears the key.
+pub fn note_viewer_status_facts(
+    state: &mut ViewerPageState,
+    facts: impl IntoIterator<Item = (&'static str, Option<Value>)>,
+) {
+    for (key, value) in facts {
+        match value {
+            Some(value) => {
+                state.status_facts.insert(key.to_owned(), value);
+            }
+            None => {
+                state.status_facts.remove(key);
+            }
+        }
+    }
+    state.status = read_viewer_status(&state.status_facts);
+}
+
+/// Publish the offline fact a connection generation states. Connecting states no new fact.
+pub fn note_viewer_connection_state(
+    state: &mut ViewerPageState,
+    connection: ViewerConnectionState,
+) {
+    if let Some(feed_failed) = connection_feed_failed(connection) {
+        note_viewer_status_facts(state, [("feedFailed", Some(Value::Bool(feed_failed)))]);
+    }
+}
+
+/// One settled same-origin JSON read. The transport adapter owns same-origin credentials,
+/// the accept header, page cancellation, and the viewer read deadline.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ViewerJsonAnswer {
+    Readable(Value),
+    Refused(u16),
+    Unreadable,
+}
+
+/// Narrow JSON transport used by the page's context/health reads.
+#[async_trait]
+pub trait ViewerJsonTransport: Send + Sync {
+    async fn read_json(&self, url: &str) -> ViewerJsonAnswer;
+}
+
+/// Newest-read-wins context reader. Advancing the generation retires every earlier in-flight
+/// answer, including one a replaced page left behind.
+pub struct ViewerContextController<T> {
+    pub transport: T,
+    pub state: Arc<Mutex<ViewerPageState>>,
+    generation: Arc<AtomicU64>,
+}
+
+impl<T: ViewerJsonTransport> ViewerContextController<T> {
+    pub fn new(transport: T) -> Self {
+        Self {
+            transport,
+            state: Arc::new(Mutex::new(ViewerPageState::default())),
+            generation: Arc::new(AtomicU64::new(0)),
+        }
+    }
+
+    pub fn reset(&self) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        reset_viewer_page_state(&mut self.state.lock().expect("viewer page state poisoned"));
+    }
+
+    /// Read the share answer and optional build facts. Only the newest generation publishes.
+    /// Rust's native transport supplies cancellation/deadline semantics; this state machine owns
+    /// the exact status fact precedence, capability publication, and fact extraction.
+    pub async fn read_context(&self, base_path: &str, share_id: &str) {
+        let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
+        let share_url = viewer_context_url(base_path, share_id);
+        let health_url = format!("{base_path}/health");
+        let (share, build) = futures::join!(
+            self.transport.read_json(&share_url),
+            self.transport.read_json(&health_url),
+        );
+        if self.generation.load(Ordering::SeqCst) != generation {
+            return;
+        }
+        let mut state = self.state.lock().expect("viewer page state poisoned");
+        let answer = match &share {
+            ViewerJsonAnswer::Readable(body) if body.is_object() => Some(body),
+            _ => None,
+        };
+        let capabilities = answer
+            .and_then(|body| body.get("capabilities"))
+            .filter(|value| value.is_object());
+        let readable = capabilities.is_some();
+        state.capabilities =
+            answer
+                .map(read_viewer_capabilities)
+                .unwrap_or_else(|| ViewerCapabilities {
+                    unconfirmed: Some(true),
+                    ..ViewerCapabilities::default()
+                });
+        let mut notes = vec![
+            ("unconfirmed", Some(Value::Bool(!readable))),
+            (
+                "notFound",
+                Some(Value::Bool(matches!(share, ViewerJsonAnswer::Refused(404)))),
+            ),
+            (
+                "unauthenticated",
+                Some(Value::Bool(matches!(share, ViewerJsonAnswer::Refused(401)))),
+            ),
+            (
+                "unreachable",
+                Some(Value::Bool(matches!(share, ViewerJsonAnswer::Unreadable))),
+            ),
+        ];
+        if let Some(capabilities) = capabilities {
+            if let Some(online) = capabilities.get("online").and_then(Value::as_bool) {
+                notes.push(("ownerOnline", Some(Value::Bool(online))));
+            }
+            // A readable answer explicitly clears every fact it replaces; `reason` clears even when
+            // the answer carries no reason, matching the browser object's explicit undefined.
+            notes.push(("feedFailed", Some(Value::Bool(false))));
+            notes.push((
+                "reason",
+                read_text(capabilities, "sessionModeReason")
+                    .map(|reason| Value::String(reason.to_owned())),
+            ));
+            notes.push(("unauthenticated", Some(Value::Bool(false))));
+            notes.push(("notFound", Some(Value::Bool(false))));
+            notes.push(("unreachable", Some(Value::Bool(false))));
+        }
+        note_viewer_status_facts(&mut state, notes);
+
+        if let Some(answer) = answer {
+            let owner = read_text(answer, "ownerDisplayName")
+                .or_else(|| capabilities.and_then(|caps| read_text(caps, "ownerDisplayName")));
+            let owner_subject = read_text(answer, "ownerSubjectId");
+            let version = read_text(answer, "dshVersion");
+            let viewer = answer.get("viewer").filter(|value| value.is_object());
+            let viewer_subject = viewer.and_then(|viewer| read_text(viewer, "subjectId"));
+            let viewer_name = viewer.and_then(|viewer| read_text(viewer, "displayName"));
+            for (key, value) in [
+                ("owner", owner),
+                ("ownerSubjectId", owner_subject),
+                ("dshVersion", version),
+                ("viewerSubjectId", viewer_subject),
+                ("viewerDisplayName", viewer_name),
+            ] {
+                if let Some(value) = value {
+                    state
+                        .context_facts
+                        .insert(key.to_owned(), Value::String(value.to_owned()));
+                }
+            }
+        }
+        if let ViewerJsonAnswer::Readable(build) = build {
+            let relay = read_text(&build, "release_id").or_else(|| read_text(&build, "git_sha"));
+            if let Some(relay) = relay {
+                state
+                    .context_facts
+                    .insert("relay".to_owned(), Value::String(relay.to_owned()));
+            }
+        }
+    }
+}
+
+/// Session-scoped composer block registry. `set_block(session, None)` is exactly the browser
+/// `blocks.set(session, undefined)`: it clears the block rather than writing empty copy.
+pub trait ViewerComposerBlockSink: Send + Sync {
+    fn set_block(&self, session_id: &str, reason: Option<String>);
+}
+
+/// Narrow scope resolver. Reading a scope may materialize it in the owning client, so callers
+/// resolve only ids already selected by [`addressed_viewer_sessions`].
+pub trait ViewerConversationScopes: Send + Sync {
+    fn conversation(&self, session_id: &str) -> Option<Arc<dyn ViewerComposerBlockSink>>;
+}
+
+/// Stateful owner of the composer-confinement effect. The native shell calls `publish` from its
+/// session-list, capability-store, and prompt-access subscriptions; this object owns the exact
+/// addressed set and guarantees disposal clears every block it raised, including scopes that did
+/// not yet expose a conversation when they were first tracked.
+pub struct ViewerComposerSynchronizer {
+    pub source_session_id: String,
+    pub capabilities: ViewerCapabilities,
+    pub locale: Locale,
+    tracked: Mutex<HashSet<String>>,
+}
+
+impl ViewerComposerSynchronizer {
+    pub fn new(
+        source_session_id: impl Into<String>,
+        capabilities: ViewerCapabilities,
+        locale: Locale,
+    ) -> Self {
+        Self {
+            source_session_id: source_session_id.into(),
+            capabilities,
+            locale,
+            tracked: Mutex::new(HashSet::new()),
+        }
+    }
+
+    pub fn tracked(&self) -> Vec<String> {
+        let mut tracked: Vec<_> = self
+            .tracked
+            .lock()
+            .expect("composer tracked sessions poisoned")
+            .iter()
+            .cloned()
+            .collect();
+        tracked.sort();
+        tracked
+    }
+
+    /// Evaluate the complete session list and write every exposed conversation's block.
+    pub fn publish<S: ViewerConversationScopes + ?Sized>(
+        &self,
+        rows: &[ViewerSessionListRow],
+        prompt_allowed: impl Fn(&str) -> bool,
+        scopes: &S,
+    ) -> ComposerSyncOutcome {
+        let outcome = sync_viewer_composer_blocks(
+            &self.source_session_id,
+            rows,
+            &prompt_allowed,
+            |session_id| scopes.conversation(session_id).is_some(),
+            &self.capabilities,
+            self.locale,
+        );
+        {
+            let mut tracked = self
+                .tracked
+                .lock()
+                .expect("composer tracked sessions poisoned");
+            tracked.extend(outcome.tracked.iter().cloned());
+        }
+        for write in &outcome.writes {
+            if let Some(conversation) = scopes.conversation(&write.session_id) {
+                conversation.set_block(&write.session_id, write.block_reason.clone());
+            }
+        }
+        outcome
+    }
+
+    /// Dispose the page effect: clear every tracked block without widening the set now.
+    pub fn dispose<S: ViewerConversationScopes + ?Sized>(&self, scopes: &S) {
+        let tracked: Vec<String> = self
+            .tracked
+            .lock()
+            .expect("composer tracked sessions poisoned")
+            .iter()
+            .cloned()
+            .collect();
+        for session_id in tracked {
+            if let Some(conversation) = scopes.conversation(&session_id) {
+                conversation.set_block(&session_id, None);
+            }
+        }
+        self.tracked
+            .lock()
+            .expect("composer tracked sessions poisoned")
+            .clear();
+    }
+}
+
+/// Narrow opening seam supplied by the owner of `viewer-session.ts` in the native composition.
+/// It resolves workspace/session binding and selection side effects; this plugin only states when
+/// opening is appropriate and owns no workspace mutation itself.
+#[async_trait]
+pub trait ViewerSharedSessionOpener: Send + Sync {
+    async fn open_shared_session(&self, target: &ViewerPageTarget) -> Result<(), String>;
 }
 
 /// Actions the page status banner offers.
@@ -493,6 +799,85 @@ mod tests {
                 .block_reason
                 .is_some()
         );
+    }
+
+    struct MemoryBlocks {
+        writes: Mutex<Vec<(String, Option<String>)>>,
+    }
+
+    impl ViewerComposerBlockSink for MemoryBlocks {
+        fn set_block(&self, session_id: &str, reason: Option<String>) {
+            self.writes
+                .lock()
+                .unwrap()
+                .push((session_id.to_owned(), reason));
+        }
+    }
+
+    struct MemoryScopes {
+        conversations: BTreeMap<String, Arc<MemoryBlocks>>,
+    }
+
+    impl ViewerConversationScopes for MemoryScopes {
+        fn conversation(&self, session_id: &str) -> Option<Arc<dyn ViewerComposerBlockSink>> {
+            self.conversations
+                .get(session_id)
+                .map(|blocks| blocks.clone() as Arc<dyn ViewerComposerBlockSink>)
+        }
+    }
+
+    #[test]
+    fn synchronizer_writes_and_disposes_only_tracked_exposed_scopes() {
+        let shared_blocks = Arc::new(MemoryBlocks {
+            writes: Mutex::new(vec![]),
+        });
+        let child_blocks = Arc::new(MemoryBlocks {
+            writes: Mutex::new(vec![]),
+        });
+        let scopes = MemoryScopes {
+            conversations: [
+                ("shared".to_owned(), shared_blocks.clone()),
+                ("child".to_owned(), child_blocks.clone()),
+            ]
+            .into_iter()
+            .collect(),
+        };
+        let rows = vec![
+            ("shared".into(), json!({"id":"shared"})),
+            (
+                "child".into(),
+                json!({"id":"child","projectionValues":{"forkLineage":{"origin":"fork","authoredByViewer":true}}}),
+            ),
+        ];
+        let synchronizer =
+            ViewerComposerSynchronizer::new("shared", ViewerCapabilities::default(), Locale::En);
+        synchronizer.publish(&rows, |id| id == "child", &scopes);
+        assert_eq!(synchronizer.tracked(), vec!["child", "shared"]);
+        assert_eq!(shared_blocks.writes.lock().unwrap().len(), 1);
+        assert_eq!(child_blocks.writes.lock().unwrap()[0].1, None);
+        synchronizer.dispose(&scopes);
+        assert_eq!(shared_blocks.writes.lock().unwrap()[1].1, None);
+        assert_eq!(child_blocks.writes.lock().unwrap()[1].1, None);
+        assert!(synchronizer.tracked().is_empty());
+    }
+
+    #[test]
+    fn viewer_status_precedence_matches_the_page_state_machine() {
+        let mut facts = ViewerStatusFacts::new();
+        facts.insert("unreachable".into(), Value::Bool(true));
+        facts.insert("unconfirmed".into(), Value::Bool(true));
+        assert_eq!(read_viewer_status(&facts), ViewerDisplayStatus::Unavailable);
+        facts.insert("ownerOnline".into(), Value::Bool(false));
+        assert_eq!(read_viewer_status(&facts), ViewerDisplayStatus::Offline);
+        facts.insert("unauthenticated".into(), Value::Bool(true));
+        assert_eq!(
+            read_viewer_status(&facts),
+            ViewerDisplayStatus::Reauthenticate
+        );
+        facts.insert("reason".into(), Value::String("share-stopped".into()));
+        assert_eq!(read_viewer_status(&facts), ViewerDisplayStatus::Stopped);
+        facts.insert("notFound".into(), Value::Bool(true));
+        assert_eq!(read_viewer_status(&facts), ViewerDisplayStatus::Invalid);
     }
 
     #[test]

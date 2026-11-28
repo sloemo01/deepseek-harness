@@ -1,6 +1,6 @@
 //! Share plugin-endpoint exposure rules and the native segmented picker.
 
-use std::{collections::BTreeSet, rc::Rc};
+use std::{cmp::Ordering, rc::Rc};
 
 use dsh_ui_prelude::{
     ActiveTheme, FluentBuilder, Locale, div,
@@ -16,6 +16,15 @@ use crate::units::u049a::liveshare_t;
 use crate::units::u049d::{ViewerPluginAccess, ViewerPluginPolicy, ViewerPluginPolicyMode};
 
 use super::OfferedPlugin;
+
+/// JavaScript's default string sort compares UTF-16 code units, not Unicode scalar values.
+fn utf16_cmp(left: &str, right: &str) -> Ordering {
+    left.encode_utf16().cmp(right.encode_utf16())
+}
+
+fn sort_js_strings(values: &mut [String]) {
+    values.sort_by(|left, right| utf16_cmp(left, right));
+}
 
 /// How one plugin's offered methods appear for one share.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -214,15 +223,12 @@ pub fn set_plugin_exposure(
             },
         );
     }
-    let endpoints = selection
+    let mut endpoints = selection
         .iter()
         .find(|policy| policy.plugin == plugin)
         .map(|existing| policy_endpoints(offered, existing))
-        .unwrap_or_default()
-        .into_iter()
-        .collect::<BTreeSet<_>>()
-        .into_iter()
-        .collect();
+        .unwrap_or_default();
+    sort_js_strings(&mut endpoints);
     replace_policy(
         selection,
         ViewerPluginPolicy {
@@ -251,24 +257,22 @@ pub fn set_endpoint_selected(
     {
         return selection.to_vec();
     }
-    let mut endpoints: BTreeSet<String> = selection
+    let mut endpoints: Vec<String> = selection
         .iter()
         .find(|policy| policy.plugin == plugin)
         .map(|existing| policy_endpoints(offered, existing))
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
+        .unwrap_or_default();
+    endpoints.retain(|candidate| candidate != endpoint);
     if selected {
-        endpoints.insert(endpoint.to_owned());
-    } else {
-        endpoints.remove(endpoint);
+        endpoints.push(endpoint.to_owned());
     }
+    sort_js_strings(&mut endpoints);
     replace_policy(
         selection,
         ViewerPluginPolicy {
             plugin: plugin.to_owned(),
             mode: ViewerPluginPolicyMode::Selected,
-            endpoints: Some(endpoints.into_iter().collect()),
+            endpoints: Some(endpoints),
         },
     )
 }
@@ -299,7 +303,7 @@ pub fn selection_for_offered(
                     .filter(|endpoint| group.endpoints.contains(endpoint))
                     .cloned()
                     .collect();
-                endpoints.sort();
+                sort_js_strings(&mut endpoints);
                 if !endpoints.is_empty() {
                     narrowed.push(ViewerPluginPolicy {
                         plugin: group.plugin.clone(),
@@ -321,7 +325,7 @@ pub fn selection_keys(offered: &[OfferedPlugin], selection: &[ViewerPluginPolicy
             keys.push(format!("{}\0{endpoint}", policy.plugin));
         }
     }
-    keys.sort();
+    keys.sort_by(|left, right| utf16_cmp(left, right));
     keys
 }
 
