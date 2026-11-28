@@ -32,7 +32,7 @@ pub fn guide_body_element_with_open(
         .gap(px(14.0))
         .px(px(24.0))
         .py(px(14.0))
-        .overflow_hidden()
+        .overflow_y_scroll()
         .child(
             div()
                 .flex_none()

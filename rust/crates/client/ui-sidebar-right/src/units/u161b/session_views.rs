@@ -203,69 +203,143 @@ impl SidebarSessionView {
     }
 }
 
-/// Selects and retires views; injected dependencies own global teardown.
-pub struct SidebarSessionViews {
-    pub source: SnapshotStore<Vec<SidebarSessionViewSnapshot>>,
+/// Mutable collection facts shared with view release callbacks.
+struct SessionViewsShared {
     views: HashMap<String, Rc<SidebarSessionView>>,
-    views_by_reference: Rc<RefCell<HashMap<SidebarSessionReference, Rc<SidebarSessionView>>>>,
     selected: Option<String>,
     closed: bool,
+    source: SnapshotStore<Vec<SidebarSessionViewSnapshot>>,
+}
+
+fn publish_views(shared: &Rc<RefCell<SessionViewsShared>>) {
+    let (source, mut views) = {
+        let shared = shared.borrow();
+        (
+            shared.source.clone(),
+            shared.views.values().cloned().collect::<Vec<_>>(),
+        )
+    };
+    views.sort_by_key(|view| view.session_id());
+    let selected = shared.borrow().selected.clone();
+    source.set(
+        views
+            .into_iter()
+            .map(|view| {
+                let session_id = view.session_id();
+                SidebarSessionViewSnapshot {
+                    selected: Some(session_id.as_str()) == selected.as_deref(),
+                    session_id,
+                    reference: view.reference(),
+                    retain_tab: view.retain_tab_callback(),
+                }
+            })
+            .collect(),
+    );
+}
+
+fn prune_view(shared: &Rc<RefCell<SessionViewsShared>>, view: &Rc<SidebarSessionView>) {
+    let session_id = view.session_id();
+    let should = {
+        let shared = shared.borrow();
+        Some(session_id.as_str()) != shared.selected.as_deref()
+            && !view.has_retained_tabs()
+            && shared
+                .views
+                .get(&session_id)
+                .is_some_and(|held| Rc::ptr_eq(held, view))
+    };
+    if !should {
+        return;
+    }
+    shared.borrow_mut().views.remove(&session_id);
+    // Render targets are withdrawn before an unmounted view can release its reference.
+    publish_views(shared);
+    view.retire();
+}
+
+fn prune_all_views(shared: &Rc<RefCell<SessionViewsShared>>) {
+    let views = shared.borrow().views.values().cloned().collect::<Vec<_>>();
+    for view in views {
+        prune_view(shared, &view);
+    }
+}
+
+/// Selects and retires views; injected dependencies own global teardown.
+pub struct SidebarSessionViews {
+    shared: Rc<RefCell<SessionViewsShared>>,
+    views_by_reference: Rc<RefCell<HashMap<SidebarSessionReference, Rc<SidebarSessionView>>>>,
     allocator: Rc<dyn SidebarSessionAllocator>,
 }
 
 impl SidebarSessionViews {
     pub fn new(allocator: Rc<dyn SidebarSessionAllocator>) -> Self {
         Self {
-            source: create_snapshot_store(Vec::new()),
-            views: HashMap::new(),
+            shared: Rc::new(RefCell::new(SessionViewsShared {
+                views: HashMap::new(),
+                selected: None,
+                closed: false,
+                source: create_snapshot_store(Vec::new()),
+            })),
             views_by_reference: Rc::new(RefCell::new(HashMap::new())),
-            selected: None,
-            closed: false,
             allocator,
         }
     }
 
+    /// Read-only selected and retained targets observed by the root renderer.
+    pub fn source(&self) -> SnapshotStore<Vec<SidebarSessionViewSnapshot>> {
+        self.shared.borrow().source.clone()
+    }
+
     /// Change the foreground session while preserving retained background views.
     pub fn select(&mut self, session_id: Option<&str>) {
-        if self.closed || self.selected.as_deref() == session_id {
-            return;
-        }
-        self.selected = session_id.map(str::to_owned);
-        if let Some(session_id) = session_id {
-            if !self.views.contains_key(session_id) {
-                let reference = self.allocator.retain(session_id);
-                let views_by_reference = self.views_by_reference.clone();
-                let on_dispose: Rc<dyn Fn(&SidebarSessionReference)> = Rc::new(move |reference| {
-                    views_by_reference.borrow_mut().remove(reference);
-                });
-                let on_tab_release: Rc<dyn Fn(&str)> = Rc::new(move |_session| {
-                    // Selection-time pruning is the externally visible policy;
-                    // release-driven pruning is performed by `prune_all` in native
-                    // integrations where the collection can be borrowed mutably.
-                });
-                let allocator = self.allocator.clone();
-                let release: Rc<dyn Fn(&SidebarSessionReference)> =
-                    Rc::new(move |reference| allocator.release(reference));
-                let view = Rc::new(SidebarSessionView::new(
-                    session_id,
-                    reference.clone(),
-                    on_dispose,
-                    on_tab_release,
-                    release,
-                ));
-                self.views.insert(session_id.into(), view.clone());
-                self.views_by_reference.borrow_mut().insert(reference, view);
+        {
+            let mut shared = self.shared.borrow_mut();
+            if shared.closed || shared.selected.as_deref() == session_id {
+                return;
+            }
+            shared.selected = session_id.map(str::to_owned);
+            if let Some(session_id) = session_id {
+                if !shared.views.contains_key(session_id) {
+                    let reference = self.allocator.retain(session_id);
+                    let views_by_reference = self.views_by_reference.clone();
+                    let on_dispose: Rc<dyn Fn(&SidebarSessionReference)> =
+                        Rc::new(move |reference| {
+                            views_by_reference.borrow_mut().remove(reference);
+                        });
+                    let weak_shared = Rc::downgrade(&self.shared);
+                    let on_tab_release: Rc<dyn Fn(&str)> = Rc::new(move |session| {
+                        let Some(shared) = weak_shared.upgrade() else {
+                            return;
+                        };
+                        let view = shared.borrow().views.get(session).cloned();
+                        if let Some(view) = view {
+                            prune_view(&shared, &view);
+                        }
+                    });
+                    let allocator = self.allocator.clone();
+                    let release: Rc<dyn Fn(&SidebarSessionReference)> =
+                        Rc::new(move |reference| allocator.release(reference));
+                    let view = Rc::new(SidebarSessionView::new(
+                        session_id,
+                        reference.clone(),
+                        on_dispose,
+                        on_tab_release,
+                        release,
+                    ));
+                    shared.views.insert(session_id.into(), view.clone());
+                    self.views_by_reference.borrow_mut().insert(reference, view);
+                }
             }
         }
-        self.prune_all();
-        self.publish();
+        prune_all_views(&self.shared);
+        publish_views(&self.shared);
     }
 
     /// Bind a committed root; release retired references after that root unmounts.
     pub fn mount(&self, reference: &SidebarSessionReference) -> Result<Box<dyn Fn()>, String> {
         let view = self.views_by_reference.borrow().get(reference).cloned();
         let Some(view) = view else {
-            if self.closed {
+            if self.shared.borrow().closed {
                 return Ok(Box::new(|| {}));
             }
             return Err("Sidebar Session view reference is no longer owned".into());
@@ -274,52 +348,23 @@ impl SidebarSessionViews {
         Ok(Box::new(move || release()))
     }
 
-    /// Plugin shutdown releases every view.
+    /// Plugin shutdown releases every view, including any awaiting a native unmount.
     pub fn dispose(&mut self) {
-        self.closed = true;
-        self.views.clear();
-        self.source.set(Vec::new());
-        let views: Vec<_> = self.views_by_reference.borrow().values().cloned().collect();
+        let views: Vec<_> = {
+            let mut shared = self.shared.borrow_mut();
+            shared.closed = true;
+            shared.views.clear();
+            shared.source.set(Vec::new());
+            self.views_by_reference.borrow().values().cloned().collect()
+        };
         self.views_by_reference.borrow_mut().clear();
         for view in views {
             view.dispose();
         }
     }
 
-    /// Reconsider retention after tab releases or selection changes.
+    /// Reconsider retention after external lifecycle events.
     pub fn prune_all(&mut self) {
-        let selected = self.selected.clone();
-        let retire: Vec<_> = self
-            .views
-            .values()
-            .filter(|view| {
-                Some(view.session_id().as_str()) != selected.as_deref() && !view.has_retained_tabs()
-            })
-            .cloned()
-            .collect();
-        for view in retire {
-            self.views.remove(&view.session_id());
-            self.publish();
-            view.retire();
-        }
-    }
-
-    fn publish(&self) {
-        let mut views: Vec<_> = self.views.values().collect();
-        views.sort_by_key(|view| view.session_id());
-        self.source.set(
-            views
-                .into_iter()
-                .map(|view| {
-                    let session_id = view.session_id();
-                    SidebarSessionViewSnapshot {
-                        selected: Some(session_id.as_str()) == self.selected.as_deref(),
-                        session_id,
-                        reference: view.reference(),
-                        retain_tab: view.retain_tab_callback(),
-                    }
-                })
-                .collect(),
-        );
+        prune_all_views(&self.shared);
     }
 }

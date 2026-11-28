@@ -29,6 +29,14 @@ pub fn copy(cx: &dsh_ui_prelude::gpui::App, key: &str) -> SharedString {
     locales::copy(ui_locale(cx), key, &[]).into()
 }
 
+/// What the panel reports to the frame: drawn or not, and whether it wants a track.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SidebarRightPresentation {
+    pub shown: bool,
+    pub track: bool,
+    pub fullscreen: bool,
+}
+
 /// Compact conversation-header expand affordance. Desktop integration unmounts
 /// it while expanded; mobile keeps the box but makes it visually unavailable.
 pub struct ExpandButtonView {
@@ -103,7 +111,7 @@ pub struct SidebarRightView {
     pub flash: SharedSidebarFlash,
     pub guide_entries: Vec<SidebarRightGuideBox>,
     pub guide_pins: GuidePins,
-    pub on_report_presentation: Option<Rc<dyn Fn(&str, bool)>>,
+    pub on_report_presentation: Option<Rc<dyn Fn(&str, SidebarRightPresentation)>>,
     weak: Option<gpui::WeakEntity<Self>>,
 }
 
@@ -453,10 +461,16 @@ impl Render for SidebarRightView {
         let expanded = surface.layout.expanded;
         let viewport_width = f32::from(window.viewport_size().width);
         let fullscreen = surface.layout.mode == DockMode::Fullscreen || viewport_width < 768.0;
+        let auto_fullscreen = viewport_width < 768.0;
+        let presentation = SidebarRightPresentation {
+            shown: expanded,
+            track: expanded && !auto_fullscreen,
+            fullscreen,
+        };
         if fullscreen != self.fullscreen {
             self.fullscreen = fullscreen;
             if let Some(report) = &self.on_report_presentation {
-                report(&self.session_id, fullscreen);
+                report(&self.session_id, presentation);
             }
         }
         let p = cx.theme().palette;
