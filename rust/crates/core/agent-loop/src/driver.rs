@@ -1,7 +1,8 @@
 use crate::{
     Cancellation, ContentBlock, Failure, FinishReason, HeaderReason, ModelRequest, ModelRoute,
-    PreparedModel, RequestHeader, StepPosition, StepTools, StreamChunk, ToolOutcome, ToolRequest,
-    ToolResult, TurnEndReason, TurnError, TurnEvent, TurnInput, TurnSession, WorkStage,
+    PreparedModel, RequestHeader, StepPosition, StepTools, StreamChunk,
+    TOOL_ABORTED_BEFORE_DISPATCH, ToolError, ToolOutcome, ToolRequest, ToolResult, TurnEndReason,
+    TurnError, TurnEvent, TurnInput, TurnSession, WorkStage,
     assistant_stream::Attempt,
     lifecycle::{Progress, Services},
 };
@@ -341,7 +342,7 @@ impl Driver<'_> {
             )
             .await?;
             let outcome = if self.signal.cause().is_some() {
-                Ok(ToolOutcome::Interrupted)
+                Ok(ToolOutcome::Failed(aborted_before_dispatch_error()))
             } else {
                 tools.execute(call, self.signal).await
             };
@@ -360,7 +361,7 @@ impl Driver<'_> {
                     return Ok(StepOutcome::Complete);
                 }
                 outcome => {
-                    let failure = outcome.err().unwrap_or_else(unknown_tool_outcome);
+                    let failure = outcome.err().unwrap_or_else(unknown_tool_failure);
                     let error = work(position, WorkStage::ToolExecution, failure);
                     let recovery = self
                         .recover_tools(position, &calls[index..], Some(seq))
@@ -395,14 +396,9 @@ impl Driver<'_> {
         for call in calls {
             let call_seq = call_seq.take();
             let error = if call_seq.is_some() {
-                unknown_tool_outcome()
+                unknown_tool_error()
             } else {
-                let mut failure = Failure::new(
-                    "TOOL_NOT_STARTED",
-                    "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.",
-                );
-                failure.name = Some("ToolNotStartedError".into());
-                failure
+                tool_not_started_error()
             };
             commit(
                 self.services.session.as_ref(),
@@ -419,7 +415,41 @@ impl Driver<'_> {
     }
 }
 
-fn unknown_tool_outcome() -> Failure {
+fn text_content(text: &str) -> Vec<dsh_prelude::serde_json::Value> {
+    vec![dsh_prelude::serde_json::json!({ "type": "text", "text": text })]
+}
+
+fn recovery_error(name: &'static str, code: &'static str, text: &'static str) -> ToolError {
+    ToolError::with_info(text, name, code, None, text_content(text))
+}
+
+fn aborted_before_dispatch_error() -> ToolError {
+    ToolError::with_info(
+        "tool call aborted before dispatch",
+        "AbortError",
+        TOOL_ABORTED_BEFORE_DISPATCH,
+        None,
+        text_content("Error: tool call aborted before dispatch"),
+    )
+}
+
+fn unknown_tool_error() -> ToolError {
+    recovery_error(
+        "ToolOutcomeUnknownError",
+        "TOOL_OUTCOME_UNKNOWN",
+        "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",
+    )
+}
+
+fn tool_not_started_error() -> ToolError {
+    recovery_error(
+        "ToolNotStartedError",
+        "TOOL_NOT_STARTED",
+        "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.",
+    )
+}
+
+fn unknown_tool_failure() -> Failure {
     let mut failure = Failure::new(
         "TOOL_OUTCOME_UNKNOWN",
         "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.",

@@ -15,15 +15,14 @@ use dsh_core::{SessionSeq, events::Message as LoopMessage};
 use dsh_core_agent::{Agent, CancelCause, InboxTarget, UserMessage};
 use dsh_core_agent_loop::{
     AgentLoop, AssistantFrame, Failure, ModelAdapter, ModelRequest, ModelRoute, ModelStream,
-    PreparedModel, RequestHeader, StepPosition, StepTools, StreamChunk, ToolDefinition,
+    PreparedModel, RequestHeader, StepPosition, StepTools, StreamChunk, ToolDefinition, ToolError,
     ToolOutcome, ToolRequest, ToolResolver, ToolResult, TurnEndReason, TurnError, TurnEvent,
     TurnInput, TurnSession,
 };
 use dsh_core_session::units::u023a::derive_messages;
 use dsh_core_tools::units::u022a::ToolRegistry;
 use dsh_core_tools::units::u022b::{
-    HarnessError, ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolExecutionInput,
-    ToolSignal,
+    HarnessError, ResolvedToolSet, TOOL_ABORTED, ToolExecutionInput, ToolSignal,
 };
 use dsh_llm_llm::chat_completions::{
     ChatCompletions, ChatConfig, ChatEvent, FinishReason as ChatFinishReason, ProviderError,
@@ -180,6 +179,7 @@ fn tool_result_payload(
     position_value: StepPosition,
     call_id: &str,
     result: &ToolResult,
+    next_seq: u64,
 ) -> Result<Value, Failure> {
     let (turn, step) = position(position_value);
     let (content, is_error, error, meta) = match result {
@@ -188,25 +188,44 @@ fn tool_result_payload(
             (content, false, None, meta)
         }
         ToolResult::Error(tool_failure) => {
-            let info = json!({
-                "name": tool_failure.name.clone().unwrap_or_else(|| "Error".into()),
-                "code": tool_failure.code,
+            let info = tool_failure.code.as_ref().map(|code| {
+                let mut info = Map::new();
+                info.insert(
+                    "name".into(),
+                    tool_failure
+                        .name
+                        .clone()
+                        .unwrap_or_else(|| "HarnessError".into())
+                        .into(),
+                );
+                info.insert("code".into(), code.clone().into());
+                if let Some(reason) = &tool_failure.reason {
+                    info.insert("reason".into(), reason.clone().into());
+                }
+                Value::Object(info)
             });
-            (
-                vec![json!({ "type": "text", "text": format!("Error: {}", tool_failure.message) })],
-                true,
-                Some(info),
-                None,
-            )
+            (tool_failure.content.clone(), true, info, None)
         }
     };
     let mut data = Map::new();
     data.insert("turn".into(), turn.into());
     data.insert("step".into(), step.into());
+    let recovery = matches!(
+        error
+            .as_ref()
+            .and_then(|info| info.get("code"))
+            .and_then(Value::as_str),
+        Some("TOOL_OUTCOME_UNKNOWN" | "TOOL_NOT_STARTED")
+    );
+    let message_id = if recovery {
+        format!("interrupted-tool-result-{call_id}-{next_seq}")
+    } else {
+        Uuid::new_v4().to_string()
+    };
     data.insert(
         "message".into(),
         json!({
-            "id": Uuid::new_v4().to_string(),
+            "id": message_id,
             "role": "tool",
             "content": content,
             "source": { "kind": "tool", "callId": call_id },
@@ -225,6 +244,7 @@ fn tool_result_payload(
 
 fn event_payload(
     event: &TurnEvent,
+    next_seq: u64,
 ) -> Result<(String, Value, Option<Value>, Option<Value>), Failure> {
     let append = Some(json!("append"));
     Ok(match event {
@@ -368,7 +388,7 @@ fn event_payload(
             result,
         } => (
             "tool/result".into(),
-            tool_result_payload(*position_value, call_id.as_str(), result)?,
+            tool_result_payload(*position_value, call_id.as_str(), result, next_seq)?,
             append,
             call_seq.map(|seq| json!([seq.get()])),
         ),
@@ -451,7 +471,12 @@ impl LiveAgentTurnSession {
 #[async_trait]
 impl TurnSession for LiveAgentTurnSession {
     async fn commit(&self, event: TurnEvent) -> Result<SessionSeq, Failure> {
-        let (kind, data, surface_op, source_event_seqs) = event_payload(&event)?;
+        let next_seq = self
+            .agent
+            .events()
+            .last()
+            .map_or(0, |event| event.seq.get() + 1);
+        let (kind, data, surface_op, source_event_seqs) = event_payload(&event, next_seq)?;
         let committed = if surface_op.is_some() {
             self.agent.append_surface_event(
                 &kind,
@@ -1008,24 +1033,31 @@ impl StepTools for CanonicalStepTools {
                 .error
                 .as_ref()
                 .and_then(|failure| failure.info.as_ref());
-            if signal.cause().is_some()
-                && matches!(
-                    info.map(|info| info.code.as_str()),
-                    Some(TOOL_ABORTED | TOOL_ABORTED_BEFORE_DISPATCH)
-                )
+            if signal.cause().is_some() && info.map(|info| info.code.as_str()) == Some(TOOL_ABORTED)
             {
                 return Ok(ToolOutcome::Interrupted);
             }
+            let content = result
+                .content
+                .iter()
+                .map(dsh_prelude::serde_json::to_value)
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| failure("TOOL_RESULT_SERIALIZATION_FAILED", error.to_string()))?;
             let tool_failure = result.error.clone().ok_or_else(|| {
                 failure("TOOL_RESULT_INVALID", "tool failure had no failure detail")
             })?;
-            let mut failure = failure(
-                info.map(|info| info.code.clone())
-                    .unwrap_or_else(|| "TOOL_FAILED".into()),
-                tool_failure.message,
-            );
-            failure.name = info.map(|info| info.name.clone());
-            return Ok(ToolOutcome::Failed(failure));
+            let error = if let Some(info) = info {
+                ToolError::with_info(
+                    tool_failure.message,
+                    info.name.clone(),
+                    info.code.clone(),
+                    info.reason.clone(),
+                    content,
+                )
+            } else {
+                ToolError::new(tool_failure.message, content)
+            };
+            return Ok(ToolOutcome::Failed(error));
         }
         let mut output = Map::new();
         output.insert(

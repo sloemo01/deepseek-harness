@@ -136,17 +136,20 @@ mod fixture_tool_turn {
     use dsh_core::ids::{SessionId, ToolCallId};
     use dsh_core::session_header::SessionHeader;
     use dsh_core_agent::units::u031b::AgentOptions;
-    use dsh_core_agent::{LiveAgentRegistry, UserMessage};
+    use dsh_core_agent::{Agent, CancelCause, LiveAgentRegistry, UserMessage};
     use dsh_core_agent_loop::{
         Cancellation, Failure, FinishReason, ModelAdapter, ModelRequest, ModelRoute, ModelStream,
         PreparedModel, StreamChunk, TokenUsage,
     };
     use dsh_core_session::units::u023a::LiveSession;
     use dsh_core_tools::units::u022a::ToolRegistry;
-    use dsh_core_tools::units::u022b::{ContentBlock, ToolDefinition, ToolOutputDefinition};
+    use dsh_core_tools::units::u022b::{
+        ContentBlock, HarnessError, ToolDefinition, ToolOutputDefinition,
+    };
     use dsh_prelude::async_trait;
     use dsh_prelude::futures::{FutureExt, stream};
     use dsh_prelude::serde_json::{Map, Value, json};
+    use dsh_prelude::tokio::sync::Notify;
 
     struct FixtureModel {
         calls: Arc<AtomicUsize>,
@@ -209,6 +212,22 @@ mod fixture_tool_turn {
                             },
                         ),
                     }),
+                    Ok(StreamChunk::ToolCallDelta {
+                        index: 1,
+                        id: ToolCallId::from("fixture-call-2"),
+                        name: Some("fixture_echo".into()),
+                        arguments_delta: "{}".into(),
+                    }),
+                    Ok(StreamChunk::BlockEnd {
+                        index: 1,
+                        block: dsh_core_agent_loop::ContentBlock::ToolCall(
+                            dsh_core_agent_loop::ToolRequest {
+                                id: ToolCallId::from("fixture-call-2"),
+                                name: "fixture_echo".into(),
+                                arguments: "{}".into(),
+                            },
+                        ),
+                    }),
                     Ok(usage),
                     Ok(StreamChunk::Finish {
                         reason: FinishReason::ToolCalls,
@@ -264,6 +283,100 @@ mod fixture_tool_turn {
             present_call: None,
             present_result: None,
         }
+    }
+
+    fn failing_tool() -> ToolDefinition {
+        let mut tool = fixture_tool();
+        tool.execute = Arc::new(|_arguments, _context| {
+            async move {
+                Err(HarnessError {
+                    message: "internal failure detail".into(),
+                    code: Some("FIXTURE_FAILURE".into()),
+                    name: Some("FixtureFailureError".into()),
+                    reason: Some("user-facing failure detail".into()),
+                })
+            }
+            .boxed()
+        });
+        tool.finalize_content = Some(Arc::new(|_context, _result| {
+            Ok(Some(vec![ContentBlock::Text {
+                text: "redacted tool failure".into(),
+            }]))
+        }));
+        tool
+    }
+
+    fn blocking_tool(started: Arc<Notify>) -> ToolDefinition {
+        let mut tool = fixture_tool();
+        tool.execute = Arc::new(move |_arguments, context| {
+            let started = started.clone();
+            async move {
+                started.notify_one();
+                context.signal().wait().await;
+                Ok(json!({ "text": "late output" }))
+            }
+            .boxed()
+        });
+        tool
+    }
+
+    fn fixture_agent(id: &str) -> Arc<Agent> {
+        let header = SessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: SessionId::from(id),
+            created_at: 1,
+            is_seeded: false,
+            cwd: Some("/tmp".into()),
+            parent_session: None,
+            origin: None,
+            delegation_depth: None,
+            agent_preset: None,
+        };
+        let session = LiveSession::new(header, Vec::new()).unwrap();
+        LiveAgentRegistry::new()
+            .activate(
+                session,
+                AgentOptions {
+                    provider: Some("fixture".into()),
+                    model: Some("fixture-model".into()),
+                    reasoning_effort: None,
+                    max_tokens: None,
+                },
+            )
+            .unwrap()
+    }
+
+    fn install_fixture_composer(
+        agent: Arc<Agent>,
+        tool: ToolDefinition,
+    ) -> (
+        Arc<AgentTurnComposer>,
+        dsh_core_tools::units::u022a::ToolRegistration,
+    ) {
+        let tools = Arc::new(ToolRegistry::new());
+        let registration = tools.register(Arc::new(tool)).unwrap();
+        let services = TurnCompositionServices::new(
+            Arc::new(FixtureModel {
+                calls: Arc::new(AtomicUsize::new(0)),
+            }),
+            tools,
+        );
+        (AgentTurnComposer::install(agent, services), registration)
+    }
+
+    async fn wait_for_turn_end(agent: &Agent) {
+        for _ in 0..200 {
+            if agent.events().iter().any(|event| event.kind == "turn/end") {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let kinds = agent
+            .events()
+            .into_iter()
+            .map(|event| event.kind)
+            .collect::<Vec<_>>();
+        panic!("turn did not settle; events: {kinds:?}");
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -326,6 +439,119 @@ mod fixture_tool_turn {
         assert!(
             kinds.iter().any(|kind| kind == "assistant/message"),
             "events: {kinds:?}"
+        );
+        assert_eq!(composer.last_error(), None);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn tool_failure_preserves_pipeline_content_and_error_identity_then_continues() {
+        let agent = fixture_agent("composer-tool-failure");
+        let (composer, _registration) = install_fixture_composer(agent.clone(), failing_tool());
+        agent
+            .followup(UserMessage::new_text("use the fixture", "test"))
+            .unwrap();
+        wait_for_turn_end(&agent).await;
+
+        let events = agent.events();
+        let results = events
+            .iter()
+            .filter(|event| event.kind == "tool/result")
+            .collect::<Vec<_>>();
+        assert_eq!(results.len(), 2, "events: {events:?}");
+        let first = &results[0].data;
+        assert_eq!(first["message"]["isError"], json!(true));
+        assert_eq!(
+            first["message"]["content"],
+            json!([{ "type": "text", "text": "redacted tool failure" }])
+        );
+        assert_eq!(
+            first["error"],
+            json!({
+                "name": "FixtureFailureError",
+                "code": "FIXTURE_FAILURE",
+                "reason": "user-facing failure detail"
+            })
+        );
+        assert!(
+            events.iter().any(|event| event.kind == "assistant/message"),
+            "events: {events:?}"
+        );
+        let end = events
+            .iter()
+            .find(|event| event.kind == "turn/end")
+            .expect("turn end");
+        assert_eq!(end.data["reason"], json!({ "kind": "completed" }));
+        assert_eq!(composer.last_error(), None);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn cancellation_commits_exact_unknown_and_not_started_recovery_results() {
+        let started = Arc::new(Notify::new());
+        let agent = fixture_agent("composer-tool-unknown-outcome");
+        let (composer, _registration) =
+            install_fixture_composer(agent.clone(), blocking_tool(started.clone()));
+        agent
+            .followup(UserMessage::new_text("use the fixture", "test"))
+            .unwrap();
+        started.notified().await;
+        agent.cancel(CancelCause::User, false).unwrap();
+        wait_for_turn_end(&agent).await;
+
+        let events = agent.events();
+        let calls = events
+            .iter()
+            .filter(|event| event.kind == "tool/call")
+            .collect::<Vec<_>>();
+        let results = events
+            .iter()
+            .filter(|event| event.kind == "tool/result")
+            .collect::<Vec<_>>();
+        assert_eq!(calls.len(), 1, "events: {events:?}");
+        assert_eq!(results.len(), 2, "events: {events:?}");
+
+        let unknown = results[0];
+        let unknown_text = "The tool call was interrupted after it was recorded, but no result was durably recorded. Its outcome is unknown. Decide whether to retry from the tool semantics: retry only if the operation is read-only or idempotent; if it may have side effects, first verify external state or ask the user. Do not retry blindly.";
+        assert_eq!(unknown.data["error"]["code"], json!("TOOL_OUTCOME_UNKNOWN"));
+        assert_eq!(
+            unknown.data["error"]["name"],
+            json!("ToolOutcomeUnknownError")
+        );
+        assert_eq!(
+            unknown.data["message"]["content"],
+            json!([{ "type": "text", "text": unknown_text }])
+        );
+        assert_eq!(unknown.seq.get(), 8);
+        assert_eq!(
+            unknown.data["message"]["id"],
+            json!("interrupted-tool-result-fixture-call-8")
+        );
+        assert_eq!(unknown.source_event_seqs, Some(json!([calls[0].seq.get()])));
+
+        let not_started = results[1];
+        let not_started_text = "The tool call was interrupted before the Harness recorded it as started. Retry it if it is still needed.";
+        assert_eq!(not_started.data["error"]["code"], json!("TOOL_NOT_STARTED"));
+        assert_eq!(
+            not_started.data["error"]["name"],
+            json!("ToolNotStartedError")
+        );
+        assert_eq!(
+            not_started.data["message"]["content"],
+            json!([{ "type": "text", "text": not_started_text }])
+        );
+        assert_eq!(not_started.seq.get(), 9);
+        assert_eq!(
+            not_started.data["message"]["id"],
+            json!("interrupted-tool-result-fixture-call-2-9")
+        );
+        assert_eq!(not_started.source_event_seqs, None);
+
+        let end = events
+            .iter()
+            .find(|event| event.kind == "turn/end")
+            .expect("turn end");
+        assert_eq!(
+            end.data["reason"],
+            json!({ "kind": "aborted", "reason": { "kind": "user" } })
         );
         assert_eq!(composer.last_error(), None);
     }

@@ -357,10 +357,52 @@ pub struct AssistantMessage {
     pub stream: Vec<TimedChunk>,
 }
 
+/// Cancellation outcome for a call whose tool body never started.
+pub const TOOL_ABORTED_BEFORE_DISPATCH: &str = "ABORTED_BEFORE_DISPATCH";
+
+/// A model-visible tool failure with the exact content and durable error
+/// identity settled by the tool pipeline or by conservative recovery.
+#[derive(Debug, Clone)]
+pub struct ToolError {
+    pub message: String,
+    pub name: Option<String>,
+    pub code: Option<String>,
+    pub reason: Option<String>,
+    pub content: Vec<Value>,
+}
+
+impl ToolError {
+    pub fn new(message: impl Into<String>, content: Vec<Value>) -> Self {
+        Self {
+            message: message.into(),
+            name: None,
+            code: None,
+            reason: None,
+            content,
+        }
+    }
+
+    pub fn with_info(
+        message: impl Into<String>,
+        name: impl Into<String>,
+        code: impl Into<String>,
+        reason: Option<String>,
+        content: Vec<Value>,
+    ) -> Self {
+        Self {
+            message: message.into(),
+            name: Some(name.into()),
+            code: Some(code.into()),
+            reason,
+            content,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub enum ToolOutcome {
     Success { output: Value, concludes_turn: bool },
-    Failed(Failure),
+    Failed(ToolError),
     Interrupted,
 }
 
@@ -368,7 +410,7 @@ pub enum ToolOutcome {
 #[derive(Debug)]
 pub enum ToolResult {
     Output(Value),
-    Error(Failure),
+    Error(ToolError),
 }
 
 #[derive(Debug)]
