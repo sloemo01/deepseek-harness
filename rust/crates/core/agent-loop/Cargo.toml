@@ -11,3 +11,4 @@ dsh-core-agent = { path = "../agent" }
 dsh-prelude = { path = "../../prelude" }
 serde = { workspace = true }
 thiserror = { workspace = true }
+rand = "0.9"

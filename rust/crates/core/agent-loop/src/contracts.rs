@@ -1,6 +1,10 @@
 use crate::{CancelCause, Cancellation, units::u029a::AssistantStreamRecord};
 use dsh_core::{SessionId, SessionSeq, ToolCallId, events::Message};
-use dsh_prelude::{async_trait, futures::stream::BoxStream, serde_json::Value};
+use dsh_prelude::{
+    async_trait,
+    futures::stream::BoxStream,
+    serde_json::{self, Value},
+};
 use serde::{Deserialize, Serialize};
 
 /// Structured facts owned by the service that produced the failure.
@@ -162,6 +166,7 @@ pub enum HeaderReason {
 }
 
 /// An owned snapshot. Its messages come exclusively from the committed session projection.
+#[derive(Clone)]
 pub struct ModelRequest {
     pub session_id: SessionId,
     pub position: StepPosition,
@@ -171,6 +176,7 @@ pub struct ModelRequest {
 
 /// A projected message with the metadata needed to replay an assistant
 /// response or correlate a tool result with its provider-issued call id.
+#[derive(Clone)]
 pub struct ModelMessage {
     pub message: Message,
     pub replay_state: Option<ReplayState>,
@@ -243,6 +249,148 @@ pub struct ReplayState {
     pub response: Value,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub blocks: Option<Vec<Value>>,
+}
+
+/// Provider-owned retry controls captured with the serving model registration.
+/// Numeric delay fields are milliseconds and may be fractional, matching the
+/// TypeScript runtime's number-based backoff contract.
+#[derive(Debug, Clone, PartialEq)]
+pub enum RequestRetryPolicy {
+    Normal {
+        max_retries: u64,
+        retryable_codes: Vec<String>,
+        initial_delay_ms: f64,
+        max_delay_ms: f64,
+        jitter_ratio: f64,
+    },
+    Always {
+        initial_delay_ms: f64,
+        max_delay_ms: f64,
+        jitter_ratio: f64,
+    },
+}
+
+impl RequestRetryPolicy {
+    pub fn default_normal() -> Self {
+        Self::Normal {
+            max_retries: 5,
+            retryable_codes: [
+                "EMPTY_RESPONSE",
+                "RATE_LIMIT",
+                "SERVER",
+                "TIMEOUT",
+                "TRANSPORT",
+            ]
+            .iter()
+            .map(|code| (*code).to_owned())
+            .collect(),
+            initial_delay_ms: 500.0,
+            max_delay_ms: 10_000.0,
+            jitter_ratio: 0.1,
+        }
+    }
+
+    pub fn mode(&self) -> &'static str {
+        match self {
+            Self::Normal { .. } => "normal",
+            Self::Always { .. } => "always",
+        }
+    }
+
+    pub fn backoff(&self) -> (f64, f64, f64) {
+        match self {
+            Self::Normal {
+                initial_delay_ms,
+                max_delay_ms,
+                jitter_ratio,
+                ..
+            }
+            | Self::Always {
+                initial_delay_ms,
+                max_delay_ms,
+                jitter_ratio,
+            } => (*initial_delay_ms, *max_delay_ms, *jitter_ratio),
+        }
+    }
+
+    pub fn max_retries(&self) -> Option<u64> {
+        match self {
+            Self::Normal { max_retries, .. } => Some(*max_retries),
+            Self::Always { .. } => None,
+        }
+    }
+
+    pub fn retryable_codes(&self) -> Option<&[String]> {
+        match self {
+            Self::Normal {
+                retryable_codes, ..
+            } => Some(retryable_codes),
+            Self::Always { .. } => None,
+        }
+    }
+}
+
+fn json_number(value: f64) -> String {
+    if value.is_finite() && value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_991.0 {
+        format!("{}", value as u64)
+    } else {
+        serde_json::to_string(&value).unwrap_or_else(|_| "null".into())
+    }
+}
+
+/// Exact stable policy identity used to separate retry budgets when a serving
+/// registration is replaced by another policy for the same provider.
+pub fn retry_policy_key(policy: &RequestRetryPolicy) -> String {
+    let (initial, max, jitter) = policy.backoff();
+    let backoff = format!(
+        ",{},{},{}",
+        json_number(initial),
+        json_number(max),
+        json_number(jitter)
+    );
+    match policy {
+        RequestRetryPolicy::Always { .. } => format!("[\"always\"{backoff}]"),
+        RequestRetryPolicy::Normal {
+            max_retries,
+            retryable_codes,
+            ..
+        } => {
+            let mut codes = retryable_codes.clone();
+            codes.sort();
+            format!(
+                "[\"normal\",{},{}{backoff}]",
+                max_retries,
+                serde_json::to_string(&codes).unwrap_or_else(|_| "[]".into()),
+            )
+        }
+    }
+}
+
+/// Durable payload recorded before one provider-routed retry wait.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmRetryEvent {
+    pub retry_id: String,
+    pub turn: u64,
+    pub step: u64,
+    pub provider: String,
+    pub mode: String,
+    pub policy_key: String,
+    pub retry: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_retries: Option<u64>,
+    pub delay_ms: f64,
+    pub failure: Failure,
+}
+
+/// Durable transition recorded after one retry delay completes.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LlmRetryStartedEvent {
+    pub retry_id: String,
+    pub turn: u64,
+    pub step: u64,
+    pub retry: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -351,10 +499,55 @@ pub struct AssistantMessage {
     pub stream: Vec<AssistantStreamRecord>,
 }
 
+/// Cancellation outcome for a call whose tool body never started.
+pub const TOOL_ABORTED_BEFORE_DISPATCH: &str = "ABORTED_BEFORE_DISPATCH";
+
+/// A model-visible tool failure with the exact content and durable error
+/// identity settled by the tool pipeline or by conservative recovery.
+#[derive(Debug, Clone)]
+pub struct ToolError {
+    pub message: String,
+    pub name: Option<String>,
+    pub code: Option<String>,
+    pub reason: Option<String>,
+    pub content: Vec<Value>,
+    pub meta: Option<Value>,
+}
+
+impl ToolError {
+    pub fn new(message: impl Into<String>, content: Vec<Value>) -> Self {
+        Self {
+            message: message.into(),
+            name: None,
+            code: None,
+            reason: None,
+            content,
+            meta: None,
+        }
+    }
+
+    pub fn with_info(
+        message: impl Into<String>,
+        name: impl Into<String>,
+        code: impl Into<String>,
+        reason: Option<String>,
+        content: Vec<Value>,
+    ) -> Self {
+        Self {
+            message: message.into(),
+            name: Some(name.into()),
+            code: Some(code.into()),
+            reason,
+            content,
+            meta: None,
+        }
+    }
+}
+
 #[derive(Debug)]
 pub enum ToolOutcome {
     Success { output: Value, concludes_turn: bool },
-    Failed(Failure),
+    Failed(ToolError),
     Interrupted,
 }
 
@@ -362,7 +555,7 @@ pub enum ToolOutcome {
 #[derive(Debug)]
 pub enum ToolResult {
     Output(Value),
-    Error(Failure),
+    Error(ToolError),
 }
 
 #[derive(Debug)]
@@ -384,6 +577,8 @@ pub enum TurnEvent {
         position: StepPosition,
         stream: Vec<AssistantStreamRecord>,
     },
+    LlmRetry(LlmRetryEvent),
+    LlmRetryStarted(LlmRetryStartedEvent),
     ToolCall {
         position: StepPosition,
         call: ToolRequest,
@@ -417,6 +612,8 @@ impl TurnEvent {
             Self::RequestHeader { .. } => "request/header",
             Self::AssistantMessage(_) => "assistant/message",
             Self::AssistantAttempt { .. } => "assistant/attempt",
+            Self::LlmRetry(_) => "llm/retry",
+            Self::LlmRetryStarted(_) => "llm/retry-started",
             Self::ToolCall { .. } => "tool/call",
             Self::ToolResult { .. } => "tool/result",
             Self::StepEnd(_) => "step/end",
@@ -458,6 +655,12 @@ pub trait ModelAdapter: Send + Sync {
         route: &ModelRoute,
         signal: &Cancellation,
     ) -> Result<Box<dyn PreparedModel>, Failure>;
+
+    /// Provider-owned recovery policy captured for the serving registration.
+    /// Adapters without recovery support return `None`.
+    fn retry_policy(&self, _provider: &str) -> Option<RequestRetryPolicy> {
+        None
+    }
 }
 
 pub trait PreparedModel: Send + Sync {

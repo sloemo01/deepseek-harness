@@ -30,10 +30,12 @@ struct Fixture {
     streams: Mutex<VecDeque<ModelStream>>,
     step_inputs: Mutex<VecDeque<Vec<Message>>>,
     fail_event: Option<&'static str>,
+    fail_tool_execution: Option<Failure>,
     block_tool: bool,
     tool_started: Notify,
     tool_cancelled: Notify,
     release_tool: Notify,
+    cancel_on_tool_call: Mutex<Option<Arc<AgentLoop>>>,
     chunk_seen: Notify,
 }
 
@@ -43,12 +45,23 @@ impl TurnSession for Fixture {
         if self.fail_event == Some(event.kind()) {
             return Err(Failure::new("WRITE_FAILED", "injected commit failure"));
         }
-        let mut observed = self.observed.lock().unwrap();
-        let seq = observed
-            .iter()
-            .filter(|entry| matches!(entry, Observed::Event(_)))
-            .count() as u64;
-        observed.push(Observed::Event(event));
+        let cancel_driver = if matches!(&event, TurnEvent::ToolCall { .. }) {
+            self.cancel_on_tool_call.lock().unwrap().clone()
+        } else {
+            None
+        };
+        let seq = {
+            let mut observed = self.observed.lock().unwrap();
+            let seq = observed
+                .iter()
+                .filter(|entry| matches!(entry, Observed::Event(_)))
+                .count() as u64;
+            observed.push(Observed::Event(event));
+            seq
+        };
+        if let Some(driver) = cancel_driver {
+            driver.cancel(CancelCause::User);
+        }
         Ok(seq.try_into().unwrap())
     }
 
@@ -199,6 +212,9 @@ impl StepTools for Adapter {
             .lock()
             .unwrap()
             .push(Observed::ToolExecution(call.id.as_str().to_owned()));
+        if let Some(failure) = &self.0.fail_tool_execution {
+            return Err(failure.clone());
+        }
         if self.0.block_tool {
             self.0.tool_started.notify_one();
             signal.cancelled().await;
@@ -532,6 +548,116 @@ fn cancellation_commits_the_visible_prefix_and_balances_the_turn() {
 }
 
 #[test]
+fn cancellation_after_call_record_but_before_dispatch_is_known_not_unknown() {
+    run(async {
+        let fixture = Arc::new(Fixture::default());
+        fixture.queue([call_delta(0, "recorded"), call_delta(1, "queued")]);
+        let driver = fixture.driver();
+        *fixture.cancel_on_tool_call.lock().unwrap() = Some(driver.clone());
+        assert_eq!(
+            driver.run_turn(input()).await.unwrap(),
+            TurnEndReason::Aborted {
+                reason: CancelCause::User
+            }
+        );
+
+        let observed = fixture.observed.lock().unwrap();
+        assert!(!trace(&observed).contains(&"tool/execute"));
+        let recovered: Vec<_> = observed
+            .iter()
+            .filter_map(|entry| match entry {
+                Observed::Event(TurnEvent::ToolResult {
+                    call_id,
+                    call_seq,
+                    result: ToolResult::Error(error),
+                    ..
+                }) => Some((
+                    call_id.as_str(),
+                    call_seq.is_some(),
+                    error.code.as_deref(),
+                    error.content.clone(),
+                )),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            recovered,
+            [
+                (
+                    "recorded",
+                    true,
+                    Some("ABORTED_BEFORE_DISPATCH"),
+                    vec![
+                        json!({ "type": "text", "text": "Error: tool call aborted before dispatch" })
+                    ]
+                ),
+                (
+                    "queued",
+                    true,
+                    Some("ABORTED_BEFORE_DISPATCH"),
+                    vec![
+                        json!({ "type": "text", "text": "Error: tool call aborted before dispatch" })
+                    ]
+                )
+            ]
+        );
+    });
+}
+
+#[test]
+fn infrastructure_tool_failure_recovers_unknown_outcomes_and_reports_the_turn_error() {
+    run(async {
+        let fixture = Arc::new(Fixture {
+            fail_tool_execution: Some(Failure::new("EXECUTOR_INFRA", "executor exploded")),
+            ..Fixture::default()
+        });
+        fixture.queue([call_delta(0, "started"), call_delta(1, "queued")]);
+        let result = fixture.driver().run_turn(input()).await;
+        assert!(matches!(
+            result,
+            Err(TurnError::Work {
+                stage: WorkStage::ToolExecution,
+                failure,
+                ..
+            }) if failure.code == "EXECUTOR_INFRA"
+        ));
+
+        let observed = fixture.observed.lock().unwrap();
+        let recovered: Vec<_> = observed
+            .iter()
+            .filter_map(|entry| match entry {
+                Observed::Event(TurnEvent::ToolResult {
+                    call_id,
+                    call_seq,
+                    result: ToolResult::Error(error),
+                    ..
+                }) => Some((call_id.as_str(), call_seq.is_some(), error.code.as_deref())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            recovered,
+            [
+                ("started", true, Some("TOOL_OUTCOME_UNKNOWN")),
+                ("queued", false, Some("TOOL_NOT_STARTED"))
+            ]
+        );
+        assert!(matches!(
+            observed.iter().rev().find_map(|entry| match entry {
+                Observed::Event(TurnEvent::TurnEnd { reason, .. }) => Some(reason),
+                _ => None,
+            }),
+            Some(TurnEndReason::Error { error }) if error.code == "EXECUTOR_INFRA"
+        ));
+        assert!(matches!(
+            observed.last(),
+            Some(Observed::Error { turn: 1, description })
+                if description.contains("EXECUTOR_INFRA") && description.contains("executor exploded")
+        ));
+    });
+}
+
+#[test]
 fn disposal_stops_admission_and_drains_a_detached_tool_with_both_disposers_waiting() {
     run(async {
         let fixture = Arc::new(Fixture {
@@ -569,6 +695,7 @@ fn disposal_stops_admission_and_drains_a_detached_tool_with_both_disposers_waiti
             "tool/call",
             "tool/execute",
             "tool/result",
+            "tool/call",
             "tool/result",
             "step/end",
             "tools/dispose",
@@ -582,15 +709,15 @@ fn disposal_stops_admission_and_drains_a_detached_tool_with_both_disposers_waiti
                     call_seq,
                     result: ToolResult::Error(error),
                     ..
-                }) => Some((call_id.as_str(), call_seq.is_some(), error.code.as_str())),
+                }) => Some((call_id.as_str(), call_seq.is_some(), error.code.as_deref())),
                 _ => None,
             })
             .collect();
         assert_eq!(
             recovered,
             [
-                ("started", true, "TOOL_OUTCOME_UNKNOWN"),
-                ("queued", false, "TOOL_NOT_STARTED")
+                ("started", true, Some("TOOL_OUTCOME_UNKNOWN")),
+                ("queued", true, Some("ABORTED_BEFORE_DISPATCH"))
             ]
         );
         assert!(matches!(
