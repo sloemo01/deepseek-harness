@@ -4457,7 +4457,6 @@ dependencies = [
  "dsh-client-shortcuts",
  "dsh-client-store",
  "dsh-client-ui-account-notifications",
- "dsh-client-ui-action-cards",
  "dsh-client-ui-agent-preset",
  "dsh-client-ui-chat",
  "dsh-client-ui-conversation",
