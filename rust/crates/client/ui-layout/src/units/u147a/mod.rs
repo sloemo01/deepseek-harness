@@ -7,7 +7,7 @@ use dsh_ui_prelude::{
 };
 
 mod shell;
-pub use shell::{LayoutChange, Shell, ShellSlots};
+pub use shell::{LayoutChange, Shell, ShellChrome, ShellSlots, ToggleSidebar};
 
 pub use dsh_ui_prelude::layout::*;
 
@@ -252,14 +252,32 @@ pub fn app_frame(
     assemble(frame, slots, None, close_drawer, cx)
 }
 
+struct ShellPaint {
+    platform: Platform,
+    leading: f32,
+    caption: f32,
+    panel_top: f32,
+    reduce_transparency: bool,
+    drawer: f32,
+}
+
 fn assemble(
     frame: Frame,
     slots: FrameSlots,
-    chrome_left: Option<f32>,
+    chrome: Option<ShellPaint>,
     close_drawer: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     cx: &App,
 ) -> Div {
     let p = cx.theme().palette;
+    let mac = chrome
+        .as_ref()
+        .is_some_and(|chrome| chrome.platform == Platform::MacOs);
+    let caption = chrome.as_ref().map_or(0., |chrome| chrome.caption);
+    let drawer = chrome
+        .as_ref()
+        .map_or(if frame.drawer_open { 1. } else { 0. }, |chrome| {
+            chrome.drawer
+        });
     let mut sidebar = Some(slots.sidebar);
     let mut body = gpui::div()
         .relative()
@@ -268,14 +286,36 @@ fn assemble(
         .min_h_0()
         .min_w_0()
         .overflow_hidden();
-    if !frame.drawer {
+    if !frame.drawer && frame.columns.sidebar > 0. {
         body = body.child(
             gpui::div()
+                .relative()
                 .w(px(frame.columns.sidebar))
                 .h_full()
                 .flex_none()
-                .when(chrome_left.is_some(), |sidebar| {
-                    sidebar.bg(p.specific_sidebar_fill)
+                .when_some(chrome.as_ref(), |sidebar, chrome| {
+                    if mac && !chrome.reduce_transparency {
+                        sidebar
+                            .bg(p.specific_sidebar_tint)
+                            .child(gpui::div().absolute().inset_0().bg(gpui::linear_gradient(
+                                180.,
+                                gpui::linear_color_stop(p.specific_sidebar_wash_top, 0.),
+                                gpui::linear_color_stop(p.specific_sidebar_wash_top_clear, 0.35),
+                            )))
+                            .child(gpui::div().absolute().inset_0().bg(gpui::linear_gradient(
+                                180.,
+                                gpui::linear_color_stop(p.specific_sidebar_wash_bottom_clear, 0.68),
+                                gpui::linear_color_stop(p.specific_sidebar_wash_bottom, 1.),
+                            )))
+                    } else if mac {
+                        sidebar.bg(gpui::Hsla::from(p.specific_sidebar_fill).opacity(0.9))
+                    } else {
+                        sidebar
+                            .bg(p.specific_sidebar_fill)
+                            .when(chrome.platform != Platform::Windows, |sidebar| {
+                                sidebar.border_r(px(0.5)).border_color(p.alias_border_l3)
+                            })
+                    }
                 })
                 .overflow_hidden()
                 .children(sidebar.take()),
@@ -287,6 +327,14 @@ fn assemble(
             .h_full()
             .min_w_0()
             .overflow_hidden()
+            .when(chrome.is_some(), |center| center.bg(p.alias_bg_base))
+            .when(mac && frame.columns.sidebar > 0., |center| {
+                center.border_l(px(0.5)).border_color(p.alias_border_l3)
+            })
+            .when(caption > 0., |center| center.rounded_tl(px(16.)))
+            .when_some(chrome.as_ref(), |center, chrome| {
+                center.pt(px(chrome.panel_top))
+            })
             .child(slots.main),
     );
     if frame.columns.rightbar > 0. {
@@ -294,7 +342,8 @@ fn assemble(
             gpui::div()
                 .w(px(frame.columns.rightbar))
                 .h_full()
-                .flex_none(),
+                .flex_none()
+                .when(mac, |track| track.bg(p.alias_bg_base)),
         );
     }
     if let Some(content) = slots.rightbar.filter(|_| frame.rightbar.shown()) {
@@ -310,12 +359,12 @@ fn assemble(
             surface.w(px(frame.available_rightbar))
         });
     }
-    if frame.leading && !frame.drawer_open {
+    if frame.leading && !frame.drawer_open && !frame.rightbar.fullscreen() {
         body = body.child(
             gpui::div()
                 .absolute()
-                .top(px(if chrome_left.is_some() { 11. } else { 0. }))
-                .left(px(chrome_left.unwrap_or_default()))
+                .top(px(if chrome.is_some() { 11. } else { 0. }))
+                .left(px(chrome.as_ref().map_or(0., |chrome| chrome.leading)))
                 .children(slots.leading),
         );
     }
@@ -325,25 +374,31 @@ fn assemble(
         .flex()
         .flex_col()
         .bg(cx.theme().window_background())
+        .when(caption > 0., |root| {
+            root.bg(p.specific_sidebar_fill).pt(px(caption))
+        })
         .text_color(p.alias_label_primary)
         .child(body)
         .children(slots.bottom);
-    if frame.drawer_open {
+    if frame.drawer && (frame.drawer_open || drawer > 0.) {
         root = root
             .child(
                 gpui::div()
                     .id("sidebar-drawer-mask")
                     .absolute()
                     .inset_0()
-                    .bg(p.alias_bg_mask_1)
-                    .on_click(close_drawer),
+                    .top(px(caption))
+                    .bg(gpui::Hsla::from(p.alias_bg_mask_1).opacity(drawer))
+                    .when(frame.drawer_open, |mask| {
+                        mask.occlude().on_click(close_drawer)
+                    }),
             )
             .child(
                 gpui::div()
                     .absolute()
-                    .top_0()
+                    .top(px(caption))
                     .bottom_0()
-                    .left_0()
+                    .left(px((drawer - 1.) * frame.sidebar_width))
                     .w(px(frame.sidebar_width))
                     .bg(p.specific_sidebar_fill)
                     .occlude()

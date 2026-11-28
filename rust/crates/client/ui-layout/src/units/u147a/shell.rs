@@ -1,16 +1,84 @@
-use std::rc::Rc;
+use std::{rc::Rc, time::Instant};
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, Locale, Platform,
     gpui::{
-        App, Context, CursorStyle, Div, EventEmitter, FocusHandle, IntoElement, KeyDownEvent,
-        MouseButton, MouseDownEvent, MouseMoveEvent, Render, SharedString, Stateful, Window, div,
-        prelude::*, px,
+        self, App, Context, CursorStyle, Div, EventEmitter, FocusHandle, IntoElement, KeyDownEvent,
+        MouseButton, MouseDownEvent, MouseMoveEvent, Render, SharedString, Stateful, Window,
+        actions, div, prelude::*, px,
     },
     icon,
+    metrics::motion,
 };
 
-use super::{Frame, FrameSlots, Layout, PanelId, Rightbar, assemble};
+use super::{Frame, FrameSlots, Layout, PanelId, Rightbar, ShellPaint, assemble};
+
+actions!(layout, [ToggleSidebar]);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ShellChrome {
+    pub windows_caption: f32,
+    pub reduce_motion: bool,
+    pub reduce_transparency: bool,
+}
+
+impl ShellChrome {
+    fn caption(self, platform: Platform, fullscreen: bool) -> f32 {
+        if platform == Platform::Windows && !fullscreen {
+            self.windows_caption.max(0.)
+        } else {
+            0.
+        }
+    }
+
+    fn panel_top(self, platform: Platform, fullscreen: bool, drawer: bool) -> f32 {
+        if drawer {
+            let clearance = if platform == Platform::MacOs {
+                48.
+            } else {
+                self.caption(platform, fullscreen)
+            };
+            (48. - clearance).max(0.)
+        } else {
+            0.
+        }
+    }
+}
+
+#[derive(Default)]
+struct DrawerMotion {
+    from: f32,
+    open: bool,
+    started: Option<Instant>,
+}
+
+impl DrawerMotion {
+    fn at(&self, now: Instant) -> f32 {
+        let target = if self.open { 1. } else { 0. };
+        self.started.map_or(target, |started| {
+            let elapsed = now.saturating_duration_since(started);
+            let t = (elapsed.as_secs_f32() / motion::SLOW.as_secs_f32()).clamp(0., 1.);
+            self.from + (target - self.from) * motion::ease_in_out(t)
+        })
+    }
+
+    fn project(&mut self, drawer: bool, open: bool, reduce_motion: bool, now: Instant) -> f32 {
+        if !drawer || reduce_motion {
+            self.open = open;
+            self.started = None;
+        } else if self.open != open {
+            self.from = self.at(now);
+            self.open = open;
+            self.started = Some(now);
+        } else if self
+            .started
+            .is_some_and(|started| now.saturating_duration_since(started) >= motion::SLOW)
+        {
+            self.started = None;
+        }
+        self.at(now)
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LayoutChange {
@@ -49,6 +117,8 @@ pub struct Shell {
     return_focus: Option<FocusHandle>,
     drag: Option<Drag>,
     locale: Locale,
+    chrome: ShellChrome,
+    drawer_motion: DrawerMotion,
 }
 
 impl EventEmitter<LayoutChange> for Shell {}
@@ -91,7 +161,14 @@ impl Shell {
             return_focus: None,
             drag: None,
             locale,
+            chrome: ShellChrome::default(),
+            drawer_motion: DrawerMotion::default(),
         }
+    }
+
+    pub fn project_chrome(&mut self, chrome: ShellChrome, cx: &mut Context<Self>) {
+        self.chrome = chrome;
+        cx.notify();
     }
 
     pub fn project(
@@ -214,16 +291,26 @@ impl Shell {
 
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let was_open = self.layout.frame().drawer_open;
         self.layout
             .resize_viewport(window.viewport_size().width.into());
         let frame = self.layout.frame();
-        if was_open && !frame.drawer_open {
+        if !frame.drawer_open {
             self.restore_focus(window);
+        }
+        let drawer = self.drawer_motion.project(
+            frame.drawer,
+            frame.drawer_open,
+            self.chrome.reduce_motion,
+            Instant::now(),
+        );
+        if self.drawer_motion.started.is_some() {
+            window.request_animation_frame();
         }
         let mut slots = (self.slots)(frame, self.layout.active_panel(), window, cx);
         let p = cx.theme().palette;
-        let chrome_left = if self.layout.platform == Platform::MacOs && !window.is_fullscreen() {
+        let platform = self.layout.platform;
+        let fullscreen = window.is_fullscreen();
+        let chrome_left = if platform == Platform::MacOs && !fullscreen {
             88.
         } else {
             12.
@@ -262,7 +349,18 @@ impl Render for Shell {
         let root = assemble(
             frame,
             slots,
-            Some(chrome_left),
+            Some(ShellPaint {
+                platform,
+                leading: chrome_left,
+                caption: self.chrome.caption(platform, fullscreen),
+                panel_top: if self.layout.active_panel().is_some() {
+                    self.chrome.panel_top(platform, fullscreen, frame.drawer)
+                } else {
+                    0.
+                },
+                reduce_transparency: self.chrome.reduce_transparency,
+                drawer,
+            }),
             cx.listener(|this, _, window, cx| this.close_drawer(window, cx)),
             cx,
         );
@@ -271,6 +369,7 @@ impl Render for Shell {
             .relative()
             .size_full()
             .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &ToggleSidebar, window, cx| this.toggle(window, cx)))
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if !event.is_held
                     && event.keystroke.key == "escape"
@@ -311,6 +410,32 @@ impl Render for Shell {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drawer_panel_reserves_only_the_clearance_not_already_used_by_chrome() {
+        let chrome = ShellChrome {
+            windows_caption: 32.,
+            ..ShellChrome::default()
+        };
+        assert_eq!(chrome.panel_top(Platform::Windows, false, true), 16.);
+        assert_eq!(chrome.panel_top(Platform::Windows, true, true), 48.);
+        assert_eq!(chrome.panel_top(Platform::MacOs, false, true), 0.);
+        assert_eq!(chrome.panel_top(Platform::MacOs, true, true), 0.);
+        assert_eq!(chrome.panel_top(Platform::Windows, false, false), 0.);
+    }
+
+    #[test]
+    fn reversing_a_drawer_transition_starts_at_its_current_offset() {
+        let mut drawer = DrawerMotion::default();
+        let now = Instant::now();
+        assert_eq!(drawer.project(true, true, false, now), 0.);
+        let mid = now + motion::SLOW / 2;
+        let position = drawer.project(true, true, false, mid);
+        assert!(position > 0. && position < 1.);
+        assert_eq!(drawer.project(true, false, false, mid), position);
+        assert_eq!(drawer.project(true, false, false, mid + motion::SLOW), 0.);
+        assert_eq!(drawer.project(true, true, true, mid), 1.);
+    }
 
     #[test]
     fn resize_grows_left_and_right_panels_towards_the_center() {
