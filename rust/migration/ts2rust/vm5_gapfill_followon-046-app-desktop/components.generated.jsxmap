@@ -1,0 +1,467 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: apps/desktop/src/client/WelcomePage.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "expiryNotice && <Toast text={m.welcomeSessionExpired} onDone={() => { setExpiryNotice(false) }} />"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "\"titlebar\"",
+        "aria-hidden": "\"true\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "main",
+      "props": {
+        "className": "\"welcome\"",
+        "aria-labelledby": "{heading}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "img",
+          "props": {
+            "className": "\"brand\"",
+            "src": "\"assets/welcome-brand.svg\"",
+            "alt": "{m.welcomeBrand}",
+            "width": "\"472\"",
+            "height": "\"40\""
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "id": "\"tagline\"",
+            "className": "\"tagline\"",
+            "hidden": "{page !== 'entry'}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h1",
+              "props": {
+                "id": "\"welcome-heading\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "m.welcomeTaglineBefore"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "em",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "m.welcomeTaglineBrand"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "m.welcomeTaglineAfter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {
+                "id": "\"welcome-description\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeDescription"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "form",
+          "props": {
+            "id": "\"key-form\"",
+            "className": "\"key-form\"",
+            "hidden": "{page !== 'key'}",
+            "noValidate": "true",
+            "onSubmit": "{(event) => { void saveKey(event) }}",
+            "aria-busy": "{busy}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "header",
+              "props": {
+                "className": "\"key-heading\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "h1",
+                  "props": {
+                    "id": "\"key-title\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "m.welcomeKeyTitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {
+                    "id": "\"key-description\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "m.welcomeKeyDescription"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "\"key-field\""
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "label",
+                  "props": {
+                    "className": "\"visually-hidden\"",
+                    "htmlFor": "\"key-input\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "m.welcomeKeyPlaceholder"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "input",
+                  "props": {
+                    "ref": "{input}",
+                    "id": "\"key-input\"",
+                    "type": "\"password\"",
+                    "autoComplete": "\"new-password\"",
+                    "autoCapitalize": "\"off\"",
+                    "spellCheck": "{false}",
+                    "required": "true",
+                    "aria-describedby": "\"key-description key-error\"",
+                    "aria-invalid": "{error !== ''}",
+                    "placeholder": "{m.welcomeKeyPlaceholder}",
+                    "value": "{draft}",
+                    "disabled": "{busy}",
+                    "onChange": "{(event) => { setDraft(event.target.value); setError('') }}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "p",
+                  "props": {
+                    "id": "\"key-error\"",
+                    "className": "\"key-error\"",
+                    "role": "\"alert\"",
+                    "hidden": "{error === ''}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "error"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "id": "\"auth-page\"",
+            "className": "{`key-heading ${waiting ? 'auth-waiting' : phase === 'expired' ? 'auth-expired' : ''}`}",
+            "hidden": "{page !== 'account'}",
+            "aria-live": "\"polite\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h1",
+              "props": {
+                "id": "\"auth-status\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "title"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {
+                "id": "\"auth-description\"",
+                "hidden": "{!waiting && phase !== 'expired'}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "waiting ? m.welcomeAuthWaitingDescription : m.welcomeAuthExpiredDescription"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"auth-copy\"",
+                "className": "\"copy-link\"",
+                "type": "\"button\"",
+                "hidden": "{!waiting}",
+                "disabled": "{!waiting || (copyState === 'busy' || copyState === 'copied')}",
+                "onClick": "{() => { void copyLink() }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "copyState === 'copied' ? m.welcomeAuthCopied : copyState === 'failed' ? m.welcomeAuthCopyFailed : m.welcomeAuthCopyLink"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "id": "\"auth-actions\"",
+            "className": "\"actions\"",
+            "hidden": "{page !== 'account'}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"auth-loading\"",
+                "className": "\"primary\"",
+                "type": "\"button\"",
+                "hidden": "{failed}",
+                "disabled": "true",
+                "aria-label": "{m.welcomeAuthExchanging}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "StateDot",
+                  "props": {
+                    "state": "\"ongoing\"",
+                    "size": "{16}",
+                    "className": "\"welcome-loading\""
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"auth-retry\"",
+                "className": "\"primary\"",
+                "type": "\"button\"",
+                "hidden": "{!failed}",
+                "onClick": "{() => { void api.analytics?.('auth_page_click', { button_name: 'sign_in' }); void start() }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeAuthRetry"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"auth-api-key\"",
+                "className": "\"secondary\"",
+                "type": "\"button\"",
+                "hidden": "{!failed}",
+                "onClick": "{() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeApiKey"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"auth-cancel\"",
+                "className": "\"secondary\"",
+                "type": "\"button\"",
+                "hidden": "{failed}",
+                "disabled": "{cancelling || phase === 'committing' || phase === 'succeeded' || (phase === 'initializing' && !attempt?.id)}",
+                "onClick": "{() => { void cancel() }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeAuthCancel"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "id": "\"entry-actions\"",
+            "className": "\"actions\"",
+            "hidden": "{page !== 'entry'}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"sign-in\"",
+                "className": "\"primary\"",
+                "type": "\"button\"",
+                "onClick": "{() => { void api.analytics?.('auth_page_click', { button_name: 'sign_in' }); void start() }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeSignIn"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "ref": "{keyButton}",
+                "id": "\"api-key\"",
+                "className": "\"secondary\"",
+                "type": "\"button\"",
+                "onClick": "{() => { void api.analytics?.('auth_page_click', { button_name: 'api-key' }); navigate('key') }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeApiKey"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "id": "\"key-actions\"",
+            "className": "\"actions\"",
+            "hidden": "{page !== 'key'}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"save-key\"",
+                "className": "\"primary\"",
+                "type": "\"submit\"",
+                "form": "\"key-form\"",
+                "disabled": "{busy || draft.trim() === ''}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeKeySave"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"skip-key\"",
+                "className": "\"secondary\"",
+                "type": "\"button\"",
+                "disabled": "{busy}",
+                "onClick": "{() => { void skip() }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeKeyLater"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "id": "\"back-to-login\"",
+                "className": "\"back\"",
+                "type": "\"button\"",
+                "disabled": "{busy}",
+                "onClick": "{() => {\n          if (busyRef.current) return\n          setDraft(''); setError(''); focusEntry.current = true; navigate('entry')\n        }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "m.welcomeKeyBack"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
