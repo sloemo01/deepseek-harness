@@ -11,7 +11,7 @@ mod retry;
 
 pub use catalog::*;
 pub use catalog_view::*;
-pub use controls::{ApiKeyField, FieldChange, FieldInput, editor_footer};
+pub use controls::{ApiKeyField, FieldChange, FieldInput, SelectInput, Selected, editor_footer};
 pub use copy::ModelsCopy;
 pub use onboarding::*;
 pub use provider::*;

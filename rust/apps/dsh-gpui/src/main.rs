@@ -47,7 +47,7 @@ use dsh_client_ui_settings_general::units::u158a::{
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_models::units::u155c::{
-    ModelsSettingsSection, registrations as models_registrations,
+    ModelsSettingsSection, NativeDeepSeekOnboarding, registrations as models_registrations,
 };
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
 use dsh_client_ui_sidebar::units::u168a::{
@@ -438,6 +438,7 @@ struct HarnessShell {
     settings_writable: bool,
     settings_error: Option<String>,
     models_section: Entity<ModelsSettingsSection>,
+    models_onboarding: Entity<NativeDeepSeekOnboarding>,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -664,9 +665,21 @@ impl HarnessShell {
             models_host::build_models_store(host_bridge.clone());
         let models_section = cx.new(|cx| {
             ModelsSettingsSection::with_native_schema(
+                models_store.clone(),
+                models_write.clone(),
+                models_custom.clone(),
+                models_custom.clone(),
+                window,
+                cx,
+            )
+        });
+        let models_onboarding = cx.new(|cx| {
+            NativeDeepSeekOnboarding::with_native_schema(
                 models_store,
                 models_write,
                 models_custom,
+                true,
+                false,
                 window,
                 cx,
             )
@@ -689,6 +702,7 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             models_section,
+            models_onboarding,
             agent_presets: None,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
@@ -4206,6 +4220,7 @@ impl Render for HarnessShell {
                 cx,
             ));
         }
+        root = root.child(self.models_onboarding.clone());
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
             root = root

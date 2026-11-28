@@ -6,22 +6,25 @@ use dsh_prelude::futures::{StreamExt, channel::mpsc};
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, div,
     gpui::{
-        self, App, Context, Entity, EventEmitter, Focusable, FontWeight, Render,
-        Subscription as GpuiSubscription, Task, Window, prelude::*, px,
+        self, App, Context, Entity, FontWeight, Render, Subscription as GpuiSubscription, Task,
+        Window, prelude::*, px,
     },
     icon,
     metrics::radius,
-    serde_json::json,
 };
 
 use super::{
     ModelsSettingsStore, ModelsStatus, ModelsWriteHost, NativeSettingsSchemaOperations,
-    ProviderRow, SettingsPathOp, SettingsSchemaOperations, derive_key_ref, protocol_choices,
-    provider_usable, reasoning_level_choices,
+    ProviderProfileEditor, ProviderProfileEditorEvent, ProviderProfileEditorOptions, ProviderRow,
+    SettingsPathOp, SettingsSchemaOperations, derive_key_ref, protocol_choices, provider_usable,
+    reasoning_level_choices,
 };
-use crate::units::u155b::{
-    self as editors, ApiKeyField, CustomProviderCard, CustomProviderEvent, CustomProviderHost,
-    CustomProviderOptions, FieldChange, ModelsCopy,
+use crate::units::{
+    u150a::ModelListHost,
+    u155b::{
+        CustomProviderCard, CustomProviderEvent, CustomProviderHost, CustomProviderOptions,
+        ModelsCopy,
+    },
 };
 
 /// Stable provider identity used by edit and removal actions.
@@ -164,238 +167,6 @@ fn error_text(text: String, cx: &App) -> gpui::Div {
         .child(text)
 }
 
-/// Inputs needed to edit the page-managed credential reference of one provider.
-pub struct ProviderCredentialOptions {
-    pub target: ProviderIdentity,
-    pub credential_configured: bool,
-    pub credential_writable: bool,
-    pub credential_masked: Option<String>,
-    /// Write the conventional reference into the profile before storing a new key.
-    pub write_reference_in_profile: bool,
-    pub read_only: bool,
-}
-
-#[derive(Clone, Copy)]
-pub enum ProviderCredentialEvent {
-    Close(bool),
-    Busy(bool),
-}
-
-/// Credential editor shared by first-run setup, dormant-provider adoption, and row editing.
-pub struct ProviderCredentialCard {
-    write: Arc<dyn ModelsWriteHost>,
-    options: ProviderCredentialOptions,
-    key: Entity<ApiKeyField>,
-    pending_removal: bool,
-    committed_profile: bool,
-    busy: bool,
-    failure: Option<String>,
-    _key_subscription: GpuiSubscription,
-}
-
-impl EventEmitter<ProviderCredentialEvent> for ProviderCredentialCard {}
-
-impl ProviderCredentialCard {
-    pub fn new(
-        options: ProviderCredentialOptions,
-        write: Arc<dyn ModelsWriteHost>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let key = cx.new(|cx| ApiKeyField::new(window, cx));
-        if options.credential_configured {
-            key.update(cx, |key, cx| {
-                key.set_saved_preview(
-                    Some((
-                        options.credential_masked.clone().unwrap_or_default(),
-                        options.credential_writable,
-                    )),
-                    cx,
-                );
-            });
-        }
-        let subscription = cx.subscribe(&key, |view: &mut Self, _, event, cx| {
-            match event {
-                FieldChange::ClearSaved => view.pending_removal = true,
-                FieldChange::Changed => view.pending_removal = false,
-                _ => {}
-            }
-            view.failure = None;
-            cx.notify();
-        });
-        let focus = key.read(cx).focus_handle(cx);
-        window.focus(&focus);
-        Self {
-            write,
-            options,
-            key,
-            pending_removal: false,
-            committed_profile: false,
-            busy: false,
-            failure: None,
-            _key_subscription: subscription,
-        }
-    }
-
-    fn set_busy(&mut self, busy: bool, cx: &mut Context<Self>) {
-        if self.busy != busy {
-            self.busy = busy;
-            cx.emit(ProviderCredentialEvent::Busy(busy));
-        }
-        cx.notify();
-    }
-
-    fn cancel(&mut self, cx: &mut Context<Self>) {
-        if !self.busy {
-            cx.emit(ProviderCredentialEvent::Close(false));
-        }
-    }
-
-    fn save(&mut self, cx: &mut Context<Self>) {
-        if self.busy || self.options.read_only {
-            return;
-        }
-        let draft = self.key.read(cx).value(cx).to_owned();
-        let removal = self.pending_removal;
-        if draft.is_empty() && !removal {
-            cx.emit(ProviderCredentialEvent::Close(false));
-            return;
-        }
-        if !removal && let Some(failure) = editors::api_key_failure(&draft) {
-            self.failure = Some(ModelsCopy::current(cx).text(failure));
-            cx.notify();
-            return;
-        }
-        let write = self.write.clone();
-        let reference = self
-            .options
-            .target
-            .credential_ref
-            .clone()
-            .unwrap_or_else(|| derive_key_ref(&self.options.target.provider));
-        let settings_ns = self.options.target.settings_ns.clone();
-        let mut path = self.options.target.settings_path.clone();
-        let write_reference = self.options.write_reference_in_profile && !removal;
-        if write_reference {
-            path.push("apiKeyEnv".into());
-        }
-        let committed_profile = self.committed_profile;
-        self.failure = None;
-        self.set_busy(true, cx);
-        cx.spawn(async move |view, cx| {
-            if write_reference && !committed_profile {
-                let outcome = write
-                    .mutate(
-                        &settings_ns,
-                        &[SettingsPathOp::Set {
-                            path,
-                            value: json!(reference),
-                        }],
-                        None,
-                    )
-                    .await;
-                let refused = match outcome {
-                    Ok(Ok(_)) => None,
-                    Ok(Err(error)) => Some(error.message),
-                    Err(error) => Some(error.to_string()),
-                };
-                if let Some(message) = refused {
-                    let _ = view.update(cx, |view, cx| {
-                        view.failure = Some(message);
-                        view.set_busy(false, cx);
-                    });
-                    return;
-                }
-                let _ = view.update(cx, |view, _| {
-                    view.committed_profile = true;
-                });
-            }
-            let result = if removal {
-                write.unset_credential(&reference).await
-            } else {
-                write.set_credential(&reference, &draft).await
-            };
-            let failure = match result {
-                Ok(Ok(())) => None,
-                Ok(Err(error)) => Some(error.message),
-                Err(error) => Some(error.to_string()),
-            };
-            let _ = view.update(cx, |view, cx| {
-                if let Some(message) = failure {
-                    view.failure = Some(message);
-                    view.set_busy(false, cx);
-                } else {
-                    cx.emit(ProviderCredentialEvent::Close(true));
-                }
-            });
-        })
-        .detach();
-    }
-}
-
-impl Render for ProviderCredentialCard {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = cx.theme().palette;
-        let copy = ModelsCopy::current(cx);
-        let invalid = self.failure.is_some();
-        self.key.update(cx, |key, cx| {
-            key.configure(
-                copy.text("keyPlaceholder"),
-                self.busy || self.options.read_only,
-                invalid,
-                cx,
-            );
-        });
-        let weak_cancel = cx.weak_entity();
-        let weak_save = cx.weak_entity();
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(10.))
-            .mt(px(10.))
-            .p(px(12.))
-            .rounded(px(radius::LG))
-            .border(px(0.5))
-            .border_color(p.alias_border_l3)
-            .bg(p.alias_bg_module_platform)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(6.))
-                    .child(field_label(copy.text("keyInput"), cx))
-                    .child(self.key.clone()),
-            )
-            .children(self.failure.clone().map(|failure| error_text(failure, cx)))
-            .child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .gap(px(8.))
-                    .child(small_button(
-                        "provider-credential-cancel",
-                        copy.text("cancel"),
-                        self.busy,
-                        false,
-                        cx,
-                        move |_, cx| {
-                            let _ = weak_cancel.update(cx, |view, cx| view.cancel(cx));
-                        },
-                    ))
-                    .child(small_button(
-                        "provider-credential-apply",
-                        copy.text(if self.busy { "applying" } else { "apply" }),
-                        self.busy || self.options.read_only,
-                        false,
-                        cx,
-                        move |_, cx| {
-                            let _ = weak_save.update(cx, |view, cx| view.save(cx));
-                        },
-                    )),
-            )
-    }
-}
-
 /// Native Models settings section. It renders the exact joined provider projection
 /// from `ModelsSettingsStore`; writes go through the same credentials, settings,
 /// and discovery host operations as the oracle assembly.
@@ -404,9 +175,11 @@ pub struct ModelsSettingsSection {
     schema: Arc<dyn SettingsSchemaOperations>,
     write: Arc<dyn ModelsWriteHost>,
     custom_host: Rc<dyn CustomProviderHost>,
+    model_host: Rc<dyn ModelListHost>,
     editing: Option<String>,
-    credential_card: Option<Entity<ProviderCredentialCard>>,
+    profile_card: Option<Entity<ProviderProfileEditor>>,
     add_open: bool,
+    add_catalog_mode: bool,
     custom_card: Option<Entity<CustomProviderCard>>,
     delete_target: Option<ProviderIdentity>,
     deleting: bool,
@@ -424,6 +197,7 @@ impl ModelsSettingsSection {
         schema: Arc<dyn SettingsSchemaOperations>,
         write: Arc<dyn ModelsWriteHost>,
         custom_host: Rc<dyn CustomProviderHost>,
+        model_host: Rc<dyn ModelListHost>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -449,9 +223,11 @@ impl ModelsSettingsSection {
             schema,
             write,
             custom_host,
+            model_host,
             editing: None,
-            credential_card: None,
+            profile_card: None,
             add_open: false,
+            add_catalog_mode: true,
             custom_card: None,
             delete_target: None,
             deleting: false,
@@ -469,6 +245,7 @@ impl ModelsSettingsSection {
         store: Arc<ModelsSettingsStore>,
         write: Arc<dyn ModelsWriteHost>,
         custom_host: Rc<dyn CustomProviderHost>,
+        model_host: Rc<dyn ModelListHost>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -477,6 +254,7 @@ impl ModelsSettingsSection {
             Arc::new(NativeSettingsSchemaOperations::default()),
             write,
             custom_host,
+            model_host,
             window,
             cx,
         )
@@ -505,65 +283,72 @@ impl ModelsSettingsSection {
         }
     }
 
-    fn open_credential_editor(
+    fn open_profile_editor(
         &mut self,
         row: ProviderRow,
+        setup: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let route = row.entry.declaration.clone();
-        let target = row_target(&row);
-        let write_reference =
-            row.api_key_env.is_none() && row.entry.declaration.settings_ns == "llm-pi-ai";
-        let credential = if row.api_key_env.is_some() {
-            row.credential.clone()
-        } else {
-            row.derived_credential.clone()
+        let state = self.store.snapshot();
+        let Some(namespace) = state.namespaces.get(&route.settings_ns).cloned() else {
+            return;
         };
         let card = cx.new(|cx| {
-            ProviderCredentialCard::new(
-                ProviderCredentialOptions {
-                    target,
-                    credential_configured: credential
-                        .as_ref()
-                        .is_some_and(|credential| credential.configured),
-                    credential_writable: credential
-                        .as_ref()
-                        .is_some_and(|credential| credential.writable),
-                    credential_masked: credential
-                        .as_ref()
-                        .and_then(|credential| credential.masked.clone()),
-                    write_reference_in_profile: write_reference,
-                    read_only: !self.store.snapshot().writable,
+            ProviderProfileEditor::new(
+                ProviderProfileEditorOptions {
+                    provider: route.provider.clone(),
+                    display_name: route.display_name.clone(),
+                    declared: route.declared,
+                    namespace,
+                    settings_path: route.settings_path.clone(),
+                    default_base_url: route.default_base_url.clone(),
+                    base_url_env: route.base_url_env.clone().unwrap_or_default(),
+                    native_auth: route.native_auth.clone(),
+                    credential: row.credential.clone(),
+                    credential_checks: row.credential_checks.clone().unwrap_or_default(),
+                    read_only: !state.writable,
+                    credential_only: false,
+                    credential_required: false,
+                    auto_focus_credential: false,
+                    cancel_label_key: None,
+                    submit_label_key: None,
+                    submit_busy_label_key: None,
                 },
+                self.schema.clone(),
                 self.write.clone(),
+                self.model_host.clone(),
                 window,
                 cx,
             )
         });
         let saved_route = route.provider.clone();
         let subscription = cx.subscribe(&card, move |view, _, event, cx| match event {
-            ProviderCredentialEvent::Close(changed) => {
-                view.credential_card = None;
+            ProviderProfileEditorEvent::Close(changed) => {
+                view.profile_card = None;
                 view.editing = None;
                 view.add_open = false;
+                if setup && !*changed {
+                    view.dismissed_setup.insert(saved_route.clone());
+                }
                 if *changed {
                     view.saved_provider = Some(saved_route.clone());
                     view.refresh(cx);
                 }
                 cx.notify();
             }
-            ProviderCredentialEvent::Busy(_) => {}
+            ProviderProfileEditorEvent::Busy(_) => {}
         });
         self._gpui_subscriptions.push(subscription);
-        self.credential_card = Some(card);
+        self.profile_card = Some(card);
         self.editing = Some(route.provider);
     }
 
     fn open_row_editor(&mut self, provider: &str, window: &mut Window, cx: &mut Context<Self>) {
         if self.editing.as_deref() == Some(provider) {
             self.editing = None;
-            self.credential_card = None;
+            self.profile_card = None;
             cx.notify();
             return;
         }
@@ -583,7 +368,7 @@ impl ModelsSettingsSection {
         self.add_open = false;
         self.custom_card = None;
         self.saved_provider = None;
-        self.open_credential_editor(row, window, cx);
+        self.open_profile_editor(row, false, window, cx);
     }
 
     fn open_custom(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -721,6 +506,25 @@ impl ModelsSettingsSection {
             route.display_name.clone()
         };
         let setup = needs_setup(row, any_usable) && !self.dismissed_setup.contains(&route.provider);
+        if setup {
+            if self.editing.as_deref() != Some(provider.as_str()) || self.profile_card.is_none() {
+                self.open_profile_editor(row.clone(), true, window, cx);
+            }
+            let mut card = div()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .py(px(12.))
+                .border_b(px(0.5))
+                .border_color(p.alias_border_l2);
+            if let Some(error) = &route.error {
+                card = card.child(error_text(error.clone(), cx));
+            }
+            if let Some(editor) = &self.profile_card {
+                card = card.child(editor.clone());
+            }
+            return card;
+        }
         let mut identity = div().flex().items_center().gap(px(8.)).min_w(px(0.)).child(
             div()
                 .text_size(px(14.))
@@ -823,15 +627,7 @@ impl ModelsSettingsSection {
         if let Some(error) = &route.error {
             card = card.child(error_text(error.clone(), cx));
         }
-        if setup {
-            card = card.child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(p.alias_label_secondary)
-                    .child(copy.text("addCatalogHint")),
-            );
-        }
-        if open && let Some(editor) = &self.credential_card {
+        if open && let Some(editor) = &self.profile_card {
             card = card.child(editor.clone());
         }
         let _ = window;
@@ -962,41 +758,115 @@ impl Render for ModelsSettingsSection {
                 .border(px(0.5))
                 .border_color(p.alias_border_l3)
                 .bg(p.alias_bg_module_platform);
-            if !addable.is_empty() {
-                add = add.child(field_label(copy.text("addCatalog"), cx)).child(
+            let catalog_available = !addable.is_empty();
+            let both = catalog_available && custom_available;
+            if both {
+                let catalog_weak = cx.weak_entity();
+                let custom_weak = cx.weak_entity();
+                add = add.child(
                     div()
-                        .text_size(px(12.))
-                        .text_color(p.alias_label_secondary)
-                        .child(copy.text("addCatalogHint")),
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(small_button(
+                            "models-add-mode-catalog",
+                            copy.text("addCatalog"),
+                            self.add_catalog_mode,
+                            false,
+                            cx,
+                            move |_, cx| {
+                                let _ = catalog_weak.update(cx, |view, cx| {
+                                    view.add_catalog_mode = true;
+                                    cx.notify();
+                                });
+                            },
+                        ))
+                        .child(small_button(
+                            "models-add-mode-custom",
+                            copy.text("addCustom"),
+                            !self.add_catalog_mode,
+                            false,
+                            cx,
+                            move |_, cx| {
+                                let _ = custom_weak.update(cx, |view, cx| {
+                                    view.add_catalog_mode = false;
+                                    cx.notify();
+                                });
+                            },
+                        )),
                 );
+            } else {
+                add = add.child(field_label(
+                    copy.text(if catalog_available {
+                        "addCatalog"
+                    } else {
+                        "addCustom"
+                    }),
+                    cx,
+                ));
+            }
+            add = add.child(
+                div()
+                    .text_size(px(12.))
+                    .text_color(p.alias_label_secondary)
+                    .child(copy.text(if self.add_catalog_mode {
+                        "addCatalogHint"
+                    } else {
+                        "addCustomHint"
+                    })),
+            );
+            if self.add_catalog_mode && catalog_available {
+                let mut picker = div().flex().flex_col().gap(px(6.));
                 for row in addable.clone() {
                     let provider = row.entry.declaration.provider.clone();
                     let name = row.entry.declaration.display_name.clone();
+                    let selected = self.editing.as_deref() == Some(provider.as_str());
                     let weak = cx.weak_entity();
-                    add = add.child(
+                    picker = picker.child(
                         div()
                             .flex()
                             .items_center()
                             .justify_between()
                             .gap(px(8.))
-                            .child(name)
+                            .child(
+                                div()
+                                    .text_size(px(13.))
+                                    .text_color(if selected {
+                                        p.alias_state_business_primary
+                                    } else {
+                                        p.alias_label_primary
+                                    })
+                                    .child(name),
+                            )
                             .child(small_button(
                                 gpui::ElementId::Name(format!("models-adopt-{provider}").into()),
-                                copy.text("edit"),
+                                copy.text(if selected { "cancel" } else { "edit" }),
                                 !state.writable,
                                 false,
                                 cx,
                                 move |window, cx| {
                                     let row = row.clone();
                                     let _ = weak.update(cx, |view, cx| {
-                                        view.open_credential_editor(row, window, cx)
+                                        if view.editing.as_deref()
+                                            == Some(row.entry.declaration.provider.as_str())
+                                        {
+                                            view.profile_card = None;
+                                            view.editing = None;
+                                            cx.notify();
+                                        } else {
+                                            view.open_profile_editor(row, false, window, cx)
+                                        }
                                     });
                                 },
                             )),
                     );
                 }
+                add = add.child(picker);
+                if let Some(card) = &self.profile_card {
+                    add = add.child(card.clone());
+                }
             }
-            if custom_available {
+            if !self.add_catalog_mode && custom_available {
                 if let Some(card) = &self.custom_card {
                     add = add.child(card.clone());
                 } else {
@@ -1012,12 +882,6 @@ impl Render for ModelsSettingsSection {
                         },
                     ));
                 }
-                add = add.child(
-                    div()
-                        .text_size(px(12.))
-                        .text_color(p.alias_label_secondary)
-                        .child(copy.text("addCustomHint")),
-                );
             }
             let weak = cx.weak_entity();
             add = add.child(div().flex().justify_end().child(small_button(
@@ -1030,7 +894,7 @@ impl Render for ModelsSettingsSection {
                     let _ = weak.update(cx, |view, cx| {
                         view.add_open = false;
                         view.custom_card = None;
-                        view.credential_card = None;
+                        view.profile_card = None;
                         view.editing = None;
                         cx.notify();
                     });
@@ -1045,13 +909,37 @@ impl Render for ModelsSettingsSection {
                 !state.writable || state.status != ModelsStatus::Ready,
                 false,
                 cx,
-                move |_, cx| {
+                move |window, cx| {
                     let _ = weak.update(cx, |view, cx| {
                         if view.store.snapshot().status == ModelsStatus::Ready {
                             view.add_open = true;
+                            view.add_catalog_mode = view.store.snapshot().rows.iter().any(|row| {
+                                !row.configured
+                                    && view
+                                        .store
+                                        .snapshot()
+                                        .namespaces
+                                        .contains_key(&row.entry.declaration.settings_ns)
+                            });
                             view.editing = None;
-                            view.credential_card = None;
+                            view.profile_card = None;
                             view.saved_provider = None;
+                            if view.add_catalog_mode
+                                && let Some(row) =
+                                    view.store
+                                        .snapshot()
+                                        .rows
+                                        .iter()
+                                        .find(|row| {
+                                            !row.configured
+                                                && view.store.snapshot().namespaces.contains_key(
+                                                    &row.entry.declaration.settings_ns,
+                                                )
+                                        })
+                                        .cloned()
+                            {
+                                view.open_profile_editor(row, false, window, cx);
+                            }
                             cx.notify();
                         }
                     });
