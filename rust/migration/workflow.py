@@ -7,12 +7,32 @@ MANIFEST_PATH = ROOT / "rust/migration/manifest.json"
 REPO = "sloemo01/deepseek-harness"
 BASE_BRANCH = "gpui-rust-rewrite"
 ORIGINAL_REPO = "deepseek-ai/deepseek-harness"
+MAIN_CHECKOUT = "/Users/devin/repos/deepseek-harness"
+WORKTREE_ROOT = "/Users/devin/dsh-shared-agent-worktrees"
+CARGO_TARGET = "/Users/devin/dsh-shared-cargo-target/target"
+REMOTE = "fork"
+
+
+def worktree_setup(label, branch, start_ref):
+    path = f"{WORKTREE_ROOT}/{label}"
+    return f"""Shared-VM isolation setup (mandatory):
+1. You are one of at most 3 agents sharing this VM. Never edit or switch branches in `{MAIN_CHECKOUT}` directly, and never touch another agent's worktree.
+2. Create your own isolated worktree exactly at `{path}`:
+   `git -C {MAIN_CHECKOUT} fetch {REMOTE} '+refs/heads/*:refs/remotes/{REMOTE}/*'`
+   `git -C {MAIN_CHECKOUT} worktree remove --force {path} 2>/dev/null || true`
+   `git -C {MAIN_CHECKOUT} worktree add --force -B {branch} {path} {REMOTE}/{start_ref}`
+3. Work only inside `{path}`. Use `CARGO_TARGET_DIR={CARGO_TARGET}` for every cargo command so agents share compilation cache safely.
+4. Commit there and push with `git push {REMOTE} HEAD:refs/heads/{branch}`. Do not open a PR.
+5. Before finishing, after every change is pushed, remove only your own worktree with `git -C {MAIN_CHECKOUT} worktree remove --force {path}` to preserve shared disk space. Never remove another agent's worktree.
+"""
 
 USER_REQUEST = """https://github.com/deepseek-ai/deepseek-harness rewrite this application to gpui ui same, backend same all same but in gpui the whole thing should look behave feel and work the same in gpui, u can clone and do what is necessary, and use 100 subagents
 
 Follow-up requirements:
 - "do 200 subagents fuck i want same ui and every pixel for pixel gpui clone"
 - "write backend whole thing in rust"
+- "put all agents in swe 2.1 free"
+- User authorized the only available free execution route: "Yes — use shared-VM agents, max 3 concurrent"
 """
 
 DOMAINS = [
@@ -134,7 +154,7 @@ def architecture_prompt(domain):
 USER REQUEST (verbatim):
 {USER_REQUEST}
 
-Repository: {REPO}, a fork of {ORIGINAL_REPO}. Inspect the original TypeScript implementation in the checkout. Do not edit, commit, or push anything.
+Repository: {REPO}, a fork of {ORIGINAL_REPO}. Inspect the original TypeScript implementation in `{MAIN_CHECKOUT}`. You share this VM with other agents: read only, and do not edit, commit, switch branches, or push anything.
 
 Your domain is `{domain}`: {title}.
 
@@ -172,10 +192,7 @@ Repository: {REPO}, a fork of {ORIGINAL_REPO}.
 Base branch: `{BASE_BRANCH}` (contains the compiling Rust scaffold and migration manifest).
 Your output branch must be `{branch}`.
 
-Setup:
-1. Work in the repository checkout supplied for {REPO}.
-2. Fetch and checkout the base branch exactly: `git fetch origin {BASE_BRANCH}:{BASE_BRANCH} && git checkout -B {branch} {BASE_BRANCH}`.
-3. Do not open a PR.
+{worktree_setup(unit["id"], branch, BASE_BRANCH)}
 
 Assigned migration unit (authoritative JSON):
 {unit_json}
@@ -239,7 +256,8 @@ Repository: {REPO}. Base branch: `{BASE_BRANCH}`. Output branch: `{branch}`.
 Integrate the implementation branches for domains {json.dumps(domains)}. Unit branch inventory and reported gaps:
 {units_json}
 
-Setup: fetch `{BASE_BRANCH}`, checkout `-B {branch} {BASE_BRANCH}`, then fetch and merge every listed implementation branch that exists. Do not open a PR.
+{worktree_setup(f"integrate-{slug}", branch, BASE_BRANCH)}
+After creating the worktree, fetch and merge every listed implementation branch that exists from `{REMOTE}`. Do not open a PR.
 
 Integration rules:
 - Preserve all implementation work. Unit directories are disjoint by design; resolve Cargo.toml and other rare conflicts by unioning dependencies/config, never by deleting implementations.
@@ -266,7 +284,8 @@ USER REQUEST (verbatim):
 {USER_REQUEST}
 
 Repository: {REPO}. Input branch: `{source_branch}`. Output branch: `{branch}`.
-Checkout `-B {branch} {source_branch}` after fetching it. Do not open a PR.
+{worktree_setup(f"compile-{slug}", branch, source_branch)}
+Do not open a PR.
 
 Your compile-fix area is `{area}` corresponding to migration domains `{domain_text}`. Fix build/type/module integration failures only in crates whose source domains are `{domain_text}`. Use `rust/migration/manifest.json` to identify those crates. Do not edit crates owned by another area except for narrow public contract corrections absolutely required to compile, and document any such edit.
 
@@ -284,7 +303,8 @@ USER REQUEST (verbatim):
 
 Repository: {REPO}. Base branch: `{BASE_BRANCH}`. Output branch: `devin/gpui-assembled`.
 
-Fetch base and checkout `-B devin/gpui-assembled {BASE_BRANCH}`. Merge these domain integration branches first: {json.dumps(domain_branches)}. Then merge these compile-fix branches: {json.dumps(fix_branches)}. If a branch is missing, continue and report it. Do not open a PR.
+{worktree_setup("final-assembly", "devin/gpui-assembled", BASE_BRANCH)}
+Merge these domain integration branches first: {json.dumps(domain_branches)}. Then merge these compile-fix branches: {json.dumps(fix_branches)}. Fetch each from `{REMOTE}`; if a branch is missing, continue and report it. Do not open a PR.
 
 Resolve conflicts by preserving implementation behavior and unioning dependencies. Never resolve by deleting migration units. After merging, fix cross-domain compile errors narrowly, run `cargo fmt` and `cargo check --workspace` from `rust/`, and push `HEAD:devin/gpui-assembled`.
 
@@ -293,6 +313,7 @@ Return structured output only.
 
 
 def validation_prompt(kind, branch):
+    validation_branch = f"devin/gpui-validation-{kind}"
     details = {
         "backend-behavior": "Compare the Rust backend architecture and implemented behavior against the TypeScript backend: plugin lifecycle, agent loop, session events, tools, persistence, cancellation, streaming, and error behavior.",
         "protocol-persistence": "Compare wire protocols, Remote RPC shapes, WebSocket stream behavior, authentication admission, HTTP routes, config semantics, SQLite/JSONL/session persistence, and SDK/API compatibility.",
@@ -304,7 +325,9 @@ def validation_prompt(kind, branch):
 USER REQUEST (verbatim):
 {USER_REQUEST}
 
-Repository: {REPO}. Validate branch `{branch}`. Do not open a PR. Prefer read-only validation; if you make a tiny correction, commit it to a separate branch named `devin/gpui-validation-{kind}` and report it.
+Repository: {REPO}. Validate branch `{branch}`.
+{worktree_setup(f"validate-{kind}", validation_branch, branch)}
+Prefer read-only validation; if you make a tiny correction, commit and push it to `{validation_branch}` and report it. Do not open a PR.
 
 Validation focus: {details}
 
@@ -314,17 +337,21 @@ Return structured output only.
 """
 
 
+SHARED_AGENT_LIMIT = asyncio.Semaphore(3)
+
+
 async def safe_agent(prompt, phase, schema, label, fallback):
     try:
-        return await agent(
-            prompt,
-            phase=phase,
-            schema=schema,
-            label=label,
-            mode="ultra",
-            repos=[REPO],
-            soft_time_limit_minutes=60,
-        )
+        # User explicitly authorized: "Yes — use shared-VM agents, max 3 concurrent"
+        async with SHARED_AGENT_LIMIT:
+            return await agent(
+                prompt,
+                phase=phase,
+                schema=schema,
+                label=label,
+                vm_mode="shared",
+                soft_time_limit_minutes=60,
+            )
     except Exception as exc:
         result = dict(fallback)
         result["status"] = "agent-error"
@@ -344,7 +371,7 @@ async def main():
     implementation_labels = [unit["id"] for unit in units]
     await register_workflow({
         "name": "deepseek-harness-rust-gpui-200",
-        "description": "Exactly 200 agents rewriting DeepSeek Harness backend and UI in Rust/GPUI",
+        "description": "Exactly 200 shared-VM agents rewriting DeepSeek Harness backend and UI in Rust/GPUI",
         "product": "DeepSeek Harness Rust/GPUI migration",
         "soft_time_limit_minutes": 60,
         "phases": [
