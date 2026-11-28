@@ -1,0 +1,2516 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/SettingsRoot.tsx",
+      "bytes": 13164,
+      "lines": 285,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useId",
+                "local": "useId"
+              },
+              {
+                "imported": "useLayoutEffect",
+                "local": "useLayoutEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPortal",
+                "local": "createPortal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionIndicator",
+                "local": "ConnectionIndicator"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              },
+              {
+                "imported": "useModalLayer",
+                "local": "useModalLayer"
+              },
+              {
+                "imported": "IconAgentPresetOutlineMedium",
+                "local": "IconAgentPresetOutlineMedium"
+              },
+              {
+                "imported": "IconArchiveOutlineMedium",
+                "local": "IconArchiveOutlineMedium"
+              },
+              {
+                "imported": "IconCloseOutlineRegular",
+                "local": "IconCloseOutlineRegular"
+              },
+              {
+                "imported": "IconDataOutlineMedium",
+                "local": "IconDataOutlineMedium"
+              },
+              {
+                "imported": "IconPersonalizationOutlineMedium",
+                "local": "IconPersonalizationOutlineMedium"
+              },
+              {
+                "imported": "IconRemoteConnectionOutlineMedium",
+                "local": "IconRemoteConnectionOutlineMedium"
+              },
+              {
+                "imported": "IconSettingsOutlineMedium",
+                "local": "IconSettingsOutlineMedium"
+              },
+              {
+                "imported": "IconUserOutlineMedium",
+                "local": "IconUserOutlineMedium"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionIndicatorState",
+                "local": "ConnectionIndicatorState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRootComponentProps",
+                "local": "SettingsRootComponentProps"
+              },
+              {
+                "imported": "SettingsSectionRow",
+                "local": "SettingsSectionRow"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./SettingsRoot.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopUpdateIndicator.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateIndicator",
+                "local": "DesktopUpdateIndicator"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SettingsRoot"
+      ],
+      "exportDetails": [
+        {
+          "name": "SettingsRoot",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const RECOVERY_CONFIRMATION_MS = 2_000",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "RECOVERY_CONFIRMATION_MS",
+              "type": null,
+              "initializer": "2_000",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CONNECTING_MIN_VISIBLE_MS = 800",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CONNECTING_MIN_VISIBLE_MS",
+              "type": null,
+              "initializer": "800",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "navIcon",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function navIcon(id: string) {\n  if (id === 'account') return <IconUserOutlineMedium size={16} />\n  if (id === 'models') return <IconDataOutlineMedium size={16} />\n  if (id === 'agent-presets') return <IconAgentPresetOutlineMedium size={16} />\n  if (id === 'plugins') return <IconPersonalizationOutlineMedium size={16} />\n  if (id === 'archived-sessions') return <IconArchiveOutlineMedium size={16} />\n  if (id === 'remote-connection') return <IconRemoteConnectionOutlineMedium size={16} />\n  return <IconSettingsOutlineMedium size={16} />\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  if (id === 'account') return <IconUserOutlineMedium size={16} />\n  if (id === 'models') return <IconDataOutlineMedium size={16} />\n  if (id === 'agent-presets') return <IconAgentPresetOutlineMedium size={16} />\n  if (id === 'plugins') return <IconPersonalizationOutlineMedium size={16} />\n  if (id === 'archived-sessions') return <IconArchiveOutlineMedium size={16} />\n  if (id === 'remote-connection') return <IconRemoteConnectionOutlineMedium size={16} />\n  return <IconSettingsOutlineMedium size={16} />\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PanelProps",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type PanelProps = {\n  rows: readonly SettingsSectionRow[]\n  renderSlot: SettingsRootComponentProps['renderSlot']\n  renderFactorySlot: SettingsRootComponentProps['renderFactorySlot']\n  activeId: string | undefined\n  onSelect: (id: string) => void\n  onClose: () => void\n}",
+          "aliasType": "{\n  rows: readonly SettingsSectionRow[]\n  renderSlot: SettingsRootComponentProps['renderSlot']\n  renderFactorySlot: SettingsRootComponentProps['renderFactorySlot']\n  activeId: string | undefined\n  onSelect: (id: string) => void\n  onClose: () => void\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SettingsPanel",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {\n  // Entries can unmount underneath the requested id, so the render-time\n  // projection falls back to the first row when the id is gone.\n  const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id\n  const titleId = useId()\n\n  const panel = useRef<HTMLDivElement>(null)\n  useModalLayer(panel, true, onClose)\n\n  // Portalled beside #root like the Modal primitive: a covering surface mounted\n  // inside the root would precede the columns' chrome in document order, so a\n  // chrome row that declares window drag after it would override its subtraction.\n  // Beside the root, base.css's `body > :not(#root)` rule subtracts it instead.\n  return createPortal((\n    <div className={css.overlay} role=\"presentation\">\n      <div className={css.mask} aria-hidden=\"true\" onClick={onClose} />\n      <div ref={panel} tabIndex={-1} data-shortcut-modal=\"settings\" className={css.panel} role=\"dialog\" aria-modal=\"true\" aria-labelledby={titleId}>\n        {/* The four seats stay direct children of the panel and take their\n            places from its grid: title and header share the first row, the\n            navigation and the active section the second. */}\n        <div className={css.navTitle} id={titleId} tabIndex={-1}\n          data-modal-autofocus={active === undefined ? '' : undefined}>{renderSlot('settings.header', {})}</div>\n        <nav className={css.nav}>\n          <div className={css.navList}>\n            {rows.map(row => (\n              <button\n                key={row.id}\n                type=\"button\"\n                className={clsx(css.navCell, row.id === active && css.active)}\n                aria-current={row.id === active ? 'true' : undefined}\n                data-modal-autofocus={row.id === active ? '' : undefined}\n                onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}\n                onClick={() => { onSelect(row.id) }}\n              >\n                <span className={css.navIcon} aria-hidden=\"true\">\n                  {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {\n                    only: row.id, fallback: navIcon(row.id),\n                  })}\n                </span>\n                <span className={css.navLabel}>{row.label}</span>\n              </button>\n            ))}\n          </div>\n        </nav>\n        <div className={css.header}>\n          <div className={css.actions}>{renderSlot('settings.action', {})}</div>\n          <button type=\"button\" className={css.close} onClick={onClose}>\n            <IconCloseOutlineRegular size={14} />\n            <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>\n          </button>\n        </div>\n        <div className={css.options}>\n          {active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })}\n        </div>\n      </div>\n    </div>\n  ), document.body)\n}",
+          "params": [
+            {
+              "name": "{ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }",
+              "type": "PanelProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  // Entries can unmount underneath the requested id, so the render-time\n  // projection falls back to the first row when the id is gone.\n  const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id\n  const titleId = useId()\n\n  const panel = useRef<HTMLDivElement>(null)\n  useModalLayer(panel, true, onClose)\n\n  // Portalled beside #root like the Modal primitive: a covering surface mounted\n  // inside the root would precede the columns' chrome in document order, so a\n  // chrome row that declares window drag after it would override its subtraction.\n  // Beside the root, base.css's `body > :not(#root)` rule subtracts it instead.\n  return createPortal((\n    <div className={css.overlay} role=\"presentation\">\n      <div className={css.mask} aria-hidden=\"true\" onClick={onClose} />\n      <div ref={panel} tabIndex={-1} data-shortcut-modal=\"settings\" className={css.panel} role=\"dialog\" aria-modal=\"true\" aria-labelledby={titleId}>\n        {/* The four seats stay direct children of the panel and take their\n            places from its grid: title and header share the first row, the\n            navigation and the active section the second. */}\n        <div className={css.navTitle} id={titleId} tabIndex={-1}\n          data-modal-autofocus={active === undefined ? '' : undefined}>{renderSlot('settings.header', {})}</div>\n        <nav className={css.nav}>\n          <div className={css.navList}>\n            {rows.map(row => (\n              <button\n                key={row.id}\n                type=\"button\"\n                className={clsx(css.navCell, row.id === active && css.active)}\n                aria-current={row.id === active ? 'true' : undefined}\n                data-modal-autofocus={row.id === active ? '' : undefined}\n                onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}\n                onClick={() => { onSelect(row.id) }}\n              >\n                <span className={css.navIcon} aria-hidden=\"true\">\n                  {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {\n                    only: row.id, fallback: navIcon(row.id),\n                  })}\n                </span>\n                <span className={css.navLabel}>{row.label}</span>\n              </button>\n            ))}\n          </div>\n        </nav>\n        <div className={css.header}>\n          <div className={css.actions}>{renderSlot('settings.action', {})}</div>\n          <button type=\"button\" className={css.close} onClick={onClose}>\n            <IconCloseOutlineRegular size={14} />\n            <span className={css.hiddenLabel}>{renderSlot('settings.close', {})}</span>\n          </button>\n        </div>\n        <div className={css.options}>\n          {active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })}\n        </div>\n      </div>\n    </div>\n  ), document.body)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SettingsRoot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function SettingsRoot(props: SettingsRootComponentProps) {\n  const {\n    wide, reconnect, useConnectionState, useSections, useOnboardingSteps, useSessions, renderSlot, renderFactorySlot, t,\n    useDesktopUpdate, openDesktopUpdate, useStore, actions, useShortcuts,\n  } = props\n  const { open, activeId } = useStore(state => state)\n  const shortcut = useShortcuts(rows => rows.find(row => row.id === 'settings.open'))\n  const { close, openSection } = actions\n  const [requestedOnboarding, setRequestedOnboarding] = useState<string | undefined>()\n  const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())\n  const [showRecovery, setShowRecovery] = useState(false)\n  const [holdConnecting, setHoldConnecting] = useState(false)\n  const connectingShownAt = useRef<number | undefined>(undefined)\n\n  // The ledger tick keeps the nav rows fresh: registrants re-register with\n  // freshly localized text on locale change, and the trigger/header/close\n  // seats re-render through their own outlets' subscriptions.\n  const rows = useSections(s => s)\n  const desktopUpdate = useDesktopUpdate(state => state)\n  const connectionState = useConnectionState(state => state)\n  const previousConnectionState = useRef(connectionState)\n  const onboardingSteps = useOnboardingSteps(s => s)\n  const onboardingActive = useSessions((state) => {\n    const main = Object.values(state.byId)\n      .find(session => (session.retainedBy.mainView ?? 0) > 0)\n    return state.phase === 'ready' && (main === undefined || main.blank)\n  })\n  const onboardingStep = requestedOnboarding !== undefined\n    ? onboardingSteps.find(step => step.id === requestedOnboarding)\n    : onboardingActive\n      ? onboardingSteps.find(step => !completedOnboarding.has(step.id))\n      : undefined\n\n  useEffect(() => {\n    if (onboardingActive) return\n    setCompletedOnboarding(new Set())\n  }, [onboardingActive])\n\n  const onboardingStepSeen = useRef(onboardingStep)\n  // An onboarding step owns the viewport and marks `#root` inert. The panel portals\n  // beside `#root`, outside that mark, so a step that appears while the panel is open\n  // takes the panel down rather than leaving it focusable behind the onboarding mask.\n  useEffect(() => {\n    const appeared = onboardingStepSeen.current === undefined && onboardingStep !== undefined\n    onboardingStepSeen.current = onboardingStep\n    if (appeared && open) close()\n  }, [onboardingStep, open, close])\n\n  useLayoutEffect(() => {\n    const previous = previousConnectionState.current\n    previousConnectionState.current = connectionState\n    if (connectionState !== 'connected') {\n      setShowRecovery(false)\n      return\n    }\n    if (previous !== 'disconnected' && previous !== 'connecting') return\n    setShowRecovery(true)\n  }, [connectionState])\n\n  // The confirmation window starts when the recovered pill becomes visible,\n  // which the connecting minimum-visible hold can delay past the transition.\n  useLayoutEffect(() => {\n    if (!showRecovery || holdConnecting) return\n    const timeout = window.setTimeout(() => { setShowRecovery(false) }, RECOVERY_CONFIRMATION_MS)\n    return () => { window.clearTimeout(timeout) }\n  }, [showRecovery, holdConnecting])\n\n  useLayoutEffect(() => {\n    if (connectionState === 'connecting') {\n      connectingShownAt.current = Date.now()\n      return\n    }\n    const shownAt = connectingShownAt.current\n    if (shownAt === undefined) return\n    connectingShownAt.current = undefined\n    const remaining = CONNECTING_MIN_VISIBLE_MS - (Date.now() - shownAt)\n    if (remaining <= 0) return\n    setHoldConnecting(true)\n    const timeout = window.setTimeout(() => { setHoldConnecting(false) }, remaining)\n    return () => {\n      window.clearTimeout(timeout)\n      setHoldConnecting(false)\n    }\n  }, [connectionState])\n\n  const completeOnboardingStep = useCallback((id: string) => {\n    setRequestedOnboarding(undefined)\n    setCompletedOnboarding((previous) => {\n      if (previous.has(id)) return previous\n      return new Set([...previous, id])\n    })\n  }, [])\n\n  let connectionIndicator: ConnectionIndicatorState | undefined\n  if (connectionState === 'connecting' || holdConnecting) {\n    connectionIndicator = 'connecting'\n  } else if (connectionState === 'disconnected') {\n    connectionIndicator = 'disconnected'\n  } else if (showRecovery) {\n    connectionIndicator = 'recovered'\n  }\n\n  const openSettings = (sectionId?: string): void => {\n    if (sectionId === undefined) actions.open()\n    else actions.openSection(sectionId)\n  }\n\n  return (\n    <>\n      <div className={css.noticeRow} hidden={!wide}><div className={css.notice}>{renderSlot('settings.notice', { openSettings })}</div></div>\n      <div className={clsx(css.triggerRow, !wide && css.railRow)}>\n        {renderSlot('settings.launcher', {\n          wide, settingsOpen: open, openSettings,\n          ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),\n          openOnboarding: (id) => { close(); setRequestedOnboarding(id) },\n        }, { fallback: <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>\n          <button\n            type=\"button\"\n            className={clsx(css.trigger, !wide && css.rail)}\n            aria-label={t('trigger')}\n            aria-keyshortcuts={shortcut?.aria}\n            aria-haspopup=\"dialog\"\n            aria-expanded={open}\n            onClick={() => { actions.open() }}\n          >\n            {renderSlot('settings.trigger', { wide })}\n          </button>\n        </Tooltip> })}\n        <ConnectionIndicator\n          state={wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}\n          disconnectedLabel={t('connection.error')}\n          connectingLabel={t('connection.connecting')}\n          recoveredLabel={t('connection.connected')}\n          reconnectActionLabel={t('connection.reconnect')}\n          restartActionLabel={t('connection.restart')}\n          onReconnect={reconnect}\n        />\n        <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}\n          t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />\n      </div>\n      {open && (\n        <SettingsPanel\n          rows={rows}\n          renderSlot={renderSlot}\n          renderFactorySlot={renderFactorySlot}\n          activeId={activeId}\n          onSelect={actions.select}\n          onClose={close}\n        />\n      )}\n      {/* Dialog chrome and `#root` inert ownership live inside each step's\n          visible branch. A step still deciding (private facts loading)\n          renders null, so nothing paints or blocks while it decides. */}\n      {onboardingStep !== undefined && renderSlot('settings.onboarding', {\n        stepId: onboardingStep.id,\n        explicit: requestedOnboarding !== undefined,\n        complete: () => { completeOnboardingStep(onboardingStep.id) },\n        openSection,\n      }, { only: onboardingStep.id })}\n    </>\n  )\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "SettingsRootComponentProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const {\n    wide, reconnect, useConnectionState, useSections, useOnboardingSteps, useSessions, renderSlot, renderFactorySlot, t,\n    useDesktopUpdate, openDesktopUpdate, useStore, actions, useShortcuts,\n  } = props\n  const { open, activeId } = useStore(state => state)\n  const shortcut = useShortcuts(rows => rows.find(row => row.id === 'settings.open'))\n  const { close, openSection } = actions\n  const [requestedOnboarding, setRequestedOnboarding] = useState<string | undefined>()\n  const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())\n  const [showRecovery, setShowRecovery] = useState(false)\n  const [holdConnecting, setHoldConnecting] = useState(false)\n  const connectingShownAt = useRef<number | undefined>(undefined)\n\n  // The ledger tick keeps the nav rows fresh: registrants re-register with\n  // freshly localized text on locale change, and the trigger/header/close\n  // seats re-render through their own outlets' subscriptions.\n  const rows = useSections(s => s)\n  const desktopUpdate = useDesktopUpdate(state => state)\n  const connectionState = useConnectionState(state => state)\n  const previousConnectionState = useRef(connectionState)\n  const onboardingSteps = useOnboardingSteps(s => s)\n  const onboardingActive = useSessions((state) => {\n    const main = Object.values(state.byId)\n      .find(session => (session.retainedBy.mainView ?? 0) > 0)\n    return state.phase === 'ready' && (main === undefined || main.blank)\n  })\n  const onboardingStep = requestedOnboarding !== undefined\n    ? onboardingSteps.find(step => step.id === requestedOnboarding)\n    : onboardingActive\n      ? onboardingSteps.find(step => !completedOnboarding.has(step.id))\n      : undefined\n\n  useEffect(() => {\n    if (onboardingActive) return\n    setCompletedOnboarding(new Set())\n  }, [onboardingActive])\n\n  const onboardingStepSeen = useRef(onboardingStep)\n  // An onboarding step owns the viewport and marks `#root` inert. The panel portals\n  // beside `#root`, outside that mark, so a step that appears while the panel is open\n  // takes the panel down rather than leaving it focusable behind the onboarding mask.\n  useEffect(() => {\n    const appeared = onboardingStepSeen.current === undefined && onboardingStep !== undefined\n    onboardingStepSeen.current = onboardingStep\n    if (appeared && open) close()\n  }, [onboardingStep, open, close])\n\n  useLayoutEffect(() => {\n    const previous = previousConnectionState.current\n    previousConnectionState.current = connectionState\n    if (connectionState !== 'connected') {\n      setShowRecovery(false)\n      return\n    }\n    if (previous !== 'disconnected' && previous !== 'connecting') return\n    setShowRecovery(true)\n  }, [connectionState])\n\n  // The confirmation window starts when the recovered pill becomes visible,\n  // which the connecting minimum-visible hold can delay past the transition.\n  useLayoutEffect(() => {\n    if (!showRecovery || holdConnecting) return\n    const timeout = window.setTimeout(() => { setShowRecovery(false) }, RECOVERY_CONFIRMATION_MS)\n    return () => { window.clearTimeout(timeout) }\n  }, [showRecovery, holdConnecting])\n\n  useLayoutEffect(() => {\n    if (connectionState === 'connecting') {\n      connectingShownAt.current = Date.now()\n      return\n    }\n    const shownAt = connectingShownAt.current\n    if (shownAt === undefined) return\n    connectingShownAt.current = undefined\n    const remaining = CONNECTING_MIN_VISIBLE_MS - (Date.now() - shownAt)\n    if (remaining <= 0) return\n    setHoldConnecting(true)\n    const timeout = window.setTimeout(() => { setHoldConnecting(false) }, remaining)\n    return () => {\n      window.clearTimeout(timeout)\n      setHoldConnecting(false)\n    }\n  }, [connectionState])\n\n  const completeOnboardingStep = useCallback((id: string) => {\n    setRequestedOnboarding(undefined)\n    setCompletedOnboarding((previous) => {\n      if (previous.has(id)) return previous\n      return new Set([...previous, id])\n    })\n  }, [])\n\n  let connectionIndicator: ConnectionIndicatorState | undefined\n  if (connectionState === 'connecting' || holdConnecting) {\n    connectionIndicator = 'connecting'\n  } else if (connectionState === 'disconnected') {\n    connectionIndicator = 'disconnected'\n  } else if (showRecovery) {\n    connectionIndicator = 'recovered'\n  }\n\n  const openSettings = (sectionId?: string): void => {\n    if (sectionId === undefined) actions.open()\n    else actions.openSection(sectionId)\n  }\n\n  return (\n    <>\n      <div className={css.noticeRow} hidden={!wide}><div className={css.notice}>{renderSlot('settings.notice', { openSettings })}</div></div>\n      <div className={clsx(css.triggerRow, !wide && css.railRow)}>\n        {renderSlot('settings.launcher', {\n          wide, settingsOpen: open, openSettings,\n          ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),\n          openOnboarding: (id) => { close(); setRequestedOnboarding(id) },\n        }, { fallback: <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>\n          <button\n            type=\"button\"\n            className={clsx(css.trigger, !wide && css.rail)}\n            aria-label={t('trigger')}\n            aria-keyshortcuts={shortcut?.aria}\n            aria-haspopup=\"dialog\"\n            aria-expanded={open}\n            onClick={() => { actions.open() }}\n          >\n            {renderSlot('settings.trigger', { wide })}\n          </button>\n        </Tooltip> })}\n        <ConnectionIndicator\n          state={wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}\n          disconnectedLabel={t('connection.error')}\n          connectingLabel={t('connection.connecting')}\n          recoveredLabel={t('connection.connected')}\n          reconnectActionLabel={t('connection.reconnect')}\n          restartActionLabel={t('connection.restart')}\n          onReconnect={reconnect}\n        />\n        <DesktopUpdateIndicator wide={wide} hidden={connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}\n          t={t} view={desktopUpdate} onOpen={openDesktopUpdate} />\n      </div>\n      {open && (\n        <SettingsPanel\n          rows={rows}\n          renderSlot={renderSlot}\n          renderFactorySlot={renderFactorySlot}\n          activeId={activeId}\n          onSelect={actions.select}\n          onClose={close}\n        />\n      )}\n      {/* Dialog chrome and `#root` inert ownership live inside each step's\n          visible branch. A step still deciding (private facts loading)\n          renders null, so nothing paints or blocks while it decides. */}\n      {onboardingStep !== undefined && renderSlot('settings.onboarding', {\n        stepId: onboardingStep.id,\n        explicit: requestedOnboarding !== undefined,\n        complete: () => { completeOnboardingStep(onboardingStep.id) },\n        openSection,\n      }, { only: onboardingStep.id })}\n    </>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "IconUserOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "IconDataOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "IconAgentPresetOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "IconPersonalizationOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "IconArchiveOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "IconRemoteConnectionOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "IconSettingsOutlineMedium",
+          "props": {
+            "size": "{16}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "size",
+              "text": "{16}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "FirstLiteralToken",
+                "text": "16",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.overlay}",
+            "role": "\"presentation\""
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.overlay}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.overlay",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "role",
+              "text": "\"presentation\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.mask}",
+                "aria-hidden": "\"true\"",
+                "onClick": "{onClose}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.mask}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.mask",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-hidden",
+                  "text": "\"true\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClick",
+                  "text": "{onClose}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "onClose",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "ref": "{panel}",
+                "tabIndex": "{-1}",
+                "data-shortcut-modal": "\"settings\"",
+                "className": "{css.panel}",
+                "role": "\"dialog\"",
+                "aria-modal": "\"true\"",
+                "aria-labelledby": "{titleId}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "ref",
+                  "text": "{panel}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "panel",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "tabIndex",
+                  "text": "{-1}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PrefixUnaryExpression",
+                    "text": "-1",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "data-shortcut-modal",
+                  "text": "\"settings\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.panel}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.panel",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "role",
+                  "text": "\"dialog\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-modal",
+                  "text": "\"true\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-labelledby",
+                  "text": "{titleId}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "titleId",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": null,
+                  "text": "",
+                  "jsx": []
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.navTitle}",
+                    "id": "{titleId}",
+                    "tabIndex": "{-1}",
+                    "data-modal-autofocus": "{active === undefined ? '' : undefined}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.navTitle}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.navTitle",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "id",
+                      "text": "{titleId}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "titleId",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "tabIndex",
+                      "text": "{-1}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PrefixUnaryExpression",
+                        "text": "-1",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "data-modal-autofocus",
+                      "text": "{active === undefined ? '' : undefined}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ConditionalExpression",
+                        "text": "active === undefined ? '' : undefined",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "renderSlot('settings.header', {})",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "nav",
+                  "props": {
+                    "className": "{css.nav}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.nav}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.nav",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.navList}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.navList}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.navList",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "rows.map(row => (\n              <button\n                key={row.id}\n                type=\"button\"\n                className={clsx(css.navCell, row.id === active && css.active)}\n                aria-current={row.id === active ? 'true' : undefined}\n                data-modal-autofocus={row.id === active ? '' : undefined}\n                onFocus={(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}\n                onClick={() => { onSelect(row.id) }}\n              >\n                <span className={css.navIcon} aria-hidden=\"true\">\n                  {renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {\n                    only: row.id, fallback: navIcon(row.id),\n                  })}\n                </span>\n                <span className={css.navLabel}>{row.label}</span>\n              </button>\n            ))",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "button",
+                              "props": {
+                                "key": "{row.id}",
+                                "type": "\"button\"",
+                                "className": "{clsx(css.navCell, row.id === active && css.active)}",
+                                "aria-current": "{row.id === active ? 'true' : undefined}",
+                                "data-modal-autofocus": "{row.id === active ? '' : undefined}",
+                                "onFocus": "{(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}",
+                                "onClick": "{() => { onSelect(row.id) }}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "key",
+                                  "text": "{row.id}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "row.id",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "type",
+                                  "text": "\"button\"",
+                                  "valueKind": "StringLiteral",
+                                  "expression": null
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{clsx(css.navCell, row.id === active && css.active)}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "CallExpression",
+                                    "text": "clsx(css.navCell, row.id === active && css.active)",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "aria-current",
+                                  "text": "{row.id === active ? 'true' : undefined}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "ConditionalExpression",
+                                    "text": "row.id === active ? 'true' : undefined",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "data-modal-autofocus",
+                                  "text": "{row.id === active ? '' : undefined}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "ConditionalExpression",
+                                    "text": "row.id === active ? '' : undefined",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "onFocus",
+                                  "text": "{(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "ArrowFunction",
+                                    "text": "(event) => { event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }",
+                                    "jsx": []
+                                  }
+                                },
+                                {
+                                  "type": "attribute",
+                                  "name": "onClick",
+                                  "text": "{() => { onSelect(row.id) }}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "ArrowFunction",
+                                    "text": "() => { onSelect(row.id) }",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "span",
+                                  "props": {
+                                    "className": "{css.navIcon}",
+                                    "aria-hidden": "\"true\""
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "className",
+                                      "text": "{css.navIcon}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "css.navIcon",
+                                        "jsx": []
+                                      }
+                                    },
+                                    {
+                                      "type": "attribute",
+                                      "name": "aria-hidden",
+                                      "text": "\"true\"",
+                                      "valueKind": "StringLiteral",
+                                      "expression": null
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "renderSlot('settings.section.icon', { size: 16, active: row.id === active }, {\n                    only: row.id, fallback: navIcon(row.id),\n                  })",
+                                      "jsx": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "element",
+                                  "tag": "span",
+                                  "props": {
+                                    "className": "{css.navLabel}"
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "className",
+                                      "text": "{css.navLabel}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "css.navLabel",
+                                        "jsx": []
+                                      }
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "row.label",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.header}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.header}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.header",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.actions}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.actions}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.actions",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "renderSlot('settings.action', {})",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "button",
+                      "props": {
+                        "type": "\"button\"",
+                        "className": "{css.close}",
+                        "onClick": "{onClose}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "type",
+                          "text": "\"button\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.close}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.close",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{onClose}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "onClose",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "IconCloseOutlineRegular",
+                          "props": {
+                            "size": "{14}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{14}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "14",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.hiddenLabel}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.hiddenLabel}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.hiddenLabel",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "renderSlot('settings.close', {})",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.options}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.options}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.options",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "active !== undefined && renderFactorySlot('settings.section.view', { id: active, close: onClose })",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.noticeRow}",
+                "hidden": "{!wide}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.noticeRow}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.noticeRow",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "hidden",
+                  "text": "{!wide}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PrefixUnaryExpression",
+                    "text": "!wide",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.notice}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.notice}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.notice",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "renderSlot('settings.notice', { openSettings })",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{clsx(css.triggerRow, !wide && css.railRow)}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{clsx(css.triggerRow, !wide && css.railRow)}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "clsx(css.triggerRow, !wide && css.railRow)",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "CallExpression",
+                  "text": "renderSlot('settings.launcher', {\n          wide, settingsOpen: open, openSettings,\n          ...(shortcut?.keys.length ? { settingsShortcut: { keys: shortcut.keys, aria: shortcut.aria } } : {}),\n          openOnboarding: (id) => { close(); setRequestedOnboarding(id) },\n        }, { fallback: <Tooltip disabled={open} label={t('trigger')} shortcutKeys={shortcut?.keys}>\n          <button\n            type=\"button\"\n            className={clsx(css.trigger, !wide && css.rail)}\n            aria-label={t('trigger')}\n            aria-keyshortcuts={shortcut?.aria}\n            aria-haspopup=\"dialog\"\n            aria-expanded={open}\n            onClick={() => { actions.open() }}\n          >\n            {renderSlot('settings.trigger', { wide })}\n          </button>\n        </Tooltip> })",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "disabled": "{open}",
+                        "label": "{t('trigger')}",
+                        "shortcutKeys": "{shortcut?.keys}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "disabled",
+                          "text": "{open}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "open",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "label",
+                          "text": "{t('trigger')}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "CallExpression",
+                            "text": "t('trigger')",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "shortcutKeys",
+                          "text": "{shortcut?.keys}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "shortcut?.keys",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{clsx(css.trigger, !wide && css.rail)}",
+                            "aria-label": "{t('trigger')}",
+                            "aria-keyshortcuts": "{shortcut?.aria}",
+                            "aria-haspopup": "\"dialog\"",
+                            "aria-expanded": "{open}",
+                            "onClick": "{() => { actions.open() }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "type",
+                              "text": "\"button\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{clsx(css.trigger, !wide && css.rail)}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "CallExpression",
+                                "text": "clsx(css.trigger, !wide && css.rail)",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-label",
+                              "text": "{t('trigger')}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "CallExpression",
+                                "text": "t('trigger')",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-keyshortcuts",
+                              "text": "{shortcut?.aria}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "shortcut?.aria",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-haspopup",
+                              "text": "\"dialog\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-expanded",
+                              "text": "{open}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "open",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{() => { actions.open() }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "() => { actions.open() }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "renderSlot('settings.trigger', { wide })",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "ConnectionIndicator",
+                  "props": {
+                    "state": "{wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}",
+                    "disconnectedLabel": "{t('connection.error')}",
+                    "connectingLabel": "{t('connection.connecting')}",
+                    "recoveredLabel": "{t('connection.connected')}",
+                    "reconnectActionLabel": "{t('connection.reconnect')}",
+                    "restartActionLabel": "{t('connection.restart')}",
+                    "onReconnect": "{reconnect}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "state",
+                      "text": "{wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ConditionalExpression",
+                        "text": "wide && desktopUpdate.presentation?.phase !== 'installing' ? connectionIndicator : undefined",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "disconnectedLabel",
+                      "text": "{t('connection.error')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('connection.error')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "connectingLabel",
+                      "text": "{t('connection.connecting')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('connection.connecting')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "recoveredLabel",
+                      "text": "{t('connection.connected')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('connection.connected')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "reconnectActionLabel",
+                      "text": "{t('connection.reconnect')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('connection.reconnect')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "restartActionLabel",
+                      "text": "{t('connection.restart')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('connection.restart')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onReconnect",
+                      "text": "{reconnect}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "reconnect",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "DesktopUpdateIndicator",
+                  "props": {
+                    "wide": "{wide}",
+                    "hidden": "{connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}",
+                    "t": "{t}",
+                    "view": "{desktopUpdate}",
+                    "onOpen": "{openDesktopUpdate}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "wide",
+                      "text": "{wide}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "wide",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "hidden",
+                      "text": "{connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "BinaryExpression",
+                        "text": "connectionIndicator !== undefined && desktopUpdate.presentation?.phase !== 'installing'",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "t",
+                      "text": "{t}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "t",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "view",
+                      "text": "{desktopUpdate}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "desktopUpdate",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onOpen",
+                      "text": "{openDesktopUpdate}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "openDesktopUpdate",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "open && (\n        <SettingsPanel\n          rows={rows}\n          renderSlot={renderSlot}\n          renderFactorySlot={renderFactorySlot}\n          activeId={activeId}\n          onSelect={actions.select}\n          onClose={close}\n        />\n      )",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "SettingsPanel",
+                  "props": {
+                    "rows": "{rows}",
+                    "renderSlot": "{renderSlot}",
+                    "renderFactorySlot": "{renderFactorySlot}",
+                    "activeId": "{activeId}",
+                    "onSelect": "{actions.select}",
+                    "onClose": "{close}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "rows",
+                      "text": "{rows}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "rows",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "renderSlot",
+                      "text": "{renderSlot}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "renderSlot",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "renderFactorySlot",
+                      "text": "{renderFactorySlot}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "renderFactorySlot",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "activeId",
+                      "text": "{activeId}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "activeId",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onSelect",
+                      "text": "{actions.select}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "actions.select",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClose",
+                      "text": "{close}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "close",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": null,
+              "text": "",
+              "jsx": []
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "onboardingStep !== undefined && renderSlot('settings.onboarding', {\n        stepId: onboardingStep.id,\n        explicit: requestedOnboarding !== undefined,\n        complete: () => { completeOnboardingStep(onboardingStep.id) },\n        openSection,\n      }, { only: onboardingStep.id })",
+              "jsx": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "bytes": 14617,
+      "lines": 290,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionHandle",
+                "local": "ConnectionHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveSlotLabel",
+                "local": "resolveSlotLabel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "closeTopModal",
+                "local": "closeTopModal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-product-analytics/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsOnboardingStep",
+                "local": "SettingsOnboardingStep"
+              },
+              {
+                "imported": "SettingsRootInjected",
+                "local": "SettingsRootInjected"
+              },
+              {
+                "imported": "SettingsSectionRow",
+                "local": "SettingsSectionRow"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSettingsShellStore",
+                "local": "createSettingsShellStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsRoot.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRoot",
+                "local": "SettingsRoot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopUpdateIndicator.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateBadge",
+                "local": "DesktopUpdateBadge"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateBridge",
+                "local": "DesktopUpdateBridge"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./desktop-channel-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelSource",
+                "local": "DesktopChannelSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopChannelRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelRow",
+                "local": "DesktopChannelRow"
+              },
+              {
+                "imported": "DesktopChannelToast",
+                "local": "DesktopChannelToast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-update-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateSource",
+                "local": "DesktopUpdateSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chrome.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CloseLabel",
+                "local": "CloseLabel"
+              },
+              {
+                "imported": "HeaderContent",
+                "local": "HeaderContent"
+              },
+              {
+                "imported": "TriggerContent",
+                "local": "TriggerContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GeneralSection.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GeneralSection",
+                "local": "GeneralSection"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsSectionView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsSectionView",
+                "local": "SettingsSectionView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./CurrentVersionRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CurrentVersionRow",
+                "local": "CurrentVersionRow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DeveloperToolsRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeveloperToolsRow",
+                "local": "DeveloperToolsRow"
+              },
+              {
+                "imported": "DeveloperToolsRowInjected",
+                "local": "DeveloperToolsRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsDocumentAction.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentAction",
+                "local": "SettingsDocumentAction"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsDocumentAction.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentActionInjected",
+                "local": "SettingsDocumentActionInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./settings-document-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentStore",
+                "local": "SettingsDocumentStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./HostReleasePrompt.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostReleasePrompt",
+                "local": "HostReleasePrompt"
+              },
+              {
+                "imported": "HostReleasePromptInjected",
+                "local": "HostReleasePromptInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "SettingsKey",
+                "local": "SettingsKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  CloseLabelProps, HeaderContentProps, TriggerContentProps,\n} from './chrome.tsx'",
+          "module": "./chrome.tsx",
+          "typeOnly": true,
+          "exportClause": "{\n  CloseLabelProps, HeaderContentProps, TriggerContentProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  GeneralSectionComponentProps,\n} from './GeneralSection.tsx'",
+          "module": "./GeneralSection.tsx",
+          "typeOnly": true,
+          "exportClause": "{\n  GeneralSectionComponentProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsDocumentActionInjected, SettingsDocumentActionProps } from './SettingsDocumentAction.tsx'",
+          "module": "./SettingsDocumentAction.tsx",
+          "typeOnly": true,
+          "exportClause": "{ SettingsDocumentActionInjected, SettingsDocumentActionProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsDocumentState } from './settings-document-store.ts'",
+          "module": "./settings-document-store.ts",
+          "typeOnly": true,
+          "exportClause": "{ SettingsDocumentState }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { SettingsDocumentStore } from './settings-document-store.ts'",
+          "module": "./settings-document-store.ts",
+          "typeOnly": false,
+          "exportClause": "{ SettingsDocumentStore }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsKey } from './locales.ts'",
+          "module": "./locales.ts",
+          "typeOnly": true,
+          "exportClause": "{ SettingsKey }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Shell chrome + shell-owned General section copy. */\n    settings: SettingsKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Shell chrome + shell-owned General section copy. */\n    settings: SettingsKey\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const NS = 'settings'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'settings'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,\n    inject: (): DeveloperToolsRowInjected => ({\n      hooks: { developerTools: ctx.configForms.developerTools.enabled },\n      setEnabled: async (enabled) => {\n        const settings = ctx.configForms.get<{ enabled: boolean }>('ui-settings')\n        const previous = settings.getSnapshot().value?.enabled\n        const timestamp = Date.now()\n        await ctx.configForms.developerTools.setEnabled(enabled)\n        if (previous !== undefined && previous !== enabled && settings.getSnapshot().value?.enabled === enabled) {\n          ctx.get('productAnalytics')?.track('code_work_view_toggle', { is_enabled: enabled }, timestamp)\n        }\n      },\n    }),\n  }, DeveloperToolsRow))\n  // Version information follows the core preferences.\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,\n  }, CurrentVersionRow))\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')\n  const connection = ctx.get('connection') as ConnectionHandle\n  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop\n  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)\n  ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')\n  const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined\n  if (channelBridge !== undefined) {\n    const channel = new DesktopChannelSource(channelBridge)\n    ctx.effect(() => () => { channel.dispose() }, 'ui-settings-general: desktop channel')\n    ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n      name: 'settings.general.item', id: 'desktop-update-channel', order: 95, locale: NS,\n      inject: () => ({ hooks: { channel: channel.store }, select: (value: 'nightly' | 'stable') => channel.select(value) }),\n    }, DesktopChannelRow))\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,\n      inject: () => ({ hooks: { channel: channel.store },\n        dismiss: (sequence: number) => { channel.dismissNotice(sequence) }, openConfiguration: () => { desktopUpdate.open() } }),\n    }, DesktopChannelToast))\n  }\n\n  ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({\n    name: 'sidebar.toggle.badge', locale: NS,\n    inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),\n  }, DesktopUpdateBadge))\n\n  // Copy freshness is framework-owned: components read the standard `t`\n  // seat, and the nav label is a thunk the owner resolves per render — no\n  // locale/change re-registration wiring.\n  const t = ctx.locale.bind(NS)\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const documentController = ctx.remote.$host.isLoopback\n    ? new SettingsDocumentStore(ctx, ctx.configForms.describe())\n    : undefined\n  const documentInjected = documentController === undefined\n    ? undefined\n    : (): SettingsDocumentActionInjected => ({\n      controller: documentController,\n      hooks: { snapshot: documentController.store },\n    })\n  ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')\n  // The settings shell: this package occupies the sidebar-owned hole and\n  // declares the settings slots. Ledger → nav-row projection as an observable\n  // source (uSES contract: getSnapshot returns the cached rows until the\n  // ledger version moves). Labels may be locale-following thunks, so the cache\n  // key includes the locale revision and subscribers ride both sources.\n  let rowsVersion = -1\n  let rowsRevision = -1\n  let rows: readonly SettingsSectionRow[] = []\n  let onboardingVersion = -1\n  let onboardingSteps: readonly SettingsOnboardingStep[] = []\n  const shellInjected = (): SettingsRootInjected => ({\n    openDesktopUpdate: () => { desktopUpdate.open() },\n    reconnect: () => { connection.reconnect() },\n    hooks: {\n      shortcuts: ctx.shortcuts.catalog,\n      desktopUpdate: desktopUpdate.store,\n      connectionState: connection.state,\n      sections: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.section')\n          const revision = ctx.locale.getSnapshot().revision\n          if (version !== rowsVersion || revision !== rowsRevision) {\n            rowsVersion = version\n            rowsRevision = revision\n            rows = ctx.slots.entries('settings.section')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n                label: resolveSlotLabel(e.options.label) ?? '',\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return rows\n        },\n        subscribe: (listener) => {\n          const offLedger = ctx.slots.subscribe('settings.section', listener)\n          const offLocale = ctx.locale.subscribe(listener)\n          return () => {\n            offLedger()\n            offLocale()\n          }\n        },\n      },\n      onboardingSteps: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.onboarding')\n          if (version !== onboardingVersion) {\n            onboardingVersion = version\n            onboardingSteps = ctx.slots.entries('settings.onboarding')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return onboardingSteps\n        },\n        subscribe: listener => ctx.slots.subscribe('settings.onboarding', listener),\n      },\n    },\n  })\n  // The settings shell reads this host's configuration, so it follows access to its description.\n  ctx.remoteAccess.whenAccess('settings/describe', () =>\n    ctx.slots.inject('sidebar.settings', () => {\n      const shellHandle = createSettingsShellStore()\n      const shellInstance = shellHandle.create()\n      const shellStore: typeof shellHandle = { ...shellHandle, create: () => shellInstance }\n      const disposeCommand = ctx.shortcuts.register({\n        id: 'settings.open' as ShortcutCommandId, label: () => t('shortcut.open'), aliases: ['settings', 'preferences'],\n        defaults: {\n          'desktop:macos': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:windows': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:linux': { code: 'Comma', modifiers: ['primary'] },\n          'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },\n          'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },\n        },\n        regions: ['page', 'editable', 'terminal'], modals: ['settings'],\n        resolve: ({ modal }) => {\n          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }\n          return { status: 'handled', run: () => {\n            if (modal === 'settings') closeTopModal(document)\n            else shellInstance.actions.open()\n          } }\n        },\n      })\n\n      const disposeSlot = ctx.slots.register({\n        name: 'sidebar.settings',\n        locale: NS,\n        store: shellStore,\n        children: {\n          'settings.launcher': { kind: 'single', scope: 'root' },\n          'settings.notice': { kind: 'single', scope: 'root' },\n          'settings.trigger': { kind: 'single', scope: 'root' },\n          'settings.header': { kind: 'single', scope: 'root' },\n          'settings.action': { kind: 'list', scope: 'root' },\n          'settings.close': { kind: 'single', scope: 'root' },\n          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n          'settings.onboarding': { kind: 'list', scope: 'root' },\n        },\n        inject: shellInjected,\n      }, SettingsRoot)\n      return () => { disposeCommand(); disposeSlot() }\n    }))\n\n  ctx.slots.inject('settings.trigger', () =>\n    ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent))\n  ctx.slots.inject('settings.header', () =>\n    ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))\n  if (documentInjected !== undefined) {\n    ctx.slots.inject('settings.action', () => ctx.slots.register({\n      name: 'settings.action',\n      id: 'open-document',\n      order: 0,\n      locale: NS,\n      inject: documentInjected,\n    }, SettingsDocumentAction))\n  }\n  ctx.slots.inject('settings.close', () =>\n    ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))\n  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.\n  ctx.slots.registerFactory({\n    name: 'settings.section.view', scope: 'root',\n    children: { 'settings.section': { kind: 'list', scope: 'root' } },\n  }, SettingsSectionView)\n  ctx.slots.inject('settings.section', () => ctx.slots.register({\n    name: 'settings.section',\n    id: 'general',\n    order: 0,\n    label: () => t('general.nav'),\n    locale: NS,\n    children: { 'settings.general.item': { kind: 'list', scope: 'root' } },\n  }, GeneralSection))\n  // The page's module system applies no plugin update from another Host release; this dialog offers the reload.\n  const releasePromptInjected = (): HostReleasePromptInjected => ({\n    dismissRelease: () => { ctx.modules.entries.dismissRelease() },\n    reloadPage: () => { globalThis.location.reload() },\n    hooks: { releaseChange: ctx.modules.entries.releaseChange },\n  })\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'host-release-change', locale: NS, inject: releasePromptInjected,\n  }, HostReleasePrompt))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,\n    inject: (): DeveloperToolsRowInjected => ({\n      hooks: { developerTools: ctx.configForms.developerTools.enabled },\n      setEnabled: async (enabled) => {\n        const settings = ctx.configForms.get<{ enabled: boolean }>('ui-settings')\n        const previous = settings.getSnapshot().value?.enabled\n        const timestamp = Date.now()\n        await ctx.configForms.developerTools.setEnabled(enabled)\n        if (previous !== undefined && previous !== enabled && settings.getSnapshot().value?.enabled === enabled) {\n          ctx.get('productAnalytics')?.track('code_work_view_toggle', { is_enabled: enabled }, timestamp)\n        }\n      },\n    }),\n  }, DeveloperToolsRow))\n  // Version information follows the core preferences.\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,\n  }, CurrentVersionRow))\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')\n  const connection = ctx.get('connection') as ConnectionHandle\n  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop\n  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)\n  ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')\n  const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined\n  if (channelBridge !== undefined) {\n    const channel = new DesktopChannelSource(channelBridge)\n    ctx.effect(() => () => { channel.dispose() }, 'ui-settings-general: desktop channel')\n    ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n      name: 'settings.general.item', id: 'desktop-update-channel', order: 95, locale: NS,\n      inject: () => ({ hooks: { channel: channel.store }, select: (value: 'nightly' | 'stable') => channel.select(value) }),\n    }, DesktopChannelRow))\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,\n      inject: () => ({ hooks: { channel: channel.store },\n        dismiss: (sequence: number) => { channel.dismissNotice(sequence) }, openConfiguration: () => { desktopUpdate.open() } }),\n    }, DesktopChannelToast))\n  }\n\n  ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({\n    name: 'sidebar.toggle.badge', locale: NS,\n    inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),\n  }, DesktopUpdateBadge))\n\n  // Copy freshness is framework-owned: components read the standard `t`\n  // seat, and the nav label is a thunk the owner resolves per render — no\n  // locale/change re-registration wiring.\n  const t = ctx.locale.bind(NS)\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const documentController = ctx.remote.$host.isLoopback\n    ? new SettingsDocumentStore(ctx, ctx.configForms.describe())\n    : undefined\n  const documentInjected = documentController === undefined\n    ? undefined\n    : (): SettingsDocumentActionInjected => ({\n      controller: documentController,\n      hooks: { snapshot: documentController.store },\n    })\n  ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')\n  // The settings shell: this package occupies the sidebar-owned hole and\n  // declares the settings slots. Ledger → nav-row projection as an observable\n  // source (uSES contract: getSnapshot returns the cached rows until the\n  // ledger version moves). Labels may be locale-following thunks, so the cache\n  // key includes the locale revision and subscribers ride both sources.\n  let rowsVersion = -1\n  let rowsRevision = -1\n  let rows: readonly SettingsSectionRow[] = []\n  let onboardingVersion = -1\n  let onboardingSteps: readonly SettingsOnboardingStep[] = []\n  const shellInjected = (): SettingsRootInjected => ({\n    openDesktopUpdate: () => { desktopUpdate.open() },\n    reconnect: () => { connection.reconnect() },\n    hooks: {\n      shortcuts: ctx.shortcuts.catalog,\n      desktopUpdate: desktopUpdate.store,\n      connectionState: connection.state,\n      sections: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.section')\n          const revision = ctx.locale.getSnapshot().revision\n          if (version !== rowsVersion || revision !== rowsRevision) {\n            rowsVersion = version\n            rowsRevision = revision\n            rows = ctx.slots.entries('settings.section')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n                label: resolveSlotLabel(e.options.label) ?? '',\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return rows\n        },\n        subscribe: (listener) => {\n          const offLedger = ctx.slots.subscribe('settings.section', listener)\n          const offLocale = ctx.locale.subscribe(listener)\n          return () => {\n            offLedger()\n            offLocale()\n          }\n        },\n      },\n      onboardingSteps: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.onboarding')\n          if (version !== onboardingVersion) {\n            onboardingVersion = version\n            onboardingSteps = ctx.slots.entries('settings.onboarding')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return onboardingSteps\n        },\n        subscribe: listener => ctx.slots.subscribe('settings.onboarding', listener),\n      },\n    },\n  })\n  // The settings shell reads this host's configuration, so it follows access to its description.\n  ctx.remoteAccess.whenAccess('settings/describe', () =>\n    ctx.slots.inject('sidebar.settings', () => {\n      const shellHandle = createSettingsShellStore()\n      const shellInstance = shellHandle.create()\n      const shellStore: typeof shellHandle = { ...shellHandle, create: () => shellInstance }\n      const disposeCommand = ctx.shortcuts.register({\n        id: 'settings.open' as ShortcutCommandId, label: () => t('shortcut.open'), aliases: ['settings', 'preferences'],\n        defaults: {\n          'desktop:macos': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:windows': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:linux': { code: 'Comma', modifiers: ['primary'] },\n          'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },\n          'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },\n        },\n        regions: ['page', 'editable', 'terminal'], modals: ['settings'],\n        resolve: ({ modal }) => {\n          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }\n          return { status: 'handled', run: () => {\n            if (modal === 'settings') closeTopModal(document)\n            else shellInstance.actions.open()\n          } }\n        },\n      })\n\n      const disposeSlot = ctx.slots.register({\n        name: 'sidebar.settings',\n        locale: NS,\n        store: shellStore,\n        children: {\n          'settings.launcher': { kind: 'single', scope: 'root' },\n          'settings.notice': { kind: 'single', scope: 'root' },\n          'settings.trigger': { kind: 'single', scope: 'root' },\n          'settings.header': { kind: 'single', scope: 'root' },\n          'settings.action': { kind: 'list', scope: 'root' },\n          'settings.close': { kind: 'single', scope: 'root' },\n          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n          'settings.onboarding': { kind: 'list', scope: 'root' },\n        },\n        inject: shellInjected,\n      }, SettingsRoot)\n      return () => { disposeCommand(); disposeSlot() }\n    }))\n\n  ctx.slots.inject('settings.trigger', () =>\n    ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent))\n  ctx.slots.inject('settings.header', () =>\n    ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))\n  if (documentInjected !== undefined) {\n    ctx.slots.inject('settings.action', () => ctx.slots.register({\n      name: 'settings.action',\n      id: 'open-document',\n      order: 0,\n      locale: NS,\n      inject: documentInjected,\n    }, SettingsDocumentAction))\n  }\n  ctx.slots.inject('settings.close', () =>\n    ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))\n  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.\n  ctx.slots.registerFactory({\n    name: 'settings.section.view', scope: 'root',\n    children: { 'settings.section': { kind: 'list', scope: 'root' } },\n  }, SettingsSectionView)\n  ctx.slots.inject('settings.section', () => ctx.slots.register({\n    name: 'settings.section',\n    id: 'general',\n    order: 0,\n    label: () => t('general.nav'),\n    locale: NS,\n    children: { 'settings.general.item': { kind: 'list', scope: 'root' } },\n  }, GeneralSection))\n  // The page's module system applies no plugin update from another Host release; this dialog offers the reload.\n  const releasePromptInjected = (): HostReleasePromptInjected => ({\n    dismissRelease: () => { ctx.modules.entries.dismissRelease() },\n    reloadPage: () => { globalThis.location.reload() },\n    hooks: { releaseChange: ctx.modules.entries.releaseChange },\n  })\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'host-release-change', locale: NS, inject: releasePromptInjected,\n  }, HostReleasePrompt))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-settings-general/tests/shell.client.spec.ts",
+      "bytes": 10073,
+      "lines": 186,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "vitest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "describe",
+                "local": "describe"
+              },
+              {
+                "imported": "expect",
+                "local": "expect"
+              },
+              {
+                "imported": "onTestFinished",
+                "local": "onTestFinished"
+              },
+              {
+                "imported": "vi",
+                "local": "vi"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createClientTest",
+                "local": "createClientTest"
+              },
+              {
+                "imported": "TestClient",
+                "local": "TestClient"
+              },
+              {
+                "imported": "webApp",
+                "local": "webApp"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../src/client/index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "inject",
+                "local": "inject"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../src/client/shell-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRootInjected",
+                "local": "SettingsRootInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../src/client/SettingsRoot.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRoot",
+                "local": "SettingsRoot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../src/types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdatePresentation",
+                "local": "DesktopUpdatePresentation"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [],
+      "exportDetails": [],
+      "declarations": [
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SELF = '@deepseek-ai/dsh-client-ui-settings-general'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SELF",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-client-ui-settings-general'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SIDEBAR = '@deepseek-ai/dsh-client-ui-sidebar'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SIDEBAR",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-client-ui-sidebar'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const it = createClientTest({ roster: webApp })",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "it",
+              "type": null,
+              "initializer": "createClientTest({ roster: webApp })",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const withoutSettingsAccess = createClientTest({ roster: webApp }, { access: action => action !== 'settings/describe' })",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "withoutSettingsAccess",
+              "type": null,
+              "initializer": "createClientTest({ roster: webApp }, { access: action => action !== 'settings/describe' })",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const COLD_BOOT_TIMEOUT_MS = 60_000",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "COLD_BOOT_TIMEOUT_MS",
+              "type": null,
+              "initializer": "60_000",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "injectedOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function injectedOf(c: TestClient): SettingsRootInjected {\n  const entry = c.ctx.slots.entries('sidebar.settings')[0]!\n  return (entry.inject as () => SettingsRootInjected)()\n}",
+          "params": [
+            {
+              "name": "c",
+              "type": "TestClient",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SettingsRootInjected",
+          "body": "{\n  const entry = c.ctx.slots.entries('sidebar.settings')[0]!\n  return (entry.inject as () => SettingsRootInjected)()\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CHILD_SPECS = {\n  'settings.launcher': { kind: 'single', scope: 'root' },\n  'settings.notice': { kind: 'single', scope: 'root' },\n  'settings.trigger': { kind: 'single', scope: 'root' },\n  'settings.header': { kind: 'single', scope: 'root' },\n  'settings.action': { kind: 'list', scope: 'root' },\n  'settings.close': { kind: 'single', scope: 'root' },\n  'settings.section': { kind: 'list', scope: 'root' },\n  'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n  'settings.onboarding': { kind: 'list', scope: 'root' },\n} as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHILD_SPECS",
+              "type": null,
+              "initializer": "{\n  'settings.launcher': { kind: 'single', scope: 'root' },\n  'settings.notice': { kind: 'single', scope: 'root' },\n  'settings.trigger': { kind: 'single', scope: 'root' },\n  'settings.header': { kind: 'single', scope: 'root' },\n  'settings.action': { kind: 'list', scope: 'root' },\n  'settings.close': { kind: 'single', scope: 'root' },\n  'settings.section': { kind: 'list', scope: 'root' },\n  'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n  'settings.onboarding': { kind: 'list', scope: 'root' },\n} as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CHILD_NAMES = Object.keys(CHILD_SPECS) as Array<keyof typeof CHILD_SPECS>",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CHILD_NAMES",
+              "type": null,
+              "initializer": "Object.keys(CHILD_SPECS) as Array<keyof typeof CHILD_SPECS>",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PRODUCT_SECTIONS: readonly string[] = ['general', 'models', 'plugins', 'agent-presets', 'remote-connection']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PRODUCT_SECTIONS",
+              "type": "readonly string[]",
+              "initializer": "['general', 'models', 'plugins', 'agent-presets', 'remote-connection']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PRODUCT_ONBOARDING: readonly { id: string; order: number }[] = [\n  { id: 'welcome-notice', order: -100 },\n  { id: 'deepseek-official', order: 0 },\n]",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PRODUCT_ONBOARDING",
+              "type": "readonly { id: string; order: number }[]",
+              "initializer": "[\n  { id: 'welcome-notice', order: -100 },\n  { id: 'deepseek-official', order: 0 },\n]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "describe('ui-settings-general shell', () => {\n  it('shares one carrier subscription between both update locations and releases it on unload', async ({ start }) => {\n    const initial = Promise.withResolvers<DesktopUpdatePresentation>()\n    let publish: ((state: DesktopUpdatePresentation) => void) | undefined\n    const off = vi.fn()\n    const subscribe = vi.fn((listener: typeof publish) => { publish = listener; return off })\n    const open = vi.fn(async () => {})\n    vi.stubGlobal('dshDesktop', { protocolVersion: 1, updates: { status: () => initial.promise, subscribe, open } })\n    onTestFinished(() => { vi.unstubAllGlobals(); initial.resolve({ phase: 'idle' }) })\n    const c = await start()\n    const row = injectedOf(c)\n    const badge = (c.ctx.slots.entries('sidebar.toggle.badge')[0]!.inject as () => Pick<SettingsRootInjected, 'hooks'>)()\n    expect(badge.hooks.desktopUpdate).toBe(row.hooks.desktopUpdate)\n    expect(subscribe).toHaveBeenCalledOnce()\n    const status = { phase: 'available' as const, version: '1.0.1' }\n    publish!(status)\n    expect(row.hooks.desktopUpdate.getSnapshot().presentation).toEqual(status)\n    row.openDesktopUpdate()\n    await c.flush()\n    expect(open).toHaveBeenCalledOnce()\n    await c.unload(SELF)\n    await c.flush()\n    expect(off).toHaveBeenCalledOnce()\n    expect(c.ctx.slots.entries('sidebar.toggle.badge')).toHaveLength(0)\n    publish!({ phase: 'error', version: status.version, failure: 'install' })\n    expect(row.hooks.desktopUpdate.getSnapshot().presentation).toEqual(status)\n  }, COLD_BOOT_TIMEOUT_MS)\n\n  it('declares its services', () => {\n    expect(inject).toEqual(['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess'])\n  })\n\n  it('occupies sidebar.settings, declared by ui-sidebar, and declares every child slot', async ({ start }) => {\n    const c = await start()\n    expect(c.ctx.slots.entries('sidebar.settings').map(entry => entry.component)).toEqual([SettingsRoot])\n    for (const name of CHILD_NAMES) expect(c.ctx.slots.spec(name)).toEqual(CHILD_SPECS[name])\n  }, COLD_BOOT_TIMEOUT_MS)\n\n  withoutSettingsAccess('leaves sidebar.settings unoccupied while the current Peer may not read the settings description', async ({ start }) => {\n    const c = await start()\n    expect(c.ctx.slots.entries('sidebar.settings')).toEqual([])\n  }, COLD_BOOT_TIMEOUT_MS)\n\n  it('projects the section ledger: product sections in order, defaults for bare rows, stable snapshots', async ({ start }) => {\n    const c = await start()\n    const { sections } = injectedOf(c).hooks\n    const product = sections.getSnapshot()\n    expect(product.map(row => row.id)).toEqual(PRODUCT_SECTIONS)\n    c.ctx.slots.register({ name: 'settings.section', id: 'z', order: 1_000, label: 'Z' } as never, () => null)\n    // No order and no label: both projection defaults apply, and order 0 sorts among the product rows.\n    c.ctx.slots.register({ name: 'settings.section', id: 'a' } as never, () => null)\n    const rows = sections.getSnapshot()\n    expect(rows.at(-1)).toEqual({ id: 'z', order: 1_000, label: 'Z' })\n    expect(rows.find(row => row.id === 'a')).toEqual({ id: 'a', order: 0, label: '' })\n    expect(rows.map(row => row.order)).toEqual([...rows.map(row => row.order)].sort((x, y) => x - y))\n    // Snapshot identity is stable until the ledger moves (uSES contract).\n    expect(sections.getSnapshot()).toBe(rows)\n    const listener = vi.fn()\n    const off = sections.subscribe(listener)\n    c.ctx.slots.register({ name: 'settings.section', id: 'b', order: 1, label: 'B' } as never, () => null)\n    await Promise.resolve()\n    expect(listener).toHaveBeenCalled()\n    expect(sections.getSnapshot()).not.toBe(rows)\n    off()\n  })\n\n  it('shows Account first only while signed in and removes it on sign-out', async ({ start }) => {\n    const c = await start()\n    const { sections } = injectedOf(c).hooks\n    await c.mock.streams.opened('account/watch', 1)\n    expect(sections.getSnapshot().map(row => row.id)).toEqual(PRODUCT_SECTIONS)\n    c.mock.streams.push('account/watch', { type: 'snapshot', state: { status: 'credential-stored', attempt: null } })\n    await vi.waitFor(() => {\n      expect(sections.getSnapshot().map(row => row.id)).toEqual(['account', ...PRODUCT_SECTIONS])\n    })\n    c.mock.streams.push('account/watch', { type: 'snapshot', state: { status: 'credential-stored', attempt: null } })\n    await vi.waitFor(() => { expect(sections.getSnapshot().filter(row => row.id === 'account')).toHaveLength(1) })\n    c.mock.streams.push('account/watch', { type: 'snapshot', state: { status: 'signed-out', attempt: null } })\n    await vi.waitFor(() => { expect(sections.getSnapshot().map(row => row.id)).toEqual(PRODUCT_SECTIONS) })\n  })\n\n  it('projects the roster Connection control without copying its state; reconnect opens a new $events generation', async ({ start }) => {\n    const c = await start()\n    const injected = injectedOf(c)\n    expect(injected.hooks.connectionState).toBe(c.connection.state)\n    expect(injected.hooks.connectionState.getSnapshot()).toBe('connected')\n    injected.reconnect()\n    await c.mock.streams.opened('$events', 2)\n    await vi.waitFor(() => { expect(c.connection.state.getSnapshot()).toBe('connected') })\n  })\n\n  it('projects onboarding entries into stable coordinator order', async ({ start }) => {\n    const c = await start()\n    const { onboardingSteps } = injectedOf(c).hooks\n    expect(onboardingSteps.getSnapshot()).toEqual(PRODUCT_ONBOARDING)\n    c.ctx.slots.register({ name: 'settings.onboarding', id: 'credential', order: 0 } as never, () => null)\n    c.ctx.slots.register({ name: 'settings.onboarding', id: 'welcome', order: -100 } as never, () => null)\n    c.ctx.slots.register({ name: 'settings.onboarding', id: 'default-order' } as never, () => null)\n    const steps = onboardingSteps.getSnapshot()\n    expect(steps.filter(step => !PRODUCT_ONBOARDING.some(known => known.id === step.id))).toEqual([\n      { id: 'welcome', order: -100 },\n      { id: 'credential', order: 0 },\n      { id: 'default-order', order: 0 },\n    ])\n    expect(onboardingSteps.getSnapshot()).toBe(steps)\n    const listener = vi.fn()\n    const off = onboardingSteps.subscribe(listener)\n    c.ctx.slots.register({ name: 'settings.onboarding', id: 'later', order: 10 } as never, () => null)\n    await Promise.resolve()\n    expect(listener).toHaveBeenCalledOnce()\n    off()\n  })\n\n  it('re-registers after the declarer reloads: the cascade removes the shell, the rebuilt declaration takes it back', async ({ start }) => {\n    const c = await start()\n    const before = c.ctx.slots.entries('sidebar.settings')[0]\n    expect(before).toBeDefined()\n    await c.reload(SIDEBAR)\n    await c.flush()\n    expect(c.ctx.slots.entries('sidebar.settings').map(entry => entry.component)).toEqual([SettingsRoot])\n    expect(c.ctx.slots.entries('sidebar.settings')[0]).not.toBe(before)\n    for (const name of CHILD_NAMES) expect(c.ctx.slots.spec(name)).toEqual(CHILD_SPECS[name])\n  })\n\n  it('unregisters the shell and collapses every child slot when its row unloads', async ({ start }) => {\n    const c = await start()\n    await c.unload(SELF)\n    await c.flush()\n    expect(c.ctx.slots.entries('sidebar.settings')).toHaveLength(0)\n    for (const name of CHILD_NAMES) expect(c.ctx.slots.spec(name)).toBeUndefined()\n  })\n})"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
