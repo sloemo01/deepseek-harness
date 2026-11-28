@@ -75,24 +75,34 @@ impl HostObservable<HashMap<String, CordisRunCardPointer>> for CordisRunCardStor
     }
 }
 
-/// Live facts used by the read-only Define card.
-pub struct CordisCardFace {
+/// Reactive facts used by the read-only Define card.
+pub struct CordisCardHooks {
     pub inventory: Arc<dyn HostObservable<CordisInventorySnapshot>>,
     pub loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
 }
 
-/// Live facts used by the Run card and its business-view ownership index.
-pub struct CordisRunCardFace {
+/// Face injected into the read-only Define card.
+pub struct CordisCardFace {
+    pub hooks: CordisCardHooks,
+}
+
+/// Reactive facts used by the Run card and its business-view ownership index.
+pub struct CordisRunCardHooks {
     pub inventory: Arc<dyn HostObservable<CordisInventorySnapshot>>,
     pub loaded: Arc<dyn HostObservable<Vec<DynamicCordisLivePackage>>>,
     pub run_cards: Arc<dyn HostObservable<HashMap<String, CordisRunCardPointer>>>,
     pub active_runs: Arc<dyn HostObservable<HashMap<CordisDynamicPluginId, CordisRunActivity>>>,
+}
+
+/// Face injected into the Run card.
+pub struct CordisRunCardFace {
+    pub hooks: CordisRunCardHooks,
     pub on_observe_run_card: Arc<dyn Fn(CordisRunCardPointer) + Send + Sync>,
 }
 
-/// Frame-wide panel state and lifecycle verbs.
+/// Frame-wide panel lifecycle verbs.
 #[async_trait]
-pub trait CordisPanelFace: Send + Sync {
+pub trait CordisPanelActions: Send + Sync {
     async fn approve(&self, request_id: ApprovalRequestId, approve_future_versions: bool);
     async fn decline(&self, request_id: ApprovalRequestId);
     async fn run(&self, request: CordisUserRunRequest);
@@ -107,6 +117,12 @@ pub trait CordisPanelFace: Send + Sync {
         plugin_id: CordisDynamicPluginId,
     ) -> CordisActionResult;
     fn refresh(&self);
+}
+
+/// Face injected into the frame-wide panel.
+pub struct CordisPanelFace {
+    pub hooks: CordisPanelHooks,
+    pub actions: Arc<dyn CordisPanelActions>,
 }
 
 /// Reactive facts consumed by the frame-wide panel.

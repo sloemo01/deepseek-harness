@@ -7,9 +7,10 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::time::Duration;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, ClipboardItem, Context, FontWeight, Render, SharedString, Window, div,
+    AnyElement, App, ClipboardItem, Context, FontWeight, Render, SharedString, Timer, Window, div,
     prelude::*, px, rgba,
 };
 use dsh_ui_prelude::{ActiveTheme, icon};
@@ -50,6 +51,7 @@ pub struct CordisDefineRowView {
     pub selected_source: SourceTab,
     pub wrap_code: bool,
     pub copied: bool,
+    copy_generation: u64,
     pub on_inspect: Option<Rc<dyn Fn()>>,
 }
 
@@ -74,6 +76,7 @@ impl CordisDefineRowView {
             selected_source,
             wrap_code: false,
             copied: false,
+            copy_generation: 0,
             on_inspect: None,
         }
     }
@@ -246,42 +249,43 @@ impl Render for CordisDefineRowView {
                     SourceTab::Client => self.card.client_code.clone(),
                     SourceTab::Host => self.card.host_code.clone(),
                 };
-                body = body.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .child(
-                            div()
-                                .flex()
-                                .h(px(32.0))
-                                .border_b(px(0.5))
-                                .border_color(p.alias_border_l2)
-                                .child(source_tab(
-                                    "client",
-                                    tr(language, "body.clientCode"),
-                                    active == SourceTab::Client,
-                                    self.card.client_code.is_some(),
-                                    cx,
-                                    |this| this.selected_source = SourceTab::Client,
-                                ))
-                                .child(source_tab(
-                                    "host",
-                                    tr(language, "body.hostCode"),
-                                    active == SourceTab::Host,
-                                    self.card.host_code.is_some(),
-                                    cx,
-                                    |this| this.selected_source = SourceTab::Host,
-                                )),
-                        )
-                        .when_some(active_code, |panel, code| {
-                            let copied = self.copied;
-                            let copy_label = if copied {
-                                tr(language, "body.copied")
-                            } else {
-                                tr(language, "body.copy")
-                            };
-                            let code_for_copy = code.clone();
-                            panel.child(
+                body =
+                    body.child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .child(
+                                div()
+                                    .flex()
+                                    .h(px(32.0))
+                                    .border_b(px(0.5))
+                                    .border_color(p.alias_border_l2)
+                                    .child(source_tab(
+                                        "client",
+                                        tr(language, "body.clientCode"),
+                                        active == SourceTab::Client,
+                                        self.card.client_code.is_some(),
+                                        cx,
+                                        |this| this.selected_source = SourceTab::Client,
+                                    ))
+                                    .child(source_tab(
+                                        "host",
+                                        tr(language, "body.hostCode"),
+                                        active == SourceTab::Host,
+                                        self.card.host_code.is_some(),
+                                        cx,
+                                        |this| this.selected_source = SourceTab::Host,
+                                    )),
+                            )
+                            .when_some(active_code, |panel, code| {
+                                let copied = self.copied;
+                                let copy_label = if copied {
+                                    tr(language, "body.copied")
+                                } else {
+                                    tr(language, "body.copy")
+                                };
+                                let code_for_copy = code.clone();
+                                panel.child(
                                 div()
                                     .flex()
                                     .flex_col()
@@ -365,6 +369,33 @@ impl Render for CordisDefineRowView {
                                                                         ),
                                                                     );
                                                                     this.copied = true;
+                                                                    this.copy_generation = this
+                                                                        .copy_generation
+                                                                        .wrapping_add(1);
+                                                                    let generation =
+                                                                        this.copy_generation;
+                                                                    cx.spawn(async move |view, cx| {
+                                                                        Timer::after(
+                                                                            Duration::from_millis(
+                                                                                1500,
+                                                                            ),
+                                                                        )
+                                                                        .await;
+                                                                        let _ = view.update(
+                                                                            cx,
+                                                                            |this, cx| {
+                                                                                if this
+                                                                                    .copy_generation
+                                                                                    == generation
+                                                                                {
+                                                                                    this.copied =
+                                                                                        false;
+                                                                                    cx.notify();
+                                                                                }
+                                                                            },
+                                                                        );
+                                                                    })
+                                                                    .detach();
                                                                     cx.notify();
                                                                 },
                                                             ))
@@ -398,8 +429,8 @@ impl Render for CordisDefineRowView {
                                             .child(code),
                                     ),
                             )
-                        }),
-                );
+                            }),
+                    );
             }
             if let Some(output) = &self.card.output {
                 body = body.child(output_block(
@@ -898,6 +929,7 @@ pub struct CordisPanelView {
     pub wide: bool,
     pub open: bool,
     pub running_count: usize,
+    pub approval_count: usize,
     pub current_session: Option<super::events::SessionId>,
     pub loading: bool,
     pub read_error: Option<String>,
@@ -907,6 +939,9 @@ pub struct CordisPanelView {
     pub action_errors: HashMap<CordisDynamicPluginId, String>,
     pub on_select_version:
         Option<Rc<dyn Fn(CordisDynamicPluginId, super::events::CordisDynamicPackageId)>>,
+    pub retry_requests: HashMap<CordisDynamicPluginId, super::events::CordisUserRunRequest>,
+    pub rollback_requests: HashMap<CordisDynamicPluginId, super::events::CordisUserRunRequest>,
+    pub on_panel_intent: Option<Rc<dyn Fn(PanelIntent)>>,
 }
 
 impl CordisPanelView {
@@ -919,6 +954,7 @@ impl CordisPanelView {
             wide,
             open: false,
             running_count: 0,
+            approval_count: 0,
             current_session: None,
             loading: false,
             read_error: None,
@@ -927,6 +963,9 @@ impl CordisPanelView {
             render_failure_messages: HashMap::new(),
             action_errors: HashMap::new(),
             on_select_version: None,
+            retry_requests: HashMap::new(),
+            rollback_requests: HashMap::new(),
+            on_panel_intent: None,
         }
     }
 }
@@ -972,6 +1011,9 @@ impl Render for CordisPanelView {
                         self.render_failure_messages.get(&row.plugin_id),
                         self.action_errors.get(&row.plugin_id),
                         self.on_select_version.clone(),
+                        self.retry_requests.get(&row.plugin_id),
+                        self.rollback_requests.get(&row.plugin_id),
+                        self.on_panel_intent.clone(),
                         cx,
                     )
                     .into_any_element()
@@ -1095,6 +1137,9 @@ impl Render for CordisPanelView {
                         .rounded_full()
                 })
                 .hover(|style| style.bg(p.alias_interactive_bg_hover))
+                .when(self.approval_count > 0, |badge| {
+                    badge.text_color(p.alias_state_business_primary)
+                })
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.open = !this.open;
                     cx.notify();
@@ -1138,6 +1183,9 @@ fn panel_row(
     on_select_version: Option<
         Rc<dyn Fn(CordisDynamicPluginId, super::events::CordisDynamicPackageId)>,
     >,
+    retry_request: Option<&super::events::CordisUserRunRequest>,
+    rollback_request: Option<&super::events::CordisUserRunRequest>,
+    on_panel_intent: Option<Rc<dyn Fn(PanelIntent)>>,
     cx: &App,
 ) -> impl IntoElement {
     let p = cx.theme().palette;
@@ -1342,22 +1390,87 @@ fn panel_row(
         )
         .when_some(
             row.listed.as_ref().and_then(|listed| {
-                let current = listed.current_package_id.clone()?;
-                let next = listed.next_package_id.clone()?;
-                Some(format!(
-                    "{}: {} → {}",
-                    tr(language, "panel.transition"),
-                    current,
-                    next
-                ))
+                let next = listed.next_package_id.as_ref()?;
+                (Some(next) != listed.current_package_id.as_ref()).then(|| {
+                    (
+                        listed
+                            .current_package_id
+                            .as_ref()
+                            .map_or_else(String::new, |current| {
+                                interpolate(
+                                    translate(language, "panel.current"),
+                                    &[("packageId", current.clone())],
+                                )
+                            }),
+                        interpolate(
+                            translate(language, "panel.next"),
+                            &[("packageId", next.clone())],
+                        ),
+                    )
+                })
             }),
-            |card, text| {
+            |card, (current, next)| {
+                let retry_trigger =
+                    on_panel_intent
+                        .clone()
+                        .zip(retry_request.cloned())
+                        .map(|(invoke, request)| {
+                            Rc::new(move || {
+                                invoke(PanelIntent::Run {
+                                    plugin_id: request.plugin_id.clone(),
+                                    request: request.clone(),
+                                })
+                            }) as Rc<dyn Fn()>
+                        });
+                let rollback_trigger = on_panel_intent.clone().zip(rollback_request.cloned()).map(
+                    |(invoke, request)| {
+                        Rc::new(move || {
+                            invoke(PanelIntent::Run {
+                                plugin_id: request.plugin_id.clone(),
+                                request: request.clone(),
+                            })
+                        }) as Rc<dyn Fn()>
+                    },
+                );
                 card.child(
                     div()
-                        .text_size(px(11.0))
-                        .line_height(px(18.0))
-                        .text_color(p.alias_label_caption)
-                        .child(text),
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .line_height(px(18.0))
+                                .text_color(p.alias_label_caption)
+                                .child(current),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(11.0))
+                                .line_height(px(18.0))
+                                .text_color(p.alias_label_caption)
+                                .child(next),
+                        )
+                        .child(
+                            div()
+                                .ml_auto()
+                                .flex()
+                                .gap(px(6.0))
+                                .child(panel_text_button(
+                                    format!("cordis-retry-{}", row.plugin_id),
+                                    tr(language, "action.retry"),
+                                    retry_trigger,
+                                    cx,
+                                ))
+                                .when_some(rollback_trigger, |buttons, trigger| {
+                                    buttons.child(panel_text_button(
+                                        format!("cordis-rollback-{}", row.plugin_id),
+                                        tr(language, "action.rollback"),
+                                        Some(trigger),
+                                        cx,
+                                    ))
+                                }),
+                        ),
                 )
             },
         )
@@ -1385,11 +1498,7 @@ fn panel_row(
                     .text_size(px(11.0))
                     .line_height(px(18.0))
                     .text_color(p.alias_state_error_primary)
-                    .child(format!(
-                        "{}: {}",
-                        tr(language, "panel.renderFailed"),
-                        message
-                    )),
+                    .child(message),
             )
         })
 }
@@ -1400,6 +1509,32 @@ pub fn find_inventory_row<'a>(
     plugin_id: &CordisDynamicPluginId,
 ) -> Option<&'a DynamicCordisInventoryRow> {
     rows.iter().find(|row| &row.plugin_id == plugin_id)
+}
+
+fn panel_text_button(
+    id: String,
+    label: SharedString,
+    trigger: Option<Rc<dyn Fn()>>,
+    cx: &App,
+) -> impl IntoElement {
+    let p = cx.theme().palette;
+    div()
+        .id(SharedString::from(id))
+        .px(px(8.0))
+        .h(px(22.0))
+        .rounded(px(6.0))
+        .text_size(px(11.0))
+        .line_height(px(22.0))
+        .text_color(p.alias_label_secondary)
+        .border(px(0.5))
+        .border_color(p.alias_border_l3)
+        .when_some(trigger, |button, trigger| {
+            button
+                .cursor_pointer()
+                .hover(|style| style.bg(p.alias_interactive_bg_hover))
+                .on_click(move |_, _, _| trigger())
+        })
+        .child(label)
 }
 
 /// Semantic lifecycle intent emitted by one panel control. This keeps exact
@@ -1516,4 +1651,62 @@ pub fn panel_actions_for_model(
             })
         })
         .collect()
+}
+
+/// Populate the native panel from already ordered row views and their exact
+/// platform-neutral projections. This is the integration adapter corresponding
+/// to React's page-local `useState` values plus slot callbacks.
+pub fn configure_panel_view(
+    view: &mut CordisPanelView,
+    rows: Vec<RowView>,
+    models: &[super::panel::PanelRowModel],
+    invoke: Rc<dyn Fn(PanelIntent)>,
+) {
+    view.rows = rows;
+    view.statuses.clear();
+    view.actions.clear();
+    view.failure_messages.clear();
+    view.render_failure_messages.clear();
+    view.action_errors.clear();
+    view.retry_requests.clear();
+    view.rollback_requests.clear();
+    view.on_panel_intent = Some(invoke.clone());
+    view.running_count = models
+        .iter()
+        .filter(|model| model.status == PanelStatus::Running)
+        .count();
+    view.approval_count = models
+        .iter()
+        .filter(|model| model.awaiting.is_some())
+        .count();
+    for model in models {
+        view.statuses.insert(model.plugin_id.clone(), model.status);
+        if let Some(selected) = &model.selected_package_id {
+            view.selected
+                .insert(model.plugin_id.clone(), selected.clone());
+        }
+        view.actions.insert(
+            model.plugin_id.clone(),
+            panel_actions_for_model(model, invoke.clone()),
+        );
+        if let Some(failure) = &model.failure_text {
+            view.failure_messages
+                .insert(model.plugin_id.clone(), failure.clone());
+        }
+        if let Some(failure) = &model.render_failure_text {
+            view.render_failure_messages
+                .insert(model.plugin_id.clone(), failure.clone());
+        }
+        if let Some(error) = &model.action_error {
+            view.action_errors
+                .insert(model.plugin_id.clone(), error.clone());
+        }
+        if let Some(request) = model.retry_request() {
+            view.retry_requests.insert(model.plugin_id.clone(), request);
+        }
+        if let Some(request) = model.rollback_request() {
+            view.rollback_requests
+                .insert(model.plugin_id.clone(), request);
+        }
+    }
 }

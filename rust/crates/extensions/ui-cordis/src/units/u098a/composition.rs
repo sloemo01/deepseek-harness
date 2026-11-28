@@ -120,3 +120,130 @@ impl CordisClientRuntime {
         self.inventory.refresh();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use dsh_prelude::async_trait;
+
+    use super::*;
+    use crate::units::u098a::events::{
+        ApprovalRequestId, CordisDynamicRunMode, DynamicCordisInventoryPackage,
+        DynamicCordisInventoryRow,
+    };
+
+    struct FakePort {
+        rows: Mutex<Vec<CordisInventoryRow>>,
+        inventory_calls: AtomicUsize,
+        remove_ok: bool,
+    }
+
+    #[async_trait]
+    impl CordisDynamicPort for FakePort {
+        async fn stop(
+            &self,
+            _session_id: SessionId,
+            _plugin_id: CordisDynamicPluginId,
+        ) -> CordisActionResult {
+            CordisActionResult::ok()
+        }
+
+        async fn remove(
+            &self,
+            _session_id: SessionId,
+            _plugin_id: CordisDynamicPluginId,
+        ) -> CordisActionResult {
+            if self.remove_ok {
+                CordisActionResult::ok()
+            } else {
+                CordisActionResult::error("remove failed")
+            }
+        }
+
+        async fn inventory(&self) -> Result<Vec<CordisInventoryRow>, InventoryReadFailure> {
+            self.inventory_calls.fetch_add(1, Ordering::SeqCst);
+            Ok(self.rows.lock().expect("rows").clone())
+        }
+    }
+
+    fn row() -> CordisInventoryRow {
+        DynamicCordisInventoryRow {
+            plugin_id: "plugin-1".into(),
+            agent_id: SessionId::new("session-1"),
+            packages: vec![DynamicCordisInventoryPackage {
+                package_id: "pkg-1".into(),
+                name: "Package".to_owned(),
+                purpose: "purpose".to_owned(),
+                has_host_half: true,
+                has_client_half: false,
+            }],
+            current_package_id: None,
+            next_package_id: None,
+            active_run: None,
+            latest_run: None,
+        }
+    }
+
+    fn request(plugin_id: &str) -> DynamicCordisRunRequest {
+        DynamicCordisRunRequest {
+            request_id: ApprovalRequestId::new("approval-1"),
+            agent_id: SessionId::new("session-1"),
+            plugin_id: plugin_id.into(),
+            package_id: "pkg-1".into(),
+            mode: CordisDynamicRunMode::Run,
+            name: "Package".to_owned(),
+            purpose: "purpose".to_owned(),
+            requires_approval: true,
+        }
+    }
+
+    fn runtime(port: Arc<FakePort>) -> CordisClientRuntime {
+        CordisClientRuntime::new(port, |_| {}, |_| {})
+    }
+
+    #[dsh_prelude::tokio::test(flavor = "current_thread")]
+    async fn unknown_model_run_invalidates_but_known_run_does_not() {
+        let port = Arc::new(FakePort {
+            rows: Mutex::new(vec![row()]),
+            inventory_calls: AtomicUsize::new(0),
+            remove_ok: true,
+        });
+        let runtime = runtime(port.clone());
+        runtime.start();
+        dsh_prelude::tokio::task::yield_now().await;
+        dsh_prelude::tokio::task::yield_now().await;
+        let calls = port.inventory_calls.load(Ordering::SeqCst);
+        runtime.on_request_run(&request("plugin-1"));
+        dsh_prelude::tokio::task::yield_now().await;
+        assert_eq!(port.inventory_calls.load(Ordering::SeqCst), calls);
+        runtime.on_request_run(&request("missing"));
+        dsh_prelude::tokio::task::yield_now().await;
+        assert_eq!(port.inventory_calls.load(Ordering::SeqCst), calls + 1);
+    }
+
+    #[dsh_prelude::tokio::test(flavor = "current_thread")]
+    async fn successful_remove_retires_before_the_authoritative_refresh() {
+        let port = Arc::new(FakePort {
+            rows: Mutex::new(vec![row()]),
+            inventory_calls: AtomicUsize::new(0),
+            remove_ok: true,
+        });
+        let runtime = runtime(port.clone());
+        runtime.start();
+        dsh_prelude::tokio::task::yield_now().await;
+        dsh_prelude::tokio::task::yield_now().await;
+        let result = runtime
+            .remove_from_panel(SessionId::new("session-1"), "plugin-1".into())
+            .await;
+        assert!(result.is_ok());
+        assert!(
+            runtime
+                .inventory()
+                .snapshot()
+                .removed
+                .contains(&"plugin-1".into())
+        );
+    }
+}
