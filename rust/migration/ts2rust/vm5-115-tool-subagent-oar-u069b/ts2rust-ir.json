@@ -1,0 +1,185 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:16:52.377Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/experimental/tool-subagent-oar/src/index.ts",
+      "bytes": 4743,
+      "lines": 104,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              },
+              {
+                "imported": "ToolContextUnavailableError",
+                "local": "ToolContextUnavailableError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubagentError",
+                "local": "SubagentError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'experimental-tool-subagent-oar'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'experimental-tool-subagent-oar'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['tools', 'subagents']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['tools', 'subagents']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Model-visible runtime aliases mapped to registered subagent provider names. */\n  providers: Record<string, string>\n  /** Model-facing tool name (default subagent_oar). */\n  toolName?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "providers",
+              "modifiers": [],
+              "type": "Record<string, string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolName",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  providers: z.dict(z.string().min(1)).required(),\n  toolName: z.string().min(1).default('subagent_oar'),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  providers: z.dict(z.string().min(1)).required(),\n  toolName: z.string().min(1).default('subagent_oar'),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const providers = new Map(Object.entries(config.providers))\n  if (providers.size === 0 || [...providers.keys()].some(runtime => runtime.trim().length === 0)) {\n    throw new Error('subagent_oar: providers must contain at least one non-empty runtime alias')\n  }\n  const toolName = config.toolName ?? 'subagent_oar'\n  ctx.tools.register(defineTool({\n    name: toolName,\n    description: 'Delegate a self-contained task to a configured external agent. Choose its runtime for each call. '\n      + 'The child works in its own context and does not see this conversation. '\n      + 'This tool returns the child\\'s name; a later completion notice includes its final answer. '\n      + 'The child does not accept follow-up messages. Start independent tasks together and continue useful work while they run. '\n      + 'When only waiting for their results remains, end your turn instead of polling.',\n    parameters: {\n      runtime: {\n        type: 'string',\n        required: true,\n        enum: [...providers.keys()],\n        description: 'Configured external runtime for this task.',\n      },\n      description: {\n        type: 'string',\n        required: true,\n        description: 'A short description of the delegated task, for display.',\n      },\n      name: {\n        type: 'string',\n        description: 'Optional short name for the subagent, unique among the subagents you create: lower-case letters, '\n          + 'digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on.',\n      },\n      prompt: {\n        type: 'string',\n        required: true,\n        description: 'The complete, self-contained task. Include all context the external agent needs.',\n      },\n    },\n    /* jscpd:ignore-start -- External and local delegation share the canonical\n     * activation acknowledgement; their provider-selection policies remain separate. */\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          kind: { type: 'string', required: true, const: 'activation' },\n          name: { type: 'string', required: true },\n        },\n      },\n      render: (_args, value) => [{ type: 'text', text: `started subagent ${value.name}` }],\n      presentationMeta: (_args, value) => ({ kind: value.kind, name: value.name }),\n    },\n    /* jscpd:ignore-end */\n    isConcurrencySafe: () => true,\n    async execute(args, exec) {\n      const parent = exec.agent\n      if (parent === undefined) throw new ToolContextUnavailableError('subagent_oar requires a calling agent')\n      // The parameter enum admits only keys from this immutable configuration.\n      const providerName = providers.get(args.runtime) as string\n      const provider = ctx.subagents.getProvider(providerName)\n      if (provider !== undefined && (provider.prepareContinuable !== undefined || provider.inheritsParentContext)) {\n        throw new SubagentError('subagent_oar requires a one-shot provider with independent conversation context', 'UNSUPPORTED_CAPABILITY')\n      }\n      const activation = await ctx.subagents.startActivation({\n        provider: providerName,\n        label: args.description,\n        ...args.name === undefined ? {} : { name: args.name },\n        parent,\n        prompt: [{ type: 'text', text: args.prompt }],\n        signal: exec.signal,\n        delivery: 'parent',\n      })\n      return { kind: 'activation' as const, name: activation.name }\n    },\n    presentCall: args => ({ card: 'generic', title: args.description, rawInput: args }),\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const providers = new Map(Object.entries(config.providers))\n  if (providers.size === 0 || [...providers.keys()].some(runtime => runtime.trim().length === 0)) {\n    throw new Error('subagent_oar: providers must contain at least one non-empty runtime alias')\n  }\n  const toolName = config.toolName ?? 'subagent_oar'\n  ctx.tools.register(defineTool({\n    name: toolName,\n    description: 'Delegate a self-contained task to a configured external agent. Choose its runtime for each call. '\n      + 'The child works in its own context and does not see this conversation. '\n      + 'This tool returns the child\\'s name; a later completion notice includes its final answer. '\n      + 'The child does not accept follow-up messages. Start independent tasks together and continue useful work while they run. '\n      + 'When only waiting for their results remains, end your turn instead of polling.',\n    parameters: {\n      runtime: {\n        type: 'string',\n        required: true,\n        enum: [...providers.keys()],\n        description: 'Configured external runtime for this task.',\n      },\n      description: {\n        type: 'string',\n        required: true,\n        description: 'A short description of the delegated task, for display.',\n      },\n      name: {\n        type: 'string',\n        description: 'Optional short name for the subagent, unique among the subagents you create: lower-case letters, '\n          + 'digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on.',\n      },\n      prompt: {\n        type: 'string',\n        required: true,\n        description: 'The complete, self-contained task. Include all context the external agent needs.',\n      },\n    },\n    /* jscpd:ignore-start -- External and local delegation share the canonical\n     * activation acknowledgement; their provider-selection policies remain separate. */\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          kind: { type: 'string', required: true, const: 'activation' },\n          name: { type: 'string', required: true },\n        },\n      },\n      render: (_args, value) => [{ type: 'text', text: `started subagent ${value.name}` }],\n      presentationMeta: (_args, value) => ({ kind: value.kind, name: value.name }),\n    },\n    /* jscpd:ignore-end */\n    isConcurrencySafe: () => true,\n    async execute(args, exec) {\n      const parent = exec.agent\n      if (parent === undefined) throw new ToolContextUnavailableError('subagent_oar requires a calling agent')\n      // The parameter enum admits only keys from this immutable configuration.\n      const providerName = providers.get(args.runtime) as string\n      const provider = ctx.subagents.getProvider(providerName)\n      if (provider !== undefined && (provider.prepareContinuable !== undefined || provider.inheritsParentContext)) {\n        throw new SubagentError('subagent_oar requires a one-shot provider with independent conversation context', 'UNSUPPORTED_CAPABILITY')\n      }\n      const activation = await ctx.subagents.startActivation({\n        provider: providerName,\n        label: args.description,\n        ...args.name === undefined ? {} : { name: args.name },\n        parent,\n        prompt: [{ type: 'text', text: args.prompt }],\n        signal: exec.signal,\n        delivery: 'parent',\n      })\n      return { kind: 'activation' as const, name: activation.name }\n    },\n    presentCall: args => ({ card: 'generic', title: args.description, rawInput: args }),\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
