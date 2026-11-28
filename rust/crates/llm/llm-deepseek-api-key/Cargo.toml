@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-llm-llm = { path = "../llm" }
+serde.workspace = true
+serde_json.workspace = true
