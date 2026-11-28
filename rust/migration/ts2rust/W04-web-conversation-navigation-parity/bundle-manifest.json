@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "W04-web-conversation-navigation-parity",
+  "file_count": 9,
+  "files": [
+    "packages/api/session-controller/src/index.ts",
+    "packages/api/workspace-controller/src/index.ts",
+    "packages/client/modules/src/index.ts",
+    "packages/client/ui-action-cards/src/index.ts",
+    "packages/client/ui-chat/src/index.ts",
+    "packages/client/ui-conversation/src/index.ts",
+    "packages/client/ui-sidebar/src/index.ts",
+    "packages/client/web/src/boot-client.ts",
+    "packages/client/web/src/mount.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

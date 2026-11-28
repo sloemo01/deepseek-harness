@@ -1,0 +1,133 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "lines": 626,
+      "bytes": 27007,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/api/workspace-controller/src/index.ts",
+      "lines": 269,
+      "bytes": 10813,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/modules/src/index.ts",
+      "lines": 1322,
+      "bytes": 55792,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-action-cards/src/index.ts",
+      "lines": 5,
+      "bytes": 182,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/index.ts",
+      "lines": 46,
+      "bytes": 2056,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-conversation/src/index.ts",
+      "lines": 31,
+      "bytes": 1213,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-sidebar/src/index.ts",
+      "lines": 5,
+      "bytes": 135,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "lines": 152,
+      "bytes": 7018,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "lines": 25,
+      "bytes": 1065,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SessionControllerInternals",
+    "Config",
+    "WebBootRowFields",
+    "ClientArtifactBaseline",
+    "PkgMeta",
+    "ResolvedPkgMeta",
+    "ClientPackageSource",
+    "WebPluginRecord",
+    "ComboResource",
+    "LazyResponse",
+    "ComboArtifact",
+    "PreparedSource",
+    "Config",
+    "ClientBootOptions"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "ResolvedConfig",
+    "BatchArtifact",
+    "Config",
+    "EntryStateLabel"
+  ],
+  "classes": [
+    "SessionController",
+    "WorkspaceController",
+    "MissingClientBundleError",
+    "ClientPackageCompositionError",
+    "ClientModuleRegistry"
+  ],
+  "functions": [
+    "assertNever",
+    "clientExportOf",
+    "shortHash",
+    "framedHash",
+    "artifactRevision",
+    "transforStreamBody",
+    "heldBody",
+    "comboSearch",
+    "comboUrl",
+    "comboReference",
+    "chunkUrl",
+    "chunkMapReference",
+    "projectedComboUrlBytes",
+    "partitionComboRecords",
+    "prepareSource",
+    "comboScript",
+    "readSourceMap",
+    "newlineCount",
+    "comboSectionMap",
+    "identitySectionMap",
+    "lazyBody",
+    "comboRevision",
+    "buildComboScript",
+    "buildComboSourceMap",
+    "buildCombo",
+    "buildBatch",
+    "graphRow",
+    "orderByModuleGraph",
+    "bootInjections",
+    "apply",
+    "apply",
+    "apply",
+    "apply",
+    "bootClient",
+    "assertEntriesActive",
+    "entryNoun",
+    "activationFailure",
+    "mountClient"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 39
+}
