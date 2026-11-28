@@ -24,4 +24,7 @@ tokio-tungstenite.workspace = true
 tokio-util = "0.7"
 base64 = "0.22"
 dsh-api-remote-access = { path = "../../api/remote-access" }
+dsh-cordis = { path = "../../cordis" }
+dsh-core-tools = { path = "../../core/tools" }
+anyhow.workspace = true
 libc = "0.2"

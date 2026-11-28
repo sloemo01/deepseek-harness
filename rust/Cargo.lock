@@ -3558,10 +3558,13 @@ dependencies = [
 name = "dsh-experimental-liveshare"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-trait",
  "base64 0.22.1",
  "chrono",
  "dsh-api-remote-access",
+ "dsh-cordis",
+ "dsh-core-tools",
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
