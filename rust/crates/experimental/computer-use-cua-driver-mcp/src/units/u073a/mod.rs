@@ -5,8 +5,14 @@
 
 use serde::{Deserialize, Serialize};
 
+/// Cordis plugin identity for the installed Cua Driver provider.
+pub const PLUGIN_NAME: &str = "experimental-computer-use-cua-driver-mcp";
+
 /// Reserved computer-use provider identity.
 pub const PROVIDER_NAME: &str = "cua-driver-mcp";
+
+/// Services the shared reservation and tool registry must provide before connection.
+pub const INJECT: [&str; 2] = ["computerUse", "tools"];
 
 /// MCP reconnection policy.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,8 +32,9 @@ pub struct CuaDriverConfig {
     pub command: String,
     #[serde(default = "default_args")]
     pub args: Vec<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool_call_timeout_ms: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reconnect: Option<ReconnectConfig>,
 }
 
@@ -54,6 +61,7 @@ impl Default for CuaDriverConfig {
 pub struct CuaDriverMcpPlan {
     pub server_name: &'static str,
     pub provider_name: &'static str,
+    pub transport: &'static str,
     pub command: String,
     pub args: Vec<String>,
     pub tool_call_timeout_ms: Option<u64>,
@@ -80,10 +88,130 @@ pub fn plan_cua_driver_mcp(config: CuaDriverConfig) -> Result<CuaDriverMcpPlan, 
     Ok(CuaDriverMcpPlan {
         server_name: PROVIDER_NAME,
         provider_name: PROVIDER_NAME,
+        transport: "stdio",
         command: config.command,
         args: config.args,
         tool_call_timeout_ms: config.tool_call_timeout_ms,
         reconnect: config.reconnect,
         fail_on_startup_error: true,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_prelude::serde_json;
+
+    #[test]
+    fn plugin_identity_matches_typescript_exports() {
+        assert_eq!(PLUGIN_NAME, "experimental-computer-use-cua-driver-mcp");
+        assert_eq!(INJECT, ["computerUse", "tools"]);
+    }
+
+    #[test]
+    fn defaults_match_schema() {
+        let config = CuaDriverConfig::default();
+        assert_eq!(config.command, "cua-driver");
+        assert_eq!(config.args, ["mcp"]);
+        assert_eq!(config.tool_call_timeout_ms, None);
+        assert_eq!(config.reconnect, None);
+    }
+
+    #[test]
+    fn plan_uses_stdio_and_fails_on_startup_error() {
+        let plan = plan_cua_driver_mcp(CuaDriverConfig::default()).unwrap();
+        assert_eq!(plan.server_name, "cua-driver-mcp");
+        assert_eq!(plan.provider_name, "cua-driver-mcp");
+        assert_eq!(plan.transport, "stdio");
+        assert!(plan.fail_on_startup_error);
+    }
+
+    #[test]
+    fn whitespace_only_command_is_rejected() {
+        let config = CuaDriverConfig {
+            command: "  \t ".into(),
+            ..Default::default()
+        };
+        assert!(plan_cua_driver_mcp(config).is_err());
+    }
+
+    #[test]
+    fn zero_timeout_is_rejected() {
+        let config = CuaDriverConfig {
+            tool_call_timeout_ms: Some(0),
+            ..Default::default()
+        };
+        assert!(plan_cua_driver_mcp(config).is_err());
+    }
+
+    #[test]
+    fn zero_reconnect_values_are_rejected() {
+        for reconnect in [
+            ReconnectConfig {
+                enabled: true,
+                initial_delay_ms: 0,
+                max_delay_ms: 1,
+                max_attempts: 1,
+            },
+            ReconnectConfig {
+                enabled: true,
+                initial_delay_ms: 1,
+                max_delay_ms: 0,
+                max_attempts: 1,
+            },
+            ReconnectConfig {
+                enabled: true,
+                initial_delay_ms: 1,
+                max_delay_ms: 1,
+                max_attempts: 0,
+            },
+        ] {
+            let config = CuaDriverConfig {
+                reconnect: Some(reconnect),
+                ..Default::default()
+            };
+            assert!(plan_cua_driver_mcp(config).is_err());
+        }
+    }
+
+    #[test]
+    fn valid_overrides_pass_through() {
+        let config = CuaDriverConfig {
+            command: "/opt/cua/driver".into(),
+            args: vec!["mcp".into(), "--verbose".into()],
+            tool_call_timeout_ms: Some(5000),
+            reconnect: Some(ReconnectConfig {
+                enabled: false,
+                initial_delay_ms: 100,
+                max_delay_ms: 2000,
+                max_attempts: 3,
+            }),
+        };
+        let plan = plan_cua_driver_mcp(config.clone()).unwrap();
+        assert_eq!(plan.command, "/opt/cua/driver");
+        assert_eq!(plan.args, ["mcp", "--verbose"]);
+        assert_eq!(plan.tool_call_timeout_ms, Some(5000));
+        assert_eq!(plan.reconnect, config.reconnect);
+    }
+
+    #[test]
+    fn partial_json_deserializes_with_defaults() {
+        let config: CuaDriverConfig = serde_json::from_str("{}").unwrap();
+        assert_eq!(config, CuaDriverConfig::default());
+        let config: CuaDriverConfig =
+            serde_json::from_str(r#"{"command":"x","toolCallTimeoutMs":7}"#).unwrap();
+        assert_eq!(config.command, "x");
+        assert_eq!(config.tool_call_timeout_ms, Some(7));
+    }
+
+    #[test]
+    fn camel_case_keys_round_trip() {
+        let config = CuaDriverConfig {
+            tool_call_timeout_ms: Some(42),
+            ..Default::default()
+        };
+        let json = serde_json::to_value(&config).unwrap();
+        assert_eq!(json["toolCallTimeoutMs"], 42);
+        assert!(json.get("tool_call_timeout_ms").is_none());
+    }
 }
