@@ -1,0 +1,215 @@
+{
+  "oracle": {
+    "initialButtons": [
+      "DSH Local Build0.2.3-alpha.2-4b399c3",
+      "New Session⌥⌘N",
+      "Plugins",
+      "Automation tasks",
+      "More",
+      "More",
+      "Default workspace",
+      "Standard mode",
+      "Workspace Write",
+      "Select model",
+      "Add API Key",
+      "Sign in"
+    ],
+    "metrics": {
+      "sidebar": null,
+      "headline": null,
+      "workspaceChip": null,
+      "composer": null,
+      "permission": null,
+      "model": null,
+      "preset": null,
+      "workspaceMenuCount": 0,
+      "bodyText": "DSH Local Build\n0.2.3-alpha.2-4b399c3\nNew Session\n⌥\n⌘\nN\nPlugins\nAutomation tasks\nMore\nWorkspaces\nDefault workspace\nNew Session\nMore\nInto the Unknown\nPreview\nDefault workspace\nStandard mode\nDescribe what you want to build, / commands, @ files or sessions\nWorkspace Write\nSelect model\nGet started\n\nSign in to your DeepSeek account or add an API Key to get started. Your projects and files are stored locally.\n\nAdd API Key\nSign in"
+    }
+  },
+  "rust": {
+    "metrics": {
+      "sidebar": {
+        "x": 0,
+        "y": 0,
+        "width": 280,
+        "height": 900,
+        "text": "DSH Local Build0.2.3-alpha.2-4b399c3New SessionPluginsAutomation tasksMoreWorkspacesDefault workspaceNew SessionMore"
+      },
+      "headline": {
+        "x": 477.296875,
+        "y": 350,
+        "width": 758.390625,
+        "height": 32,
+        "text": "Into the UnknownPreview"
+      },
+      "workspaceChip": {
+        "x": 473.296875,
+        "y": 406,
+        "width": 167.109375,
+        "height": 28,
+        "text": "Default workspace"
+      },
+      "composer": {
+        "x": 469.296875,
+        "y": 442,
+        "width": 774.390625,
+        "height": 116,
+        "text": "Describe what you want to build, / commands, @ files or sessionsWorkspace WriteSelect model"
+      },
+      "permission": {
+        "x": 521.296875,
+        "y": 520,
+        "width": 159.25,
+        "height": 28,
+        "text": "Workspace Write"
+      },
+      "model": {
+        "x": 1070.703125,
+        "y": 520,
+        "width": 108.984375,
+        "height": 28,
+        "text": "Select model"
+      },
+      "preset": {
+        "x": 642.40625,
+        "y": 406,
+        "width": 109.015625,
+        "height": 28,
+        "text": "standard"
+      },
+      "workspaceMenuCount": 0,
+      "bodyText": "DSH Local Build\n0.2.3-alpha.2-4b399c3\nNew Session\nPlugins\nAutomation tasks\nMore\nWorkspaces\nDefault workspace\nNew Session\nMore\nInto the Unknown\nPreview\nDefault workspace\nstandard\nDescribe what you want to build, / commands, @ files or sessions\nWorkspace Write\nSelect model"
+    },
+    "buttons": [
+      {
+        "text": "DSH Local Build0.2.3-alpha.2-4b399c3",
+        "label": "New session",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Collapse sidebar",
+        "disabled": false
+      },
+      {
+        "text": "New Session",
+        "label": "New session",
+        "disabled": false
+      },
+      {
+        "text": "Plugins",
+        "label": "Plugins",
+        "disabled": false
+      },
+      {
+        "text": "Automation tasks",
+        "label": "Automation tasks",
+        "disabled": false
+      },
+      {
+        "text": "More",
+        "label": "More",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Search sessions",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "View options",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Add workspace…",
+        "disabled": false
+      },
+      {
+        "text": "More",
+        "label": "More",
+        "disabled": false
+      },
+      {
+        "text": "Default workspace",
+        "label": "Choose workspace",
+        "disabled": false
+      },
+      {
+        "text": "standard",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Add files or run commands",
+        "disabled": false
+      },
+      {
+        "text": "Workspace Write",
+        "label": "Access mode, current: Workspace Write",
+        "disabled": false
+      },
+      {
+        "text": "Select model",
+        "label": "Select model",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Send message",
+        "disabled": true
+      }
+    ],
+    "permissionMenu": [
+      "Read Only",
+      "Workspace Write",
+      "Full access"
+    ],
+    "modelMenuCount": 0,
+    "modelMenuSample": [],
+    "presetMenu": [
+      "standard · default",
+      "ptc",
+      "minimal",
+      "cordis"
+    ],
+    "workspaceMenu": [
+      "Default workspace",
+      "Add workspace…"
+    ],
+    "directoryBrowser": [
+      "Default workspace",
+      "Add workspace…",
+      "⌂ /",
+      "⌂ Users",
+      "⌂ devin",
+      "attachments",
+      "Desktop",
+      "Documents",
+      "Downloads",
+      "hostedtoolcache",
+      "lfs",
+      "Library",
+      "memory",
+      "Movies",
+      "Music",
+      "repos"
+    ],
+    "directoryError": null,
+    "sendDisabledBefore": false,
+    "notice": [
+      "Prompt accepted by the Host"
+    ],
+    "sendDisabledAfter": true,
+    "inputAfter": "",
+    "narrow": {
+      "drawer": true,
+      "collapsed": false,
+      "sidebarWidth": 280,
+      "sidebarX": 0,
+      "maskOpacity": "1"
+    }
+  }
+}

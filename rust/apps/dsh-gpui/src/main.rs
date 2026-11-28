@@ -102,7 +102,7 @@ use dsh_client_ui_conversation::units::u117a::assembler::{
 use dsh_client_ui_conversation::units::u117a::records::{ConversationNode, content_text};
 use dsh_client_ui_conversation::units::u117c::{
     ContextBreakdown, ContextMeterDispatch, ContextMeterGesture, ContextMeterState,
-    ContextPressureProjection, render_context_meter,
+    ContextPressureProjection, HeroGesture, render_context_meter, render_workspace_chip,
 };
 use dsh_client_ui_conversation::units::u121c::{
     CONTEXT_BREAKDOWN_KEY, CONTEXT_PRESSURE_KEY, decode_context_breakdown, decode_context_pressure,
@@ -217,6 +217,9 @@ use dsh_client_ui_workspace::units::u163a::stores::{
     SessionGroupBy, WorkspaceViewStore, pin_order_accounts, pin_order_source,
 };
 use dsh_client_ui_workspace::units::u163a::tree::{ArchivedFilter, SessionOrderBy};
+use dsh_client_ui_workspace::units::u163a::{
+    WorkspaceChoice, WorkspacePicker, WorkspacePickerEvent,
+};
 use dsh_client_ui_workspace::units::u163b::contract::{
     RowToast, SessionArchiveConfirmRequest, SessionRenameTarget, ToastActionId,
 };
@@ -237,10 +240,11 @@ use dsh_prelude::anyhow;
 use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, ClipboardItem, Context, Div, Entity, ExternalPaths, FocusHandle,
-    Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment, ListState,
-    MouseButton, ScrollHandle, SharedString, Subscription, Task, Timer, Window, actions, anchored,
-    deferred, div, linear_color_stop, linear_gradient, point, prelude::*, px, relative,
+    self, App, Application, ClipboardItem, Context, CursorStyle, Div, Entity, ExternalPaths,
+    FocusHandle, Focusable, FontWeight, KeyBinding, KeyDownEvent, KeyUpEvent, ListAlignment,
+    ListState, MouseButton, MouseMoveEvent, ScrollHandle, SharedString, Subscription, Task, Timer,
+    Window, actions, anchored, deferred, div, linear_color_stop, linear_gradient, point,
+    prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -2410,6 +2414,7 @@ struct HarnessShell {
     session_log_upload: bool,
     action_cards_enabled: bool,
     sidebar_width: f32,
+    sidebar_drag: Option<(f32, f32)>,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
     composer_stats_open: ComposerStatsOpen,
@@ -2419,6 +2424,11 @@ struct HarnessShell {
     context_meter_dispatch: ContextMeterDispatch,
     running_clock_active: Cell<bool>,
     workspace_browser: Entity<WorkspaceBrowser>,
+    workspace_picker: Option<Entity<WorkspacePicker>>,
+    workspace_picker_subscription: Option<Subscription>,
+    workspace_picker_open: bool,
+    pending_workspace_id: Option<String>,
+    hero_dispatch: Rc<dyn Fn(HeroGesture, &mut Window, &mut App)>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: BrowserSnapshot,
     workspace_view_store: WorkspaceViewStore,
@@ -2853,6 +2863,13 @@ impl HarnessShell {
                 cx.notify();
             });
         });
+        let hero_entity = entity.clone();
+        let hero_dispatch: Rc<dyn Fn(HeroGesture, &mut Window, &mut App)> =
+            Rc::new(move |gesture, window, cx| {
+                let _ = hero_entity.update(cx, |this, cx| match gesture {
+                    HeroGesture::ToggleWorkspaceMenu => this.toggle_workspace_picker(window, cx),
+                });
+            });
         let settings_entity = entity;
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
             let _ = settings_entity.update(cx, |this, cx| {
@@ -3221,7 +3238,7 @@ impl HarnessShell {
                 id: "plugins".into(),
                 order: 0,
                 label: plugin_copy(language, "panel", &[]),
-                icon_glyph: "personalization-outline",
+                icon_glyph: "plugin-pinwheel-outline",
                 trailing_badge: None,
             },
             SidebarPanelMetadata {
@@ -3525,6 +3542,7 @@ impl HarnessShell {
             session_log_upload: false,
             action_cards_enabled: false,
             sidebar_width: layout::SIDEBAR_DEFAULT,
+            sidebar_drag: None,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
             composer_stats_open: ComposerStatsOpen::default(),
@@ -3534,6 +3552,11 @@ impl HarnessShell {
             context_meter_dispatch,
             running_clock_active: Cell::new(false),
             workspace_browser,
+            workspace_picker: None,
+            workspace_picker_subscription: None,
+            workspace_picker_open: false,
+            pending_workspace_id: None,
+            hero_dispatch,
             right_sidebar,
             workspace_snapshot,
             workspace_view_store,
@@ -3581,7 +3604,7 @@ impl HarnessShell {
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
-            files_open: true,
+            files_open: false,
             files_navigator,
             document_preview,
             open_target,
@@ -7171,6 +7194,75 @@ impl HarnessShell {
         .detach();
     }
 
+    fn close_workspace_picker(&mut self, cx: &mut Context<Self>) {
+        self.workspace_picker_open = false;
+        self.workspace_picker = None;
+        self.workspace_picker_subscription = None;
+        cx.notify();
+    }
+
+    fn workspace_choice_projection(&self, cx: &App) -> (Vec<WorkspaceChoice>, Option<String>) {
+        let runtime = self.runtime.read(cx);
+        let workspaces = runtime.workspaces.as_ref().map(|model| model.snapshot());
+        let sessions = runtime.sessions.as_ref().map(|model| model.list_snapshot());
+        let active = runtime.active_session_id.clone();
+        let selected = self.pending_workspace_id.clone().or_else(|| {
+            workspaces.as_ref().and_then(|snapshot| {
+                sessions.as_ref().and_then(|list| {
+                    active.as_ref().and_then(|session| {
+                        workspace_location_for_session(snapshot, list, session)
+                            .map(|(workspace_id, _)| workspace_id)
+                    })
+                })
+            })
+        });
+        let choices = workspaces
+            .map(|snapshot| {
+                snapshot
+                    .items
+                    .iter()
+                    .map(|workspace| WorkspaceChoice {
+                        id: workspace.workspace_id.clone(),
+                        title: workspace.title.clone(),
+                        path: workspace.path.clone(),
+                        selected: selected.as_deref() == Some(workspace.workspace_id.as_str()),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        (choices, selected)
+    }
+
+    fn toggle_workspace_picker(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.workspace_picker_open {
+            self.close_workspace_picker(cx);
+            return;
+        }
+        let (choices, selected) = self.workspace_choice_projection(cx);
+        let picker = cx
+            .new(|cx| WorkspacePicker::new(choices, selected.as_deref(), true, false, window, cx));
+        let subscription = cx.subscribe(&picker, |this, _, event, cx| {
+            match event {
+                WorkspacePickerEvent::Pick(workspace_id) => {
+                    let workspace_id = workspace_id.clone();
+                    this.pending_workspace_id = Some(workspace_id.clone());
+                    this.close_workspace_picker(cx);
+                    this.start_workspace_session(workspace_id, cx);
+                }
+                WorkspacePickerEvent::AddWorkspace => {
+                    this.close_workspace_picker(cx);
+                    this.add_workspace(cx);
+                }
+                WorkspacePickerEvent::Dismiss => this.close_workspace_picker(cx),
+            }
+            cx.notify();
+        });
+        self.workspace_picker = Some(picker);
+        self.workspace_picker_subscription = Some(subscription);
+        self.workspace_picker_open = true;
+        cx.notify();
+    }
+
     fn add_workspace(&mut self, cx: &mut Context<Self>) {
         if self.workspace_action_busy {
             return;
@@ -8727,19 +8819,17 @@ impl HarnessShell {
     fn brand(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let p = theme.palette;
-        let family = theme.typography.brand_family.clone();
         div()
             .flex()
             .flex_1()
             .min_w_0()
             .items_center()
-            .gap(px(sb::LOGO_ROW_GAP))
+            .gap(px(5.0))
             .child(FishLogo::new(sb::BRAND_MARK))
             .child(
                 truncated(cx.t(ns::COMMON, "brand.localBuild"))
                     .h(px(sb::BRAND_NAME_LINE_HEIGHT))
-                    .font_family(family)
-                    .text_size(px(sb::BRAND_NAME_SIZE))
+                    .text_size(px(17.0))
                     .line_height(px(sb::BRAND_NAME_LINE_HEIGHT))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(p.alias_label_primary),
@@ -8748,7 +8838,12 @@ impl HarnessShell {
 
     fn panel_navigation(&self, wide: bool, window: &mut Window, cx: &App) -> Div {
         let p = cx.theme().palette;
-        let mut list = div().flex().flex_col().gap(px(2.0)).mb(px(6.0));
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .gap(px(if wide { 2.0 } else { 12.0 }))
+            .mb(px(if wide { 8.0 } else { 12.0 }));
         if !wide {
             list = list.items_center();
         }
@@ -8764,7 +8859,12 @@ impl HarnessShell {
             let dispatch = self.sidebar_dispatch.clone();
             let id = panel.id.clone();
             let glyph = panel.icon_glyph;
-            let label = panel.label.clone();
+            let language = cx.global::<Catalog>().locale().code();
+            let label = match panel.id.as_str() {
+                "plugins" => plugin_copy(language, "panel", &[]),
+                "schedules" => ScheduleCopy::manager(language).template("panel").to_owned(),
+                _ => panel.label.clone(),
+            };
             let unpin_id = panel.id.clone();
             let unpin_dispatch = self.sidebar_dispatch.clone();
             let more_focus = self.sidebar_more_focus.anchor.clone();
@@ -8826,17 +8926,21 @@ impl HarnessShell {
             }
             if wide {
                 list = list.child(
-                    row.h(px(34.0))
+                    row.h(px(32.0))
+                        .w_full()
                         .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
                         .justify_start()
                         .gap(px(sb::LABEL_GAP))
-                        .child(truncated(label).text_size(px(sb::FONT_SIZE)).text_color(
-                            if active {
-                                p.alias_label_primary
-                            } else {
-                                p.alias_label_secondary
-                            },
-                        )),
+                        .child(
+                            truncated(label)
+                                .text_size(px(sb::FONT_SIZE))
+                                .line_height(px(22.0))
+                                .text_color(if active {
+                                    p.alias_label_primary
+                                } else {
+                                    p.alias_label_secondary
+                                }),
+                        ),
                 );
             } else {
                 list = list.child(row.size(px(sb::RAIL_BUTTON)));
@@ -8869,14 +8973,21 @@ impl HarnessShell {
                         .color(p.alias_label_secondary),
                 );
             list = list.child(if wide {
-                more.h(px(34.0))
+                more.h(px(32.0))
+                    .w_full()
                     .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
                     .justify_start()
                     .gap(px(sb::LABEL_GAP))
                     .child(
-                        truncated(sidebar_shell::t(cx.global::<Catalog>().locale(), "more"))
+                        div()
+                            .whitespace_nowrap()
                             .text_size(px(sb::FONT_SIZE))
-                            .text_color(p.alias_label_secondary),
+                            .line_height(px(22.0))
+                            .text_color(p.alias_label_secondary)
+                            .child(sidebar_shell::t(
+                                cx.global::<Catalog>().locale(),
+                                "panels.more",
+                            )),
                     )
             } else {
                 more.size(px(sb::RAIL_BUTTON))
@@ -9213,19 +9324,11 @@ impl HarnessShell {
                         .child(self.panel_navigation(true, window, cx))
                         .child(
                             div()
-                                .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
-                                .pt(px(12.0))
-                                .text_size(px(12.0))
-                                .line_height(px(20.0))
-                                .text_color(p.alias_label_tertiary)
-                                .child(truncated(navigation)),
-                        )
-                        .child(
-                            div()
                                 .flex()
                                 .flex_col()
                                 .flex_1()
                                 .min_h_0()
+                                .w(px((width - 22.0).max(0.0)))
                                 .when_some(workspace_notice, |column, notice| column.child(notice))
                                 .child(self.workspace_browser.clone()),
                         ),
@@ -11586,7 +11689,15 @@ impl HarnessShell {
             .flex_col()
             .items_center()
             .w_full()
-            .child(div().flex().justify_center().w_full().child(card))
+            .child(
+                div()
+                    .flex()
+                    .justify_center()
+                    .w_full()
+                    .px(px(cm::SIDE_CLEARANCE))
+                    .pb(px(if hero { 0.0 } else { cm::DOCK_BOTTOM }))
+                    .child(card),
+            )
             .child(dock);
         if !hero {
             root = root.pb(px(4.0));
@@ -11636,6 +11747,7 @@ impl HarnessShell {
             running_turn_start_ms,
             compaction_session,
             session_connected,
+            session_present,
         ) = {
             let runtime_state = self.runtime.read(cx);
             (
@@ -11651,6 +11763,7 @@ impl HarnessShell {
                 runtime_state.running_turn_start_ms,
                 runtime_state.active_session_id.clone(),
                 runtime_state.session_client.is_some() && runtime_state.sessions.is_some(),
+                runtime_state.active_session_id.is_some(),
             )
         };
         let workflow_nodes = self.central_engine.view_nodes("chat");
@@ -11725,11 +11838,7 @@ impl HarnessShell {
             .flex_none()
             .items_start()
             .w_full()
-            .min_h(px(if blank {
-                conv::HEADER_BLANK_HEIGHT
-            } else {
-                conv::HEADER_MIN_HEIGHT
-            }))
+            .min_h(px(if blank { 40.0 } else { conv::HEADER_MIN_HEIGHT }))
             .pt(px(conv::HEADER_PADDING_TOP))
             .pl(px(conv::HEADER_PADDING_LEFT + clearance))
             .pr(px(conv::HEADER_PADDING_RIGHT))
@@ -11761,8 +11870,8 @@ impl HarnessShell {
                 h.child(title_row)
             })
             .child(div().flex_1())
-            .child(terminal_header_button)
-            .when(!right_expanded, |h| {
+            .when(!blank, |h| h.child(terminal_header_button))
+            .when(session_present && !right_expanded, |h| {
                 h.child(
                     icon_button("expand-right-sidebar", "panel-left-outline", 16.0, cx).on_click(
                         cx.listener(|this, _, _, cx| {
@@ -11778,6 +11887,20 @@ impl HarnessShell {
             .when(platform.has_custom_titlebar(), |h| {
                 h.child(windows_caption_controls(cx))
             });
+        let (workspace_choices, selected_workspace_id) = self.workspace_choice_projection(cx);
+        let workspace_chip_label = selected_workspace_id.as_deref().and_then(|selected| {
+            workspace_choices
+                .iter()
+                .find(|choice| choice.id == selected)
+                .map(|choice| choice.title.clone())
+        });
+        let workspace_chip = render_workspace_chip(
+            workspace_chip_label.as_deref(),
+            self.workspace_picker_open,
+            chat_language,
+            &self.hero_dispatch,
+            cx,
+        );
         let body = if blank {
             div()
                 .flex()
@@ -11791,9 +11914,10 @@ impl HarnessShell {
                         .flex()
                         .flex_col()
                         .items_center()
-                        .gap(px(conv::HERO_STACK_GAP))
+                        .gap(px(8.0))
+                        .pb(px(32.0))
                         .w_full()
-                        .max_w(px(cm::card_max_width(column)))
+                        .max_w(px(cm::card_max_width(column) + 2.0 * cm::SIDE_CLEARANCE))
                         .child(
                             div()
                                 .flex()
@@ -11805,7 +11929,7 @@ impl HarnessShell {
                                 .line_height(px(conv::HERO_HEADLINE_LINE_HEIGHT))
                                 .font_weight(FontWeight(conv::HERO_HEADLINE_WEIGHT))
                                 .text_color(p.alias_label_primary)
-                                .child(FishLogo::new(36.0))
+                                .child(FishLogo::new(34.0))
                                 .child(
                                     div()
                                         .flex()
@@ -11830,6 +11954,23 @@ impl HarnessShell {
                                                 .child(cx.t(ns::CONVERSATION, "hero.preview")),
                                         ),
                                 ),
+                        )
+                        .child(
+                            div()
+                                .relative()
+                                .flex()
+                                .items_center()
+                                .gap(px(2.0))
+                                .w_full()
+                                .mt(px(4.0))
+                                .pl(px(20.0))
+                                .pr(px(16.0))
+                                .child(workspace_chip)
+                                .when_some(self.workspace_picker.clone(), |row, picker| {
+                                    row.child(
+                                        div().absolute().top(px(30.0)).left(px(20.0)).child(picker),
+                                    )
+                                }),
                         )
                         .child(self.agent_preset_seat.clone())
                         .child(self.composer(true, column, &snapshot, window, cx)),
@@ -12134,12 +12275,7 @@ impl HarnessShell {
                     transcript_list,
                     cx,
                 ))
-                .child(
-                    div()
-                        .px(px(cm::SIDE_CLEARANCE))
-                        .pb(px(cm::DOCK_BOTTOM))
-                        .child(self.composer(false, column, &snapshot, window, cx)),
-                )
+                .child(div().child(self.composer(false, column, &snapshot, window, cx)))
                 .into_any_element()
         };
         div()
@@ -12214,20 +12350,21 @@ impl Render for HarnessShell {
         } else {
             layout::SIDEBAR_COLLAPSED
         };
+        let session_present = self.runtime.read(cx).active_session_id.is_some();
         let right_sidebar_width = {
             let controller = &self.right_sidebar.read(cx).controller;
-            if controller.is_expanded() {
+            if session_present && controller.is_expanded() {
                 controller.layout.width
             } else {
                 0.0
             }
         };
-        let terminal_width = if self.terminal_sidebar.is_expanded() {
+        let terminal_width = if session_present && self.terminal_sidebar.is_expanded() {
             self.terminal_sidebar.layout.width
         } else {
             0.0
         };
-        let files_width = if self.files_open {
+        let files_width = if session_present && self.files_open {
             (viewport * layout::RIGHTBAR_DEFAULT_RATIO).max(layout::RIGHTBAR_MIN)
         } else {
             0.0
@@ -12307,7 +12444,27 @@ impl Render for HarnessShell {
                     }
                 }),
             )
-            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()));
+            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, _| {
+                    this.sidebar_drag = None;
+                }),
+            )
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, _, cx| {
+                if !event.dragging() {
+                    this.sidebar_drag = None;
+                    return;
+                }
+                if let Some((origin, width)) = this.sidebar_drag {
+                    this.sidebar_width = layout::clamp_width(
+                        width + f32::from(event.position.x) - origin,
+                        layout::SIDEBAR_MIN,
+                        layout::SIDEBAR_MAX,
+                    );
+                    cx.notify();
+                }
+            }));
         if columns.sidebar > 0.0 {
             root = root.child(self.sidebar(columns.sidebar, false, window, cx));
         }
@@ -12321,6 +12478,43 @@ impl Render for HarnessShell {
         }
         if files_width > 0.0 {
             root = root.child(self.workspace_panel(files_width, window, cx));
+        }
+        if !drawer && self.sidebar_open {
+            let width = self.sidebar_width;
+            root = root.child(
+                div()
+                    .id("left-panel-resize")
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .left(px(columns.sidebar - 4.0))
+                    .w(px(8.0))
+                    .cursor(CursorStyle::ResizeLeftRight)
+                    .focusable()
+                    .tab_index(0)
+                    .focus_ring_inset(cx)
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, event: &gpui::MouseDownEvent, _, cx| {
+                            this.sidebar_drag = Some((f32::from(event.position.x), width));
+                            cx.stop_propagation();
+                        }),
+                    )
+                    .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                        let distance = match event.keystroke.key.as_str() {
+                            "left" => -16.0,
+                            "right" => 16.0,
+                            _ => return,
+                        };
+                        this.sidebar_width = layout::clamp_width(
+                            width + distance,
+                            layout::SIDEBAR_MIN,
+                            layout::SIDEBAR_MAX,
+                        );
+                        cx.stop_propagation();
+                        cx.notify();
+                    })),
+            );
         }
         root = root.child(self.open_toast.clone());
         root = root.child(self.workspace_toast.clone());

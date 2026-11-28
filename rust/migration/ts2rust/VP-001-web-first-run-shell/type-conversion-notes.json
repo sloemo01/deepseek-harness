@@ -1,0 +1,474 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "union-erasure",
+      "typescript": "ComposerImageAttachment | ComposerFileAttachment",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "ComposerAttachment"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly status: 'uploading'; readonly loaded: number; readonly total?: number } | { readonly status: 'ready'; readonly receiptId: FileUploadReceiptId; readonly file: FileAttachmentRef } | { readonly status: 'ready'; readonly receiptId: FileUploadReceiptId } | { readonly status: 'error'; readonly message: string; readonly reason?: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "DraftFileUpload"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(files: readonly File[], directories?: ReadonlySet<File>) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerAttachmentsOwnerProps.onAddFiles"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: DraftAttachmentId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerAttachmentsOwnerProps.onRemoveAttachment"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: DraftAttachmentId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerAttachmentsOwnerProps.onRetryFile"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(reason: string) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerAttachmentsOwnerProps.uploadFailureText"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly count: number; readonly size: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ComposerAttachmentsOwnerProps.dropLimits"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly attachment: ImageAttachmentRef /** Presentation-only name for the thumbnail and lightbox; loading uses the original reference. */ readonly label?: string } | { readonly preview: { /** Browser-owned preview URL (lifecycle stays with the submitter). */ readonly url: string readonly name?: string /** Intrinsic pixel width, when the intake probe has resolved it. */ readonly width?: number /** Intrinsic pixel height, when the intake probe has resolved it. */ readonly height?: number } }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "MessageImageSource"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "((attachment: ImageAttachmentRef) => Promise<string>) & { peek?: (attachment: ImageAttachmentRef) => string | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "MessageImageLoader"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'start' | 'end'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "MessageImagesOwnerProps.align"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(label: string) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "MessageImageLabels.openNamed"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ userTextRevision: ObservableSnapshot<number> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "UserTextInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => UserTextEvaluator",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UserTextInjected.createUserTextEvaluator"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: unknown) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UserTextInjected.reportTransformFailure"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationHeaderLineageOwnerProps.openTitle"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(callId: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConvViewOwnerProps.inspectCall"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "import('./views.ts').ConversationViewRequest",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ConvViewOwnerProps.viewRequest"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(view: string, focus: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConvViewOwnerProps.openView"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConvViewOwnerProps.completeViewRequest"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(sessionId: SessionId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WorkspaceSessionAdopter"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(workspaceId: WorkspaceId, adopt: WorkspaceSessionAdopter) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WorkspaceSelectedHandler"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ composerBlock: ObservableSnapshot<ComposerBlock | undefined> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ConversationInjected.hooks"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly conversationViews: ObservableSnapshot<readonly ViewTab[]> readonly inspectCall: ObservableSnapshot<ConvViewOwnerProps['inspectCall']> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ConversationSessionInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(write: (draft: DraftSnapshot) => void) => () => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationSessionInjected.bindDraftPersistence"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(view: string, focus: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationSessionInjected.openView"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationViewActionsOwnerProps.onOpen"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string, pinned: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationViewActionsOwnerProps.onPinnedChange"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationViewActionsOwnerProps.onDismiss"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly conversationViews: ObservableSnapshot<readonly ViewTab[]> /** Ids of unpinned View tabs held in memory and shared by every Session until plugin reload. */ readonly entryPins: ObservableSnapshot<readonly string[]> /** Whether `conversation.session.header.views.actions` has registrations. */ readonly entryActions: ObservableSnapshot<boolean> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ConversationSessionHeaderInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string, pinned: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationSessionHeaderInjected.setPinned"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(sessionId: SessionId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationSessionHeaderInjected.open"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(view: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ConversationSessionHeaderInjected.selectView"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'hero' | 'composer'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ComposerBarOwnerProps.variant"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ConversationContentInputProps['variant']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ComposerBarOwnerProps.occurrence"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly reason: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ComposerBarOwnerProps.blocked"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarOwnerProps.onRequestWorkspace"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ConversationContentInputProps['variant']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ComposerFileIntakeTarget.occurrence"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => boolean",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerFileIntakeTarget.accepts"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(files: readonly File[], directories?: ReadonlySet<File>) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerFileIntakeTarget.add"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(target: ComposerFileIntakeTarget) => () => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerFileIntake"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(files: readonly File[], directories?: ReadonlySet<File>) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.addFiles"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: DraftAttachmentId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.removeAttachment"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(ids: readonly DraftAttachmentId[]) => readonly ComposerAttachment",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.resolveDraftAttachments"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: DraftAttachmentId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.retryFileUpload"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(selection: EditSelection) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.toggleCommandMenu"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.stop"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(failureSeq: SessionSeq) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComposerBarInjected.retry"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Readable sequence while the fixed Stop command is registered. */ stopShortcut: ObservableSnapshot<readonly string[]> /** * Live busy-state submission preference: the delivery mode plain Enter * and the primary Send button use while the addressed agent is busy. */ busyEnter: ObservableSnapshot<BusyEnterBehavior> /** Live per-draft upload states for drafts that upload when added. */ fileUploads: ObservableSnapshot<DraftFileUploads> notices: ObservableSnapshot<InputNotice | null> lexicon: ObservableSnapshot<ReadonlyMap<'/' | '@', readonly string[]>> menuLauncher: ObservableSnapshot<string | null> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ComposerBarInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(active: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "InputActivityOwnerProps.onActiveChange"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'conversation.composer.bar'> & PropsRenderSlots<K> & InjectFace<ComposerBarInjected> & PropsLocale<'conversation'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ComposerBarProps"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'main.conversation'> & PropsRenderSlots<'conversation.header'> & PropsRenderFactories",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ConversationSlotProps"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'main' | 'embedded'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ConversationContentInputProps.variant"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'settling' | 'hero' | 'active'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ConversationContentInputProps.phase"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ConversationContentInputProps['phase']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ConversationWidthControlsInputProps.phase"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof createConversationStore",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ConversationStore"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'conversation.session'> & PropsRenderSlots<'conversation.view'> & PropsStore<ConversationStore> & InjectFace<ConversationSessionInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ConversationSessionSlotProps"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'conversation.header'> & PropsRenderSlots<'conversation.header.leading' | 'conversation.session.header'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ConversationHeaderProps"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'conversation.session.header'> & PropsRenderFactories & PropsRenderSlots< 'conversation.session.header.lineage' | 'conversation.session.header.actions' | 'conversation.session.header.utilities' | 'conversation.session.header.corner' | 'conversation.session.header.views.actions' > & PropsStore<ConversationStore> & InjectFace<ConversationSessionHeaderInjected> & PropsLocale<'conversation'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ConversationSessionHeaderSlotProps"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'conversation.input.attachments'> & PropsLocale<'conversation'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ComposerAttachmentsProps"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(workspaceId: WorkspaceId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "EmptyWorkspaceOwnerProps.onPick"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "EmptyWorkspaceOwnerProps.onClose"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Omit<ConversationViewActionsOwnerProps, 'onDismiss'> & Pick<ConversationSessionHeaderSlotProps, 'renderSlot'> & { readonly label: string; readonly current: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ViewsMoreMenuProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ label, current, entries, onOpen, onPinnedChange, renderSlot }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ViewsMoreMenu"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ label }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ViewTabLabel"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly label: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ViewTabLabel"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  sessionId, hideChrome, useSessions, useConversationViews, useStore,\n  renderSlot, renderFactorySlot, open, useContextMenu, selectView, setPinned, t, useEntryPins, useEntryActions,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "ConversationSessionHeader"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  view, useSession, useConversation, useConversationViews, inputActions, useStore, actions,\n  renderSlot, bindDraftPersistence, openView, useInspectCall,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DefaultConversationViews"
+    }
+  ]
+}

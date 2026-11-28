@@ -1,0 +1,514 @@
+{
+  "oracle": {
+    "initialButtons": [
+      {
+        "text": "DSH Local Build0.2.3-alpha.2-4b399c3",
+        "label": "New session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Collapse sidebar",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "New Session⌥⌘N",
+        "label": "New session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Plugins",
+        "label": "Plugins",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Automation tasks",
+        "label": "Automation tasks",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Unpin Automation tasks from sidebar",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "More",
+        "label": "More",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Search sessions",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "View options",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Add workspace",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Workspace actions for Default workspace",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "New session in Default workspace",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Session actions for parity smoke prompt",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Archive session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Pin session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Session actions for parity smoke prompt",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Archive session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Pin session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Session actions for parity smoke prompt",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Archive session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Pin session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Session actions for parity smoke prompt",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Archive session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Pin session",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "More",
+        "label": "Account menu",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Open right sidebar",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Default workspace",
+        "label": "Choose workspace",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Standard mode",
+        "label": null,
+        "title": "Choose the agent preset for your new task",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Add files or run commands",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Workspace Write",
+        "label": "Access mode, current: Workspace Write",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Select model",
+        "label": "Select model",
+        "title": "Select model",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Send message",
+        "title": null,
+        "disabled": true
+      },
+      {
+        "text": "",
+        "label": "New tab",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Split",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Fullscreen",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Collapse right sidebar",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Close",
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Add API Key",
+        "label": null,
+        "title": null,
+        "disabled": false
+      },
+      {
+        "text": "Sign in",
+        "label": null,
+        "title": null,
+        "disabled": false
+      }
+    ],
+    "metrics": {
+      "sidebar": {
+        "x": 16,
+        "y": 24,
+        "width": 220,
+        "height": 24,
+        "text": "DSH Local Build0.2.3-alpha.2-4b399c3",
+        "font": "13.3333px/normal/400"
+      },
+      "headline": {
+        "x": 740.703125,
+        "y": 350,
+        "width": 201.984375,
+        "height": 32,
+        "text": "Into the Unknown",
+        "font": "26px/32px/500"
+      },
+      "workspaceChip": {
+        "x": 473.296875,
+        "y": 406,
+        "width": 167.109375,
+        "height": 28,
+        "text": "Default workspace",
+        "font": "13px/20px/500"
+      },
+      "composer": {
+        "x": 469.296875,
+        "y": 450,
+        "width": 770.390625,
+        "height": 52,
+        "text": "",
+        "font": "14px/24px/400"
+      },
+      "permission": {
+        "x": 521.296875,
+        "y": 520,
+        "width": 159.25,
+        "height": 28,
+        "text": "Workspace Write",
+        "font": "13px/20px/500"
+      },
+      "model": {
+        "x": 1070.703125,
+        "y": 520,
+        "width": 108.984375,
+        "height": 28,
+        "text": "Select model",
+        "font": "13px/20px/400"
+      },
+      "preset": {
+        "x": 644.40625,
+        "y": 406,
+        "width": 148.78125,
+        "height": 28,
+        "text": "Standard mode",
+        "font": "13px/20px/500"
+      },
+      "workspaceMenuCount": 0,
+      "bodyText": "DSH Local Build\n0.2.3-alpha.2-4b399c3\nNew Session\n⌥\n⌘\nN\nPlugins\nAutomation tasks\nMore\nWorkspaces\nDefault workspace\nNew Session\nRun failed\nparity smoke prompt\nnow\nRun failed\nparity smoke prompt\n5min\nRun failed\nparity smoke prompt\n8min\nRun failed\nparity smoke prompt\n18min\nMore\nInto the Unknown\nPreview\nDefault workspace\nStandard mode\nDescribe what you want to build, / commands, @ files or sessions\nWorkspace Write\nSelect model"
+    }
+  },
+  "rust": {
+    "metrics": {
+      "sidebar": {
+        "x": 16,
+        "y": 24,
+        "width": 219,
+        "height": 24,
+        "text": "DSH Local Build0.2.3-alpha.2-4b399c3",
+        "font": "13.3333px/normal/400"
+      },
+      "headline": {
+        "x": 477.296875,
+        "y": 350,
+        "width": 758.390625,
+        "height": 32,
+        "text": "Into the UnknownPreview",
+        "font": "26px/32px/500"
+      },
+      "workspaceChip": {
+        "x": 473.296875,
+        "y": 406,
+        "width": 167.109375,
+        "height": 28,
+        "text": "Default workspace",
+        "font": "13px/20px/500"
+      },
+      "composer": {
+        "x": 469.296875,
+        "y": 450,
+        "width": 770.390625,
+        "height": 52,
+        "text": "",
+        "font": "14px/24px/400"
+      },
+      "permission": {
+        "x": 521.296875,
+        "y": 520,
+        "width": 159.25,
+        "height": 28,
+        "text": "Workspace Write",
+        "font": "13px/20px/500"
+      },
+      "model": {
+        "x": 1070.703125,
+        "y": 520,
+        "width": 108.984375,
+        "height": 28,
+        "text": "Select model",
+        "font": "13px/20px/400"
+      },
+      "preset": {
+        "x": 642.40625,
+        "y": 406,
+        "width": 148.78125,
+        "height": 28,
+        "text": "Standard mode",
+        "font": "13px/20px/500"
+      },
+      "workspaceMenuCount": 0,
+      "bodyText": "DSH Local Build\n0.2.3-alpha.2-4b399c3\nNew Session\nPlugins\nAutomation tasks\nMore\nWorkspaces\nDefault workspace\nNew Session\nMore\nInto the Unknown\nPreview\nDefault workspace\nStandard mode\nDescribe what you want to build, / commands, @ files or sessions\nWorkspace Write\nSelect model"
+    },
+    "memoryBefore": 45698917,
+    "buttons": [
+      {
+        "text": "DSH Local Build0.2.3-alpha.2-4b399c3",
+        "label": "New session",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Collapse sidebar",
+        "disabled": false
+      },
+      {
+        "text": "New Session",
+        "label": "New session",
+        "disabled": false
+      },
+      {
+        "text": "Plugins",
+        "label": "Plugins",
+        "disabled": false
+      },
+      {
+        "text": "Automation tasks",
+        "label": "Automation tasks",
+        "disabled": false
+      },
+      {
+        "text": "More",
+        "label": "More",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Search sessions",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "View options",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Add workspace…",
+        "disabled": false
+      },
+      {
+        "text": "More",
+        "label": "More",
+        "disabled": false
+      },
+      {
+        "text": "Default workspace",
+        "label": "Choose workspace",
+        "disabled": false
+      },
+      {
+        "text": "Standard mode",
+        "label": null,
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Add files or run commands",
+        "disabled": false
+      },
+      {
+        "text": "Workspace Write",
+        "label": "Access mode, current: Workspace Write",
+        "disabled": false
+      },
+      {
+        "text": "Select model",
+        "label": "Select model",
+        "disabled": false
+      },
+      {
+        "text": "",
+        "label": "Send message",
+        "disabled": true
+      }
+    ],
+    "sidebarAddOpensWorkspaceMenu": {
+      "expanded": "true",
+      "items": 2,
+      "text": "Default workspace\nAdd workspace…"
+    },
+    "permissionMenu": [
+      "Read Only",
+      "Workspace Write",
+      "Full access"
+    ],
+    "modelMenuCount": 0,
+    "modelEmpty": "No models available.",
+    "modelMenuSample": [],
+    "memoryAfterMenus": 45827905,
+    "presetMenu": [
+      "Standard mode · defaultWork with code, files, and information. Suitable for most tasks, with search, editing, terminal commands, and other tools available as needed.",
+      "PTC modeIncludes all Standard mode capabilities. Better suited to tasks that call tools in batches and then filter, organize, deduplicate, count, or summarize the results.",
+      "Minimal modeThe agent uses a terminal and image reading, with context compaction. Useful for testing and comparing its basic performance.",
+      "Creator modeCustomize DSH through conversation. Let the agent write plugins that add features or UI, or combine tools and prompts to create your own mode."
+    ],
+    "workspaceMenu": [
+      "Default workspace",
+      "Add workspace…"
+    ],
+    "riskConfirmation": {
+      "text": "Enable Full access?\n\nFull access reduces confirmation steps and lets the agent perform more actions directly, including sensitive operations, file changes, or external commands. Only use it when you trust the current task.\n\nI understand the risks and want to continue\nCancel\nEnable Full access",
+      "confirmDisabled": true
+    },
+    "riskConfirmEnabled": false,
+    "permissionAfterRisk": "Full access",
+    "memoryAfterRepeat": 37626911,
+    "directoryBrowser": [
+      "Default workspace",
+      "Add workspace…",
+      "⌂ /",
+      "⌂ Users",
+      "⌂ devin",
+      "attachments",
+      "Desktop",
+      "Documents",
+      "Downloads",
+      "hostedtoolcache",
+      "lfs",
+      "Library",
+      "memory",
+      "Movies",
+      "Music",
+      "repos"
+    ],
+    "directoryError": null,
+    "sendDisabledBefore": false,
+    "notice": [
+      "Prompt accepted by the Host"
+    ],
+    "sendDisabledAfter": true,
+    "memoryAfterSend": 37718935,
+    "inputAfter": "",
+    "narrow": {
+      "drawer": true,
+      "collapsed": true,
+      "sidebarWidth": 280,
+      "sidebarX": -280,
+      "maskOpacity": "0"
+    },
+    "drawerOpenerPresent": true,
+    "drawerAfterOpen": {
+      "collapsed": false,
+      "maskOpacity": "1"
+    }
+  }
+}

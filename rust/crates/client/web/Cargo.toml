@@ -18,16 +18,6 @@ css = ["dsh_client_web.css"]
 crate-type = ["rlib", "cdylib"]
 
 [dependencies]
-dsh-client-connection = { path = "../connection" }
-dsh-client-modules = { path = "../modules" }
-dsh-client-ui-approval = { path = "../ui-approval" }
-dsh-client-ui-chat = { path = "../ui-chat" }
-dsh-client-ui-message-feedback = { path = "../ui-message-feedback" }
-dsh-client-ui-plan = { path = "../ui-plan" }
-dsh-client-ui-slots = { path = "../ui-slots" }
-dsh-client-ui-user-questions = { path = "../ui-user-questions" }
-async-trait = { workspace = true }
-futures = { workspace = true }
 percent-encoding = "2.3.2"
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -68,6 +58,7 @@ web-sys = { workspace = true, features = [
     "ProgressEvent",
     "RequestCredentials",
     "RequestInit",
+    "RequestRedirect",
     "Response",
     "WebSocket",
     "Window",
@@ -82,5 +73,15 @@ default = ["native-boot"]
 native-boot = ["dep:dsh-prelude", "dep:dsh-ui-prelude"]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+dsh-client-connection = { path = "../connection" }
+dsh-client-modules = { path = "../modules" }
+dsh-client-ui-approval = { path = "../ui-approval" }
+dsh-client-ui-chat = { path = "../ui-chat" }
+dsh-client-ui-message-feedback = { path = "../ui-message-feedback" }
+dsh-client-ui-plan = { path = "../ui-plan" }
+dsh-client-ui-slots = { path = "../ui-slots" }
+dsh-client-ui-user-questions = { path = "../ui-user-questions" }
+async-trait = { workspace = true }
+futures = { workspace = true }
 dsh-prelude = { path = "../../prelude", optional = true }
 dsh-ui-prelude = { path = "../../ui-prelude", optional = true }

@@ -1,0 +1,606 @@
+{
+  "common": {
+    "workspace.defaultName": {
+      "en": "Default workspace",
+      "zh": "默认工作区",
+      "ja": "デフォルトワークスペース",
+      "es": "Espacio de trabajo predeterminado",
+      "fr": "Espace de travail par défaut",
+      "de": "Standardarbeitsbereich",
+      "ru": "Рабочая область по умолчанию",
+      "pt": "Espaço de trabalho padrão"
+    }
+  },
+  "sidebar": {
+    "session.new": {
+      "en": "New Session",
+      "zh": "新会话",
+      "ja": "新規セッション",
+      "es": "Nueva sesión",
+      "fr": "Nouvelle séance",
+      "de": "Neue Sitzung",
+      "ru": "Новая сессия",
+      "pt": "Nova sessão"
+    },
+    "session.new.label": {
+      "en": "New session",
+      "zh": "新建会话",
+      "ja": "新規セッション",
+      "es": "Nueva sesión",
+      "fr": "Nouvelle séance",
+      "de": "Neue Sitzung",
+      "ru": "Новая сессия",
+      "pt": "Nova sessão"
+    },
+    "toggle.open": {
+      "en": "Open sidebar",
+      "zh": "打开侧边栏",
+      "ja": "サイドバーを開く",
+      "es": "Abrir barra lateral",
+      "fr": "Ouvrir la barre latérale",
+      "de": "Seitenleiste öffnen",
+      "ru": "Открыть боковую панель",
+      "pt": "Abrir barra lateral"
+    },
+    "toggle.collapse": {
+      "en": "Collapse sidebar",
+      "zh": "收起侧边栏",
+      "ja": "サイドバーを折りたたむ",
+      "es": "Contraer barra lateral",
+      "fr": "Réduire la barre latérale",
+      "de": "Seitenleiste einklappen",
+      "ru": "Свернуть боковую панель",
+      "pt": "Recolher barra lateral"
+    },
+    "panels.label": {
+      "en": "Global panels",
+      "zh": "全局面板",
+      "ja": "グローバルパネル",
+      "es": "Paneles globales",
+      "fr": "Panneaux globaux",
+      "de": "Globale Bereiche",
+      "ru": "Глобальные панели",
+      "pt": "Painéis globais"
+    },
+    "navigation.label": {
+      "en": "Navigation",
+      "zh": "导航",
+      "ja": "ナビゲーション",
+      "es": "Navegación",
+      "fr": "Navigation",
+      "de": "Navigation",
+      "ru": "Навигация",
+      "pt": "Navegação"
+    },
+    "panels.more": {
+      "en": "More",
+      "zh": "更多",
+      "ja": "その他",
+      "es": "Más",
+      "fr": "Plus",
+      "de": "Mehr",
+      "ru": "Ещё",
+      "pt": "Mais"
+    },
+    "workspaces": {
+      "zh": "工作区",
+      "en": "Workspaces",
+      "ja": "ワークスペース",
+      "es": "Espacios de trabajo",
+      "fr": "Espaces de travail",
+      "de": "Arbeitsbereiche",
+      "ru": "Рабочие пространства",
+      "pt": "Espaços de trabalho"
+    },
+    "panels.plugins": {
+      "zh": "插件",
+      "en": "Plugins",
+      "ja": "プラグイン",
+      "es": "Complementos",
+      "fr": "Plugins",
+      "de": "Plugins",
+      "ru": "Плагины",
+      "pt": "Plug-ins"
+    },
+    "panels.automationTasks": {
+      "zh": "自动化任务",
+      "ja": "自動化タスク",
+      "es": "Tareas de automatización",
+      "fr": "Tâches d'automatisation",
+      "de": "Automatisierungsaufgaben",
+      "ru": "Задачи автоматизации",
+      "pt": "Tarefas de automação",
+      "en": "Automation tasks"
+    },
+    "session.search": {
+      "zh": "搜索会话",
+      "en": "Search sessions",
+      "ja": "セッションを検索",
+      "es": "Buscar sesiones",
+      "fr": "Rechercher des sessions",
+      "de": "Sitzungen suchen",
+      "ru": "Поиск сеансов",
+      "pt": "Buscar sessões"
+    },
+    "workspace.viewOptions": {
+      "zh": "视图选项",
+      "en": "View options",
+      "ja": "表示オプション",
+      "es": "Ver opciones",
+      "fr": "Afficher les options",
+      "de": "Optionen anzeigen",
+      "ru": "Посмотреть варианты",
+      "pt": "Ver opções"
+    }
+  },
+  "conversation": {
+    "placeholder.hero": {
+      "en": "Describe what you want to build, / commands, @ files or sessions",
+      "zh": "描述你想要构建的内容, / 调用指令, @ 文件或对话",
+      "ja": "作りたいものを説明してください。/ コマンド、@ ファイルやセッション",
+      "es": "Describe lo que quieres construir, / comandos, @ archivos o sesiones",
+      "fr": "Décrivez ce que vous souhaitez construire, / commandes, @ fichiers ou sessions",
+      "de": "Beschreiben Sie, was Sie erstellen möchten: /-Befehle, @-Dateien oder Sitzungen",
+      "ru": "Опишите, что вы хотите построить: /команды, @файлы или сеансы.",
+      "pt": "Descreva o que você deseja construir, / comandos, @ arquivos ou sessões"
+    },
+    "placeholder.workspace": {
+      "en": "Choose a workspace to start",
+      "zh": "选择一个工作区开始",
+      "ja": "開始するワークスペースを選択",
+      "es": "Elija un espacio de trabajo para comenzar",
+      "fr": "Choisissez un espace de travail pour commencer",
+      "de": "Wählen Sie einen Arbeitsbereich zum Starten aus",
+      "ru": "Выберите рабочее пространство для начала",
+      "pt": "Escolha um espaço de trabalho para começar"
+    },
+    "input.commands": {
+      "en": "Add files or run commands",
+      "zh": "添加文件或调用指令",
+      "ja": "ファイルを追加またはコマンドを実行",
+      "es": "Agregar archivos o ejecutar comandos",
+      "fr": "Ajouter des fichiers ou exécuter des commandes",
+      "de": "Fügen Sie Dateien hinzu oder führen Sie Befehle aus",
+      "ru": "Добавляйте файлы или запускайте команды",
+      "pt": "Adicione arquivos ou execute comandos"
+    },
+    "input.send": {
+      "en": "Send message",
+      "zh": "发送消息",
+      "ja": "メッセージを送信",
+      "es": "Enviar mensaje",
+      "fr": "Envoyer le message",
+      "de": "Nachricht senden",
+      "ru": "Отправить сообщение",
+      "pt": "Enviar mensagem"
+    },
+    "input.sending": {
+      "en": "Sending message",
+      "zh": "正在发送消息",
+      "ja": "メッセージを送信中",
+      "es": "Enviando mensaje",
+      "fr": "Envoi du message",
+      "de": "Nachricht wird gesendet",
+      "ru": "Отправка сообщения",
+      "pt": "Enviando mensagem"
+    },
+    "hero.headline": {
+      "en": "Into the Unknown",
+      "zh": "探索未至之境",
+      "ja": "未知への挑戦",
+      "es": "Hacia lo desconocido",
+      "fr": "Dans l'inconnu",
+      "de": "Ins Unbekannte",
+      "ru": "В неизвестность",
+      "pt": "Para o desconhecido"
+    },
+    "hero.preview": {
+      "en": "Preview",
+      "zh": "预览版",
+      "ja": "プレビュー",
+      "es": "Vista previa",
+      "fr": "Aperçu",
+      "de": "Vorschau",
+      "ru": "Предварительный просмотр",
+      "pt": "Visualização"
+    },
+    "hero.chooseWorkspace": {
+      "en": "Choose workspace",
+      "zh": "选择工作区",
+      "ja": "ワークスペースを選択",
+      "es": "Elige espacio de trabajo",
+      "fr": "Choisir un espace de travail",
+      "de": "Wählen Sie einen Arbeitsbereich",
+      "ru": "Выберите рабочее пространство",
+      "pt": "Escolha o espaço de trabalho"
+    }
+  },
+  "settings.agentPreset": {
+    "seatHint": {
+      "en": "Choose the agent preset for your new task",
+      "zh": "选择新任务使用的 Agent 预设",
+      "ja": "新しいタスクで使用するエージェントプリセットを選択",
+      "es": "Elija el agente preestablecido para su nueva tarea",
+      "fr": "Choisissez le préréglage d'agent pour votre nouvelle tâche",
+      "de": "Wählen Sie die Agentenvoreinstellung für Ihre neue Aufgabe",
+      "ru": "Выберите предустановку агента для вашей новой задачи",
+      "pt": "Escolha a predefinição de agente para sua nova tarefa"
+    },
+    "presetStandardName": {
+      "en": "Standard mode",
+      "zh": "标准模式",
+      "ja": "標準モード",
+      "es": "Modo estándar",
+      "fr": "Mode standard",
+      "de": "Standardmodus",
+      "ru": "Стандартный режим",
+      "pt": "Modo padrão"
+    },
+    "presetStandardDescription": {
+      "en": "Work with code, files, and information. Suitable for most tasks, with search, editing, terminal commands, and other tools available as needed.",
+      "zh": "处理代码、文件和资料，适合大多数任务。Agent 会按需使用检索、编辑和终端等工具。",
+      "ja": "コード、ファイル、情報を扱います。検索、編集、ターミナルコマンドなどのツールを必要に応じて利用でき、ほとんどのタスクに適しています。",
+      "es": "Trabaje con código, archivos e información. Adecuado para la mayoría de las tareas, con búsqueda, edición, comandos de terminal y otras herramientas disponibles según sea necesario.",
+      "fr": "Travaillez avec du code, des fichiers et des informations. Convient à la plupart des tâches, avec recherche, édition, commandes de terminal et autres outils disponibles selon les besoins.",
+      "de": "Arbeiten Sie mit Code, Dateien und Informationen. Geeignet für die meisten Aufgaben, da bei Bedarf Suche, Bearbeitung, Terminalbefehle und andere Tools verfügbar sind.",
+      "ru": "Работайте с кодом, файлами и информацией. Подходит для большинства задач, с поиском, редактированием, командами терминала и другими инструментами, доступными по мере необходимости.",
+      "pt": "Trabalhe com código, arquivos e informações. Adequado para a maioria das tarefas, com pesquisa, edição, comandos de terminal e outras ferramentas disponíveis conforme necessário."
+    },
+    "presetPtcName": {
+      "en": "PTC mode",
+      "zh": "PTC 模式",
+      "ja": "PTC モード",
+      "es": "Modo PTC",
+      "fr": "Mode PTC",
+      "de": "PTC-Modus",
+      "ru": "Режим PTC",
+      "pt": "modo PTC"
+    },
+    "presetPtcDescription": {
+      "en": "Includes all Standard mode capabilities. Better suited to tasks that call tools in batches and then filter, organize, deduplicate, count, or summarize the results.",
+      "zh": "包含标准模式的所有能力，更适合批量调用工具，并对结果进行筛选、整理、去重、统计或汇总的任务。",
+      "ja": "標準モードのすべての機能を含みます。ツールを一括で呼び出し、その結果を絞り込み、整理、重複排除、集計、要約するタスクに適しています。",
+      "es": "Incluye todas las capacidades del modo Estándar. Más adecuado para tareas que llaman a herramientas en lotes y luego filtran, organizan, deduplican, cuentan o resumen los resultados.",
+      "fr": "Inclut toutes les fonctionnalités du mode Standard. Mieux adapté aux tâches qui appellent des outils par lots, puis filtrent, organisent, dédupliquent, comptent ou résument les résultats.",
+      "de": "Beinhaltet alle Funktionen des Standardmodus. Besser geeignet für Aufgaben, bei denen Tools stapelweise aufgerufen und die Ergebnisse dann gefiltert, organisiert, dedupliziert, gezählt oder zusammengefasst werden.",
+      "ru": "Включает все возможности стандартного режима. Лучше подходит для задач, которые вызывают инструменты в пакетном режиме, а затем фильтруют, организуют, дедуплицируют, подсчитывают или суммируют результаты.",
+      "pt": "Inclui todos os recursos do modo Padrão. Mais adequado para tarefas que chamam ferramentas em lotes e depois filtram, organizam, desduplicam, contam ou resumem os resultados."
+    },
+    "presetMinimalName": {
+      "en": "Minimal mode",
+      "zh": "极简模式",
+      "ja": "最小モード",
+      "es": "modo mínimo",
+      "fr": "Mode minimal",
+      "de": "Minimalmodus",
+      "ru": "Минимальный режим",
+      "pt": "Modo mínimo"
+    },
+    "presetMinimalDescription": {
+      "en": "The agent uses a terminal and image reading, with context compaction. Useful for testing and comparing its basic performance.",
+      "zh": "Agent 使用终端和图片读取工具，并支持上下文压缩，适合测试和对比其基础表现。",
+      "ja": "エージェントはターミナルと画像読み取りを使用し、コンテキスト圧縮にも対応します。基本的な性能のテストや比較に役立ちます。",
+      "es": "El agente utiliza un terminal y lectura de imágenes, con compactación de contexto. Útil para probar y comparar su rendimiento básico.",
+      "fr": "L'agent utilise un terminal et une lecture d'image, avec compactage du contexte. Utile pour tester et comparer ses performances de base.",
+      "de": "Der Agent verwendet ein Terminal und das Lesen von Bildern mit Kontextkomprimierung. Nützlich zum Testen und Vergleichen der Grundleistung.",
+      "ru": "Агент использует терминал и чтение изображений со сжатием контекста. Полезно для тестирования и сравнения его базовой производительности.",
+      "pt": "O agente utiliza terminal e leitura de imagens, com compactação de contexto. Útil para testar e comparar seu desempenho básico."
+    },
+    "presetCordisName": {
+      "en": "Creator mode",
+      "zh": "创造模式",
+      "ja": "クリエイターモード",
+      "es": "Modo creador",
+      "fr": "Mode Créateur",
+      "de": "Erstellermodus",
+      "ru": "Режим автора",
+      "pt": "Modo criador"
+    },
+    "presetCordisDescription": {
+      "en": "Customize DSH through conversation. Let the agent write plugins that add features or UI, or combine tools and prompts to create your own mode.",
+      "zh": "用对话定制 DSH：让 Agent 编写插件，添加新功能或界面；也能组合工具和提示词，创建自己的模式。",
+      "ja": "会話を通じて DSH をカスタマイズします。機能や UI を追加するプラグインをエージェントに書かせたり、ツールとプロンプトを組み合わせて独自のモードを作成したりできます。",
+      "es": "Personaliza DSH a través de la conversación. Deje que el agente escriba complementos que agreguen funciones o interfaz de usuario, o combine herramientas e indicaciones para crear su propio modo.",
+      "fr": "Personnalisez DSH via la conversation. Laissez l'agent écrire des plugins qui ajoutent des fonctionnalités ou une interface utilisateur, ou combinez des outils et des invites pour créer votre propre mode.",
+      "de": "Passen Sie DSH durch Gespräche an. Lassen Sie den Agenten Plugins schreiben, die Funktionen oder Benutzeroberflächen hinzufügen, oder kombinieren Sie Tools und Eingabeaufforderungen, um Ihren eigenen Modus zu erstellen.",
+      "ru": "Настройте DSH через разговор. Позвольте агенту писать плагины, которые добавляют функции или пользовательский интерфейс, или комбинируйте инструменты и подсказки для создания собственного режима.",
+      "pt": "Personalize DSH por meio de conversa. Deixe o agente escrever plug-ins que adicionem recursos ou UI, ou combine ferramentas e prompts para criar seu próprio modo."
+    },
+    "inUse": {
+      "en": "New task default",
+      "zh": "新任务默认",
+      "ja": "新しいタスクの既定",
+      "es": "Nueva tarea predeterminada",
+      "fr": "Nouvelle tâche par défaut",
+      "de": "Neuer Aufgabenstandard",
+      "ru": "Новая задача по умолчанию",
+      "pt": "Novo padrão de tarefa"
+    },
+    "noDescription": {
+      "en": "No description.",
+      "zh": "暂无描述。",
+      "ja": "説明はありません。",
+      "es": "Sin descripción.",
+      "fr": "Aucune description.",
+      "de": "Keine Beschreibung.",
+      "ru": "Нет описания.",
+      "pt": "Nenhuma descrição."
+    },
+    "brokenBadge": {
+      "en": "Failed to load",
+      "zh": "加载失败",
+      "ja": "読み込みに失敗",
+      "es": "No se pudo cargar",
+      "fr": "Échec du chargement",
+      "de": "Laden fehlgeschlagen",
+      "ru": "Не удалось загрузить",
+      "pt": "Falha ao carregar"
+    }
+  },
+  "model": {
+    "provider.account": {
+      "en": "DeepSeek Account",
+      "zh": "DeepSeek 账号",
+      "ja": "DeepSeek アカウント",
+      "es": "Cuenta DeepSeek",
+      "fr": "Compte DeepSeek",
+      "de": "DeepSeek-Konto",
+      "ru": "DeepSeek Аккаунт",
+      "pt": "DeepSeek Conta"
+    },
+    "trigger.fallback": {
+      "en": "Select model",
+      "zh": "请选择模型",
+      "ja": "モデルを選択",
+      "es": "Seleccionar modelo",
+      "fr": "Sélectionnez le modèle",
+      "de": "Modell auswählen",
+      "ru": "Выберите модель",
+      "pt": "Selecione o modelo"
+    },
+    "trigger.loading": {
+      "en": "Loading models…",
+      "zh": "正在加载模型…",
+      "ja": "モデルを読み込み中…",
+      "es": "Cargando modelos…",
+      "fr": "Chargement des modèles…",
+      "de": "Modelle werden geladen…",
+      "ru": "Загрузка моделей…",
+      "pt": "Carregando modelos…"
+    },
+    "trigger.selectAria": {
+      "en": "Select model",
+      "zh": "请选择模型",
+      "ja": "モデルを選択",
+      "es": "Seleccionar modelo",
+      "fr": "Sélectionnez le modèle",
+      "de": "Modell auswählen",
+      "ru": "Выберите модель",
+      "pt": "Selecione o modelo"
+    },
+    "search.placeholder": {
+      "en": "Search models…",
+      "zh": "搜索模型…",
+      "ja": "モデルを検索…",
+      "es": "Buscar modelos…",
+      "fr": "Rechercher des modèles…",
+      "de": "Modelle suchen…",
+      "ru": "Поиск моделей…",
+      "pt": "Pesquisar modelos…"
+    },
+    "search.clear": {
+      "en": "Clear search",
+      "zh": "清除搜索",
+      "ja": "検索をクリア",
+      "es": "Borrar búsqueda",
+      "fr": "Effacer la recherche",
+      "de": "Suche löschen",
+      "ru": "Очистить поиск",
+      "pt": "Limpar pesquisa"
+    },
+    "search.empty": {
+      "en": "No matching models.",
+      "zh": "没有匹配的模型。",
+      "ja": "一致するモデルがありません。",
+      "es": "No hay modelos coincidentes.",
+      "fr": "Aucun modèle correspondant.",
+      "de": "Keine passenden Modelle.",
+      "ru": "Нет подходящих моделей.",
+      "pt": "Não há modelos correspondentes."
+    },
+    "empty.models": {
+      "en": "No models available.",
+      "zh": "暂无可用模型",
+      "ja": "利用可能なモデルがありません。",
+      "es": "No hay modelos disponibles.",
+      "fr": "Aucun modèle disponible.",
+      "de": "Keine Modelle verfügbar.",
+      "ru": "Нет доступных моделей.",
+      "pt": "Nenhum modelo disponível."
+    },
+    "empty.efforts": {
+      "en": "This model provides no reasoning effort levels.",
+      "zh": "当前模型未提供推理等级。",
+      "ja": "このモデルには推論強度の設定がありません。",
+      "es": "Este modelo no proporciona niveles de esfuerzo de razonamiento.",
+      "fr": "Ce modèle ne fournit aucun niveau d’effort de raisonnement.",
+      "de": "Dieses Modell liefert keine Argumentationsaufwandsstufen.",
+      "ru": "Эта модель не обеспечивает обоснования уровней усилий.",
+      "pt": "Este modelo não fornece níveis de esforço de raciocínio."
+    }
+  },
+  "permission.access": {
+    "mode": {
+      "en": "Access mode, current: {name}",
+      "zh": "访问模式，当前：{name}",
+      "ja": "アクセスモード、現在: {name}",
+      "es": "Modo de acceso, actual: {name}",
+      "fr": "Mode d'accès, actuel : {name}",
+      "de": "Zugriffsmodus, aktuell: {name}",
+      "ru": "Режим доступа, текущий: {name}",
+      "pt": "Modo de acesso, atual: {name}"
+    },
+    "preset.readOnly": {
+      "en": "Read Only",
+      "zh": "仅可查看",
+      "ja": "読み取り専用",
+      "es": "Sólo lectura",
+      "fr": "Lecture seule",
+      "de": "Nur lesen",
+      "ru": "Только чтение",
+      "pt": "Somente leitura"
+    },
+    "preset.workspaceWrite": {
+      "en": "Workspace Write",
+      "zh": "工作区内修改",
+      "ja": "ワークスペース書き込み",
+      "es": "Escritura en el espacio de trabajo",
+      "fr": "Écriture dans l'espace de travail",
+      "de": "Arbeitsbereich schreiben",
+      "ru": "Запись в рабочей области",
+      "pt": "Gravação no espaço de trabalho"
+    },
+    "preset.fullAccess": {
+      "en": "Full access",
+      "zh": "完全权限",
+      "ja": "フルアクセス",
+      "es": "Acceso completo",
+      "fr": "Accès complet",
+      "de": "Voller Zugriff",
+      "ru": "Полный доступ",
+      "pt": "Acesso total"
+    },
+    "confirm.title": {
+      "en": "Enable Full access?",
+      "zh": "确认启用完全权限？",
+      "ja": "フルアクセスを有効にしますか？",
+      "es": "¿Habilitar acceso completo?",
+      "fr": "Activer l'accès complet ?",
+      "de": "Vollzugriff aktivieren?",
+      "ru": "Включить полный доступ?",
+      "pt": "Ativar acesso total?"
+    },
+    "confirm.description": {
+      "en": "Full access reduces confirmation steps and lets the agent perform more actions directly, including sensitive operations, file changes, or external commands. Only use it when you trust the current task.",
+      "zh": "启用完全权限后，智能体将减少确认步骤，并且可以直接执行更多操作，包括敏感操作、文件修改或外部命令。仅建议在你信任当前任务时使用。",
+      "ja": "フルアクセスでは確認ステップが減り、エージェントが機密操作・ファイル変更・外部コマンドなど多くの操作を直接実行できるようになります。現在のタスクを信頼できる場合にのみ使用してください。",
+      "es": "El acceso completo reduce los pasos de confirmación y permite al agente realizar más acciones directamente, incluidas operaciones confidenciales, cambios de archivos o comandos externos. Úselo solo cuando confíe en la tarea actual.",
+      "fr": "L'accès complet réduit les étapes de confirmation et permet à l'agent d'effectuer directement davantage d'actions, notamment des opérations sensibles, des modifications de fichiers ou des commandes externes. Utilisez-le uniquement lorsque vous faites confiance à la tâche en cours.",
+      "de": "Durch den Vollzugriff werden Bestätigungsschritte reduziert und der Agent kann mehr Aktionen direkt ausführen, einschließlich vertraulicher Vorgänge, Dateiänderungen oder externer Befehle. Verwenden Sie es nur, wenn Sie der aktuellen Aufgabe vertrauen.",
+      "ru": "Полный доступ сокращает количество шагов подтверждения и позволяет агенту напрямую выполнять больше действий, включая конфиденциальные операции, изменения файлов или внешние команды. Используйте его только в том случае, если вы доверяете текущей задаче.",
+      "pt": "O acesso total reduz as etapas de confirmação e permite que o agente execute mais ações diretamente, incluindo operações confidenciais, alterações de arquivos ou comandos externos. Use-o apenas quando confiar na tarefa atual."
+    },
+    "confirm.acknowledge": {
+      "en": "I understand the risks and want to continue",
+      "zh": "我已了解风险，并愿意继续",
+      "ja": "リスクを理解し、続行します",
+      "es": "Entiendo los riesgos y quiero continuar.",
+      "fr": "Je comprends les risques et je veux continuer",
+      "de": "Ich verstehe die Risiken und möchte weitermachen",
+      "ru": "Я понимаю риски и хочу продолжить",
+      "pt": "Entendo os riscos e quero continuar"
+    },
+    "confirm.cancel": {
+      "en": "Cancel",
+      "zh": "取消",
+      "ja": "キャンセル",
+      "es": "Cancelar",
+      "fr": "Annuler",
+      "de": "Abbrechen",
+      "ru": "Отмена",
+      "pt": "Cancelar"
+    },
+    "confirm.enable": {
+      "en": "Enable Full access",
+      "zh": "启用完全权限",
+      "ja": "フルアクセスを有効にする",
+      "es": "Habilitar acceso completo",
+      "fr": "Activer l'accès complet",
+      "de": "Aktivieren Sie Vollzugriff",
+      "ru": "Включить полный доступ",
+      "pt": "Ativar acesso total"
+    },
+    "auto.label": {
+      "en": "Auto review",
+      "zh": "自动审查",
+      "ja": "自動認可レビュー",
+      "es": "Auto review",
+      "fr": "Auto review",
+      "de": "Auto review",
+      "ru": "Auto review",
+      "pt": "Auto review"
+    },
+    "auto.badge": {
+      "en": "EXP",
+      "zh": "EXP",
+      "ja": "EXP",
+      "es": "EXP",
+      "fr": "EXP",
+      "de": "EXP",
+      "ru": "EXP",
+      "pt": "EXP"
+    },
+    "auto.description": {
+      "en": "Run without a sandbox after an experimental same-model review of every native tool call and PTC inner call.",
+      "zh": "无沙箱运行；每次原生工具调用和 PTC 内层调用前由同一模型进行实验性审查。",
+      "ja": "すべてのネイティブツール呼び出しと PTC 内部呼び出しを実験的な同一モデルでレビューしたうえで、サンドボックスなしで実行します。",
+      "es": "Ejecute sin una zona de pruebas después de una revisión experimental del mismo modelo de cada llamada de herramienta nativa y llamada interna PTC.",
+      "fr": "Exécutez sans bac à sable après un examen expérimental sur le même modèle de chaque appel d'outil natif et appel interne PTC.",
+      "de": "Ausführung ohne Sandbox nach einer experimentellen, modellgleichen Überprüfung jedes nativen Toolaufrufs und PTC-Innenaufrufs.",
+      "ru": "Запуск без песочницы после экспериментальной проверки одной и той же модели каждого вызова встроенного инструмента и внутреннего вызова PTC.",
+      "pt": "Execute sem um sandbox após uma revisão experimental do mesmo modelo de cada chamada de ferramenta nativa e PTC chamada interna."
+    },
+    "auto.confirm.title": {
+      "en": "Enable Auto review (experimental)?",
+      "zh": "确认启用自动审查（实验）？",
+      "ja": "自動認可レビュー（実験的）を有効にしますか？",
+      "es": "¿Habilitar Auto review (experimental)?",
+      "fr": "Activer Auto review (expérimental) ?",
+      "de": "Auto review aktivieren (experimentell)?",
+      "ru": "Включить Auto review (экспериментально)?",
+      "pt": "Ativar Auto review (experimental)?"
+    },
+    "auto.confirm.description": {
+      "en": "Auto review runs without a sandbox. Before every native tool call and PTC inner call, the same model as the current agent reviews whether to allow it; you approve or reject each call it denies. This feature is experimental, can falsely allow or deny actions, and uses additional tokens.",
+      "zh": "自动审查不使用沙箱。每次原生工具调用和 PTC 内层调用前，都会由与当前 agent 相同的模型进行审查；审查拒绝的调用由你批准或拒绝。此功能仍属实验性，可能误放行或误拒绝，并会消耗额外 token。",
+      "ja": "自動認可レビューはサンドボックスなしで実行されます。ネイティブツール呼び出しと PTC 内部呼び出しのたびに、現在のエージェントと同じモデルが許可可否をレビューし、拒否された呼び出しはあなたが承認または却下します。この機能は実験的であり、操作を誤って許可・拒否する可能性があり、追加のトークンを消費します。",
+      "es": "Auto review se ejecuta sin zona de pruebas. Antes de cada llamada a la herramienta nativa y llamada interna PTC, el mismo modelo que el agente actual revisa si se permite; usted aprueba o rechaza cada llamada que rechaza. Esta característica es experimental, puede permitir o denegar acciones falsamente y utiliza tokens adicionales.",
+      "fr": "Auto review fonctionne sans bac à sable. Avant chaque appel d'outil natif et appel interne PTC, le même modèle que l'agent actuel vérifie s'il doit l'autoriser ; vous approuvez ou rejetez chaque appel qu'il refuse. Cette fonctionnalité est expérimentale, peut autoriser ou refuser à tort des actions et utilise des jetons supplémentaires.",
+      "de": "Auto review läuft ohne Sandbox. Vor jedem nativen Tool-Aufruf und PTC-Innenaufruf überprüft dasselbe Modell wie der aktuelle Agent, ob dies zulässig ist. Sie genehmigen oder lehnen jeden abgelehnten Aufruf ab. Diese Funktion ist experimentell, kann Aktionen fälschlicherweise zulassen oder verweigern und verwendet zusätzliche Token.",
+      "ru": "Auto review работает без песочницы. Перед каждым вызовом собственного инструмента и внутренним вызовом PTC та же модель, что и текущий агент, проверяет, разрешить ли это; вы одобряете или отклоняете каждый вызов, который он отклоняет. Эта функция является экспериментальной, может ошибочно разрешать или запрещать действия и использует дополнительные токены.",
+      "pt": "Auto review é executado sem sandbox. Antes de cada chamada de ferramenta nativa e chamada interna PTC, o mesmo modelo do agente atual analisa se deve permitir isso; você aprova ou rejeita cada chamada negada. Este recurso é experimental, pode permitir ou negar ações falsamente e usa tokens adicionais."
+    },
+    "auto.confirm.acknowledge": {
+      "en": "I understand these risks and want to continue",
+      "zh": "我已了解这些风险，并愿意继续",
+      "ja": "これらのリスクを理解し、続行します",
+      "es": "Entiendo estos riesgos y quiero continuar",
+      "fr": "Je comprends ces risques et je veux continuer",
+      "de": "Ich verstehe diese Risiken und möchte weitermachen",
+      "ru": "Я понимаю эти риски и хочу продолжить",
+      "pt": "Entendo esses riscos e quero continuar"
+    },
+    "auto.confirm.enable": {
+      "en": "Enable Auto review",
+      "zh": "启用自动审查",
+      "ja": "自動認可レビューを有効にする",
+      "es": "Habilitar Auto review",
+      "fr": "Activer Auto review",
+      "de": "Aktivieren Sie Auto review",
+      "ru": "Включить Auto review",
+      "pt": "Ativar Auto review"
+    }
+  },
+  "workspace": {
+    "menu.addWorkspace": {
+      "en": "Add workspace…",
+      "zh": "添加工作区…",
+      "ja": "ワークスペースを追加…",
+      "es": "Agregar espacio de trabajo…",
+      "fr": "Ajouter un espace de travail…",
+      "de": "Arbeitsbereich hinzufügen…",
+      "ru": "Добавить рабочее пространство…",
+      "pt": "Adicionar espaço de trabalho…"
+    }
+  }
+}

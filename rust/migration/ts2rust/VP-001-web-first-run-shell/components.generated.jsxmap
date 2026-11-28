@@ -1,0 +1,1041 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "Menu",
+        "props": {
+          "open": "{open}",
+          "onClose": "{onDismiss}",
+          "portal": "true",
+          "autoFocus": "true",
+          "className": "{css.viewsMoreAnchor}",
+          "listClassName": "{css.viewsMoreMenu}",
+          "anchor": "{(\n        <Tooltip label={label} portal>\n          <Button size=\"sm\" className={clsx(css.viewsMore, current && css.viewsMoreActive)} aria-label={label} aria-haspopup=\"menu\" aria-expanded={open}\n            onClick={() => { setOpen(value => !value) }}>\n            <IconEllipsisOutlineRegular size={13} />\n          </Button>\n        </Tooltip>\n      )}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "{open}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "open",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onClose",
+            "text": "{onDismiss}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "onDismiss",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "portal",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "autoFocus",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.viewsMoreAnchor}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.viewsMoreAnchor",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "listClassName",
+            "text": "{css.viewsMoreMenu}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.viewsMoreMenu",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "anchor",
+            "text": "{(\n        <Tooltip label={label} portal>\n          <Button size=\"sm\" className={clsx(css.viewsMore, current && css.viewsMoreActive)} aria-label={label} aria-haspopup=\"menu\" aria-expanded={open}\n            onClick={() => { setOpen(value => !value) }}>\n            <IconEllipsisOutlineRegular size={13} />\n          </Button>\n        </Tooltip>\n      )}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ParenthesizedExpression",
+              "text": "(\n        <Tooltip label={label} portal>\n          <Button size=\"sm\" className={clsx(css.viewsMore, current && css.viewsMoreActive)} aria-label={label} aria-haspopup=\"menu\" aria-expanded={open}\n            onClick={() => { setOpen(value => !value) }}>\n            <IconEllipsisOutlineRegular size={13} />\n          </Button>\n        </Tooltip>\n      )",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "Tooltip",
+                  "props": {
+                    "label": "{label}",
+                    "portal": "true"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "label",
+                      "text": "{label}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "label",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "portal",
+                      "text": "true",
+                      "valueKind": "true",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "size": "\"sm\"",
+                        "className": "{clsx(css.viewsMore, current && css.viewsMoreActive)}",
+                        "aria-label": "{label}",
+                        "aria-haspopup": "\"menu\"",
+                        "aria-expanded": "{open}",
+                        "onClick": "{() => { setOpen(value => !value) }}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "size",
+                          "text": "\"sm\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{clsx(css.viewsMore, current && css.viewsMoreActive)}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "CallExpression",
+                            "text": "clsx(css.viewsMore, current && css.viewsMoreActive)",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-label",
+                          "text": "{label}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "label",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-haspopup",
+                          "text": "\"menu\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-expanded",
+                          "text": "{open}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "open",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{() => { setOpen(value => !value) }}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ArrowFunction",
+                            "text": "() => { setOpen(value => !value) }",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "IconEllipsisOutlineRegular",
+                          "props": {
+                            "size": "{13}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{13}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "13",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "renderSlot('conversation.session.header.views.actions', { entries, onOpen, onPinnedChange, onDismiss })",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "Tooltip",
+        "props": {
+          "label": "{label}",
+          "portal": "true",
+          "disabled": "{!labelNeedsTooltip(label)}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "label",
+            "text": "{label}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "label",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "portal",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "disabled",
+            "text": "{!labelNeedsTooltip(label)}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PrefixUnaryExpression",
+              "text": "!labelNeedsTooltip(label)",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "className": "{css.tabLabel}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.tabLabel}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.tabLabel",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "label",
+                "jsx": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "fragment",
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.titleRow}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.titleRow}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.titleRow",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "!hideChrome && (\n          <>\n            <div className={css.titleCluster}>\n              <nav className={css.crumbs} aria-label={t('session.hierarchy')}>\n                {ancestry.map((summary, index) => {\n                  const last = index === ancestry.length - 1\n                  // The current crumb has no navigation, so it is plain text\n                  // rather than a disabled button: on darwin desktop a button\n                  // would subtract itself from the header's drag row (ui-web\n                  // base.css) and leave the title inert for dragging too.\n                  const title = last\n                    ? (\n                      <span className={clsx(css.crumb, css.crumbCurrent)}>\n                        {summary.displayTitle}\n                      </span>\n                    )\n                    : (\n                      <button\n                        type=\"button\"\n                        className={css.crumb}\n                        onClick={() => { open(summary.id) }}\n                      >\n                        {summary.displayTitle}\n                      </button>\n                    )\n                  const lineage = last || summary.subagent\n                  const lineageOwner = {\n                    lineageSessionId: summary.id,\n                    displayTitle: summary.displayTitle,\n                    ...last ? {} : { openTitle: () => { open(summary.id) } },\n                  }\n                  return (\n                    <span key={summary.id} className={css.crumbSeg} {...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })}>\n                      {index > 0 && <span className={css.crumbSep}>/</span>}\n                      {lineage\n                        ? summary.subagent\n                          ? renderSlot(\n                            'conversation.session.header.lineage',\n                            lineageOwner,\n                            { fallback: title },\n                          )\n                          : (\n                            <>\n                              {title}\n                              {renderSlot(\n                                'conversation.session.header.lineage',\n                                lineageOwner,\n                                { fallback: null },\n                              )}\n                            </>\n                          )\n                        : title}\n                    </span>\n                  )\n                })}\n                {ancestry.length === 0 && <span className={css.crumbCurrent}>{sessionId}</span>}\n              </nav>\n              <div className={css.headerActions}>\n                {renderSlot('conversation.session.header.actions', {})}\n              </div>\n            </div>\n            <div className={css.headerUtilities}>\n              {renderSlot('conversation.session.header.utilities', {})}\n              {renderFactorySlot('contextMenu.button', {\n                target: { kind: 'sessionHeader', value: { sessionId } },\n                label: t('header.more'), className: css.headerMenuButton, size: 'sm',\n              })}\n            </div>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {
+                          "className": "{css.titleCluster}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.titleCluster}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.titleCluster",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "nav",
+                            "props": {
+                              "className": "{css.crumbs}",
+                              "aria-label": "{t('session.hierarchy')}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.crumbs}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.crumbs",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "aria-label",
+                                "text": "{t('session.hierarchy')}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "CallExpression",
+                                  "text": "t('session.hierarchy')",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "ancestry.map((summary, index) => {\n                  const last = index === ancestry.length - 1\n                  // The current crumb has no navigation, so it is plain text\n                  // rather than a disabled button: on darwin desktop a button\n                  // would subtract itself from the header's drag row (ui-web\n                  // base.css) and leave the title inert for dragging too.\n                  const title = last\n                    ? (\n                      <span className={clsx(css.crumb, css.crumbCurrent)}>\n                        {summary.displayTitle}\n                      </span>\n                    )\n                    : (\n                      <button\n                        type=\"button\"\n                        className={css.crumb}\n                        onClick={() => { open(summary.id) }}\n                      >\n                        {summary.displayTitle}\n                      </button>\n                    )\n                  const lineage = last || summary.subagent\n                  const lineageOwner = {\n                    lineageSessionId: summary.id,\n                    displayTitle: summary.displayTitle,\n                    ...last ? {} : { openTitle: () => { open(summary.id) } },\n                  }\n                  return (\n                    <span key={summary.id} className={css.crumbSeg} {...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })}>\n                      {index > 0 && <span className={css.crumbSep}>/</span>}\n                      {lineage\n                        ? summary.subagent\n                          ? renderSlot(\n                            'conversation.session.header.lineage',\n                            lineageOwner,\n                            { fallback: title },\n                          )\n                          : (\n                            <>\n                              {title}\n                              {renderSlot(\n                                'conversation.session.header.lineage',\n                                lineageOwner,\n                                { fallback: null },\n                              )}\n                            </>\n                          )\n                        : title}\n                    </span>\n                  )\n                })",
+                                "jsx": [
+                                  {
+                                    "type": "element",
+                                    "tag": "span",
+                                    "props": {
+                                      "className": "{clsx(css.crumb, css.crumbCurrent)}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{clsx(css.crumb, css.crumbCurrent)}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "CallExpression",
+                                          "text": "clsx(css.crumb, css.crumbCurrent)",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "expression",
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "summary.displayTitle",
+                                        "jsx": []
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "element",
+                                    "tag": "button",
+                                    "props": {
+                                      "type": "\"button\"",
+                                      "className": "{css.crumb}",
+                                      "onClick": "{() => { open(summary.id) }}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "type",
+                                        "text": "\"button\"",
+                                        "valueKind": "StringLiteral",
+                                        "expression": null
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{css.crumb}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "css.crumb",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "onClick",
+                                        "text": "{() => { open(summary.id) }}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "ArrowFunction",
+                                          "text": "() => { open(summary.id) }",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "expression",
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "summary.displayTitle",
+                                        "jsx": []
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "element",
+                                    "tag": "span",
+                                    "props": {
+                                      "key": "{summary.id}",
+                                      "className": "{css.crumbSeg}",
+                                      "...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })": "spread"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "key",
+                                        "text": "{summary.id}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "summary.id",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{css.crumbSeg}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "css.crumbSeg",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "spread",
+                                        "name": "...getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })",
+                                        "expression": {
+                                          "kind": "CallExpression",
+                                          "text": "getTriggerProps({ kind: 'session', value: { sessionId: summary.id, displayTitle: summary.displayTitle } })",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "expression",
+                                        "kind": "BinaryExpression",
+                                        "text": "index > 0 && <span className={css.crumbSep}>/</span>",
+                                        "jsx": [
+                                          {
+                                            "type": "element",
+                                            "tag": "span",
+                                            "props": {
+                                              "className": "{css.crumbSep}"
+                                            },
+                                            "orderedProps": [
+                                              {
+                                                "type": "attribute",
+                                                "name": "className",
+                                                "text": "{css.crumbSep}",
+                                                "valueKind": "JsxExpression",
+                                                "expression": {
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "css.crumbSep",
+                                                  "jsx": []
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "type": "text",
+                                                "text": "/"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "expression",
+                                        "kind": "ConditionalExpression",
+                                        "text": "lineage\n                        ? summary.subagent\n                          ? renderSlot(\n                            'conversation.session.header.lineage',\n                            lineageOwner,\n                            { fallback: title },\n                          )\n                          : (\n                            <>\n                              {title}\n                              {renderSlot(\n                                'conversation.session.header.lineage',\n                                lineageOwner,\n                                { fallback: null },\n                              )}\n                            </>\n                          )\n                        : title",
+                                        "jsx": [
+                                          {
+                                            "type": "fragment",
+                                            "children": [
+                                              {
+                                                "type": "expression",
+                                                "kind": "Identifier",
+                                                "text": "title",
+                                                "jsx": []
+                                              },
+                                              {
+                                                "type": "expression",
+                                                "kind": "CallExpression",
+                                                "text": "renderSlot(\n                                'conversation.session.header.lineage',\n                                lineageOwner,\n                                { fallback: null },\n                              )",
+                                                "jsx": []
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "expression",
+                                "kind": "BinaryExpression",
+                                "text": "ancestry.length === 0 && <span className={css.crumbCurrent}>{sessionId}</span>",
+                                "jsx": [
+                                  {
+                                    "type": "element",
+                                    "tag": "span",
+                                    "props": {
+                                      "className": "{css.crumbCurrent}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{css.crumbCurrent}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "css.crumbCurrent",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "expression",
+                                        "kind": "Identifier",
+                                        "text": "sessionId",
+                                        "jsx": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "div",
+                            "props": {
+                              "className": "{css.headerActions}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.headerActions}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.headerActions",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "renderSlot('conversation.session.header.actions', {})",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {
+                          "className": "{css.headerUtilities}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.headerUtilities}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.headerUtilities",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "renderSlot('conversation.session.header.utilities', {})",
+                            "jsx": []
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "renderFactorySlot('contextMenu.button', {\n                target: { kind: 'sessionHeader', value: { sessionId } },\n                label: t('header.more'), className: css.headerMenuButton, size: 'sm',\n              })",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.headerCorner}",
+                  "data-conversation-header-corner": "\"\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.headerCorner}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.headerCorner",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "data-conversation-header-corner",
+                    "text": "\"\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "renderSlot('conversation.session.header.corner', {})",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "showTabs && (\n        // data-conversation-tabs: marks the tab strip, which the window-chrome\n        // geometry and the browser coverage lane anchor on.\n        <div ref={tabRow} className={css.tabs}>\n          <div className={css.viewTabs} role=\"tablist\" data-conversation-tabs=\"\">\n            {visibleTabs.map(viewTab => (\n              <button\n                key={viewTab.id}\n                type=\"button\"\n                role=\"tab\"\n                aria-selected={viewTab.id === active?.id}\n                className={clsx(css.tab, viewTab.id === active?.id && css.tabActive)}\n                onClick={() => { selectView(viewTab.id) }}\n              >\n                <ViewTabLabel label={viewTab.label} />\n              </button>\n            ))}\n          </div>\n          {hasEntryActions && (\n            <ViewsMoreMenu\n              label={t('session.moreViews')}\n              current={currentInMore}\n              entries={moreTabs.map(viewTab => ({\n                id: viewTab.id, label: viewTab.label,\n                pinned: !unpinned.includes(viewTab.id), active: viewTab.id === active?.id,\n              }))}\n              onOpen={selectView}\n              onPinnedChange={setPinned}\n              renderSlot={renderSlot}\n            />\n          )}\n        </div>\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "ref": "{tabRow}",
+                  "className": "{css.tabs}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "ref",
+                    "text": "{tabRow}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "tabRow",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.tabs}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.tabs",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{css.viewTabs}",
+                      "role": "\"tablist\"",
+                      "data-conversation-tabs": "\"\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.viewTabs}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.viewTabs",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "\"tablist\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "data-conversation-tabs",
+                        "text": "\"\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "visibleTabs.map(viewTab => (\n              <button\n                key={viewTab.id}\n                type=\"button\"\n                role=\"tab\"\n                aria-selected={viewTab.id === active?.id}\n                className={clsx(css.tab, viewTab.id === active?.id && css.tabActive)}\n                onClick={() => { selectView(viewTab.id) }}\n              >\n                <ViewTabLabel label={viewTab.label} />\n              </button>\n            ))",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "button",
+                            "props": {
+                              "key": "{viewTab.id}",
+                              "type": "\"button\"",
+                              "role": "\"tab\"",
+                              "aria-selected": "{viewTab.id === active?.id}",
+                              "className": "{clsx(css.tab, viewTab.id === active?.id && css.tabActive)}",
+                              "onClick": "{() => { selectView(viewTab.id) }}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "key",
+                                "text": "{viewTab.id}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "viewTab.id",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "type",
+                                "text": "\"button\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "role",
+                                "text": "\"tab\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "aria-selected",
+                                "text": "{viewTab.id === active?.id}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "BinaryExpression",
+                                  "text": "viewTab.id === active?.id",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{clsx(css.tab, viewTab.id === active?.id && css.tabActive)}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "CallExpression",
+                                  "text": "clsx(css.tab, viewTab.id === active?.id && css.tabActive)",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onClick",
+                                "text": "{() => { selectView(viewTab.id) }}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ArrowFunction",
+                                  "text": "() => { selectView(viewTab.id) }",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "ViewTabLabel",
+                                "props": {
+                                  "label": "{viewTab.label}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "label",
+                                    "text": "{viewTab.label}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "viewTab.label",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "hasEntryActions && (\n            <ViewsMoreMenu\n              label={t('session.moreViews')}\n              current={currentInMore}\n              entries={moreTabs.map(viewTab => ({\n                id: viewTab.id, label: viewTab.label,\n                pinned: !unpinned.includes(viewTab.id), active: viewTab.id === active?.id,\n              }))}\n              onOpen={selectView}\n              onPinnedChange={setPinned}\n              renderSlot={renderSlot}\n            />\n          )",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "ViewsMoreMenu",
+                        "props": {
+                          "label": "{t('session.moreViews')}",
+                          "current": "{currentInMore}",
+                          "entries": "{moreTabs.map(viewTab => ({\n                id: viewTab.id, label: viewTab.label,\n                pinned: !unpinned.includes(viewTab.id), active: viewTab.id === active?.id,\n              }))}",
+                          "onOpen": "{selectView}",
+                          "onPinnedChange": "{setPinned}",
+                          "renderSlot": "{renderSlot}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "label",
+                            "text": "{t('session.moreViews')}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t('session.moreViews')",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "current",
+                            "text": "{currentInMore}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "currentInMore",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "entries",
+                            "text": "{moreTabs.map(viewTab => ({\n                id: viewTab.id, label: viewTab.label,\n                pinned: !unpinned.includes(viewTab.id), active: viewTab.id === active?.id,\n              }))}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "moreTabs.map(viewTab => ({\n                id: viewTab.id, label: viewTab.label,\n                pinned: !unpinned.includes(viewTab.id), active: viewTab.id === active?.id,\n              }))",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onOpen",
+                            "text": "{selectView}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "selectView",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onPinnedChange",
+                            "text": "{setPinned}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "setPinned",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "renderSlot",
+                            "text": "{renderSlot}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "renderSlot",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+      "rootIndex": 3,
+      "tree": {
+        "type": "element",
+        "tag": "DefaultConversationViews",
+        "props": {
+          "...props": "spread"
+        },
+        "orderedProps": [
+          {
+            "type": "spread",
+            "name": "...props",
+            "expression": {
+              "kind": "Identifier",
+              "text": "props",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-conversation/src/client/skeleton/DefaultConversationViews.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.viewArea}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.viewArea}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.viewArea",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "viewId !== undefined && renderSlot('conversation.view', {\n        inspectCall,\n        viewRequest,\n        openView,\n        completeViewRequest: actions.completeViewRequest,\n      }, { only: viewId })",
+            "jsx": []
+          }
+        ]
+      }
+    }
+  ]
+}
