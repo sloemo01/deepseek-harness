@@ -5,19 +5,29 @@
 //! deferred layer for the common compact case while exposing the full state machine
 //! and measured placement inputs to hosts that need preview/media positioning.
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    collections::HashMap,
+    rc::Rc,
+    time::Duration,
+};
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing, div,
     gpui::{
-        self, AnyElement, ClipboardItem, Context, Corner, Entity, FocusHandle, IntoElement,
-        MouseButton, Render, Timer, WeakEntity, Window, point, prelude::*,
+        self, Animation, AnimationExt, AnyElement, App, Bounds, ClipboardItem, Context, Display,
+        Element, ElementId, Entity, FocusHandle, GlobalElementId, InspectorElementId, IntoElement,
+        LayoutId, MouseButton, Pixels, Position, Render, Style, Timer, WeakEntity, Window, point,
+        prelude::*, relative, size,
     },
     metrics::radius,
     px,
 };
 
-use super::geometry::{COPY_FEEDBACK_MS, POINTER_GRACE_MS, PREVIEW_FADE_MS, PREVIEW_MAX_HEIGHT};
+use super::geometry::{
+    COPY_FEEDBACK_MS, POINTER_GRACE_MS, PREVIEW_FADE_MS, PREVIEW_MAX_HEIGHT, Rect, Viewport,
+    compact_position, inline_position, preview_position,
+};
 use super::styles::shadow_lv3;
 
 /// Fixed compact-card width from `HoverCard.module.css`.
@@ -338,6 +348,224 @@ impl HoverCardGroup {
     }
 }
 
+/// Transparently measure an element's laid-out bounds without adding layout or paint structure.
+struct MeasuredElement {
+    child: AnyElement,
+    bounds: Rc<Cell<Option<(f32, f32)>>>,
+}
+
+impl MeasuredElement {
+    fn new(child: impl IntoElement, bounds: Rc<Cell<Option<(f32, f32)>>>) -> Self {
+        Self {
+            child: child.into_any_element(),
+            bounds,
+        }
+    }
+}
+
+impl IntoElement for MeasuredElement {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for MeasuredElement {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        (self.child.request_layout(window, cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.bounds.set(Some((
+            f32::from(bounds.size.width),
+            f32::from(bounds.size.height),
+        )));
+        self.child.prepaint(window, cx);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut Self::RequestLayoutState,
+        _: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.paint(window, cx);
+    }
+}
+
+/// Anchored hover card with the browser collision arithmetic evaluated exactly.
+///
+/// GPUI's stock anchored element flips around one point, which cannot represent
+/// CSS `position-try-fallbacks` such as the low-side and held candidates. This
+/// element measures its child during prepaint, treats the zero-layout wrapper's
+/// full bounds as the anchor rectangle, evaluates [`compact_position`], and then
+/// repaints the child at that viewport coordinate.
+struct ExactHoverAnchored {
+    child: AnyElement,
+    variant: HoverCardVariant,
+    fit_content: bool,
+}
+
+impl ExactHoverAnchored {
+    fn new(child: impl IntoElement, variant: HoverCardVariant, fit_content: bool) -> Self {
+        Self {
+            child: child.into_any_element(),
+            variant,
+            fit_content,
+        }
+    }
+}
+
+impl IntoElement for ExactHoverAnchored {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for ExactHoverAnchored {
+    type RequestLayoutState = LayoutId;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let child = self.child.request_layout(window, cx);
+        let style = Style {
+            position: Position::Absolute,
+            display: Display::Flex,
+            size: size(relative(1.0).into(), relative(1.0).into()),
+            ..Style::default()
+        };
+        (window.request_layout(style, [child], cx), child)
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child_layout: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let child_bounds = window.layout_bounds(*child_layout);
+        let size = child_bounds.size;
+        let viewport_size = window.viewport_size();
+        let anchor = Rect::new(
+            f32::from(bounds.origin.x),
+            f32::from(bounds.origin.y),
+            f32::from(bounds.origin.x + bounds.size.width),
+            f32::from(bounds.origin.y + bounds.size.height),
+        );
+        let viewport = Viewport {
+            width: f32::from(viewport_size.width),
+            height: f32::from(viewport_size.height),
+        };
+        let frame_clearance = window.client_inset().map(f32::from);
+        let fullscreen = window.is_fullscreen();
+        let (left, top) = match self.variant {
+            HoverCardVariant::Compact => {
+                let position = compact_position(
+                    anchor,
+                    f32::from(size.width),
+                    f32::from(size.height),
+                    viewport,
+                );
+                (position.left, position.top)
+            }
+            HoverCardVariant::Inline => {
+                let position = inline_position(
+                    anchor,
+                    f32::from(size.height),
+                    f32::from(size.height),
+                    f32::from(size.width),
+                    self.fit_content,
+                    viewport,
+                    frame_clearance,
+                    fullscreen,
+                );
+                (position.left, position.top)
+            }
+            HoverCardVariant::Preview => {
+                let position = preview_position(
+                    anchor,
+                    None,
+                    f32::from(size.height),
+                    viewport,
+                    frame_clearance,
+                    fullscreen,
+                );
+                // The card is a flex child with the stylesheet's 24px horizontal
+                // inset, so the parent compensates for that internal margin.
+                (position.left - super::geometry::PREVIEW_INSET, position.top)
+            }
+        };
+        let desired = point(px(left), px(top));
+        let offset = desired - bounds.origin;
+        let offset = point(offset.x.round(), offset.y.round());
+        window.with_element_offset(offset, |window| {
+            self.child.prepaint(window, cx);
+        });
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut Self::RequestLayoutState,
+        _: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.child.paint(window, cx);
+    }
+}
+
 /// Factory for anchor/card content. A factory is invoked on each render, so captured
 /// external state is projected fresh without trying to clone GPUI elements.
 pub type HoverElementFactory = Rc<dyn Fn() -> AnyElement>;
@@ -359,6 +587,7 @@ pub struct HoverCardView {
     fade_generation: u64,
     copy_generation: u64,
     focus_handle: Option<FocusHandle>,
+    card_size: Rc<Cell<Option<(f32, f32)>>>,
 }
 
 impl HoverCardView {
@@ -378,6 +607,7 @@ impl HoverCardView {
             fade_generation: 0,
             copy_generation: 0,
             focus_handle: None,
+            card_size: Rc::new(Cell::new(None)),
         }
     }
 
@@ -573,7 +803,7 @@ impl HoverCardView {
 }
 
 impl Render for HoverCardView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = cx.theme().palette;
         let model = self.model.clone();
         let open = model.open();
@@ -651,21 +881,36 @@ impl Render for HoverCardView {
                 HoverCardVariant::Compact => {
                     card.w(px(COMPACT_CARD_WIDTH)).px(px(16.0)).py(px(12.0))
                 }
-                HoverCardVariant::Preview => card
-                    .flex()
-                    .flex_col()
-                    .overflow_hidden()
-                    .max_h(px(PREVIEW_MAX_HEIGHT))
-                    .opacity(if model.closing() { 0.0 } else { 1.0 }),
+                HoverCardVariant::Preview => {
+                    let max_width = (f32::from(window.viewport_size().width)
+                        - super::geometry::VIEWPORT_MARGIN * 2.0)
+                        .max(0.0);
+                    card.flex()
+                        .flex_col()
+                        .flex_1()
+                        .mx(px(super::geometry::PREVIEW_INSET))
+                        .max_w(px(max_width))
+                        .overflow_hidden()
+                        .max_h(px(PREVIEW_MAX_HEIGHT))
+                }
                 HoverCardVariant::Inline => {
                     let sized = card.overflow_scroll().p(px(8.0));
+                    let max_width = super::geometry::INLINE_PREVIEW_WIDTH
+                        .min(
+                            f32::from(window.viewport_size().width)
+                                - super::geometry::VIEWPORT_MARGIN * 2.0,
+                        )
+                        .max(0.0);
                     if model.fit_content {
-                        sized
+                        sized.max_w(px(max_width))
                     } else {
-                        sized.w(px(super::geometry::INLINE_PREVIEW_WIDTH))
+                        sized.w(px(max_width))
                     }
                 }
             };
+            if let Some(height) = model.copy_feedback_min_height() {
+                card = card.min_h(px(height));
+            }
             // Portal content is a logical child for hit-testing, but its clicks and
             // text selection must never activate or dismiss the anchor. Copyable
             // cards use the same click for copying and still stop anchor propagation.
@@ -692,29 +937,29 @@ impl Render for HoverCardView {
             } else {
                 card = card.on_click(|_, _, cx| cx.stop_propagation());
             }
-            let corner = match model.variant {
-                HoverCardVariant::Compact => Corner::TopLeft,
-                HoverCardVariant::Preview | HoverCardVariant::Inline => Corner::TopLeft,
+            let card_element = if model.variant == HoverCardVariant::Preview {
+                let closing = model.closing();
+                let base_id: ElementId = ("hover-preview", owner).into();
+                let animation_id: ElementId =
+                    (base_id, if closing { "close" } else { "open" }).into();
+                card.with_animation(
+                    animation_id,
+                    Animation::new(Duration::from_millis(PREVIEW_FADE_MS)),
+                    move |card, delta| card.opacity(if closing { 1.0 - delta } else { delta }),
+                )
+                .into_any_element()
+            } else {
+                card.into_any_element()
             };
-            let offset = match model.variant {
-                HoverCardVariant::Compact => point(px(8.0), px(0.0)),
-                _ => point(px(0.0), px(8.0)),
-            };
-            let anchor_origin = match model.variant {
-                HoverCardVariant::Compact => div().absolute().top_0().left(gpui::relative(1.0)),
-                HoverCardVariant::Preview | HoverCardVariant::Inline => {
-                    div().absolute().left_0().top(gpui::relative(1.0))
-                }
-            };
+            let card_element =
+                MeasuredElement::new(card_element, self.card_size.clone()).into_any_element();
             root = root.child(
-                anchor_origin.child(
-                    gpui::deferred(
-                        gpui::anchored()
-                            .anchor(corner)
-                            .snap_to_window_with_margin(px(8.0))
-                            .offset(offset)
-                            .child(card),
-                    )
+                div().absolute().inset_0().child(
+                    gpui::deferred(ExactHoverAnchored::new(
+                        card_element,
+                        model.variant,
+                        model.fit_content,
+                    ))
                     .with_priority(2),
                 ),
             );

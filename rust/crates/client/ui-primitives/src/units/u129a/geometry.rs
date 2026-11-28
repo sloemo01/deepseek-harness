@@ -419,9 +419,32 @@ mod tests {
             compact_position(Rect::new(300.0, 20.0, 390.0, 40.0), 100.0, 80.0, viewport).side,
             CompactSide::Start
         );
+        let low = compact_position(Rect::new(10.0, 230.0, 100.0, 250.0), 100.0, 100.0, viewport);
+        assert_eq!(low.side, CompactSide::EndLow);
+        assert_eq!(low.top, 192.0);
         assert_eq!(
-            compact_position(Rect::new(10.0, 20.0, 40.0, 40.0), 100.0, 80.0, viewport).side,
-            CompactSide::End
+            compact_position(
+                Rect::new(300.0, 230.0, 390.0, 250.0),
+                100.0,
+                100.0,
+                viewport
+            )
+            .side,
+            CompactSide::StartLow
+        );
+        assert_eq!(
+            compact_position(Rect::new(141.0, 30.0, 150.0, 50.0), 244.0, 100.0, viewport).side,
+            CompactSide::Below
+        );
+        assert_eq!(
+            compact_position(
+                Rect::new(141.0, 200.0, 150.0, 220.0),
+                244.0,
+                100.0,
+                viewport
+            )
+            .side,
+            CompactSide::Above
         );
     }
 }
