@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "D19-shared-ui-asset-and-store-dedupe",
+  "file_count": 6,
+  "files": [
+    "packages/client/locale/src/index.ts",
+    "packages/client/store/src/index.ts",
+    "packages/client/ui-chat/src/client/locale.ts",
+    "packages/client/ui-open-in-app/src/client/controller.ts",
+    "packages/client/ui-primitives/src/icons/artwork.ts",
+    "packages/util/workspace-path/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

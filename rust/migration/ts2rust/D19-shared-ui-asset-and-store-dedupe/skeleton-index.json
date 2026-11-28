@@ -1,0 +1,82 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/locale/src/index.ts",
+      "lines": 33,
+      "bytes": 1171,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/store/src/index.ts",
+      "lines": 251,
+      "bytes": 10290,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/locale.ts",
+      "lines": 1720,
+      "bytes": 105820,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-open-in-app/src/client/controller.ts",
+      "lines": 118,
+      "bytes": 4956,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-primitives/src/icons/artwork.ts",
+      "lines": 162,
+      "bytes": 84405,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/util/workspace-path/src/index.ts",
+      "lines": 121,
+      "bytes": 5717,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SnapshotStore",
+    "EngineStoreInstance",
+    "EngineStoreHandle",
+    "OpenInAppLaunchState",
+    "IconArtwork"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ChatKey",
+    "Fetch",
+    "IconGlyph",
+    "IconWeight",
+    "IconSymbolId"
+  ],
+  "classes": [
+    "OpenInAppController"
+  ],
+  "functions": [
+    "apply",
+    "notifySubscribers",
+    "shallowEqual",
+    "rafBatch",
+    "createSnapshotStore",
+    "attachPersistence",
+    "devFreeze",
+    "defineStore",
+    "iconSymbolId",
+    "isWindowsStylePath",
+    "isAbsoluteWorkspacePath",
+    "resolveWorkspacePath",
+    "abbreviateHomePath",
+    "workspaceTitleOf",
+    "pathPartsOf",
+    "fileAddressFor",
+    "relativizeToCwd",
+    "fileMediaUrl"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 12
+}

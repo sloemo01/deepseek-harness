@@ -293,25 +293,40 @@ fn encode_query_component(text: &str) -> String {
     encode_uri_component(text)
 }
 
+/// Resolve a relative reference against a base URL with `new URL(rel, base)`
+/// path semantics: a trailing-slash base appends, otherwise the final segment
+/// is replaced; a bare authority resolves at the root.
+fn join_url(base: &str, relative: &str) -> String {
+    if base.ends_with('/') {
+        format!("{base}{relative}")
+    } else if let Some(scheme) = base.find("://") {
+        let after_scheme = scheme + 3;
+        match base[after_scheme..].rfind('/') {
+            Some(slash) => format!("{}{relative}", &base[..after_scheme + slash + 1]),
+            None => format!("{base}/{relative}"),
+        }
+    } else {
+        format!("{base}/{relative}")
+    }
+}
+
 /// Address a decoded absolute file path through the authenticated file route.
 pub fn file_media_url(base: &str, path: &str) -> Option<String> {
     let http = base.starts_with("http:") || base.starts_with("https:");
     let app = base.starts_with("dsh-app://app/");
+    let network_share = path.len() >= 2 && path[..2].bytes().all(|b| matches!(b, b'/' | b'\\'));
     if (!http && !app)
         || !is_absolute_workspace_path(path)
-        || path.starts_with("//")
-        || path.starts_with("\\\\")
-        || path.chars().any(|c| c.is_control() || c == '\u{007f}')
+        || network_share
+        || path
+            .chars()
+            .any(|c| (c as u32) <= 0x1f || (c as u32) == 0x7f)
     {
         return None;
     }
-    let mut root = base.to_string();
-    if !root.ends_with('/') {
-        root.push('/');
-    }
-    Some(format!(
-        "{root}api/file?path={}",
-        encode_query_component(path)
+    Some(join_url(
+        base,
+        &format!("api/file?path={}", encode_query_component(path)),
     ))
 }
 
@@ -396,5 +411,23 @@ mod tests {
         );
         assert_eq!(file_media_url("javascript:bad", "/tmp/a"), None);
         assert_eq!(file_media_url("https://host/", "relative"), None);
+        assert_eq!(file_media_url("https://host/", "//share/file"), None);
+        assert_eq!(file_media_url("https://host/", "/\\/mix"), None);
+    }
+
+    #[test]
+    fn media_urls_resolve_like_new_url() {
+        assert_eq!(
+            file_media_url("https://host/base", "/tmp/a").as_deref(),
+            Some("https://host/api/file?path=%2Ftmp%2Fa")
+        );
+        assert_eq!(
+            file_media_url("https://host", "/tmp/a").as_deref(),
+            Some("https://host/api/file?path=%2Ftmp%2Fa")
+        );
+        assert_eq!(
+            file_media_url("dsh-app://app/", "/tmp/a").as_deref(),
+            Some("dsh-app://app/api/file?path=%2Ftmp%2Fa")
+        );
     }
 }

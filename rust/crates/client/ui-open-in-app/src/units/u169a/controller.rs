@@ -2,12 +2,12 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use dsh_client_store::cell::SnapshotStore;
 use dsh_prelude::{futures::future::LocalBoxFuture, serde_json};
 
 use super::{
     applications::{app_label_key, routes},
     outcome::{OpenInAppOutcome, OpenInAppPathFailure},
-    store::SnapshotStore,
 };
 
 /// Shared launch status for controls targeting the captured workspace path.
