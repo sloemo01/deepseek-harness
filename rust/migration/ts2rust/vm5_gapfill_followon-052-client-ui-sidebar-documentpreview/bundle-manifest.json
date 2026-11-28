@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-052-client-ui-sidebar-documentpreview",
+  "file_count": 15,
+  "files": [
+    "packages/client/ui-sidebar-documentpreview/src/client/document/contract.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/document/registry.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/excel/locales.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/excel/xls.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/excel/xlsx-archive.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/excel/xlsx.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx",
+    "packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx",
+    "packages/client/ui-sidebar-documentpreview/src/client/office/cache.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/office/index.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/office/locales.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/pdf/locales.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx",
+    "packages/client/ui-sidebar-documentpreview/src/client/pdf/runtime.ts",
+    "packages/client/ui-sidebar-documentpreview/src/client/zoom/ZoomViewport.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
