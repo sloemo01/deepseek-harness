@@ -7,3 +7,11 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-core = { path = "../../core" }
+dsh-core-agent = { path = "../../core/agent" }
+dsh-cordis = { path = "../../cordis" }
+dsh-llm-llm = { path = "../../llm/llm" }
+
+[dev-dependencies]
+anyhow = { workspace = true }
+tokio = { workspace = true }

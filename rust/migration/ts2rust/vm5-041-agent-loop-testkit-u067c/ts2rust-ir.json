@@ -1,0 +1,573 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:18.800Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/inbox.ts",
+      "bytes": 2426,
+      "lines": 75,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Inbox",
+                "local": "Inbox"
+              },
+              {
+                "imported": "InboxTarget",
+                "local": "InboxTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MessageId",
+                "local": "MessageId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserMessage",
+                "local": "UserMessage"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "createInboxStub",
+        "unsupportedInbox"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createInboxStub",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createInboxStub(): Inbox {\n  const pending: Record<InboxTarget, UserMessage[]> = {\n    'next-turn': [],\n    'next-step': [],\n  }\n\n  const locate = (messageId: MessageId): { target: InboxTarget; index: number } | undefined => {\n    for (const target of ['next-turn', 'next-step'] as const) {\n      const index = pending[target].findIndex(message => message.id === messageId)\n      if (index >= 0) return { target, index }\n    }\n    return undefined\n  }\n\n  return {\n    get nextTurn() { return pending['next-turn'] },\n    get nextStep() { return pending['next-step'] },\n    clear() {\n      pending['next-step'].splice(0)\n      pending['next-turn'].splice(0)\n    },\n    append(target, message) {\n      pending[target].push(message)\n    },\n    prepend(target, message) {\n      pending[target].unshift(message)\n    },\n    replace(messageId, message) {\n      const location = locate(messageId)\n      if (location === undefined) return false\n      pending[location.target].splice(location.index, 1, message)\n      return true\n    },\n    remove(messageId) {\n      const location = locate(messageId)\n      if (location === undefined) return false\n      pending[location.target].splice(location.index, 1)\n      return true\n    },\n    splice(target, start, deleteCount, inserted) {\n      return pending[target].splice(start, deleteCount, ...inserted)\n    },\n  }\n}",
+          "params": [],
+          "returnType": "Inbox",
+          "body": "{\n  const pending: Record<InboxTarget, UserMessage[]> = {\n    'next-turn': [],\n    'next-step': [],\n  }\n\n  const locate = (messageId: MessageId): { target: InboxTarget; index: number } | undefined => {\n    for (const target of ['next-turn', 'next-step'] as const) {\n      const index = pending[target].findIndex(message => message.id === messageId)\n      if (index >= 0) return { target, index }\n    }\n    return undefined\n  }\n\n  return {\n    get nextTurn() { return pending['next-turn'] },\n    get nextStep() { return pending['next-step'] },\n    clear() {\n      pending['next-step'].splice(0)\n      pending['next-turn'].splice(0)\n    },\n    append(target, message) {\n      pending[target].push(message)\n    },\n    prepend(target, message) {\n      pending[target].unshift(message)\n    },\n    replace(messageId, message) {\n      const location = locate(messageId)\n      if (location === undefined) return false\n      pending[location.target].splice(location.index, 1, message)\n      return true\n    },\n    remove(messageId) {\n      const location = locate(messageId)\n      if (location === undefined) return false\n      pending[location.target].splice(location.index, 1)\n      return true\n    },\n    splice(target, start, deleteCount, inserted) {\n      return pending[target].splice(start, deleteCount, ...inserted)\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "unsupportedInbox",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function unsupportedInbox(): Inbox {\n  const rejectMutation = (): never => {\n    throw new Error('this test Agent does not support Inbox mutations')\n  }\n  return {\n    nextTurn: [],\n    nextStep: [],\n    clear: rejectMutation,\n    append: rejectMutation,\n    prepend: rejectMutation,\n    replace: rejectMutation,\n    remove: rejectMutation,\n    splice: rejectMutation,\n  }\n}",
+          "params": [],
+          "returnType": "Inbox",
+          "body": "{\n  const rejectMutation = (): never => {\n    throw new Error('this test Agent does not support Inbox mutations')\n  }\n  return {\n    nextTurn: [],\n    nextStep: [],\n    clear: rejectMutation,\n    append: rejectMutation,\n    prepend: rejectMutation,\n    replace: rejectMutation,\n    remove: rejectMutation,\n    splice: rejectMutation,\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/index.ts",
+      "bytes": 5122,
+      "lines": 107,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": "AgentRegistry",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              },
+              {
+                "imported": "AgentOptions",
+                "local": "AgentOptions"
+              },
+              {
+                "imported": "Inbox",
+                "local": "Inbox"
+              },
+              {
+                "imported": "InboxTarget",
+                "local": "InboxTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent-loop",
+          "clause": {
+            "default": "AgentLoop",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": "LlmRuntime",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": "SessionStore",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              },
+              {
+                "imported": "UserMessage",
+                "local": "UserMessage"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-projection",
+          "clause": {
+            "default": "SessionProjectionRegistry",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-system-prompt",
+          "clause": {
+            "default": "SystemPrompt",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-system-prompt",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Config",
+                "local": "SystemPromptConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": "ToolRuntime",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tool-executor-native",
+          "clause": {
+            "default": null,
+            "namespace": "NativeToolExecutor",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tool-executor-ptc",
+          "clause": {
+            "default": null,
+            "namespace": "PtcToolExecutor",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs-local",
+          "clause": {
+            "default": "FsLocal",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-working-directory",
+          "clause": {
+            "default": "WorkingDirectory",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "AgentLoopTestHarness",
+        "AgentLoopTestDependenciesOptions",
+        "mountAgentLoopTestDependencies",
+        "mountAgentLoopTestHarness"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { createInboxStub, unsupportedInbox } from './inbox.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { unsupportedModel } from './model.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { provideWorkingDirectoryFixture } from './working-directory-fixture.ts'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DriverInbox",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface DriverInbox extends Inbox {\n  claim(target: InboxTarget, turn: number): UserMessage[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Inbox"
+          ],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "claim",
+              "modifiers": [],
+              "type": "UserMessage[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AgentLoopTestHarness",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AgentLoopTestHarness {\n  /**\n   * Create a production Agent and fresh Session owned by the harness context.\n   * @param id - shared Agent and Session identity.\n   * @param options - concrete loop options.\n   * @param meta - optional fresh-session workspace metadata.\n   * @returns the published production Agent after creation completes.\n   */\n  create(id: SessionId, options?: AgentOptions, meta?: Pick<SessionHeader, 'cwd'>): Promise<Agent>\n  /**\n   * Admit pending messages through the production loop driver's claim operation.\n   * @param agent - Agent returned by this harness's `create` method.\n   * @param target - boundary whose pending input is admitted.\n   * @param turn - turn that owns the admitted messages.\n   * @returns next-step messages followed by one next-turn message when requested.\n   */\n  claim(agent: Agent, target: InboxTarget, turn: number): UserMessage[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "create",
+              "modifiers": [],
+              "type": "Promise<Agent>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "claim",
+              "modifiers": [],
+              "type": "UserMessage[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AgentLoopTestDependenciesOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface AgentLoopTestDependenciesOptions {\n  /** Mount the real directory owner and a local filesystem for directory-aware tests. */\n  readonly workingDirectory?: boolean\n  /** Configuration for the system-prompt registry. */\n  readonly systemPrompt?: SystemPromptConfig\n  /** Configuration for the tool registry. */\n  readonly tools?: { mode?: 'native' | 'ptc'; maxParallelSubCalls?: number }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "workingDirectory",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "systemPrompt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SystemPromptConfig",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tools",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ mode?: 'native' | 'ptc'; maxParallelSubCalls?: number }",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mountAgentLoopTestDependencies",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function mountAgentLoopTestDependencies(\n  ctx: Context,\n  options: AgentLoopTestDependenciesOptions = {},\n): Promise<void> {\n  await ctx.plugin(LlmRuntime)\n  await ctx.plugin(SessionStore)\n  await ctx.plugin(SessionProjectionRegistry)\n  await ctx.plugin(SystemPrompt, options.systemPrompt ?? {})\n  if (options.workingDirectory) {\n    if (ctx.get('fs') === undefined) await ctx.plugin(FsLocal)\n    await ctx.plugin(WorkingDirectory)\n  }\n  await ctx.plugin(ToolRuntime)\n  if (options.tools?.mode === 'ptc') await ctx.plugin(PtcToolExecutor, { ...options.tools.maxParallelSubCalls !== undefined ? { maxParallelSubCalls: options.tools.maxParallelSubCalls } : {} })\n  else await ctx.plugin(NativeToolExecutor)\n  await ctx.plugin(AgentRegistry)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "AgentLoopTestDependenciesOptions",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  await ctx.plugin(LlmRuntime)\n  await ctx.plugin(SessionStore)\n  await ctx.plugin(SessionProjectionRegistry)\n  await ctx.plugin(SystemPrompt, options.systemPrompt ?? {})\n  if (options.workingDirectory) {\n    if (ctx.get('fs') === undefined) await ctx.plugin(FsLocal)\n    await ctx.plugin(WorkingDirectory)\n  }\n  await ctx.plugin(ToolRuntime)\n  if (options.tools?.mode === 'ptc') await ctx.plugin(PtcToolExecutor, { ...options.tools.maxParallelSubCalls !== undefined ? { maxParallelSubCalls: options.tools.maxParallelSubCalls } : {} })\n  else await ctx.plugin(NativeToolExecutor)\n  await ctx.plugin(AgentRegistry)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mountAgentLoopTestHarness",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function mountAgentLoopTestHarness(ctx: Context): Promise<AgentLoopTestHarness> {\n  await ctx.plugin(AgentLoop, { agents: [] })\n  return {\n    create: async (id, options = {}, meta = {}) => ctx.agentLoop.create(id, options, meta),\n    claim: (agent, target, turn) => (agent.inbox as DriverInbox).claim(target, turn),\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<AgentLoopTestHarness>",
+          "body": "{\n  await ctx.plugin(AgentLoop, { agents: [] })\n  return {\n    create: async (id, options = {}, meta = {}) => ctx.agentLoop.create(id, options, meta),\n    claim: (agent, target, turn) => (agent.inbox as DriverInbox).claim(target, turn),\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/model.ts",
+      "bytes": 498,
+      "lines": 14,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Model",
+                "local": "Model"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "unsupportedModel"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "unsupportedModel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function unsupportedModel(): Model {\n  const reject = (): never => {\n    throw new Error('this test Agent does not support model selection')\n  }\n  return { current: reject, select: reject }\n}",
+          "params": [],
+          "returnType": "Model",
+          "body": "{\n  const reject = (): never => {\n    throw new Error('this test Agent does not support model selection')\n  }\n  return { current: reject, select: reject }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/working-directory-fixture.ts",
+      "bytes": 809,
+      "lines": 19,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "provideWorkingDirectoryFixture"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "provideWorkingDirectoryFixture",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function provideWorkingDirectoryFixture(ctx: Context, defaultDirectory = process.cwd()): void {\n  const get = (session: Session): string => session.header.cwd ?? defaultDirectory\n  ctx.provide('workingDirectory', {\n    defaultDirectory,\n    get,\n    ensure: (agent: Agent): Promise<string> => Promise.resolve(get(agent.session)),\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "defaultDirectory",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "process.cwd()"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const get = (session: Session): string => session.header.cwd ?? defaultDirectory\n  ctx.provide('workingDirectory', {\n    defaultDirectory,\n    get,\n    ensure: (agent: Agent): Promise<string> => Promise.resolve(get(agent.session)),\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

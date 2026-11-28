@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-041-agent-loop-testkit-u067c",
+  "file_count": 4,
+  "files": [
+    "packages/test-support/agent-loop-testkit/src/inbox.ts",
+    "packages/test-support/agent-loop-testkit/src/index.ts",
+    "packages/test-support/agent-loop-testkit/src/model.ts",
+    "packages/test-support/agent-loop-testkit/src/working-directory-fixture.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
