@@ -111,6 +111,34 @@ def declaration_class_references(file_row, imports, styles_by_path):
     return references, dynamic
 
 
+def expression_nested_jsx(expression):
+    """Return JSX trees owned by an expression, including lowered control/callable branches.
+
+    IR v3 intentionally leaves the legacy flat `jsx` inventory empty when a
+    control or callable lowering owns the same source positions. Walking the
+    structured expression object keeps those branches visible without
+    reintroducing duplicate flat entries.
+    """
+    found = []
+
+    def visit(value):
+        if isinstance(value, list):
+            for child in value:
+                visit(child)
+            return
+        if not isinstance(value, dict):
+            return
+        jsx = value.get('jsx')
+        if isinstance(jsx, list):
+            found.extend(child for child in jsx if isinstance(child, dict))
+        for key, child in value.items():
+            if key != 'jsx' and isinstance(child, (dict, list)):
+                visit(child)
+
+    visit(expression)
+    return found
+
+
 def walk_jsx(node, source, root_index, visitor, trail='$'):
     if not isinstance(node, dict):
         return
@@ -123,13 +151,13 @@ def walk_jsx(node, source, root_index, visitor, trail='$'):
             walk_jsx(child, source, root_index, visitor, f'{own_trail}[{index}]')
         for prop in node.get('orderedProps', []):
             expression = prop.get('expression') or {}
-            for index, nested in enumerate(expression.get('jsx', [])):
+            for index, nested in enumerate(expression_nested_jsx(expression)):
                 walk_jsx(nested, source, root_index, visitor, f'{own_trail}@{prop.get("name", "prop")}.jsx[{index}]')
     elif node_type == 'fragment':
         for index, child in enumerate(node.get('children', [])):
             walk_jsx(child, source, root_index, visitor, f'{trail}[{index}]')
     elif node_type == 'expression':
-        for index, nested in enumerate(node.get('jsx', [])):
+        for index, nested in enumerate(expression_nested_jsx(node)):
             walk_jsx(nested, source, root_index, visitor, f'{trail}.jsx[{index}]')
 
 

@@ -727,6 +727,23 @@ function exportDetails(statement, declaration, exported, sf) {
   return [{ name: declaration.name ?? declaration.kind, kind: declaration.kind, default: modifiers(statement).includes('DefaultKeyword') }]
 }
 
+function expressionNestedJsx(expression) {
+  const found = []
+  const visitValue = value => {
+    if (!value || typeof value !== 'object') return
+    if (Array.isArray(value)) {
+      for (const child of value) visitValue(child)
+      return
+    }
+    if (Array.isArray(value.jsx)) found.push(...value.jsx.filter(Boolean))
+    for (const [key, child] of Object.entries(value)) {
+      if (key !== 'jsx' && child && typeof child === 'object') visitValue(child)
+    }
+  }
+  visitValue(expression)
+  return found
+}
+
 function summarizeJsxTrees(roots) {
   const summary = { eventHandlers: 0, refs: 0, controlledAttributes: 0, controlledElements: 0, componentBoundaries: [] }
   const seenBoundaries = new Set()
@@ -743,8 +760,10 @@ function summarizeJsxTrees(roots) {
       }
     }
     for (const child of node.children ?? []) visit(child)
-    for (const nested of node.jsx ?? []) visit(nested)
-    if (node.expression?.jsx) for (const nested of node.expression.jsx) visit(nested)
+    if (node.type === 'expression') for (const nested of expressionNestedJsx(node)) visit(nested)
+    for (const prop of node.orderedProps ?? []) {
+      for (const nested of expressionNestedJsx(prop.expression)) visit(nested)
+    }
   }
   for (const root of roots) visit(root)
   return summary

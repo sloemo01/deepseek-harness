@@ -478,7 +478,7 @@ def main():
         'stylesheet_file_count': len(stylesheet_files),
         'files': files,
         'ir': 'ts2rust-ir.json',
-        'skeletons': ['types.generated.rs', 'functions.generated.rs', 'components.generated.jsxmap', 'skeleton-index.json', 'type-conversion-notes.json'],
+        'skeletons': ['types.generated.rs', 'functions.generated.rs', 'components.generated.jsxmap', 'component-behavior.generated.json', 'skeleton-index.json', 'type-conversion-notes.json'],
         'styles': 'styles.generated.json',
         'styleTokenMap': 'style-token-map.generated.json',
         'fixtures': 'fixtures.generated.json',
