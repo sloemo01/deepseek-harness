@@ -4,6 +4,7 @@ mod launch;
 
 use dsh_client_ui_chat::units::u115a::transcript::{render_row, rows};
 use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
+use dsh_client_ui_sidebar_right::units::u161a::{SidebarRightController, SidebarRightView};
 use dsh_client_ui_workspace::units::u163a::{
     WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
 };
@@ -45,6 +46,7 @@ struct HarnessShell {
     last_viewport: f32,
     composer: Entity<ComposerInput>,
     workspace_browser: Entity<WorkspaceBrowser>,
+    right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
     workspace_dirty: bool,
     toggle_focus: FocusHandle,
@@ -88,6 +90,9 @@ impl HarnessShell {
         };
         let workspace_browser =
             cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), false, window, cx));
+        let mut right_controller = SidebarRightController::new("local-session");
+        right_controller.hide();
+        let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
         let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
             match event {
                 WorkspaceBrowserEvent::NewSession => this.reset_session(cx),
@@ -114,6 +119,7 @@ impl HarnessShell {
             last_viewport: f32::from(window.viewport_size().width),
             composer,
             workspace_browser,
+            right_sidebar,
             workspace_snapshot,
             workspace_dirty: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
@@ -578,6 +584,7 @@ impl HarnessShell {
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
             .code();
+        let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
         } else {
@@ -616,8 +623,22 @@ impl HarnessShell {
                         ),
                 )
             })
+            .child(div().flex_1())
+            .when(!right_expanded, |h| {
+                h.child(
+                    icon_button("expand-right-sidebar", "panel-left-outline", 16.0, cx).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.right_sidebar.update(cx, |view, cx| {
+                                view.controller.toggle_expanded();
+                                cx.notify();
+                            });
+                            cx.notify();
+                        }),
+                    ),
+                )
+            })
             .when(platform.has_custom_titlebar(), |h| {
-                h.child(div().flex_1()).child(windows_caption_controls(cx))
+                h.child(windows_caption_controls(cx))
             });
         let body = if blank {
             div()
@@ -751,7 +772,15 @@ impl Render for HarnessShell {
         } else {
             layout::SIDEBAR_COLLAPSED
         };
-        let columns = layout::compute_columns(viewport, requested, 0.0, collapsed, false);
+        let rightbar = {
+            let controller = &self.right_sidebar.read(cx).controller;
+            if controller.is_expanded() {
+                controller.layout.width
+            } else {
+                0.0
+            }
+        };
+        let columns = layout::compute_columns(viewport, requested, rightbar, collapsed, false);
         let theme = cx.theme();
         let p = theme.palette;
         let background = theme.window_background();
@@ -782,6 +811,9 @@ impl Render for HarnessShell {
             root = root.child(self.sidebar(columns.sidebar, false, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
+        if columns.rightbar > 0.0 {
+            root = root.child(self.right_sidebar.clone());
+        }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
             root = root
