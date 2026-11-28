@@ -1,0 +1,175 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/modules/src/assets.ts",
+      "lines": 87,
+      "bytes": 3996
+    },
+    {
+      "path": "packages/client/modules/src/client/entries.ts",
+      "lines": 324,
+      "bytes": 15355
+    },
+    {
+      "path": "packages/client/modules/src/client/entry-lifecycle.ts",
+      "lines": 18,
+      "bytes": 811
+    },
+    {
+      "path": "packages/client/modules/src/client/index.ts",
+      "lines": 75,
+      "bytes": 3595
+    },
+    {
+      "path": "packages/client/modules/src/client/main-realm.ts",
+      "lines": 47,
+      "bytes": 1989
+    },
+    {
+      "path": "packages/client/modules/src/client/manifest.ts",
+      "lines": 512,
+      "bytes": 24608
+    },
+    {
+      "path": "packages/client/modules/src/client/notify.ts",
+      "lines": 18,
+      "bytes": 635
+    },
+    {
+      "path": "packages/client/modules/src/client/release-change.ts",
+      "lines": 89,
+      "bytes": 3971
+    },
+    {
+      "path": "packages/client/modules/src/client/synced-config.ts",
+      "lines": 161,
+      "bytes": 6575
+    },
+    {
+      "path": "packages/client/modules/src/client/system.ts",
+      "lines": 519,
+      "bytes": 23534
+    },
+    {
+      "path": "packages/client/modules/src/config-projection.ts",
+      "lines": 121,
+      "bytes": 5641
+    },
+    {
+      "path": "packages/client/modules/src/config-sync.ts",
+      "lines": 173,
+      "bytes": 9105
+    },
+    {
+      "path": "packages/client/modules/src/index.ts",
+      "lines": 1322,
+      "bytes": 55792
+    },
+    {
+      "path": "packages/client/modules/src/types.ts",
+      "lines": 6,
+      "bytes": 268
+    }
+  ],
+  "interfaces": [
+    "ClientEntryState",
+    "ModuleIndex",
+    "WebBootEntry",
+    "WebBootBatch",
+    "WebBootRelease",
+    "WebBootGraph",
+    "BootModuleRow",
+    "BootPluginRow",
+    "BootManifest",
+    "ClientModuleCreateOptions",
+    "ClientBootstrapModule",
+    "ClientModuleLoaderTarget",
+    "DshWindow",
+    "ClientModuleRecord",
+    "ClientModuleLoader",
+    "ClientModuleSystemOptions",
+    "ClientReleaseChange",
+    "RefPort",
+    "SchemaNode",
+    "WebBootRowFields",
+    "ClientArtifactBaseline",
+    "PkgMeta",
+    "ResolvedPkgMeta",
+    "ClientPackageSource",
+    "WebPluginRecord",
+    "ComboResource",
+    "LazyResponse",
+    "ComboArtifact",
+    "PreparedSource"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WebBootBatchPhase",
+    "ClientBundleRegistration",
+    "BatchArtifact"
+  ],
+  "functions": [
+    "packageAssetMediaType",
+    "packageAssetRevision",
+    "packageAssetRevisionedPath",
+    "packageAssetReference",
+    "entryTargets",
+    "tearDownEntryFiber",
+    "createClientModuleSystem",
+    "apply",
+    "optionalStringArray",
+    "parseDshClient",
+    "exactPackageSpecifier",
+    "stripClientSuffix",
+    "parseBootManifest",
+    "decodeRelease",
+    "readRelease",
+    "notifySubscribers",
+    "sameRelease",
+    "describeRelease",
+    "sameJson",
+    "freeze",
+    "atRevision",
+    "describeError",
+    "chunkId",
+    "chunkUrl",
+    "isReference",
+    "isRecord",
+    "part",
+    "stripSecrets",
+    "collect",
+    "topFields",
+    "hasSyncedFields",
+    "syncedValues",
+    "clientExportOf",
+    "shortHash",
+    "framedHash",
+    "artifactRevision",
+    "transforStreamBody",
+    "heldBody",
+    "comboSearch",
+    "comboUrl",
+    "comboReference",
+    "chunkUrl",
+    "chunkMapReference",
+    "projectedComboUrlBytes",
+    "partitionComboRecords",
+    "prepareSource",
+    "comboScript",
+    "readSourceMap",
+    "newlineCount",
+    "comboSectionMap",
+    "identitySectionMap",
+    "lazyBody",
+    "comboRevision",
+    "buildComboScript",
+    "buildComboSourceMap",
+    "buildCombo",
+    "buildBatch",
+    "graphRow",
+    "orderByModuleGraph",
+    "bootInjections"
+  ],
+  "jsxRoots": 0
+}
