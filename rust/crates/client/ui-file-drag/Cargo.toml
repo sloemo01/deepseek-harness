@@ -8,3 +8,5 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+sha2 = "0.10"
+thiserror = { workspace = true }
