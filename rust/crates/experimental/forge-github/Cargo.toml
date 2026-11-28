@@ -7,3 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-experimental-forge = { path = "../forge" }
+serde_json = { workspace = true }

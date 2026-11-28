@@ -7,3 +7,8 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+flate2 = "1.1.11"
+sha2 = "0.10.9"
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
