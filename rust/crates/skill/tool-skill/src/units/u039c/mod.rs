@@ -245,8 +245,13 @@ fn render_resource_hint(provider: &str, base: Option<&SkillResourceBase>) -> Vec
             "Load referenced resources only as needed.".into(),
         ],
         // Closed-union violations are rejected by canonical output validation
-        // before rendering. This fallback is unreachable for accepted values.
-        _ => vec!["Load referenced resources only as needed.".into()],
+        // before tool-result rendering, but user-explicit invocation renders
+        // trusted definitions directly. Preserve the TypeScript `assertNever`
+        // failure rather than silently framing an unknown resource kind.
+        _ => panic!(
+            "unreachable variant in SkillResourceBase.kind: {}",
+            serde_json::to_string(base).unwrap_or_else(|_| "unserializable".into())
+        ),
     }
 }
 
@@ -323,22 +328,38 @@ fn source_kind(source: &Value) -> Option<&str> {
 #[derive(Debug, Clone, PartialEq)]
 pub enum PreStepDecision {
     Reject,
-    Enter { messages: Vec<UserMessage> },
+    Enter {
+        messages: Vec<UserMessage>,
+        /// Start a distinct model-message series before this step's admitted
+        /// messages. The flag is preserved across both listener transforms.
+        starts_request_series: bool,
+    },
 }
 
 impl PreStepDecision {
+    pub fn enter(messages: Vec<UserMessage>) -> Self {
+        Self::Enter {
+            messages,
+            starts_request_series: false,
+        }
+    }
+
     fn messages(&self) -> Option<&[UserMessage]> {
         match self {
             Self::Reject => None,
-            Self::Enter { messages } => Some(messages),
+            Self::Enter { messages, .. } => Some(messages),
         }
     }
 
     fn map_messages(&self, f: impl FnOnce(Vec<UserMessage>) -> Vec<UserMessage>) -> Self {
         match self {
             Self::Reject => Self::Reject,
-            Self::Enter { messages } => Self::Enter {
+            Self::Enter {
+                messages,
+                starts_request_series,
+            } => Self::Enter {
                 messages: f(messages.clone()),
+                starts_request_series: *starts_request_series,
             },
         }
     }
@@ -413,6 +434,26 @@ fn assert_positive_integer(name: &str, value: f64, minimum: u64) -> Result<(), S
 pub struct SkillCatalogEntry {
     pub name: String,
     pub description: String,
+}
+
+/// Durable source for injected instructions created by a user-explicit skill
+/// invocation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct SkillInvocationSource {
+    pub kind: String,
+    pub name: String,
+    pub form: String,
+}
+
+impl SkillInvocationSource {
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            kind: "skill-invocation".into(),
+            name: name.into(),
+            form: "instructions".into(),
+        }
+    }
 }
 
 /// Durable provider and item records for one published catalog.
@@ -1124,6 +1165,39 @@ impl std::fmt::Display for SkillToolFailure {
 
 impl std::error::Error for SkillToolFailure {}
 
+/// Failure propagated from an `agent/pre-step` listener. Session-history
+/// integrity failures remain ordinary unstructured errors, exactly as in the
+/// TypeScript listener; typed Harness identity is preserved only where the
+/// failing operation itself supplied it.
+#[derive(Debug)]
+pub enum PreStepFailure {
+    Harness(SkillToolFailure),
+    CatalogHistory(CatalogHistoryError),
+}
+
+impl From<SkillToolFailure> for PreStepFailure {
+    fn from(error: SkillToolFailure) -> Self {
+        Self::Harness(error)
+    }
+}
+
+impl From<CatalogHistoryError> for PreStepFailure {
+    fn from(error: CatalogHistoryError) -> Self {
+        Self::CatalogHistory(error)
+    }
+}
+
+impl std::fmt::Display for PreStepFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Harness(error) => error.fmt(f),
+            Self::CatalogHistory(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for PreStepFailure {}
+
 /// Canonical value returned by the `skill` tool body.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
@@ -1153,6 +1227,15 @@ pub fn skill_tool_parameters_schema() -> Value {
             },
         },
         "required": ["name"],
+    })
+}
+
+/// Complete model-facing schema projected for the registered `skill` tool.
+pub fn skill_tool_schema() -> Value {
+    json!({
+        "name": SKILL_TOOL_NAME,
+        "description": SKILL_TOOL_DESCRIPTION,
+        "parameters": skill_tool_parameters_schema(),
     })
 }
 
@@ -1492,7 +1575,7 @@ impl ToolSkillRuntime {
         claimed_messages: &[UserMessage],
         agent: &AgentScope,
         signal: &CancellationToken,
-    ) -> Result<PreStepDecision, SkillToolFailure> {
+    ) -> Result<PreStepDecision, PreStepFailure> {
         if decision.messages().is_none() {
             return Ok(decision);
         }
@@ -1518,11 +1601,8 @@ impl ToolSkillRuntime {
             let text = render_skill_content(&skill);
             injections.push(create_user_message(
                 vec![ContentBlock::text(text)],
-                json!({
-                    "kind": "skill-invocation",
-                    "name": name,
-                    "form": "instructions",
-                }),
+                serde_json::to_value(SkillInvocationSource::new(name))
+                    .expect("skill invocation source is serializable"),
             ));
         }
         if injections.is_empty() {
@@ -1544,7 +1624,7 @@ impl ToolSkillRuntime {
         session: &dyn CatalogSessionView,
         tool_visible: bool,
         signal: &CancellationToken,
-    ) -> Result<PreStepDecision, SkillToolFailure> {
+    ) -> Result<PreStepDecision, PreStepFailure> {
         if decision.messages().is_none() {
             return Ok(decision);
         }
@@ -1570,8 +1650,7 @@ impl ToolSkillRuntime {
             .collect::<Vec<_>>();
         let entries = catalog_source_entries(&skills, self.config.catalog_description_max_length);
         let incomplete = !snapshot.complete;
-        let history = catalog_history(session)
-            .map_err(|error| SkillToolFailure::registry(error.to_string()))?;
+        let history = catalog_history(session)?;
         Ok(decision.map_messages(|messages| {
             plan_catalog_messages(&messages, &entries, incomplete, &history)
         }))
@@ -1588,7 +1667,7 @@ impl ToolSkillRuntime {
         session: &dyn CatalogSessionView,
         tool_visible: bool,
         signal: &CancellationToken,
-    ) -> Result<PreStepDecision, SkillToolFailure> {
+    ) -> Result<PreStepDecision, PreStepFailure> {
         let with_catalog = self
             .catalog_step(decision, agent, session, tool_visible, signal)
             .await?;
@@ -1606,7 +1685,17 @@ impl ToolSkillRuntime {
 /// Continuation for the remainder of an `agent/pre-step` waterfall chain.
 #[async_trait]
 pub trait PreStepContinuation: Send + Sync {
-    async fn next_decision(&self) -> Result<PreStepDecision, SkillToolFailure>;
+    async fn next_decision(&self) -> Result<PreStepDecision, PreStepFailure>;
+}
+
+/// Model selection captured for the proposed step.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct ModelSelection {
+    pub provider: String,
+    pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
 }
 
 /// Input at one agent pre-step boundary.
@@ -1615,6 +1704,9 @@ pub struct AgentPreStepInput {
     /// Claimed batch carried by the original waterfall payload. User-explicit
     /// invocation scans this value, not downstream-injected messages.
     pub messages: Vec<UserMessage>,
+    pub turn: u64,
+    pub step: u64,
+    pub model_selection: ModelSelection,
     pub session: Arc<dyn CatalogSessionView>,
     pub signal: CancellationToken,
 }
@@ -1626,7 +1718,7 @@ pub trait AgentPreStepListener: Send + Sync {
         &self,
         input: &AgentPreStepInput,
         next: Arc<dyn PreStepContinuation>,
-    ) -> Result<PreStepDecision, SkillToolFailure>;
+    ) -> Result<PreStepDecision, PreStepFailure>;
 }
 
 /// Opaque host-issued registration identity. Exact identity comparison is the
@@ -1655,6 +1747,12 @@ pub trait ToolSkillHost: Send + Sync {
         &self,
         listener: Arc<dyn AgentPreStepListener>,
     ) -> Result<ListenerRegistrationToken, String>;
+
+    /// Remove one exact tool registration during rollback or reverse teardown.
+    fn unregister_tool(&self, token: ToolRegistrationToken) -> bool;
+
+    /// Remove one exact pre-step listener during rollback or reverse teardown.
+    fn remove_agent_pre_step_listener(&self, token: ListenerRegistrationToken) -> bool;
 }
 
 struct UserInvocationPreStepListener {
@@ -1667,7 +1765,7 @@ impl AgentPreStepListener for UserInvocationPreStepListener {
         &self,
         input: &AgentPreStepInput,
         next: Arc<dyn PreStepContinuation>,
-    ) -> Result<PreStepDecision, SkillToolFailure> {
+    ) -> Result<PreStepDecision, PreStepFailure> {
         let decision = next.next_decision().await?;
         self.runtime
             .user_invocation_step(decision, &input.messages, &input.agent, &input.signal)
@@ -1687,7 +1785,7 @@ impl AgentPreStepListener for CatalogPreStepListener {
         &self,
         input: &AgentPreStepInput,
         next: Arc<dyn PreStepContinuation>,
-    ) -> Result<PreStepDecision, SkillToolFailure> {
+    ) -> Result<PreStepDecision, PreStepFailure> {
         let decision = next.next_decision().await?;
         let tool_visible = self
             .host
@@ -1729,15 +1827,28 @@ pub fn apply(
     let tool = Arc::new(runtime.skill_tool());
     let tool_registration = host.register_tool(tool.clone())?;
     let invocation_listener_registration =
-        host.on_agent_pre_step(Arc::new(UserInvocationPreStepListener {
+        match host.on_agent_pre_step(Arc::new(UserInvocationPreStepListener {
             runtime: runtime.clone(),
-        }))?;
+        })) {
+            Ok(token) => token,
+            Err(error) => {
+                host.unregister_tool(tool_registration);
+                return Err(error);
+            }
+        };
     let catalog_listener_registration =
-        host.on_agent_pre_step(Arc::new(CatalogPreStepListener {
+        match host.on_agent_pre_step(Arc::new(CatalogPreStepListener {
             runtime: runtime.clone(),
             tool_token: tool_registration,
             host: host.clone(),
-        }))?;
+        })) {
+            Ok(token) => token,
+            Err(error) => {
+                host.remove_agent_pre_step_listener(invocation_listener_registration);
+                host.unregister_tool(tool_registration);
+                return Err(error);
+            }
+        };
     Ok(ToolSkillPluginRegistration {
         runtime,
         tool,
@@ -1745,6 +1856,15 @@ pub fn apply(
         invocation_listener_registration,
         catalog_listener_registration,
     })
+}
+
+/// Rust convenience for the TypeScript `apply(ctx)` default-config call.
+pub fn apply_default(
+    host: Arc<dyn ToolSkillHost>,
+    skills: Arc<dyn SkillRegistryFacade>,
+    working_directory: Arc<dyn WorkingDirectoryFacade>,
+) -> Result<ToolSkillPluginRegistration, String> {
+    apply(host, &Config::default(), skills, working_directory)
 }
 
 #[cfg(test)]
@@ -2331,9 +2451,7 @@ mod tests {
             );
             let decision = runtime
                 .apply_owned_pre_step_pair(
-                    PreStepDecision::Enter {
-                        messages: vec![gesture.clone()],
-                    },
+                    PreStepDecision::enter(vec![gesture.clone()]),
                     &[gesture],
                     &AgentScope("agent-1".into()),
                     &session,
@@ -2342,7 +2460,7 @@ mod tests {
                 )
                 .await
                 .unwrap();
-            let PreStepDecision::Enter { messages } = decision else {
+            let PreStepDecision::Enter { messages, .. } = decision else {
                 panic!("expected enter decision")
             };
             assert_eq!(messages.len(), 3);
