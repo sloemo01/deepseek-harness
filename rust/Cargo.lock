@@ -2111,8 +2111,10 @@ dependencies = [
 name = "dsh-client-remote-connection"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "base64 0.22.1",
  "chrono",
+ "dsh-client-store",
  "dsh-prelude",
  "dsh-ui-prelude",
  "hmac",
@@ -2120,6 +2122,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tokio",
  "uuid",
 ]
 
