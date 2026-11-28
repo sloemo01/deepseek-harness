@@ -1,0 +1,3191 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/modules/src/index.ts",
+      "bytes": 55792,
+      "lines": 1322,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createHash",
+                "local": "createHash"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createReadStream",
+                "local": "createReadStream"
+              },
+              {
+                "imported": "existsSync",
+                "local": "existsSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              },
+              {
+                "imported": "statSync",
+                "local": "statSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:stream",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Readable",
+                "local": "Readable"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              },
+              {
+                "imported": "pathToFileURL",
+                "local": "pathToFileURL"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isDeepStrictEqual",
+                "local": "isDeepStrictEqual"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Entry",
+                "local": "Entry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-host-webserver",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IndexInjection",
+                "local": "IndexInjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Principal",
+                "local": "Principal"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./assets.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PACKAGE_ASSET_SEGMENT",
+                "local": "PACKAGE_ASSET_SEGMENT"
+              },
+              {
+                "imported": "packageAssetMediaType",
+                "local": "packageAssetMediaType"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./client/manifest.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "exactPackageSpecifier",
+                "local": "exactPackageSpecifier"
+              },
+              {
+                "imported": "parseDshClient",
+                "local": "parseDshClient"
+              },
+              {
+                "imported": "stripClientSuffix",
+                "local": "stripClientSuffix"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./config-sync.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SyncedConfigPublisher",
+                "local": "SyncedConfigPublisher"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./client/manifest.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebBootBatch",
+                "local": "WebBootBatch"
+              },
+              {
+                "imported": "WebBootBatchPhase",
+                "local": "WebBootBatchPhase"
+              },
+              {
+                "imported": "WebBootEntry",
+                "local": "WebBootEntry"
+              },
+              {
+                "imported": "WebBootGraph",
+                "local": "WebBootGraph"
+              },
+              {
+                "imported": "WebBootRelease",
+                "local": "WebBootRelease"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ClientArtifactBaseline",
+        "orderByModuleGraph",
+        "bootInjections",
+        "ClientModuleRegistry"
+      ],
+      "exportDetails": [
+        {
+          "name": "ClientArtifactBaseline",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "orderByModuleGraph",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "bootInjections",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "ClientModuleRegistry",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { stripClientSuffix } from './client/manifest.ts'",
+          "module": "./client/manifest.ts",
+          "typeOnly": false,
+          "exportClause": "{ stripClientSuffix }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  BootManifest, BootModuleRow, BootPluginRow, WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph, WebBootRelease,\n} from './client/manifest.ts'",
+          "module": "./client/manifest.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  BootManifest, BootModuleRow, BootPluginRow, WebBootBatch, WebBootBatchPhase, WebBootEntry, WebBootGraph, WebBootRelease,\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** The web plugin table (provided by the client-modules node half). */\n    clientModules: ClientModuleRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** The web plugin table (provided by the client-modules node half). */\n    clientModules: ClientModuleRegistry\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebBootRowFields",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface WebBootRowFields {\n  inject?: string[]\n  /** Module specifiers the package requests from the module table. */\n  external: string[]\n  immediately: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "inject",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "external",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "immediately",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientArtifactBaseline",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface ClientArtifactBaseline {\n  /** Absolute path of the client bundle. */\n  readonly path: string\n  /** Bundle modification time in milliseconds. */\n  readonly mtimeMs: number\n  /** Bundle status-change time in milliseconds, including writes that preserve mtime. */\n  readonly ctimeMs: number\n  /** Bundle size in bytes. */\n  readonly size: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mtimeMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ctimeMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PkgMeta",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface PkgMeta extends WebBootRowFields {\n  clientPath: string\n  /** The package's own manifest; package-asset requests resolve against it as a self-reference. */\n  manifestPath: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends WebBootRowFields"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "clientPath",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "manifestPath",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedPkgMeta",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface ResolvedPkgMeta {\n  packageName: string\n  meta: PkgMeta\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "packageName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "meta",
+              "modifiers": [],
+              "decorators": [],
+              "type": "PkgMeta",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientPackageSource",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface ClientPackageSource extends ResolvedPkgMeta {\n  /** Loader specifier from the active row. */\n  loaderName: string\n  /** Resolution base of the config tree that owns the row. */\n  baseUrl: string\n  /** Stable source identity and contribution key. */\n  sourceKey: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ResolvedPkgMeta"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "loaderName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "baseUrl",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceKey",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CLIENT_BUNDLE_BUILD_INSTRUCTION = 'run `pnpm run build` before launch'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CLIENT_BUNDLE_BUILD_INSTRUCTION",
+              "type": null,
+              "initializer": "'run `pnpm run build` before launch'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MissingClientBundleError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "class MissingClientBundleError extends Error {\n  constructor(\n    readonly packageName: string,\n    readonly clientPath: string,\n    cause: unknown,\n  ) {\n    super(\n      [\n        `client-modules: client bundle not found; ${CLIENT_BUNDLE_BUILD_INSTRUCTION}:`,\n        `  package: ${packageName}`,\n        `  path: ${clientPath}`,\n      ].join('\\n'),\n      { cause },\n    )\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "packageName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "clientPath",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cause",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(\n      [\n        `client-modules: client bundle not found; ${CLIENT_BUNDLE_BUILD_INSTRUCTION}:`,\n        `  package: ${packageName}`,\n        `  path: ${clientPath}`,\n      ].join('\\n'),\n      { cause },\n    )\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ClientPackageCompositionError",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "class ClientPackageCompositionError extends AggregateError {\n  constructor(failures: Error[]) {\n    const missingBundles = failures.filter((error): error is MissingClientBundleError => error instanceof MissingClientBundleError)\n    const otherFailures = failures.filter(error => !(error instanceof MissingClientBundleError))\n    const packageNoun = failures.length === 1 ? 'package' : 'packages'\n    const lines = [`client-modules: ${String(failures.length)} client ${packageNoun} failed to compose:`]\n    if (missingBundles.length > 0) {\n      lines.push(`  client bundles not found; ${CLIENT_BUNDLE_BUILD_INSTRUCTION}:`)\n      for (const error of missingBundles) {\n        lines.push(`    - package: ${error.packageName}`, `      path: ${error.clientPath}`)\n      }\n    }\n    if (otherFailures.length > 0) {\n      lines.push('  other failures:', ...otherFailures.map(error => `    - ${error.message}`))\n    }\n    super(failures, lines.join('\\n'))\n  }\n}",
+          "heritage": [
+            "extends AggregateError"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "failures",
+                  "type": "Error[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    const missingBundles = failures.filter((error): error is MissingClientBundleError => error instanceof MissingClientBundleError)\n    const otherFailures = failures.filter(error => !(error instanceof MissingClientBundleError))\n    const packageNoun = failures.length === 1 ? 'package' : 'packages'\n    const lines = [`client-modules: ${String(failures.length)} client ${packageNoun} failed to compose:`]\n    if (missingBundles.length > 0) {\n      lines.push(`  client bundles not found; ${CLIENT_BUNDLE_BUILD_INSTRUCTION}:`)\n      for (const error of missingBundles) {\n        lines.push(`    - package: ${error.packageName}`, `      path: ${error.clientPath}`)\n      }\n    }\n    if (otherFailures.length > 0) {\n      lines.push('  other failures:', ...otherFailures.map(error => `    - ${error.message}`))\n    }\n    super(failures, lines.join('\\n'))\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WebPluginRecord",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface WebPluginRecord {\n  entry: WebBootEntry\n  /** Loader specifier whose active row contributes this browser module. */\n  loaderName: string\n  /** Loader resolution input that selected this package instance. */\n  sourceKey: string\n  meta: PkgMeta\n  /** Exact build artifact included in the startup batches. */\n  bundle: Buffer\n  /** Pre-read filesystem baseline handed to the HMR watcher. */\n  baseline: ClientArtifactBaseline\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "entry",
+              "modifiers": [],
+              "decorators": [],
+              "type": "WebBootEntry",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "loaderName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceKey",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "meta",
+              "modifiers": [],
+              "decorators": [],
+              "type": "PkgMeta",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bundle",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Buffer",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "baseline",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ClientArtifactBaseline",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ComboResource",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface ComboResource {\n  id: string\n  rev: string\n  clientPath: string\n  fileName: string\n  bundle: Buffer\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rev",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "clientPath",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fileName",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bundle",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Buffer",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LazyResponse",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface LazyResponse {\n  contentType: string\n  body: () => Promise<Buffer>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "contentType",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "body",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<Buffer>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ComboArtifact",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface ComboArtifact {\n  /** Absolute route URL of this response. */\n  url: string\n  rev: string\n  entries: string[]\n  /** Absolute route URL of the map response. */\n  sourceMapUrl: string\n  scriptBody: () => Promise<Buffer>\n  sourceMapBody: () => Promise<Buffer>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rev",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "entries",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceMapUrl",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "scriptBody",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<Buffer>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceMapBody",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<Buffer>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BatchArtifact",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type BatchArtifact = ComboArtifact & { descriptor: WebBootBatch }",
+          "aliasType": "ComboArtifact & { descriptor: WebBootBatch }"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "IMMUTABLE_CACHE",
+              "type": null,
+              "initializer": "'public, max-age=31536000, immutable'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const MAX_COMBO_URL_BYTES = 3 * 1024",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "MAX_COMBO_URL_BYTES",
+              "type": null,
+              "initializer": "3 * 1024",
+              "initializerKind": "BinaryExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const HASH_REVISION_LENGTH = 12",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "HASH_REVISION_LENGTH",
+              "type": null,
+              "initializer": "12",
+              "initializerKind": "FirstLiteralToken",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const COMBO_REVISION_PLACEHOLDER = '0'.repeat(HASH_REVISION_LENGTH)",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "COMBO_REVISION_PLACEHOLDER",
+              "type": null,
+              "initializer": "'0'.repeat(HASH_REVISION_LENGTH)",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SOURCE_MAP_TRAILER = /(?:\\r?\\n)?\\/\\/# sourceMappingURL=[^\\r\\n]*(?:\\r?\\n)?$/",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SOURCE_MAP_TRAILER",
+              "type": null,
+              "initializer": "/(?:\\r?\\n)?\\/\\/# sourceMappingURL=[^\\r\\n]*(?:\\r?\\n)?$/",
+              "initializerKind": "RegularExpressionLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SOURCE_URL_TRAILER = /(?:\\r?\\n)?\\/\\/# sourceURL=([^\\r\\n]+)(?:\\r?\\n)?$/",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SOURCE_URL_TRAILER",
+              "type": null,
+              "initializer": "/(?:\\r?\\n)?\\/\\/# sourceURL=([^\\r\\n]+)(?:\\r?\\n)?$/",
+              "initializerKind": "RegularExpressionLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CLIENT_CHUNK = /^client\\.[A-Za-z0-9][A-Za-z0-9._-]*\\.js$/",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CLIENT_CHUNK",
+              "type": null,
+              "initializer": "/^client\\.[A-Za-z0-9][A-Za-z0-9._-]*\\.js$/",
+              "initializerKind": "RegularExpressionLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "clientExportOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function clientExportOf(pkgName: string, exportsField: unknown): string | undefined {\n  if (typeof exportsField !== 'object' || exportsField === null) return undefined\n  const client = (exportsField as Record<string, unknown>)['./client']\n  if (client === undefined) return undefined\n  if (typeof client === 'string') return client\n  if (typeof client === 'object' && client !== null) {\n    const fallback = (client as Record<string, unknown>).default\n    if (typeof fallback === 'string') return fallback\n  }\n  throw new Error(`client-modules: ${pkgName} exports[\"./client\"] must be a string or an object with a string default`)\n}",
+          "params": [
+            {
+              "name": "pkgName",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exportsField",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (typeof exportsField !== 'object' || exportsField === null) return undefined\n  const client = (exportsField as Record<string, unknown>)['./client']\n  if (client === undefined) return undefined\n  if (typeof client === 'string') return client\n  if (typeof client === 'object' && client !== null) {\n    const fallback = (client as Record<string, unknown>).default\n    if (typeof fallback === 'string') return fallback\n  }\n  throw new Error(`client-modules: ${pkgName} exports[\"./client\"] must be a string or an object with a string default`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "shortHash",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function shortHash(input: string): string {\n  return createHash('sha1').update(input).digest('hex').slice(0, HASH_REVISION_LENGTH)\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return createHash('sha1').update(input).digest('hex').slice(0, HASH_REVISION_LENGTH)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "framedHash",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function framedHash(domain: string, parts: readonly string[]): string {\n  const hash = createHash('sha1').update(domain).update('\\0')\n  for (const part of parts) hash.update(`${String(Buffer.byteLength(part))}:`).update(part)\n  return hash.digest('hex').slice(0, HASH_REVISION_LENGTH)\n}",
+          "params": [
+            {
+              "name": "domain",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "parts",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const hash = createHash('sha1').update(domain).update('\\0')\n  for (const part of parts) hash.update(`${String(Buffer.byteLength(part))}:`).update(part)\n  return hash.digest('hex').slice(0, HASH_REVISION_LENGTH)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "artifactRevision",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function artifactRevision(baseline: ClientArtifactBaseline): string {\n  return framedHash('plugin-artifact', [String(baseline.mtimeMs), String(baseline.ctimeMs), String(baseline.size)])\n}",
+          "params": [
+            {
+              "name": "baseline",
+              "type": "ClientArtifactBaseline",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return framedHash('plugin-artifact', [String(baseline.mtimeMs), String(baseline.ctimeMs), String(baseline.size)])\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PLUGIN_ROUTE = '/plugins'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PLUGIN_ROUTE",
+              "type": null,
+              "initializer": "'/plugins'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PACKAGE_ASSET_PATH = /^\\/plugins\\/(@[^/]+\\/[^/]+|[^@/][^/]*)\\/assets\\/(.*)$/",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PACKAGE_ASSET_PATH",
+              "type": null,
+              "initializer": "/^\\/plugins\\/(@[^/]+\\/[^/]+|[^@/][^/]*)\\/assets\\/(.*)$/",
+              "initializerKind": "RegularExpressionLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "transforStreamBody",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function transforStreamBody(stream: Readable): ReadableStream<Uint8Array> {\n  const chunks: AsyncIterator<Uint8Array> = stream[Symbol.asyncIterator]()\n  return new ReadableStream<Uint8Array>({\n    async pull(controller) {\n      const next = await chunks.next()\n      if (next.done === true) controller.close()\n      else controller.enqueue(next.value)\n    },\n    async cancel() {\n      await chunks.return?.()\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "stream",
+              "type": "Readable",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadableStream<Uint8Array>",
+          "body": "{\n  const chunks: AsyncIterator<Uint8Array> = stream[Symbol.asyncIterator]()\n  return new ReadableStream<Uint8Array>({\n    async pull(controller) {\n      const next = await chunks.next()\n      if (next.done === true) controller.close()\n      else controller.enqueue(next.value)\n    },\n    async cancel() {\n      await chunks.return?.()\n    },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "heldBody",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function heldBody(buffer: Buffer): ReadableStream<Uint8Array> {\n  return new ReadableStream<Uint8Array>({\n    start(controller) {\n      controller.enqueue(buffer)\n      controller.close()\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "buffer",
+              "type": "Buffer",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadableStream<Uint8Array>",
+          "body": "{\n  return new ReadableStream<Uint8Array>({\n    start(controller) {\n      controller.enqueue(buffer)\n      controller.close()\n    },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "comboSearch",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function comboSearch(ids: readonly string[], rev: string, sourceMap = false): string {\n  const resources = ids.map(id => `${id}/client.js${sourceMap ? '.map' : ''}`).join(',')\n  return `??${resources}&rev=${rev}`\n}",
+          "params": [
+            {
+              "name": "ids",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rev",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMap",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const resources = ids.map(id => `${id}/client.js${sourceMap ? '.map' : ''}`).join(',')\n  return `??${resources}&rev=${rev}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "comboUrl",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function comboUrl(ids: readonly string[], rev: string, sourceMap = false): string {\n  return `${PLUGIN_ROUTE}/${comboSearch(ids, rev, sourceMap)}`\n}",
+          "params": [
+            {
+              "name": "ids",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rev",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMap",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `${PLUGIN_ROUTE}/${comboSearch(ids, rev, sourceMap)}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "comboReference",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function comboReference(ids: readonly string[], rev: string, sourceMap = false): string {\n  return comboUrl(ids, rev, sourceMap).slice(1)\n}",
+          "params": [
+            {
+              "name": "ids",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rev",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMap",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return comboUrl(ids, rev, sourceMap).slice(1)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "chunkUrl",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function chunkUrl(id: string, fileName: string, rev: string, sourceMap = false): string {\n  return `${PLUGIN_ROUTE}/${id}/${fileName}${sourceMap ? '.map' : ''}?rev=${rev}`\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fileName",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rev",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMap",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `${PLUGIN_ROUTE}/${id}/${fileName}${sourceMap ? '.map' : ''}?rev=${rev}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "chunkMapReference",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function chunkMapReference(fileName: string, rev: string): string {\n  return `${fileName}.map?rev=${rev}`\n}",
+          "params": [
+            {
+              "name": "fileName",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rev",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `${fileName}.map?rev=${rev}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "projectedComboUrlBytes",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function projectedComboUrlBytes(records: readonly WebPluginRecord[]): number {\n  return Buffer.byteLength(comboReference(\n    records.map(record => record.entry.id),\n    COMBO_REVISION_PLACEHOLDER,\n    true,\n  ))\n}",
+          "params": [
+            {
+              "name": "records",
+              "type": "readonly WebPluginRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return Buffer.byteLength(comboReference(\n    records.map(record => record.entry.id),\n    COMBO_REVISION_PLACEHOLDER,\n    true,\n  ))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "partitionComboRecords",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function partitionComboRecords(records: readonly WebPluginRecord[]): WebPluginRecord[][] {\n  const chunks: WebPluginRecord[][] = []\n  let current: WebPluginRecord[] = []\n  for (const record of records) {\n    const candidate = [...current, record]\n    if (projectedComboUrlBytes(candidate) <= MAX_COMBO_URL_BYTES) {\n      current = candidate\n      continue\n    }\n    if (current.length === 0) {\n      throw new Error(\n        `client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`,\n      )\n    }\n    chunks.push(current)\n    current = [record]\n    if (projectedComboUrlBytes(current) > MAX_COMBO_URL_BYTES) {\n      throw new Error(\n        `client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`,\n      )\n    }\n  }\n  if (current.length > 0) chunks.push(current)\n  return chunks\n}",
+          "params": [
+            {
+              "name": "records",
+              "type": "readonly WebPluginRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebPluginRecord[][]",
+          "body": "{\n  const chunks: WebPluginRecord[][] = []\n  let current: WebPluginRecord[] = []\n  for (const record of records) {\n    const candidate = [...current, record]\n    if (projectedComboUrlBytes(candidate) <= MAX_COMBO_URL_BYTES) {\n      current = candidate\n      continue\n    }\n    if (current.length === 0) {\n      throw new Error(\n        `client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`,\n      )\n    }\n    chunks.push(current)\n    current = [record]\n    if (projectedComboUrlBytes(current) > MAX_COMBO_URL_BYTES) {\n      throw new Error(\n        `client-modules: ${record.entry.id} exceeds the ${String(MAX_COMBO_URL_BYTES)}-byte combo URL limit`,\n      )\n    }\n  }\n  if (current.length > 0) chunks.push(current)\n  return chunks\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PreparedSource",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface PreparedSource {\n  source: string\n  fallbackSource: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fallbackSource",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareSource",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function prepareSource(resource: ComboResource): PreparedSource {\n  let source = resource.bundle.toString('utf8')\n  const sourceUrl = SOURCE_URL_TRAILER.exec(source)?.[1]\n  source = source.replace(SOURCE_URL_TRAILER, '').replace(SOURCE_MAP_TRAILER, '')\n  if (!source.endsWith('\\n')) source += '\\n'\n  const fallbackSource = sourceUrl === undefined\n    ? `/plugins/${resource.id}/${resource.fileName}`\n    : /^(?:[A-Za-z][A-Za-z\\d+.-]*:|\\/)/.test(sourceUrl) ? sourceUrl : `/${sourceUrl}`\n  return { source, fallbackSource }\n}",
+          "params": [
+            {
+              "name": "resource",
+              "type": "ComboResource",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PreparedSource",
+          "body": "{\n  let source = resource.bundle.toString('utf8')\n  const sourceUrl = SOURCE_URL_TRAILER.exec(source)?.[1]\n  source = source.replace(SOURCE_URL_TRAILER, '').replace(SOURCE_MAP_TRAILER, '')\n  if (!source.endsWith('\\n')) source += '\\n'\n  const fallbackSource = sourceUrl === undefined\n    ? `/plugins/${resource.id}/${resource.fileName}`\n    : /^(?:[A-Za-z][A-Za-z\\d+.-]*:|\\/)/.test(sourceUrl) ? sourceUrl : `/${sourceUrl}`\n  return { source, fallbackSource }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "comboScript",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function comboScript(input: string, sourceMapUrl?: string): Buffer {\n  return Buffer.from(sourceMapUrl === undefined ? input : `${input}//# sourceMappingURL=${sourceMapUrl}\\n`)\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMapUrl",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Buffer",
+          "body": "{\n  return Buffer.from(sourceMapUrl === undefined ? input : `${input}//# sourceMappingURL=${sourceMapUrl}\\n`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readSourceMap",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function readSourceMap(clientPath: string): Record<string, unknown> | undefined {\n  let body: Buffer\n  try {\n    body = readFileSync(`${clientPath}.map`)\n  } catch (error) {\n    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined\n    throw error\n  }\n  const value: unknown = JSON.parse(body.toString('utf8'))\n  const parsed = typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined\n  if (\n    parsed === undefined\n    || parsed.version !== 3\n    || !Array.isArray(parsed.sources)\n    || parsed.sources.some(source => typeof source !== 'string')\n    || !Array.isArray(parsed.names)\n    || parsed.names.some(name => typeof name !== 'string')\n    || typeof parsed.mappings !== 'string'\n  ) {\n    throw new Error(`client-modules: ${clientPath}.map is not a regular Source Map v3 object`)\n  }\n  return parsed\n}",
+          "params": [
+            {
+              "name": "clientPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown> | undefined",
+          "body": "{\n  let body: Buffer\n  try {\n    body = readFileSync(`${clientPath}.map`)\n  } catch (error) {\n    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined\n    throw error\n  }\n  const value: unknown = JSON.parse(body.toString('utf8'))\n  const parsed = typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined\n  if (\n    parsed === undefined\n    || parsed.version !== 3\n    || !Array.isArray(parsed.sources)\n    || parsed.sources.some(source => typeof source !== 'string')\n    || !Array.isArray(parsed.names)\n    || parsed.names.some(name => typeof name !== 'string')\n    || typeof parsed.mappings !== 'string'\n  ) {\n    throw new Error(`client-modules: ${clientPath}.map is not a regular Source Map v3 object`)\n  }\n  return parsed\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "newlineCount",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function newlineCount(value: string): number {\n  let count = 0\n  for (const char of value) if (char === '\\n') count += 1\n  return count\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  let count = 0\n  for (const char of value) if (char === '\\n') count += 1\n  return count\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "comboSectionMap",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function comboSectionMap(resource: ComboResource, original: Record<string, unknown>): Record<string, unknown> {\n  const sourcePaths = original.sources as string[]\n  const sourceRoot = typeof original.sourceRoot === 'string' ? original.sourceRoot : ''\n  const base = new URL(`/plugins/${resource.id}/client.js.map`, 'http://dsh.invalid')\n  const relocated = sourcePaths.map((source) => {\n    const separator = sourceRoot !== '' && !sourceRoot.endsWith('/') && !source.startsWith('/') ? '/' : ''\n    const resolved = new URL(`${sourceRoot}${separator}${source}`, base)\n    return resolved.origin === base.origin\n      ? `${resolved.pathname}${resolved.search}${resolved.hash}`\n      : resolved.href\n  })\n  const section: Record<string, unknown> = { ...original, sources: relocated }\n  delete section.sourceRoot\n  return section\n}",
+          "params": [
+            {
+              "name": "resource",
+              "type": "ComboResource",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "original",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown>",
+          "body": "{\n  const sourcePaths = original.sources as string[]\n  const sourceRoot = typeof original.sourceRoot === 'string' ? original.sourceRoot : ''\n  const base = new URL(`/plugins/${resource.id}/client.js.map`, 'http://dsh.invalid')\n  const relocated = sourcePaths.map((source) => {\n    const separator = sourceRoot !== '' && !sourceRoot.endsWith('/') && !source.startsWith('/') ? '/' : ''\n    const resolved = new URL(`${sourceRoot}${separator}${source}`, base)\n    return resolved.origin === base.origin\n      ? `${resolved.pathname}${resolved.search}${resolved.hash}`\n      : resolved.href\n  })\n  const section: Record<string, unknown> = { ...original, sources: relocated }\n  delete section.sourceRoot\n  return section\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "identitySectionMap",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function identitySectionMap(source: string, sourceUrl: string): Record<string, unknown> {\n  const mappings = Array.from({ length: newlineCount(source) }, (_, index) => index === 0 ? 'AAAA' : 'AACA')\n    .join(';')\n  return {\n    version: 3,\n    names: [],\n    sources: [sourceUrl],\n    sourcesContent: [source],\n    mappings,\n  }\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceUrl",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown>",
+          "body": "{\n  const mappings = Array.from({ length: newlineCount(source) }, (_, index) => index === 0 ? 'AAAA' : 'AACA')\n    .join(';')\n  return {\n    version: 3,\n    names: [],\n    sources: [sourceUrl],\n    sourcesContent: [source],\n    mappings,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lazyBody",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function lazyBody(produce: () => Buffer | Promise<Buffer>): () => Promise<Buffer> {\n  let result: Promise<Buffer> | undefined\n  return () => {\n    result ??= Promise.resolve().then(produce).catch((error: unknown) => {\n      result = undefined\n      throw error\n    })\n    return result\n  }\n}",
+          "params": [
+            {
+              "name": "produce",
+              "type": "() => Buffer | Promise<Buffer>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => Promise<Buffer>",
+          "body": "{\n  let result: Promise<Buffer> | undefined\n  return () => {\n    result ??= Promise.resolve().then(produce).catch((error: unknown) => {\n      result = undefined\n      throw error\n    })\n    return result\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "comboRevision",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function comboRevision(resources: readonly ComboResource[]): string {\n  return framedHash('combo', resources.flatMap(resource => [\n    resource.id,\n    resource.rev,\n  ]))\n}",
+          "params": [
+            {
+              "name": "resources",
+              "type": "readonly ComboResource[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return framedHash('combo', resources.flatMap(resource => [\n    resource.id,\n    resource.rev,\n  ]))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "buildComboScript",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function buildComboScript(resources: readonly ComboResource[], sourceMapUrl: string): Buffer {\n  let source = ''\n  for (const resource of resources) source += `${prepareSource(resource).source};\\n`\n  return comboScript(source, sourceMapUrl)\n}",
+          "params": [
+            {
+              "name": "resources",
+              "type": "readonly ComboResource[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMapUrl",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Buffer",
+          "body": "{\n  let source = ''\n  for (const resource of resources) source += `${prepareSource(resource).source};\\n`\n  return comboScript(source, sourceMapUrl)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "buildComboSourceMap",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function buildComboSourceMap(\n  resources: readonly ComboResource[],\n  sourceMapOf: (clientPath: string) => Record<string, unknown> | undefined,\n  fileName = 'client.js',\n): Buffer {\n  const sections: { offset: { line: number; column: 0 }; map: Record<string, unknown> }[] = []\n  let line = 0\n  for (const resource of resources) {\n    const prepared = prepareSource(resource)\n    const sourceMap = sourceMapOf(resource.clientPath)\n    let section = identitySectionMap(prepared.source, prepared.fallbackSource)\n    if (sourceMap !== undefined) {\n      try {\n        section = comboSectionMap(resource, sourceMap)\n      } catch (_malformedSourceMap) {\n        // An invalid authored source URL is a malformed map, so the generated\n        // bundle remains debuggable through the same identity fallback.\n      }\n    }\n    sections.push({ offset: { line, column: 0 }, map: section })\n    line += newlineCount(`${prepared.source};\\n`)\n  }\n  return Buffer.from(`${JSON.stringify({ version: 3, file: fileName, sections })}\\n`)\n}",
+          "params": [
+            {
+              "name": "resources",
+              "type": "readonly ComboResource[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMapOf",
+              "type": "(clientPath: string) => Record<string, unknown> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fileName",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "'client.js'"
+            }
+          ],
+          "returnType": "Buffer",
+          "body": "{\n  const sections: { offset: { line: number; column: 0 }; map: Record<string, unknown> }[] = []\n  let line = 0\n  for (const resource of resources) {\n    const prepared = prepareSource(resource)\n    const sourceMap = sourceMapOf(resource.clientPath)\n    let section = identitySectionMap(prepared.source, prepared.fallbackSource)\n    if (sourceMap !== undefined) {\n      try {\n        section = comboSectionMap(resource, sourceMap)\n      } catch (_malformedSourceMap) {\n        // An invalid authored source URL is a malformed map, so the generated\n        // bundle remains debuggable through the same identity fallback.\n      }\n    }\n    sections.push({ offset: { line, column: 0 }, map: section })\n    line += newlineCount(`${prepared.source};\\n`)\n  }\n  return Buffer.from(`${JSON.stringify({ version: 3, file: fileName, sections })}\\n`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "buildCombo",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function buildCombo(\n  records: readonly WebPluginRecord[],\n  sourceMapOf: (clientPath: string) => Record<string, unknown> | undefined,\n  revision?: string,\n): ComboArtifact {\n  const resources = records.map(record => ({\n    id: record.entry.id,\n    rev: record.entry.rev,\n    clientPath: record.meta.clientPath,\n    fileName: 'client.js',\n    bundle: record.bundle,\n  }))\n  const rev = revision ?? comboRevision(resources)\n  const entries = resources.map(resource => resource.id)\n  const url = comboUrl(entries, rev)\n  const sourceMapUrl = comboUrl(entries, rev, true)\n  // Trailer only: it resolves against this script's own directory, not the document.\n  return {\n    url,\n    rev,\n    entries,\n    sourceMapUrl,\n    scriptBody: lazyBody(() => buildComboScript(resources, comboSearch(entries, rev, true))),\n    sourceMapBody: lazyBody(() => buildComboSourceMap(resources, sourceMapOf)),\n  }\n}",
+          "params": [
+            {
+              "name": "records",
+              "type": "readonly WebPluginRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMapOf",
+              "type": "(clientPath: string) => Record<string, unknown> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "revision",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ComboArtifact",
+          "body": "{\n  const resources = records.map(record => ({\n    id: record.entry.id,\n    rev: record.entry.rev,\n    clientPath: record.meta.clientPath,\n    fileName: 'client.js',\n    bundle: record.bundle,\n  }))\n  const rev = revision ?? comboRevision(resources)\n  const entries = resources.map(resource => resource.id)\n  const url = comboUrl(entries, rev)\n  const sourceMapUrl = comboUrl(entries, rev, true)\n  // Trailer only: it resolves against this script's own directory, not the document.\n  return {\n    url,\n    rev,\n    entries,\n    sourceMapUrl,\n    scriptBody: lazyBody(() => buildComboScript(resources, comboSearch(entries, rev, true))),\n    sourceMapBody: lazyBody(() => buildComboSourceMap(resources, sourceMapOf)),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "buildBatch",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function buildBatch(\n  phase: WebBootBatchPhase,\n  records: readonly WebPluginRecord[],\n  sourceMapOf: (clientPath: string) => Record<string, unknown> | undefined,\n): BatchArtifact {\n  const artifact = buildCombo(records, sourceMapOf)\n  return {\n    ...artifact,\n    descriptor: {\n      phase,\n      url: artifact.url.slice(1),\n      rev: artifact.rev,\n      entries: artifact.entries,\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "phase",
+              "type": "WebBootBatchPhase",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "records",
+              "type": "readonly WebPluginRecord[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sourceMapOf",
+              "type": "(clientPath: string) => Record<string, unknown> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "BatchArtifact",
+          "body": "{\n  const artifact = buildCombo(records, sourceMapOf)\n  return {\n    ...artifact,\n    descriptor: {\n      phase,\n      url: artifact.url.slice(1),\n      rev: artifact.rev,\n      entries: artifact.entries,\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "graphRow",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function graphRow(id: string, rev: string, fields: WebBootRowFields): WebBootEntry {\n  return {\n    id,\n    url: comboReference([id], rev),\n    rev,\n    ...(fields.inject !== undefined ? { inject: fields.inject } : {}),\n    ...(fields.immediately ? { immediately: true } : {}),\n    ...(fields.external.length > 0 ? { external: fields.external } : {}),\n  }\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rev",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fields",
+              "type": "WebBootRowFields",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebBootEntry",
+          "body": "{\n  return {\n    id,\n    url: comboReference([id], rev),\n    rev,\n    ...(fields.inject !== undefined ? { inject: fields.inject } : {}),\n    ...(fields.immediately ? { immediately: true } : {}),\n    ...(fields.external.length > 0 ? { external: fields.external } : {}),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "orderByModuleGraph",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function orderByModuleGraph(entries: readonly WebBootEntry[]): WebBootEntry[] {\n  const rowsById = new Map<string, WebBootEntry>()\n  for (const entry of entries) rowsById.set(entry.id, entry)\n  const ordered: WebBootEntry[] = []\n  const placed = new Set<string>()\n  const open: string[] = []\n  const visit = (entry: WebBootEntry): void => {\n    if (placed.has(entry.id)) return\n    const cycleStart = open.indexOf(entry.id)\n    if (cycleStart !== -1) {\n      throw new Error(\n        `client-modules: module graph cycle ${[...open.slice(cycleStart), entry.id].join(' -> ')} `\n        + '— a requested package row must precede its consumers, and factory-form CJS cannot deliver partial exports',\n      )\n    }\n    open.push(entry.id)\n    for (const name of entry.external ?? []) {\n      const dependency = rowsById.get(name) ?? rowsById.get(stripClientSuffix(name))\n      if (dependency === entry) {\n        throw new Error(\n          `client-modules: \"${entry.id}\" requests module \"${name}\" that it answers itself `\n          + '— a row must not declare its own package in dsh.client.external',\n        )\n      }\n      if (dependency !== undefined) visit(dependency)\n    }\n    open.pop()\n    placed.add(entry.id)\n    ordered.push(entry)\n  }\n  for (const entry of entries) visit(entry)\n  return ordered\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "readonly WebBootEntry[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WebBootEntry[]",
+          "body": "{\n  const rowsById = new Map<string, WebBootEntry>()\n  for (const entry of entries) rowsById.set(entry.id, entry)\n  const ordered: WebBootEntry[] = []\n  const placed = new Set<string>()\n  const open: string[] = []\n  const visit = (entry: WebBootEntry): void => {\n    if (placed.has(entry.id)) return\n    const cycleStart = open.indexOf(entry.id)\n    if (cycleStart !== -1) {\n      throw new Error(\n        `client-modules: module graph cycle ${[...open.slice(cycleStart), entry.id].join(' -> ')} `\n        + '— a requested package row must precede its consumers, and factory-form CJS cannot deliver partial exports',\n      )\n    }\n    open.push(entry.id)\n    for (const name of entry.external ?? []) {\n      const dependency = rowsById.get(name) ?? rowsById.get(stripClientSuffix(name))\n      if (dependency === entry) {\n        throw new Error(\n          `client-modules: \"${entry.id}\" requests module \"${name}\" that it answers itself `\n          + '— a row must not declare its own package in dsh.client.external',\n        )\n      }\n      if (dependency !== undefined) visit(dependency)\n    }\n    open.pop()\n    placed.add(entry.id)\n    ordered.push(entry)\n  }\n  for (const entry of entries) visit(entry)\n  return ordered\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const CLIENT_MODULES_ID = '@deepseek-ai/dsh-client-modules'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "CLIENT_MODULES_ID",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-client-modules'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const PARSER_PRELOAD_IDS = [CLIENT_MODULES_ID] as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "PARSER_PRELOAD_IDS",
+              "type": null,
+              "initializer": "[CLIENT_MODULES_ID] as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bootInjections",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function bootInjections(graph: WebBootGraph): IndexInjection[] {\n  const bootstrapId = JSON.stringify(CLIENT_MODULES_ID)\n  const queue = `(()=>{\nconst pendingQueue=[]\nwindow.__ModuleLoader__={\n  mode:\"queue\",\n  pendingQueue,\n  load(registration){pendingQueue.push(registration)},\n  create(options){\n    if(this.mode!==\"queue\")throw new Error(\"client-modules: window.__ModuleLoader__.create called after module-system boot\")\n    const index=pendingQueue.findIndex(registration=>registration.id===${bootstrapId})\n    const registration=pendingQueue[index]\n    if(registration===undefined)throw new Error(\"client-modules: HTML did not preload ${CLIENT_MODULES_ID}/client.js\")\n    pendingQueue.splice(index,1)\n    const exports=registration.factory(specifier=>{\n      throw new Error('client-modules: ${CLIENT_MODULES_ID}/client.js requested external \"'+specifier+'\" before the module system existed')\n    })\n    if(typeof exports!==\"object\"||exports===null||typeof exports.createClientModuleSystem!==\"function\"||typeof exports.apply!==\"function\"){\n      throw new Error(\"client-modules: ${CLIENT_MODULES_ID}/client.js did not export the bootstrap module face\")\n    }\n    return exports.createClientModuleSystem(this,{id:registration.id,exports},options)\n  }\n}\n})()`\n  const bootstrap = graph.batches.filter(batch => batch.phase === 'bootstrap')\n  const application = graph.batches.filter(batch => batch.phase === 'application')\n  const rows: IndexInjection[] = [{ kind: 'script', placement: 'head', text: queue }]\n  for (const batch of application) {\n    rows.push({ kind: 'script-preload', src: batch.url })\n  }\n  for (const batch of bootstrap) {\n    rows.push({ kind: 'script-src', placement: 'head', src: batch.url })\n  }\n  rows.push({ kind: 'global', name: '__DSH_BOOT__', value: graph })\n  return rows\n}",
+          "params": [
+            {
+              "name": "graph",
+              "type": "WebBootGraph",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "IndexInjection[]",
+          "body": "{\n  const bootstrapId = JSON.stringify(CLIENT_MODULES_ID)\n  const queue = `(()=>{\nconst pendingQueue=[]\nwindow.__ModuleLoader__={\n  mode:\"queue\",\n  pendingQueue,\n  load(registration){pendingQueue.push(registration)},\n  create(options){\n    if(this.mode!==\"queue\")throw new Error(\"client-modules: window.__ModuleLoader__.create called after module-system boot\")\n    const index=pendingQueue.findIndex(registration=>registration.id===${bootstrapId})\n    const registration=pendingQueue[index]\n    if(registration===undefined)throw new Error(\"client-modules: HTML did not preload ${CLIENT_MODULES_ID}/client.js\")\n    pendingQueue.splice(index,1)\n    const exports=registration.factory(specifier=>{\n      throw new Error('client-modules: ${CLIENT_MODULES_ID}/client.js requested external \"'+specifier+'\" before the module system existed')\n    })\n    if(typeof exports!==\"object\"||exports===null||typeof exports.createClientModuleSystem!==\"function\"||typeof exports.apply!==\"function\"){\n      throw new Error(\"client-modules: ${CLIENT_MODULES_ID}/client.js did not export the bootstrap module face\")\n    }\n    return exports.createClientModuleSystem(this,{id:registration.id,exports},options)\n  }\n}\n})()`\n  const bootstrap = graph.batches.filter(batch => batch.phase === 'bootstrap')\n  const application = graph.batches.filter(batch => batch.phase === 'application')\n  const rows: IndexInjection[] = [{ kind: 'script', placement: 'head', text: queue }]\n  for (const batch of application) {\n    rows.push({ kind: 'script-preload', src: batch.url })\n  }\n  for (const batch of bootstrap) {\n    rows.push({ kind: 'script-src', placement: 'head', src: batch.url })\n  }\n  rows.push({ kind: 'global', name: '__DSH_BOOT__', value: graph })\n  return rows\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ClientModuleRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class ClientModuleRegistry extends Service {\n  static inject = ['loader']\n\n  /**\n   * Host release identity published in every graph: this package's version, which releases share\n   * with the CLI, and the source commit the client build fixes into the built Host artifact.\n   */\n  private readonly release: WebBootRelease\n  private readonly table = new Map<string, WebPluginRecord>()\n  private readonly sources = new Map<string, ClientPackageSource>()\n  private readonly rebuildListeners = new Set<(id: string, rev: string) => void>()\n  private readonly graphListeners = new Set<() => void>()\n  private readonly dirty = new Set<string>()\n  private responses = new Map<string, LazyResponse>()\n  private batchResponses = new Map<string, LazyResponse>()\n  /** One prior graph generation covers a request racing the HMR recomposition that replaced its URL. */\n  private previousBatchResponses = new Map<string, LazyResponse>()\n  private flushQueued = false\n  private composed: WebBootGraph\n  private readonly syncedConfig: SyncedConfigPublisher\n\n  /**\n   * Build the service: subscribe, seed, and run the activation flush.\n   * Bundle routes follow the optional Web carrier's injected lifecycle.\n   * @param ctx - plugin context carrying Loader and an optional Web carrier.\n   */\n  constructor(ctx: Context) {\n    super(ctx, 'clientModules')\n    const { version } = createRequire(import.meta.url)('../package.json') as { version: string }\n    // The client build fixes this read into the built Host artifact.\n    const commit = process.env.DSH_CLIENT_COMMIT_HASH\n    this.release = commit === undefined ? { version } : { version, commit }\n    // Subscribe before seeding so a fiber arriving mid-activation lands in the\n    // same dirty set (Set idempotence makes the overlap harmless). An entry-less\n    // fiber is a child plugin or a manual mount — never a loader row; O(1) drop.\n    ctx.on('internal/plugin', (fiber) => {\n      const entryName = fiber.entry?.options.name\n      if (entryName === undefined) return\n      this.dirty.add(entryName)\n      if (this.flushQueued) return\n      this.flushQueued = true\n      queueMicrotask(() => {\n        this.flushQueued = false\n        this.flush((err) => { ctx.logger.warn(err) })\n      })\n    })\n\n    // Activation pass: the initial scan IS the incremental path over the\n    // current entries, flushed synchronously (nothing async between subscribe,\n    // seed, and flush).\n    const entries = [...ctx.loader.entries()]\n    for (const entry of entries) this.dirty.add(entry.options.name)\n    this.syncedConfig = new SyncedConfigPublisher(ctx, entries, () => {\n      // Only rows and rev change: the batch artifacts and the prior batch generation stay.\n      const rows = this.syncedConfig.apply(this.composed.entries, this.table)\n      this.composed = { ...this.composed, entries: rows, rev: shortHash(JSON.stringify({ entries: rows, batches: this.composed.batches })) }\n      this.notifyGraphChanged()\n    })\n    this.composed = this.compose()\n    const failures: Error[] = []\n    this.flush(err => failures.push(err))\n    if (failures.length > 0) {\n      throw new ClientPackageCompositionError(failures)\n    }\n\n    const registerWebCarrier = (webCtx: Context): void => {\n      webCtx.effect(\n        () => webCtx.webServer.register({ kind: 'prefix', path: PLUGIN_ROUTE, auth: 'anonymous', resource: request => this.fetchBundle(request) }),\n        'client-modules: bundle route',\n      )\n    }\n    ctx.inject(['webServer'], registerWebCarrier)\n    ctx.on('webserver/index-inject', (table, peer) => {\n      table.push(...bootInjections(this.graphFor(peer.principal)))\n    })\n  }\n\n  /**\n   * Current composed entry graph (stable object between changes), carrying the configured synced values.\n   * @returns the graph served as the owner's `window.__DSH_BOOT__`.\n   */\n  graph(): WebBootGraph {\n    return this.composed\n  }\n\n  /**\n   * The current graph as one Peer may see it: the owner receives the configured synced values, and every other Peer\n   * receives each row's schema defaults in their place.\n   * @param principal - the Peer's principal; undefined for the owner or an in-process caller.\n   * @returns the graph served to that Peer at first render and in plugin-events frames.\n   */\n  graphFor(principal: Principal | undefined): WebBootGraph {\n    return this.syncedConfig.graphFor(this.composed, principal)\n  }\n\n  /**\n   * Absolute path of an entry's client bundle.\n   * @param id - entry id (package name).\n   * @returns the path, or undefined for an unknown id.\n   */\n  clientPath(id: string): string | undefined {\n    return this.table.get(id)?.meta.clientPath\n  }\n\n  /**\n   * Serve an advertised revisioned bundle, source map, chunk, or package asset\n   * without a Web server. Unknown URLs return 404, unsupported methods return\n   * 405, and `HEAD` returns the same immutable headers without materializing a\n   * body. Each bundle body is built once on its first `GET`; script\n   * construction never reads maps. A package asset is read on every request\n   * and answers 304 without a body when `If-None-Match` equals its entity tag;\n   * its body holds the file open until the caller consumes or cancels it. A\n   * bundle, map, or chunk body is the held buffer itself, not a copy, so a\n   * caller must not modify its bytes.\n   * @param request - shell-carrier request for a `/plugins` resource.\n   * @returns the exact response also exposed by the optional Web route.\n   */\n  async fetchBundle(request: Request): Promise<Response> {\n    const resource = await this.bundleResource(request.method, request.url, request.headers.get('if-none-match') ?? undefined)\n    const body = resource.body === undefined ? null\n      : resource.body instanceof Readable ? transforStreamBody(resource.body) : heldBody(resource.body)\n    return new Response(body, {\n      status: resource.status,\n      ...(resource.headers === undefined ? {} : { headers: resource.headers }),\n    })\n  }\n\n  /**\n   * Filesystem baseline captured before an entry's current bytes were read.\n   * HMR compares it with the live files when installing a watch, so a write\n   * between startup composition and watch installation cannot disappear into\n   * the watcher's initial state.\n   * @param id - entry id (package name).\n   * @returns the path and baseline, or undefined for an unknown id.\n   */\n  artifactBaseline(id: string): ClientArtifactBaseline | undefined {\n    const baseline = this.table.get(id)?.baseline\n    return baseline === undefined ? undefined : { ...baseline }\n  }\n\n  /**\n   * Publish one completed bundle generation (the HMR watch's registration\n   * hook; an entry restart publishes through reconciliation instead).\n   * Unchanged mtime, ctime and size preserve the graph without reading the bundle.\n   * @param id - entry id (package name).\n   * @returns the current artifact rev, or undefined for an unknown id.\n   */\n  rebuilt(id: string): string | undefined {\n    const record = this.table.get(id)\n    if (record === undefined) return undefined\n    const baseline = this.captureArtifactBaseline(record.meta.clientPath)\n    const rev = artifactRevision(baseline)\n    if (rev === record.entry.rev) return rev\n    const bundle = readFileSync(record.meta.clientPath)\n    record.baseline = baseline\n    record.entry = graphRow(id, rev, record.meta)\n    record.bundle = bundle\n    this.composed = this.compose()\n    for (const notify of this.rebuildListeners) {\n      // Containment: rebuilt() runs inside the HMR watch callback — a\n      // throwing subscriber must not kill the poll or skip later subscribers.\n      try {\n        notify(id, rev)\n      } catch (error) {\n        this.ctx.logger.error(error)\n      }\n    }\n    this.notifyGraphChanged()\n    return rev\n  }\n\n  /**\n   * Subscribe to bundle rebuilds; fires when {@link rebuilt} changes a rev. A rev an\n   * entry restart publishes reaches only {@link onGraphChanged} listeners.\n   * @param listener - receives the entry id and its new bundle rev.\n   * @returns the unsubscriber.\n   */\n  onRebuilt(listener: (id: string, rev: string) => void): () => void {\n    this.rebuildListeners.add(listener)\n    return () => { this.rebuildListeners.delete(listener) }\n  }\n\n  /**\n   * Fires after the graph's rows or rev change: a flush that recomposed the\n   * graph (row added/removed, or a rebuilt rev change), or a republication of\n   * synced configuration alone, which leaves the batch artifacts unchanged.\n   * Pull model: listeners re-read {@link graph}.\n   * @param listener - notified with no payload.\n   * @returns the unsubscriber.\n   */\n  onGraphChanged(listener: () => void): () => void {\n    this.graphListeners.add(listener)\n    return () => { this.graphListeners.delete(listener) }\n  }\n\n  private compose(): WebBootGraph {\n    const entries = orderByModuleGraph([...this.table.values()].map(record => record.entry))\n    const bootstrap = PARSER_PRELOAD_IDS\n      .map(id => this.table.get(id))\n      .filter((record): record is WebPluginRecord => record !== undefined)\n    const bootstrapIds = new Set(bootstrap.map(record => record.entry.id))\n    const application = entries\n      .filter(entry => !bootstrapIds.has(entry.id))\n      .map(entry => this.table.get(entry.id))\n      .filter((record): record is WebPluginRecord => record !== undefined)\n    const artifacts: BatchArtifact[] = []\n    for (const records of partitionComboRecords(bootstrap)) {\n      artifacts.push(buildBatch('bootstrap', records, this.readSourceMap))\n    }\n    for (const records of partitionComboRecords(application)) {\n      artifacts.push(buildBatch('application', records, this.readSourceMap))\n    }\n\n    const batchResponses = new Map<string, LazyResponse>()\n    for (const artifact of artifacts) {\n      // The table is keyed by the absolute route the request arrives on, not by\n      // the document-relative reference the graph and descriptors carry.\n      batchResponses.set(artifact.url, this.responses.get(artifact.url) ?? {\n        body: artifact.scriptBody,\n        contentType: 'text/javascript; charset=utf-8',\n      })\n      batchResponses.set(artifact.sourceMapUrl, this.responses.get(artifact.sourceMapUrl) ?? {\n        body: artifact.sourceMapBody,\n        contentType: 'application/json; charset=utf-8',\n      })\n    }\n    const responses = new Map(batchResponses)\n    for (const record of this.table.values()) {\n      const artifact = buildCombo([record], this.readSourceMap, record.entry.rev)\n      responses.set(artifact.url, responses.get(artifact.url) ?? this.responses.get(artifact.url) ?? {\n        body: artifact.scriptBody,\n        contentType: 'text/javascript; charset=utf-8',\n      })\n      responses.set(artifact.sourceMapUrl, responses.get(artifact.sourceMapUrl) ?? this.responses.get(artifact.sourceMapUrl) ?? {\n        body: artifact.sourceMapBody,\n        contentType: 'application/json; charset=utf-8',\n      })\n    }\n    for (const [resourceUrl, response] of this.responses) {\n      if (this.chunkRequest(new URL(resourceUrl, 'http://x')) !== undefined) responses.set(resourceUrl, response)\n    }\n    this.previousBatchResponses = this.batchResponses\n    this.batchResponses = batchResponses\n    this.responses = responses\n    const batches = artifacts.map(artifact => artifact.descriptor)\n    const rows = this.syncedConfig.apply(entries, this.table)\n    return {\n      rev: shortHash(JSON.stringify({ entries: rows, batches })),\n      release: this.release,\n      entries: rows,\n      batches,\n    }\n  }\n\n  private notifyGraphChanged(): void {\n    for (const listener of this.graphListeners) {\n      // A throwing subscriber must not skip later subscribers (or escape into\n      // whatever triggered the flush — possibly an fs.watchFile callback).\n      try {\n        listener()\n      } catch (error) {\n        this.ctx.logger.error(error)\n      }\n    }\n  }\n\n  private resolveMeta(loaderName: string, baseUrl: string): ResolvedPkgMeta | null {\n    const located = this.locatePkgJson(loaderName, baseUrl)\n    if (located === undefined) {\n      // Not a resolvable package root: loader builtins (cordis:include) and\n      // subpath entries (…/gateway) land here — not a client row.\n      return null\n    }\n    const { packageName, path: pkgPath } = located\n    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as Record<string, unknown>\n    const dsh = pkg.dsh\n    const decl = parseDshClient(\n      packageName,\n      dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>).client : undefined,\n    )\n    if (decl === undefined || decl.platform !== 'web') return null\n    const clientRel = clientExportOf(packageName, pkg.exports)\n    if (clientRel === undefined) {\n      throw new Error(`client-modules: ${packageName} declares dsh.client but exports no \"./client\" bundle`)\n    }\n    const meta: PkgMeta = {\n      clientPath: join(dirname(pkgPath), clientRel),\n      manifestPath: pkgPath,\n      ...(decl.inject !== undefined ? { inject: decl.inject } : {}),\n      external: decl.external ?? [],\n      immediately: decl.immediately === true,\n    }\n    return { packageName, meta }\n  }\n\n  /**\n   * Locate the manifest of the package the Loader mounts for a row. The row's\n   * module location is authoritative: the specifier resolves through the same\n   * Loader resolution that imported the row's host half — including any\n   * active ESM hooks — and the nearest ancestor manifest declaring the name\n   * owns the module. Tree-anchored `require` resolution remains only for\n   * runtimes without Node internals.\n   * @param loaderName - module specifier of the loader row.\n   * @param baseUrl - resolution base of the tree that owns the row.\n   * @returns the manifest path, or `undefined` when the name resolves to no package root.\n   */\n  private locatePkgJson(loaderName: string, baseUrl: string): { path: string; packageName: string } | undefined {\n    if (loaderName.startsWith('cordis:')) return undefined\n    const pathLike = loaderName.startsWith('.') || loaderName.startsWith('file:') || isAbsolute(loaderName)\n    const expectedPackageName = pathLike ? undefined : exactPackageSpecifier(loaderName)\n    if (!pathLike && expectedPackageName === undefined) return undefined\n    const internal = this.ctx.loader.internal\n    if (internal === undefined || typeof Reflect.get(internal, 'resolveSync') !== 'function') {\n      if (expectedPackageName === undefined) {\n        const moduleUrl = loaderName.startsWith('file:')\n          ? loaderName\n          : isAbsolute(loaderName) ? pathToFileURL(loaderName).href : new URL(loaderName, baseUrl).href\n        return this.nearestPackage(moduleUrl)\n      }\n      try {\n        return {\n          path: createRequire(baseUrl).resolve(`${expectedPackageName}/package.json`),\n          packageName: expectedPackageName,\n        }\n      } catch {\n        // Without Node internals the owning tree is the only resolver; an\n        // unresolvable name is classified exactly as below.\n        return undefined\n      }\n    }\n    let moduleUrl: string\n    try {\n      moduleUrl = internal.version === 'v2'\n        ? internal.resolveSync(baseUrl, { specifier: loaderName, attributes: {} }).url\n        : internal.resolveSync(loaderName, baseUrl, {}).url\n    } catch {\n      // The Loader cannot resolve the name: its row cannot have imported, so\n      // it is not a client row.\n      return undefined\n    }\n    return this.nearestPackage(moduleUrl, expectedPackageName)\n  }\n\n  private nearestPackage(\n    moduleUrl: string,\n    expectedPackageName?: string,\n  ): { path: string; packageName: string } | undefined {\n    if (!moduleUrl.startsWith('file:')) return undefined\n    let dir = dirname(fileURLToPath(moduleUrl))\n    while (true) {\n      const candidate = join(dir, 'package.json')\n      if (existsSync(candidate)) {\n        let name: unknown\n        try {\n          name = (JSON.parse(readFileSync(candidate, 'utf8')) as { name?: unknown }).name\n        } catch (_unreadableManifest) {\n          // An unreadable or malformed intermediate manifest cannot own the\n          // module; keep walking toward the declaring package root.\n        }\n        if (typeof name === 'string' && (expectedPackageName === undefined || name === expectedPackageName)) {\n          return { path: candidate, packageName: name }\n        }\n      }\n      const parent = dirname(dir)\n      if (parent === dir) break\n      dir = parent\n    }\n    return undefined\n  }\n\n  private sourceKey(loaderName: string, baseUrl: string): string {\n    return `${baseUrl}\\0${loaderName}`\n  }\n\n  /** Capture the bundle stats before reading its bytes. */\n  private captureArtifactBaseline(clientPath: string): ClientArtifactBaseline {\n    const bundle = statSync(clientPath)\n    return {\n      path: clientPath,\n      mtimeMs: bundle.mtimeMs,\n      ctimeMs: bundle.ctimeMs,\n      size: bundle.size,\n    }\n  }\n\n  /**\n   * Run one filesystem read of a declared client bundle.\n   * @param pkgName - package that declares the client bundle.\n   * @param clientPath - absolute path of the built client artifact.\n   * @param read - the stat or read of `clientPath`.\n   * @returns the read's result.\n   * @throws {MissingClientBundleError} when the read fails with `ENOENT`; other filesystem errors are rethrown unchanged.\n   */\n  private readClientBundle<T>(pkgName: string, clientPath: string, read: () => T): T {\n    try {\n      return read()\n    } catch (error) {\n      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n      throw new MissingClientBundleError(pkgName, clientPath, error)\n    }\n  }\n\n  /** Treat a missing, torn, or malformed development map as an identity section. */\n  private readonly readSourceMap = (clientPath: string): Record<string, unknown> | undefined => {\n    try {\n      return readSourceMap(clientPath)\n    } catch (error) {\n      this.ctx.logger.warn(error)\n      return undefined\n    }\n  }\n\n  /**\n   * Reconcile one entry name against its sources at flush start.\n   * @param entryName - Loader entry name being reconciled.\n   * @param entries - same-name entries collected at flush start.\n   * @param onError - receives package reconciliation failures.\n   * @returns whether the table changed.\n   */\n  private processOne(entryName: string, entries: readonly Entry[], onError: (err: Error) => void): boolean {\n    const nextSources = new Map<string, ClientPackageSource>()\n    for (const entry of entries) {\n      if (entry.fiber === undefined || entry.disabled) continue\n      const source = this.resolveSource(entry)\n      if (source !== undefined) nextSources.set(source.sourceKey, source)\n    }\n\n    const affectedPackages = new Set<string>()\n    for (const [sourceKey, source] of this.sources) {\n      if (source.loaderName !== entryName) continue\n      affectedPackages.add(source.packageName)\n      if (!nextSources.has(sourceKey)) this.sources.delete(sourceKey)\n    }\n    for (const [sourceKey, source] of nextSources) {\n      affectedPackages.add(source.packageName)\n      this.sources.set(sourceKey, source)\n    }\n    let changed = false\n    for (const packageName of affectedPackages) {\n      try {\n        if (this.reconcilePackage(packageName)) changed = true\n      } catch (error) {\n        onError(error instanceof Error ? error : new Error(String(error)))\n      }\n    }\n    return changed\n  }\n\n  private resolveSource(entry: Entry): ClientPackageSource | undefined {\n    const loaderName = entry.options.name\n    const baseUrl = entry.parent.tree.ctx.baseUrl\n    if (baseUrl === undefined) {\n      throw new Error(`client-modules: loader entry ${loaderName} has no resolution base URL`)\n    }\n    const resolved = this.resolveMeta(loaderName, baseUrl)\n    if (resolved === null) return undefined\n    return { ...resolved, loaderName, baseUrl, sourceKey: this.sourceKey(loaderName, baseUrl) }\n  }\n\n  private reconcilePackage(packageName: string): boolean {\n    const sources: ClientPackageSource[] = []\n    for (const source of this.sources.values()) {\n      if (source.packageName === packageName) sources.push(source)\n    }\n    if (sources.length > 1) {\n      const locations = sources\n        .map(source => `${JSON.stringify(source.loaderName)} from ${source.baseUrl}`)\n        .join(', ')\n      throw new Error(\n        `client-modules: package ${packageName} resolves from multiple active Loader sources: ${locations}; remove one entry`,\n      )\n    }\n    const source = sources[0]\n    if (source === undefined) return this.table.delete(packageName)\n    const { clientPath } = source.meta\n    // Startup and HMR share revisions so unchanged artifacts survive a server restart.\n    const baseline = this.readClientBundle(packageName, clientPath, () => this.captureArtifactBaseline(clientPath))\n    const entry = graphRow(packageName, artifactRevision(baseline), source.meta)\n    const current = this.table.get(packageName)\n    // A restart that finds the same manifest and bundle metadata leaves the published graph as it is, unread.\n    const unchanged = current?.sourceKey === source.sourceKey\n      && isDeepStrictEqual(current.meta, source.meta) && isDeepStrictEqual(current.entry, entry)\n    if (unchanged) return false\n    this.table.set(packageName, {\n      entry,\n      loaderName: source.loaderName,\n      sourceKey: source.sourceKey,\n      meta: source.meta,\n      bundle: this.readClientBundle(packageName, clientPath, () => readFileSync(clientPath)),\n      baseline,\n    })\n    return true\n  }\n\n  private flush(onError: (err: Error) => void): void {\n    if (this.dirty.size === 0) return\n    const entriesByName = new Map<string, Entry[]>()\n    try {\n      for (const entry of this.ctx.loader.entries()) {\n        const name = entry.options.name\n        const entries = entriesByName.get(name)\n        if (entries) entries.push(entry)\n        else entriesByName.set(name, [entry])\n      }\n    } catch (error) {\n      // No package state changed; consume this failed batch and retain the published graph.\n      this.dirty.clear()\n      onError(error instanceof Error ? error : new Error(String(error)))\n      return\n    }\n    let changed = false\n    for (const entryName of [...this.dirty]) {\n      this.dirty.delete(entryName)\n      try {\n        if (this.processOne(entryName, entriesByName.get(entryName) ?? [], onError)) changed = true\n      } catch (error) {\n        // Steady state: one broken package must not poison the others; the\n        // activation pass aggregates these into a loud throw instead.\n        onError(error instanceof Error ? error : new Error(String(error)))\n      }\n    }\n    if (!changed) return\n    let composed: WebBootGraph\n    try {\n      composed = this.compose()\n    } catch (error) {\n      // An unorderable module graph is a property of the whole table, not of\n      // the arriving package, so it surfaces here: aggregated into the\n      // activation throw, or warned in steady state while the last orderable\n      // graph stays served.\n      onError(error as Error)\n      return\n    }\n    this.composed = composed\n    this.notifyGraphChanged()\n  }\n\n  /** Match an exact current-revision package-local chunk URL without reading its file. */\n  private chunkRequest(requestUrl: URL): {\n    record: WebPluginRecord\n    fileName: string\n    sourceMap: boolean\n    resourceUrl: string\n  } | undefined {\n    const resourceUrl = `${requestUrl.pathname}${requestUrl.search}`\n    for (const record of this.table.values()) {\n      const prefix = `/plugins/${record.entry.id}/`\n      if (!requestUrl.pathname.startsWith(prefix)) continue\n      const requested = requestUrl.pathname.slice(prefix.length)\n      const sourceMap = requested.endsWith('.map')\n      const fileName = sourceMap ? requested.slice(0, -'.map'.length) : requested\n      // The Node Client entry and its split chunks share this directory but\n      // must never be served as browser factory scripts.\n      if (!CLIENT_CHUNK.test(fileName) || fileName === 'client.node.js' || fileName.startsWith('client.node.')) return undefined\n      if (resourceUrl !== chunkUrl(record.entry.id, fileName, record.entry.rev, sourceMap)) return undefined\n      return { record, fileName, sourceMap, resourceUrl }\n    }\n    return undefined\n  }\n\n  /** Build a package-local chunk response only when its URL is requested. */\n  private chunkResponse(requestUrl: URL): LazyResponse | undefined {\n    const request = this.chunkRequest(requestUrl)\n    if (request === undefined) return undefined\n    const { record, fileName, sourceMap, resourceUrl } = request\n    const clientPath = join(dirname(record.meta.clientPath), fileName)\n    if (!existsSync(clientPath)) return undefined\n    const sourceMapUrl = chunkMapReference(fileName, record.entry.rev)\n    // An on-demand chunk is read asynchronously: a host whose filesystem fetches\n    // lazily requested files on first read can serve it without a blocking read.\n    const resource = async (): Promise<ComboResource> => ({\n      id: record.entry.id,\n      rev: record.entry.rev,\n      clientPath,\n      fileName,\n      bundle: await readFile(clientPath),\n    })\n    const response: LazyResponse = sourceMap\n      ? {\n        body: lazyBody(async () => buildComboSourceMap([await resource()], this.readSourceMap, fileName)),\n        contentType: 'application/json; charset=utf-8',\n      }\n      : {\n        body: lazyBody(async () => buildComboScript([await resource()], sourceMapUrl)),\n        contentType: 'text/javascript; charset=utf-8',\n      }\n    this.responses.set(resourceUrl, response)\n    return response\n  }\n\n  /**\n   * Answer one package-asset request. Node's `require.resolve` applies the\n   * package's `./assets/*` export as a self-reference, so unexported,\n   * `.`/`..`, missing, and directory paths answer 404. The build writes each\n   * asset's content revision into its file name, so a served path names one\n   * content: the body streams from disk on every request, and the path is the\n   * entity tag.\n   * @param method - request method.\n   * @param record - the active row of the addressed package, or undefined when it is not active.\n   * @param assetPath - percent-encoded path below the package's `assets/` route segment.\n   * @param ifNoneMatch - request `If-None-Match` field.\n   * @returns the route answer.\n   */\n  private assetResponse(\n    method: 'GET' | 'HEAD',\n    record: WebPluginRecord | undefined,\n    assetPath: string,\n    ifNoneMatch: string | undefined,\n  ): {\n    status: number\n    headers?: Record<string, string>\n    body?: Readable\n  } {\n    if (record === undefined || assetPath === '') return { status: 404 }\n    let file: string\n    try {\n      file = createRequire(record.meta.manifestPath)\n        .resolve(`${record.entry.id}/${PACKAGE_ASSET_SEGMENT}/${decodeURIComponent(assetPath)}`)\n    } catch {\n      // Unresolvable or malformed paths name no asset.\n      return { status: 404 }\n    }\n    // The resolved file decides the type: Node reads `#` and `?` in the subpath as URL syntax.\n    const mediaType = packageAssetMediaType(file)\n    if (mediaType === undefined) return { status: 404 }\n    const headers: Record<string, string> = {\n      'content-type': mediaType,\n      'cache-control': IMMUTABLE_CACHE,\n      etag: `\"${assetPath}\"`,\n      'x-content-type-options': 'nosniff',\n      // A directly opened SVG document runs no script.\n      ...(mediaType === 'image/svg+xml' ? { 'content-security-policy': \"script-src 'none'\" } : {}),\n    }\n    if (ifNoneMatch === headers.etag) return { status: 304, headers }\n    return { status: 200, headers, ...(method === 'HEAD' ? {} : { body: createReadStream(file) }) }\n  }\n\n  /**\n   * Answer one `/plugins` request. A `/plugins/<package>/assets/` path is\n   * answered by the package-asset route alone; any other path is an advertised\n   * combo or its map, a prior startup generation, or a current-revision\n   * package-local chunk, in that order, and otherwise 404.\n   */\n  private async bundleResource(method: string | undefined, url: string, ifNoneMatch: string | undefined): Promise<{\n    status: number\n    headers?: Record<string, string>\n    body?: Buffer | Readable\n  }> {\n    if (method !== 'GET' && method !== 'HEAD') return { status: 405 }\n    const requestUrl = new URL(url, 'http://x')\n    const asset = PACKAGE_ASSET_PATH.exec(requestUrl.pathname)\n    if (asset !== null) {\n      const [, packageName = '', assetPath = ''] = asset\n      return this.assetResponse(method, this.table.get(packageName), assetPath, ifNoneMatch)\n    }\n    const resourceUrl = `${requestUrl.pathname}${requestUrl.search}`\n    const response = this.responses.get(resourceUrl)\n      ?? this.previousBatchResponses.get(resourceUrl)\n      ?? this.chunkResponse(requestUrl)\n    if (response !== undefined) {\n      return {\n        status: 200,\n        headers: { 'content-type': response.contentType, 'cache-control': IMMUTABLE_CACHE },\n        ...(method === 'HEAD' ? {} : { body: await response.body() }),\n      }\n    }\n    // Anything else under /plugins (including unadvertised combinations and\n    // an unknown path) is an unknown resource.\n    return { status: 404 }\n  }\n\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['loader']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "release",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "WebBootRelease",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "table",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, WebPluginRecord>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "sources",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, ClientPackageSource>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "rebuildListeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<(id: string, rev: string) => void>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "graphListeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "dirty",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<string>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "responses",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, LazyResponse>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "batchResponses",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, LazyResponse>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "previousBatchResponses",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, LazyResponse>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "flushQueued",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false",
+              "initializerKind": "FalseKeyword",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "composed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "WebBootGraph",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "syncedConfig",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "SyncedConfigPublisher",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'clientModules')\n    const { version } = createRequire(import.meta.url)('../package.json') as { version: string }\n    // The client build fixes this read into the built Host artifact.\n    const commit = process.env.DSH_CLIENT_COMMIT_HASH\n    this.release = commit === undefined ? { version } : { version, commit }\n    // Subscribe before seeding so a fiber arriving mid-activation lands in the\n    // same dirty set (Set idempotence makes the overlap harmless). An entry-less\n    // fiber is a child plugin or a manual mount — never a loader row; O(1) drop.\n    ctx.on('internal/plugin', (fiber) => {\n      const entryName = fiber.entry?.options.name\n      if (entryName === undefined) return\n      this.dirty.add(entryName)\n      if (this.flushQueued) return\n      this.flushQueued = true\n      queueMicrotask(() => {\n        this.flushQueued = false\n        this.flush((err) => { ctx.logger.warn(err) })\n      })\n    })\n\n    // Activation pass: the initial scan IS the incremental path over the\n    // current entries, flushed synchronously (nothing async between subscribe,\n    // seed, and flush).\n    const entries = [...ctx.loader.entries()]\n    for (const entry of entries) this.dirty.add(entry.options.name)\n    this.syncedConfig = new SyncedConfigPublisher(ctx, entries, () => {\n      // Only rows and rev change: the batch artifacts and the prior batch generation stay.\n      const rows = this.syncedConfig.apply(this.composed.entries, this.table)\n      this.composed = { ...this.composed, entries: rows, rev: shortHash(JSON.stringify({ entries: rows, batches: this.composed.batches })) }\n      this.notifyGraphChanged()\n    })\n    this.composed = this.compose()\n    const failures: Error[] = []\n    this.flush(err => failures.push(err))\n    if (failures.length > 0) {\n      throw new ClientPackageCompositionError(failures)\n    }\n\n    const registerWebCarrier = (webCtx: Context): void => {\n      webCtx.effect(\n        () => webCtx.webServer.register({ kind: 'prefix', path: PLUGIN_ROUTE, auth: 'anonymous', resource: request => this.fetchBundle(request) }),\n        'client-modules: bundle route',\n      )\n    }\n    ctx.inject(['webServer'], registerWebCarrier)\n    ctx.on('webserver/index-inject', (table, peer) => {\n      table.push(...bootInjections(this.graphFor(peer.principal)))\n    })\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "graph",
+              "modifiers": [],
+              "decorators": [],
+              "type": "WebBootGraph",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "WebBootGraph",
+              "body": "{\n    return this.composed\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "graphFor",
+              "modifiers": [],
+              "decorators": [],
+              "type": "WebBootGraph",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "principal",
+                  "type": "Principal | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "WebBootGraph",
+              "body": "{\n    return this.syncedConfig.graphFor(this.composed, principal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "clientPath",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string | undefined",
+              "body": "{\n    return this.table.get(id)?.meta.clientPath\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fetchBundle",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<Response>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "Request",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Response>",
+              "body": "{\n    const resource = await this.bundleResource(request.method, request.url, request.headers.get('if-none-match') ?? undefined)\n    const body = resource.body === undefined ? null\n      : resource.body instanceof Readable ? transforStreamBody(resource.body) : heldBody(resource.body)\n    return new Response(body, {\n      status: resource.status,\n      ...(resource.headers === undefined ? {} : { headers: resource.headers }),\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "artifactBaseline",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ClientArtifactBaseline | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientArtifactBaseline | undefined",
+              "body": "{\n    const baseline = this.table.get(id)?.baseline\n    return baseline === undefined ? undefined : { ...baseline }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "rebuilt",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string | undefined",
+              "body": "{\n    const record = this.table.get(id)\n    if (record === undefined) return undefined\n    const baseline = this.captureArtifactBaseline(record.meta.clientPath)\n    const rev = artifactRevision(baseline)\n    if (rev === record.entry.rev) return rev\n    const bundle = readFileSync(record.meta.clientPath)\n    record.baseline = baseline\n    record.entry = graphRow(id, rev, record.meta)\n    record.bundle = bundle\n    this.composed = this.compose()\n    for (const notify of this.rebuildListeners) {\n      // Containment: rebuilt() runs inside the HMR watch callback — a\n      // throwing subscriber must not kill the poll or skip later subscribers.\n      try {\n        notify(id, rev)\n      } catch (error) {\n        this.ctx.logger.error(error)\n      }\n    }\n    this.notifyGraphChanged()\n    return rev\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "onRebuilt",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "listener",
+                  "type": "(id: string, rev: string) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    this.rebuildListeners.add(listener)\n    return () => { this.rebuildListeners.delete(listener) }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "onGraphChanged",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "listener",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    this.graphListeners.add(listener)\n    return () => { this.graphListeners.delete(listener) }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "compose",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "WebBootGraph",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "WebBootGraph",
+              "body": "{\n    const entries = orderByModuleGraph([...this.table.values()].map(record => record.entry))\n    const bootstrap = PARSER_PRELOAD_IDS\n      .map(id => this.table.get(id))\n      .filter((record): record is WebPluginRecord => record !== undefined)\n    const bootstrapIds = new Set(bootstrap.map(record => record.entry.id))\n    const application = entries\n      .filter(entry => !bootstrapIds.has(entry.id))\n      .map(entry => this.table.get(entry.id))\n      .filter((record): record is WebPluginRecord => record !== undefined)\n    const artifacts: BatchArtifact[] = []\n    for (const records of partitionComboRecords(bootstrap)) {\n      artifacts.push(buildBatch('bootstrap', records, this.readSourceMap))\n    }\n    for (const records of partitionComboRecords(application)) {\n      artifacts.push(buildBatch('application', records, this.readSourceMap))\n    }\n\n    const batchResponses = new Map<string, LazyResponse>()\n    for (const artifact of artifacts) {\n      // The table is keyed by the absolute route the request arrives on, not by\n      // the document-relative reference the graph and descriptors carry.\n      batchResponses.set(artifact.url, this.responses.get(artifact.url) ?? {\n        body: artifact.scriptBody,\n        contentType: 'text/javascript; charset=utf-8',\n      })\n      batchResponses.set(artifact.sourceMapUrl, this.responses.get(artifact.sourceMapUrl) ?? {\n        body: artifact.sourceMapBody,\n        contentType: 'application/json; charset=utf-8',\n      })\n    }\n    const responses = new Map(batchResponses)\n    for (const record of this.table.values()) {\n      const artifact = buildCombo([record], this.readSourceMap, record.entry.rev)\n      responses.set(artifact.url, responses.get(artifact.url) ?? this.responses.get(artifact.url) ?? {\n        body: artifact.scriptBody,\n        contentType: 'text/javascript; charset=utf-8',\n      })\n      responses.set(artifact.sourceMapUrl, responses.get(artifact.sourceMapUrl) ?? this.responses.get(artifact.sourceMapUrl) ?? {\n        body: artifact.sourceMapBody,\n        contentType: 'application/json; charset=utf-8',\n      })\n    }\n    for (const [resourceUrl, response] of this.responses) {\n      if (this.chunkRequest(new URL(resourceUrl, 'http://x')) !== undefined) responses.set(resourceUrl, response)\n    }\n    this.previousBatchResponses = this.batchResponses\n    this.batchResponses = batchResponses\n    this.responses = responses\n    const batches = artifacts.map(artifact => artifact.descriptor)\n    const rows = this.syncedConfig.apply(entries, this.table)\n    return {\n      rev: shortHash(JSON.stringify({ entries: rows, batches })),\n      release: this.release,\n      entries: rows,\n      batches,\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "notifyGraphChanged",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const listener of this.graphListeners) {\n      // A throwing subscriber must not skip later subscribers (or escape into\n      // whatever triggered the flush — possibly an fs.watchFile callback).\n      try {\n        listener()\n      } catch (error) {\n        this.ctx.logger.error(error)\n      }\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveMeta",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ResolvedPkgMeta | null",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "loaderName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "baseUrl",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolvedPkgMeta | null",
+              "body": "{\n    const located = this.locatePkgJson(loaderName, baseUrl)\n    if (located === undefined) {\n      // Not a resolvable package root: loader builtins (cordis:include) and\n      // subpath entries (…/gateway) land here — not a client row.\n      return null\n    }\n    const { packageName, path: pkgPath } = located\n    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8')) as Record<string, unknown>\n    const dsh = pkg.dsh\n    const decl = parseDshClient(\n      packageName,\n      dsh !== null && typeof dsh === 'object' ? (dsh as Record<string, unknown>).client : undefined,\n    )\n    if (decl === undefined || decl.platform !== 'web') return null\n    const clientRel = clientExportOf(packageName, pkg.exports)\n    if (clientRel === undefined) {\n      throw new Error(`client-modules: ${packageName} declares dsh.client but exports no \"./client\" bundle`)\n    }\n    const meta: PkgMeta = {\n      clientPath: join(dirname(pkgPath), clientRel),\n      manifestPath: pkgPath,\n      ...(decl.inject !== undefined ? { inject: decl.inject } : {}),\n      external: decl.external ?? [],\n      immediately: decl.immediately === true,\n    }\n    return { packageName, meta }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "locatePkgJson",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "{ path: string; packageName: string } | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "loaderName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "baseUrl",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "{ path: string; packageName: string } | undefined",
+              "body": "{\n    if (loaderName.startsWith('cordis:')) return undefined\n    const pathLike = loaderName.startsWith('.') || loaderName.startsWith('file:') || isAbsolute(loaderName)\n    const expectedPackageName = pathLike ? undefined : exactPackageSpecifier(loaderName)\n    if (!pathLike && expectedPackageName === undefined) return undefined\n    const internal = this.ctx.loader.internal\n    if (internal === undefined || typeof Reflect.get(internal, 'resolveSync') !== 'function') {\n      if (expectedPackageName === undefined) {\n        const moduleUrl = loaderName.startsWith('file:')\n          ? loaderName\n          : isAbsolute(loaderName) ? pathToFileURL(loaderName).href : new URL(loaderName, baseUrl).href\n        return this.nearestPackage(moduleUrl)\n      }\n      try {\n        return {\n          path: createRequire(baseUrl).resolve(`${expectedPackageName}/package.json`),\n          packageName: expectedPackageName,\n        }\n      } catch {\n        // Without Node internals the owning tree is the only resolver; an\n        // unresolvable name is classified exactly as below.\n        return undefined\n      }\n    }\n    let moduleUrl: string\n    try {\n      moduleUrl = internal.version === 'v2'\n        ? internal.resolveSync(baseUrl, { specifier: loaderName, attributes: {} }).url\n        : internal.resolveSync(loaderName, baseUrl, {}).url\n    } catch {\n      // The Loader cannot resolve the name: its row cannot have imported, so\n      // it is not a client row.\n      return undefined\n    }\n    return this.nearestPackage(moduleUrl, expectedPackageName)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "nearestPackage",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "{ path: string; packageName: string } | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "moduleUrl",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expectedPackageName",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "{ path: string; packageName: string } | undefined",
+              "body": "{\n    if (!moduleUrl.startsWith('file:')) return undefined\n    let dir = dirname(fileURLToPath(moduleUrl))\n    while (true) {\n      const candidate = join(dir, 'package.json')\n      if (existsSync(candidate)) {\n        let name: unknown\n        try {\n          name = (JSON.parse(readFileSync(candidate, 'utf8')) as { name?: unknown }).name\n        } catch (_unreadableManifest) {\n          // An unreadable or malformed intermediate manifest cannot own the\n          // module; keep walking toward the declaring package root.\n        }\n        if (typeof name === 'string' && (expectedPackageName === undefined || name === expectedPackageName)) {\n          return { path: candidate, packageName: name }\n        }\n      }\n      const parent = dirname(dir)\n      if (parent === dir) break\n      dir = parent\n    }\n    return undefined\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "sourceKey",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "loaderName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "baseUrl",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return `${baseUrl}\\0${loaderName}`\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "captureArtifactBaseline",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ClientArtifactBaseline",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "clientPath",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientArtifactBaseline",
+              "body": "{\n    const bundle = statSync(clientPath)\n    return {\n      path: clientPath,\n      mtimeMs: bundle.mtimeMs,\n      ctimeMs: bundle.ctimeMs,\n      size: bundle.size,\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readClientBundle",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "T",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "pkgName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "clientPath",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "read",
+                  "type": "() => T",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "T",
+              "body": "{\n    try {\n      return read()\n    } catch (error) {\n      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n      throw new MissingClientBundleError(pkgName, clientPath, error)\n    }\n  }",
+              "async": false,
+              "typeParameters": [
+                {
+                  "name": "T",
+                  "constraint": null,
+                  "default": null
+                }
+              ]
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "readSourceMap",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "(clientPath: string): Record<string, unknown> | undefined => {\n    try {\n      return readSourceMap(clientPath)\n    } catch (error) {\n      this.ctx.logger.warn(error)\n      return undefined\n    }\n  }",
+              "initializerKind": "ArrowFunction",
+              "callable": {
+                "callableKind": "ArrowFunction",
+                "params": [
+                  {
+                    "name": "clientPath",
+                    "type": "string",
+                    "optional": false,
+                    "variadic": false,
+                    "default": null
+                  }
+                ],
+                "returnType": "Record<string, unknown> | undefined",
+                "body": "{\n    try {\n      return readSourceMap(clientPath)\n    } catch (error) {\n      this.ctx.logger.warn(error)\n      return undefined\n    }\n  }",
+                "async": false,
+                "typeParameters": []
+              }
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "processOne",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entryName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "entries",
+                  "type": "readonly Entry[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "onError",
+                  "type": "(err: Error) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    const nextSources = new Map<string, ClientPackageSource>()\n    for (const entry of entries) {\n      if (entry.fiber === undefined || entry.disabled) continue\n      const source = this.resolveSource(entry)\n      if (source !== undefined) nextSources.set(source.sourceKey, source)\n    }\n\n    const affectedPackages = new Set<string>()\n    for (const [sourceKey, source] of this.sources) {\n      if (source.loaderName !== entryName) continue\n      affectedPackages.add(source.packageName)\n      if (!nextSources.has(sourceKey)) this.sources.delete(sourceKey)\n    }\n    for (const [sourceKey, source] of nextSources) {\n      affectedPackages.add(source.packageName)\n      this.sources.set(sourceKey, source)\n    }\n    let changed = false\n    for (const packageName of affectedPackages) {\n      try {\n        if (this.reconcilePackage(packageName)) changed = true\n      } catch (error) {\n        onError(error instanceof Error ? error : new Error(String(error)))\n      }\n    }\n    return changed\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveSource",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ClientPackageSource | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entry",
+                  "type": "Entry",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ClientPackageSource | undefined",
+              "body": "{\n    const loaderName = entry.options.name\n    const baseUrl = entry.parent.tree.ctx.baseUrl\n    if (baseUrl === undefined) {\n      throw new Error(`client-modules: loader entry ${loaderName} has no resolution base URL`)\n    }\n    const resolved = this.resolveMeta(loaderName, baseUrl)\n    if (resolved === null) return undefined\n    return { ...resolved, loaderName, baseUrl, sourceKey: this.sourceKey(loaderName, baseUrl) }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "reconcilePackage",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "packageName",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    const sources: ClientPackageSource[] = []\n    for (const source of this.sources.values()) {\n      if (source.packageName === packageName) sources.push(source)\n    }\n    if (sources.length > 1) {\n      const locations = sources\n        .map(source => `${JSON.stringify(source.loaderName)} from ${source.baseUrl}`)\n        .join(', ')\n      throw new Error(\n        `client-modules: package ${packageName} resolves from multiple active Loader sources: ${locations}; remove one entry`,\n      )\n    }\n    const source = sources[0]\n    if (source === undefined) return this.table.delete(packageName)\n    const { clientPath } = source.meta\n    // Startup and HMR share revisions so unchanged artifacts survive a server restart.\n    const baseline = this.readClientBundle(packageName, clientPath, () => this.captureArtifactBaseline(clientPath))\n    const entry = graphRow(packageName, artifactRevision(baseline), source.meta)\n    const current = this.table.get(packageName)\n    // A restart that finds the same manifest and bundle metadata leaves the published graph as it is, unread.\n    const unchanged = current?.sourceKey === source.sourceKey\n      && isDeepStrictEqual(current.meta, source.meta) && isDeepStrictEqual(current.entry, entry)\n    if (unchanged) return false\n    this.table.set(packageName, {\n      entry,\n      loaderName: source.loaderName,\n      sourceKey: source.sourceKey,\n      meta: source.meta,\n      bundle: this.readClientBundle(packageName, clientPath, () => readFileSync(clientPath)),\n      baseline,\n    })\n    return true\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flush",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "onError",
+                  "type": "(err: Error) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.dirty.size === 0) return\n    const entriesByName = new Map<string, Entry[]>()\n    try {\n      for (const entry of this.ctx.loader.entries()) {\n        const name = entry.options.name\n        const entries = entriesByName.get(name)\n        if (entries) entries.push(entry)\n        else entriesByName.set(name, [entry])\n      }\n    } catch (error) {\n      // No package state changed; consume this failed batch and retain the published graph.\n      this.dirty.clear()\n      onError(error instanceof Error ? error : new Error(String(error)))\n      return\n    }\n    let changed = false\n    for (const entryName of [...this.dirty]) {\n      this.dirty.delete(entryName)\n      try {\n        if (this.processOne(entryName, entriesByName.get(entryName) ?? [], onError)) changed = true\n      } catch (error) {\n        // Steady state: one broken package must not poison the others; the\n        // activation pass aggregates these into a loud throw instead.\n        onError(error instanceof Error ? error : new Error(String(error)))\n      }\n    }\n    if (!changed) return\n    let composed: WebBootGraph\n    try {\n      composed = this.compose()\n    } catch (error) {\n      // An unorderable module graph is a property of the whole table, not of\n      // the arriving package, so it surfaces here: aggregated into the\n      // activation throw, or warned in steady state while the last orderable\n      // graph stays served.\n      onError(error as Error)\n      return\n    }\n    this.composed = composed\n    this.notifyGraphChanged()\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "chunkRequest",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "{\n    record: WebPluginRecord\n    fileName: string\n    sourceMap: boolean\n    resourceUrl: string\n  } | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "requestUrl",
+                  "type": "URL",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "{\n    record: WebPluginRecord\n    fileName: string\n    sourceMap: boolean\n    resourceUrl: string\n  } | undefined",
+              "body": "{\n    const resourceUrl = `${requestUrl.pathname}${requestUrl.search}`\n    for (const record of this.table.values()) {\n      const prefix = `/plugins/${record.entry.id}/`\n      if (!requestUrl.pathname.startsWith(prefix)) continue\n      const requested = requestUrl.pathname.slice(prefix.length)\n      const sourceMap = requested.endsWith('.map')\n      const fileName = sourceMap ? requested.slice(0, -'.map'.length) : requested\n      // The Node Client entry and its split chunks share this directory but\n      // must never be served as browser factory scripts.\n      if (!CLIENT_CHUNK.test(fileName) || fileName === 'client.node.js' || fileName.startsWith('client.node.')) return undefined\n      if (resourceUrl !== chunkUrl(record.entry.id, fileName, record.entry.rev, sourceMap)) return undefined\n      return { record, fileName, sourceMap, resourceUrl }\n    }\n    return undefined\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "chunkResponse",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "LazyResponse | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "requestUrl",
+                  "type": "URL",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "LazyResponse | undefined",
+              "body": "{\n    const request = this.chunkRequest(requestUrl)\n    if (request === undefined) return undefined\n    const { record, fileName, sourceMap, resourceUrl } = request\n    const clientPath = join(dirname(record.meta.clientPath), fileName)\n    if (!existsSync(clientPath)) return undefined\n    const sourceMapUrl = chunkMapReference(fileName, record.entry.rev)\n    // An on-demand chunk is read asynchronously: a host whose filesystem fetches\n    // lazily requested files on first read can serve it without a blocking read.\n    const resource = async (): Promise<ComboResource> => ({\n      id: record.entry.id,\n      rev: record.entry.rev,\n      clientPath,\n      fileName,\n      bundle: await readFile(clientPath),\n    })\n    const response: LazyResponse = sourceMap\n      ? {\n        body: lazyBody(async () => buildComboSourceMap([await resource()], this.readSourceMap, fileName)),\n        contentType: 'application/json; charset=utf-8',\n      }\n      : {\n        body: lazyBody(async () => buildComboScript([await resource()], sourceMapUrl)),\n        contentType: 'text/javascript; charset=utf-8',\n      }\n    this.responses.set(resourceUrl, response)\n    return response\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "assetResponse",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "{\n    status: number\n    headers?: Record<string, string>\n    body?: Readable\n  }",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "method",
+                  "type": "'GET' | 'HEAD'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "record",
+                  "type": "WebPluginRecord | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "assetPath",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "ifNoneMatch",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "{\n    status: number\n    headers?: Record<string, string>\n    body?: Readable\n  }",
+              "body": "{\n    if (record === undefined || assetPath === '') return { status: 404 }\n    let file: string\n    try {\n      file = createRequire(record.meta.manifestPath)\n        .resolve(`${record.entry.id}/${PACKAGE_ASSET_SEGMENT}/${decodeURIComponent(assetPath)}`)\n    } catch {\n      // Unresolvable or malformed paths name no asset.\n      return { status: 404 }\n    }\n    // The resolved file decides the type: Node reads `#` and `?` in the subpath as URL syntax.\n    const mediaType = packageAssetMediaType(file)\n    if (mediaType === undefined) return { status: 404 }\n    const headers: Record<string, string> = {\n      'content-type': mediaType,\n      'cache-control': IMMUTABLE_CACHE,\n      etag: `\"${assetPath}\"`,\n      'x-content-type-options': 'nosniff',\n      // A directly opened SVG document runs no script.\n      ...(mediaType === 'image/svg+xml' ? { 'content-security-policy': \"script-src 'none'\" } : {}),\n    }\n    if (ifNoneMatch === headers.etag) return { status: 304, headers }\n    return { status: 200, headers, ...(method === 'HEAD' ? {} : { body: createReadStream(file) }) }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "bundleResource",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<{\n    status: number\n    headers?: Record<string, string>\n    body?: Buffer | Readable\n  }>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "method",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "ifNoneMatch",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<{\n    status: number\n    headers?: Record<string, string>\n    body?: Buffer | Readable\n  }>",
+              "body": "{\n    if (method !== 'GET' && method !== 'HEAD') return { status: 405 }\n    const requestUrl = new URL(url, 'http://x')\n    const asset = PACKAGE_ASSET_PATH.exec(requestUrl.pathname)\n    if (asset !== null) {\n      const [, packageName = '', assetPath = ''] = asset\n      return this.assetResponse(method, this.table.get(packageName), assetPath, ifNoneMatch)\n    }\n    const resourceUrl = `${requestUrl.pathname}${requestUrl.search}`\n    const response = this.responses.get(resourceUrl)\n      ?? this.previousBatchResponses.get(resourceUrl)\n      ?? this.chunkResponse(requestUrl)\n    if (response !== undefined) {\n      return {\n        status: 200,\n        headers: { 'content-type': response.contentType, 'cache-control': IMMUTABLE_CACHE },\n        ...(method === 'HEAD' ? {} : { body: await response.body() }),\n      }\n    }\n    // Anything else under /plugins (including unadvertised combinations and\n    // an unknown path) is an unknown resource.\n    return { status: 404 }\n  }",
+              "async": true,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default ClientModuleRegistry",
+          "expression": "ClientModuleRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/boot-client.ts",
+      "bytes": 7018,
+      "lines": 152,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Fiber",
+                "local": "Fiber"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": "Loader",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BootManifest",
+                "local": "BootManifest"
+              },
+              {
+                "imported": "ClientModuleLoader",
+                "local": "ClientModuleLoader"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./loader-status.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "STATE_LABELS",
+                "local": "STATE_LABELS"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "EntryStateLabel",
+        "ClientBootOptions",
+        "bootClient",
+        "assertEntriesActive"
+      ],
+      "exportDetails": [
+        {
+          "name": "EntryStateLabel",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "ClientBootOptions",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "bootClient",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "assertEntriesActive",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EntryStateLabel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type EntryStateLabel = (typeof STATE_LABELS)[keyof typeof STATE_LABELS] | 'loading' | 'failed'",
+          "aliasType": "(typeof STATE_LABELS)[keyof typeof STATE_LABELS] | 'loading' | 'failed'"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const requiredClientEntryNames = new Set<string>([\n  '@deepseek-ai/dsh-client-modules',\n  '@deepseek-ai/dsh-api-session-controller',\n  '@deepseek-ai/dsh-client-ui-renderer',\n  '@deepseek-ai/dsh-client-ui-layout',\n  '@deepseek-ai/dsh-client-ui-session',\n  '@deepseek-ai/dsh-client-ui-session-status',\n  '@deepseek-ai/dsh-client-ui-chat',\n  '@deepseek-ai/dsh-client-ui-sidebar',\n])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "requiredClientEntryNames",
+              "type": null,
+              "initializer": "new Set<string>([\n  '@deepseek-ai/dsh-client-modules',\n  '@deepseek-ai/dsh-api-session-controller',\n  '@deepseek-ai/dsh-client-ui-renderer',\n  '@deepseek-ai/dsh-client-ui-layout',\n  '@deepseek-ai/dsh-client-ui-session',\n  '@deepseek-ai/dsh-client-ui-session-status',\n  '@deepseek-ai/dsh-client-ui-chat',\n  '@deepseek-ai/dsh-client-ui-sidebar',\n])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ClientBootOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface ClientBootOptions {\n  /** Fresh root Context that will own the plugin tree. */\n  readonly ctx: Context\n  /** Module system installed as `loader.internal`. */\n  readonly modules: ClientModuleLoader\n  /** Parsed manifest whose `plugins` rows become Loader entries (entry name = row id). */\n  readonly manifest: BootManifest\n  /** Per-entry state reporting (the boot page); omitted when no one renders progress. */\n  readonly onEntryState?: (name: string, state: EntryStateLabel) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "ctx",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "Context",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "modules",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "ClientModuleLoader",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "manifest",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "BootManifest",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onEntryState",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(name: string, state: EntryStateLabel) => void",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "bootClient",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function bootClient(options: ClientBootOptions): Promise<void> {\n  const { ctx, manifest, onEntryState } = options\n  await ctx.plugin(Loader)\n  const loader = ctx.loader\n  loader.internal = options.modules as never\n\n  ctx.on('internal/status', (fiber) => {\n    const entry = fiber.entry\n    if (entry === undefined || entry.fiber === undefined) return\n    onEntryState?.(entry.options.name, STATE_LABELS[entry.fiber.state])\n  })\n\n  const rows = manifest.plugins.map(row => row.id)\n  for (const name of rows) onEntryState?.(name, 'loading')\n  await options.modules.entries.start(loader, manifest)\n  for (const entry of loader.entries()) {\n    if (entry.fiber === undefined) onEntryState?.(entry.options.name, 'failed')\n  }\n\n  await loader.await()\n  await assertEntriesActive(ctx, options.modules)\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ClientBootOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const { ctx, manifest, onEntryState } = options\n  await ctx.plugin(Loader)\n  const loader = ctx.loader\n  loader.internal = options.modules as never\n\n  ctx.on('internal/status', (fiber) => {\n    const entry = fiber.entry\n    if (entry === undefined || entry.fiber === undefined) return\n    onEntryState?.(entry.options.name, STATE_LABELS[entry.fiber.state])\n  })\n\n  const rows = manifest.plugins.map(row => row.id)\n  for (const name of rows) onEntryState?.(name, 'loading')\n  await options.modules.entries.start(loader, manifest)\n  for (const entry of loader.entries()) {\n    if (entry.fiber === undefined) onEntryState?.(entry.options.name, 'failed')\n  }\n\n  await loader.await()\n  await assertEntriesActive(ctx, options.modules)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertEntriesActive",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function assertEntriesActive(\n  ctx: Context,\n  modules: Pick<ClientModuleLoader, 'importError'>,\n  warn: (message: string) => void = (message) => { console.warn(message) },\n): Promise<void> {\n  const failures: { name: string; reason: string }[] = []\n  for (const entry of ctx.loader.entries()) {\n    const name = entry.options.name\n    if (entry.fiber === undefined) {\n      const importError = modules.importError(name)\n      failures.push({\n        name,\n        reason: importError === undefined\n          ? 'import failed (see console for the import error)'\n          : `import failed: ${importError.message}`,\n      })\n      continue\n    }\n    const state = STATE_LABELS[entry.fiber.state]\n    if (state === 'active') continue\n    if (state === 'pending') {\n      const missing = Object.keys(entry.fiber.inject).filter(service => ctx.get(service) === undefined)\n      failures.push({ name, reason: `pending (waiting for service${missing.length === 1 ? '' : 's'}: ${missing.join(', ') || 'unknown'})` })\n    } else if (state === 'failed') {\n      failures.push({ name, reason: await activationFailure(entry.fiber) })\n    } else {\n      failures.push({ name, reason: state })\n    }\n  }\n  if (failures.length === 0) return\n  const isRequired = (name: string): boolean => requiredClientEntryNames.has(name)\n  const required = failures.filter(({ name }) => isRequired(name)).length\n  if (required > 0) {\n    const lines = failures.map(({ name, reason }) => `${name}${isRequired(name) ? ' (required)' : ''}: ${reason}`)\n    throw new Error(`web boot: ${String(required)} required ${entryNoun(required)} did not activate\\n${lines.join('\\n')}`)\n  }\n  const lines = failures.map(({ name, reason }) => `${name}: ${reason}`)\n  warn(`web boot: warning: ${String(failures.length)} ${entryNoun(failures.length)} did not activate\\n${lines.join('\\n')}`)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "modules",
+              "type": "Pick<ClientModuleLoader, 'importError'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "warn",
+              "type": "(message: string) => void",
+              "optional": false,
+              "variadic": false,
+              "default": "(message) => { console.warn(message) }"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const failures: { name: string; reason: string }[] = []\n  for (const entry of ctx.loader.entries()) {\n    const name = entry.options.name\n    if (entry.fiber === undefined) {\n      const importError = modules.importError(name)\n      failures.push({\n        name,\n        reason: importError === undefined\n          ? 'import failed (see console for the import error)'\n          : `import failed: ${importError.message}`,\n      })\n      continue\n    }\n    const state = STATE_LABELS[entry.fiber.state]\n    if (state === 'active') continue\n    if (state === 'pending') {\n      const missing = Object.keys(entry.fiber.inject).filter(service => ctx.get(service) === undefined)\n      failures.push({ name, reason: `pending (waiting for service${missing.length === 1 ? '' : 's'}: ${missing.join(', ') || 'unknown'})` })\n    } else if (state === 'failed') {\n      failures.push({ name, reason: await activationFailure(entry.fiber) })\n    } else {\n      failures.push({ name, reason: state })\n    }\n  }\n  if (failures.length === 0) return\n  const isRequired = (name: string): boolean => requiredClientEntryNames.has(name)\n  const required = failures.filter(({ name }) => isRequired(name)).length\n  if (required > 0) {\n    const lines = failures.map(({ name, reason }) => `${name}${isRequired(name) ? ' (required)' : ''}: ${reason}`)\n    throw new Error(`web boot: ${String(required)} required ${entryNoun(required)} did not activate\\n${lines.join('\\n')}`)\n  }\n  const lines = failures.map(({ name, reason }) => `${name}: ${reason}`)\n  warn(`web boot: warning: ${String(failures.length)} ${entryNoun(failures.length)} did not activate\\n${lines.join('\\n')}`)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "entryNoun",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function entryNoun(count: number): string {\n  return count === 1 ? 'entry' : 'entries'\n}",
+          "params": [
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return count === 1 ? 'entry' : 'entries'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "activationFailure",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "async function activationFailure(fiber: Pick<Fiber, 'await'>): Promise<string> {\n  try {\n    await fiber.await()\n  } catch (error) {\n    return `failed: ${String(error)}`\n  }\n  return 'failed'\n}",
+          "params": [
+            {
+              "name": "fiber",
+              "type": "Pick<Fiber, 'await'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  try {\n    await fiber.await()\n  } catch (error) {\n    return `failed: ${String(error)}`\n  }\n  return 'failed'\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/web/src/mount.ts",
+      "bytes": 1065,
+      "lines": 25,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "mountClient"
+      ],
+      "exportDetails": [
+        {
+          "name": "mountClient",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mountClient",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export async function mountClient(ctx: Context, container: HTMLElement): Promise<void> {\n  const mounted = ctx.inject(['uiRenderer'], (scope) => {\n    scope.effect(() => scope.uiRenderer.mount(container), 'web boot: application mount')\n  })\n  await mounted\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "container",
+              "type": "HTMLElement",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const mounted = ctx.inject(['uiRenderer'], (scope) => {\n    scope.effect(() => scope.uiRenderer.mount(container), 'web boot: application mount')\n  })\n  await mounted\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

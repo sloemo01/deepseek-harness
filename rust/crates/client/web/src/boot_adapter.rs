@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use dsh_ui_prelude::async_trait;
+use async_trait::async_trait;
 
 use crate::composition::{
     BrowserModuleRegistry, BrowserPluginComposition, StaticCompositionManifest, StaticPluginRow,
@@ -72,7 +72,8 @@ impl ClientBootAdapter for StaticCompositionBootAdapter {
 
     fn install_status_projection(&mut self, sink: EntryStateCallback) {
         self.composition
-            .subscribe_entry_states(Rc::new(move |name, state| sink(name, state)));
+            .subscribe_entry_states(Rc::new(move |name, state| sink(name, state)))
+            .expect("a boot adapter installs one entry-state listener");
     }
 
     async fn start_entries(&mut self, rows: &[BootPluginRow]) -> Result<(), String> {
@@ -121,11 +122,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     fn block_on<F: std::future::Future>(future: F) -> F::Output {
-        dsh_ui_prelude::tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(future)
+        futures::executor::block_on(future)
     }
 
     #[test]

@@ -1,0 +1,173 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<Buffer>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LazyResponse.body"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<Buffer>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComboArtifact.scriptBody"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<Buffer>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ComboArtifact.sourceMapBody"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "ComboArtifact & { descriptor: WebBootBatch }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "BatchArtifact"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "() => Buffer | Promise<Buffer>",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "lazyBody"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<Buffer>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "lazyBody"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(clientPath: string) => Record<string, unknown>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "buildComboSourceMap"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(clientPath: string) => Record<string, unknown>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "buildCombo"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(clientPath: string) => Record<string, unknown>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "buildBatch"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string, rev: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientModuleRegistry.onRebuilt"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientModuleRegistry.onRebuilt"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientModuleRegistry.onGraphChanged"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ path: string; packageName: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ClientModuleRegistry.locatePkgJson"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ path: string; packageName: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ClientModuleRegistry.nearestPackage"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => T",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientModuleRegistry.readClientBundle"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(err: Error) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientModuleRegistry.processOne"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(err: Error) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientModuleRegistry.flush"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ record: WebPluginRecord fileName: string sourceMap: boolean resourceUrl: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ClientModuleRegistry.chunkRequest"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'GET' | 'HEAD'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ClientModuleRegistry.assetResponse"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ status: number headers?: Record<string, string> body?: Readable }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ClientModuleRegistry.assetResponse"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ status: number headers?: Record<string, string> body?: Buffer | Readable }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ClientModuleRegistry.bundleResource"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "(typeof STATE_LABELS)[keyof typeof STATE_LABELS] | 'loading' | 'failed'",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "EntryStateLabel"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(name: string, state: EntryStateLabel) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ClientBootOptions.onEntryState"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(message: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "assertEntriesActive"
+    }
+  ]
+}

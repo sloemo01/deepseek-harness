@@ -16,7 +16,7 @@ use crate::slots::{
     BrowserSlotFactoryLease, BrowserSlotFactorySpec, BrowserSlotInjection, BrowserSlotKind,
     BrowserSlotLease, BrowserSlotScope,
 };
-use dsh_ui_prelude::async_trait;
+use async_trait::async_trait;
 
 const CHAT_PACKAGE: &str = "@deepseek-ai/dsh-client-ui-chat";
 
@@ -199,7 +199,7 @@ impl BrowserPluginModule for ChatBrowserPlugin {
     async fn activate(
         &self,
         ctx: &PluginActivationContext,
-        _config: Option<dsh_ui_prelude::serde_json::Value>,
+        _config: Option<serde_json::Value>,
     ) -> Result<BrowserPluginActivation, String> {
         let slots = ctx
             .service::<BrowserSlotComposition>("slots")
