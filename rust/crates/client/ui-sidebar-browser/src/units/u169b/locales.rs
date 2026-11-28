@@ -16,17 +16,29 @@ pub const ZH: &[(&str, &str)] = &[
     ("external", "在系统浏览器中打开"),
     ("sandbox.disable", "关闭沙箱限制"),
     ("sandbox.enable", "恢复沙箱限制"),
-    ("sandbox.warning", "沙箱限制已关闭；页面可以导航顶层应用，并使用下载、模态对话框与输入锁定。"),
+    (
+        "sandbox.warning",
+        "沙箱限制已关闭；页面可以导航顶层应用，并使用下载、模态对话框与输入锁定。",
+    ),
     ("start", "输入 HTTP(S) 地址开始浏览"),
     ("loading", "正在打开…"),
     ("restore.previous", "上次打开"),
     ("restore.action", "恢复页面"),
     ("error.empty", "请输入地址。"),
     ("error.invalid", "这个地址无效或过长。"),
-    ("error.protocol", "只支持 HTTP 和 HTTPS 地址；本地文件请使用文档预览。"),
+    (
+        "error.protocol",
+        "只支持 HTTP 和 HTTPS 地址；本地文件请使用文档预览。",
+    ),
     ("error.credentials", "地址不能包含用户名或密码。"),
-    ("error.application-origin", "不能在嵌入浏览器中打开 DSH 应用自身。"),
-    ("load.failed", "页面加载失败；请刷新重试或在系统浏览器中打开。"),
+    (
+        "error.application-origin",
+        "不能在嵌入浏览器中打开 DSH 应用自身。",
+    ),
+    (
+        "load.failed",
+        "页面加载失败；请刷新重试或在系统浏览器中打开。",
+    ),
     ("load.failed.detail", "页面加载失败 ({code}): {description}"),
     ("address.unknown", "页面已跳转；当前载体无法读取新的 URL。"),
 ];
@@ -45,19 +57,40 @@ pub const EN: &[(&str, &str)] = &[
     ("external", "Open in system browser"),
     ("sandbox.disable", "Disable sandbox restrictions"),
     ("sandbox.enable", "Restore sandbox restrictions"),
-    ("sandbox.warning", "Sandbox restrictions are disabled; the page can navigate the top-level app and use downloads, modal dialogs, and input locks."),
+    (
+        "sandbox.warning",
+        "Sandbox restrictions are disabled; the page can navigate the top-level app and use downloads, modal dialogs, and input locks.",
+    ),
     ("start", "Enter an HTTP(S) address to start browsing"),
     ("loading", "Opening…"),
     ("restore.previous", "Previously opened"),
     ("restore.action", "Restore page"),
     ("error.empty", "Enter an address."),
     ("error.invalid", "That address is invalid or too long."),
-    ("error.protocol", "Only HTTP and HTTPS addresses are supported; use Document Preview for local files."),
-    ("error.credentials", "Addresses cannot contain a username or password."),
-    ("error.application-origin", "The embedded browser cannot open the DSH application itself."),
-    ("load.failed", "The page could not load; reload or open it in the system browser."),
-    ("load.failed.detail", "Page load failed ({code}): {description}"),
-    ("address.unknown", "The page navigated; this carrier cannot read its new URL."),
+    (
+        "error.protocol",
+        "Only HTTP and HTTPS addresses are supported; use Document Preview for local files.",
+    ),
+    (
+        "error.credentials",
+        "Addresses cannot contain a username or password.",
+    ),
+    (
+        "error.application-origin",
+        "The embedded browser cannot open the DSH application itself.",
+    ),
+    (
+        "load.failed",
+        "The page could not load; reload or open it in the system browser.",
+    ),
+    (
+        "load.failed.detail",
+        "Page load failed ({code}): {description}",
+    ),
+    (
+        "address.unknown",
+        "The page navigated; this carrier cannot read its new URL.",
+    ),
 ];
 
 pub const JA: &[(&str, &str)] = &[
@@ -74,19 +107,40 @@ pub const JA: &[(&str, &str)] = &[
     ("external", "システムブラウザで開く"),
     ("sandbox.disable", "サンドボックス制限を無効化"),
     ("sandbox.enable", "サンドボックス制限を復元"),
-    ("sandbox.warning", "サンドボックス制限が無効です。ページはトップレベルのアプリを遷移し、ダウンロード、モーダルダイアログ、入力ロックを使用できます。"),
+    (
+        "sandbox.warning",
+        "サンドボックス制限が無効です。ページはトップレベルのアプリを遷移し、ダウンロード、モーダルダイアログ、入力ロックを使用できます。",
+    ),
     ("start", "HTTP(S)アドレスを入力して閲覧を開始"),
     ("loading", "開いています…"),
     ("restore.previous", "前回開いたページ"),
     ("restore.action", "ページを復元"),
     ("error.empty", "アドレスを入力してください。"),
     ("error.invalid", "アドレスが無効か、長すぎます。"),
-    ("error.protocol", "サポートされるのはHTTPとHTTPSのアドレスのみです。ローカルファイルにはドキュメントプレビューを使用してください。"),
-    ("error.credentials", "アドレスにユーザー名やパスワードを含めることはできません。"),
-    ("error.application-origin", "埋め込みブラウザはDSHアプリ自体を開けません。"),
-    ("load.failed", "ページを読み込めませんでした。再読み込みするか、システムブラウザで開いてください。"),
-    ("load.failed.detail", "ページの読み込みに失敗しました（{code}）: {description}"),
-    ("address.unknown", "ページが遷移しました。このキャリアは新しいURLを読み取れません。"),
+    (
+        "error.protocol",
+        "サポートされるのはHTTPとHTTPSのアドレスのみです。ローカルファイルにはドキュメントプレビューを使用してください。",
+    ),
+    (
+        "error.credentials",
+        "アドレスにユーザー名やパスワードを含めることはできません。",
+    ),
+    (
+        "error.application-origin",
+        "埋め込みブラウザはDSHアプリ自体を開けません。",
+    ),
+    (
+        "load.failed",
+        "ページを読み込めませんでした。再読み込みするか、システムブラウザで開いてください。",
+    ),
+    (
+        "load.failed.detail",
+        "ページの読み込みに失敗しました（{code}）: {description}",
+    ),
+    (
+        "address.unknown",
+        "ページが遷移しました。このキャリアは新しいURLを読み取れません。",
+    ),
 ];
 
 pub const ES: &[(&str, &str)] = &[
@@ -101,21 +155,54 @@ pub const ES: &[(&str, &str)] = &[
     ("reload", "recargar"),
     ("go", "ir"),
     ("external", "Abrir en el navegador del sistema"),
-    ("sandbox.disable", "Deshabilitar restricciones de zona de pruebas"),
-    ("sandbox.enable", "Restaurar restricciones de zona de pruebas"),
-    ("sandbox.warning", "Las restricciones de la zona de pruebas están deshabilitadas; la página puede navegar por la aplicación de nivel superior y usar descargas, cuadros de diálogo modales y bloqueos de entrada."),
-    ("start", "Ingrese una dirección HTTP(S) para comenzar a navegar"),
+    (
+        "sandbox.disable",
+        "Deshabilitar restricciones de zona de pruebas",
+    ),
+    (
+        "sandbox.enable",
+        "Restaurar restricciones de zona de pruebas",
+    ),
+    (
+        "sandbox.warning",
+        "Las restricciones de la zona de pruebas están deshabilitadas; la página puede navegar por la aplicación de nivel superior y usar descargas, cuadros de diálogo modales y bloqueos de entrada.",
+    ),
+    (
+        "start",
+        "Ingrese una dirección HTTP(S) para comenzar a navegar",
+    ),
     ("loading", "Abriendo…"),
     ("restore.previous", "Abierto previamente"),
     ("restore.action", "Restaurar página"),
     ("error.empty", "Introduzca una dirección."),
-    ("error.invalid", "Esa dirección no es válida o es demasiado larga."),
-    ("error.protocol", "Sólo se admiten las direcciones HTTP y HTTPS; utilice la vista previa del documento para archivos locales."),
-    ("error.credentials", "Las direcciones no pueden contener un nombre de usuario o contraseña."),
-    ("error.application-origin", "El navegador integrado no puede abrir la aplicación DSH."),
-    ("load.failed", "La página no se pudo cargar; recargarlo o abrirlo en el navegador del sistema."),
-    ("load.failed.detail", "Error al cargar la página ({code}): {description}"),
-    ("address.unknown", "La página navegó; este operador no puede leer su nueva URL."),
+    (
+        "error.invalid",
+        "Esa dirección no es válida o es demasiado larga.",
+    ),
+    (
+        "error.protocol",
+        "Sólo se admiten las direcciones HTTP y HTTPS; utilice la vista previa del documento para archivos locales.",
+    ),
+    (
+        "error.credentials",
+        "Las direcciones no pueden contener un nombre de usuario o contraseña.",
+    ),
+    (
+        "error.application-origin",
+        "El navegador integrado no puede abrir la aplicación DSH.",
+    ),
+    (
+        "load.failed",
+        "La página no se pudo cargar; recargarlo o abrirlo en el navegador del sistema.",
+    ),
+    (
+        "load.failed.detail",
+        "Error al cargar la página ({code}): {description}",
+    ),
+    (
+        "address.unknown",
+        "La página navegó; este operador no puede leer su nueva URL.",
+    ),
 ];
 
 pub const FR: &[(&str, &str)] = &[
@@ -130,21 +217,54 @@ pub const FR: &[(&str, &str)] = &[
     ("reload", "Recharger"),
     ("go", "Allez"),
     ("external", "Ouvrir dans le navigateur système"),
-    ("sandbox.disable", "Désactiver les restrictions du bac à sable"),
-    ("sandbox.enable", "Restaurer les restrictions du bac à sable"),
-    ("sandbox.warning", "Les restrictions du bac à sable sont désactivées ; la page peut naviguer dans l'application de niveau supérieur et utiliser les téléchargements, les boîtes de dialogue modales et les verrous de saisie."),
-    ("start", "Entrez une adresse HTTP(S) pour commencer la navigation"),
+    (
+        "sandbox.disable",
+        "Désactiver les restrictions du bac à sable",
+    ),
+    (
+        "sandbox.enable",
+        "Restaurer les restrictions du bac à sable",
+    ),
+    (
+        "sandbox.warning",
+        "Les restrictions du bac à sable sont désactivées ; la page peut naviguer dans l'application de niveau supérieur et utiliser les téléchargements, les boîtes de dialogue modales et les verrous de saisie.",
+    ),
+    (
+        "start",
+        "Entrez une adresse HTTP(S) pour commencer la navigation",
+    ),
     ("loading", "Ouverture…"),
     ("restore.previous", "Déjà ouvert"),
     ("restore.action", "Page de restauration"),
     ("error.empty", "Entrez une adresse."),
-    ("error.invalid", "Cette adresse n'est pas valide ou est trop longue."),
-    ("error.protocol", "Seules les adresses HTTP et HTTPS sont prises en charge ; utilisez l'aperçu du document pour les fichiers locaux."),
-    ("error.credentials", "Les adresses ne peuvent pas contenir de nom d'utilisateur ou de mot de passe."),
-    ("error.application-origin", "Le navigateur intégré ne peut pas ouvrir l'application DSH elle-même."),
-    ("load.failed", "La page n'a pas pu se charger ; rechargez-le ou ouvrez-le dans le navigateur système."),
-    ("load.failed.detail", "Échec du chargement de la page ({code}) : {description}"),
-    ("address.unknown", "La page parcourue ; cet opérateur ne peut pas lire sa nouvelle URL."),
+    (
+        "error.invalid",
+        "Cette adresse n'est pas valide ou est trop longue.",
+    ),
+    (
+        "error.protocol",
+        "Seules les adresses HTTP et HTTPS sont prises en charge ; utilisez l'aperçu du document pour les fichiers locaux.",
+    ),
+    (
+        "error.credentials",
+        "Les adresses ne peuvent pas contenir de nom d'utilisateur ou de mot de passe.",
+    ),
+    (
+        "error.application-origin",
+        "Le navigateur intégré ne peut pas ouvrir l'application DSH elle-même.",
+    ),
+    (
+        "load.failed",
+        "La page n'a pas pu se charger ; rechargez-le ou ouvrez-le dans le navigateur système.",
+    ),
+    (
+        "load.failed.detail",
+        "Échec du chargement de la page ({code}) : {description}",
+    ),
+    (
+        "address.unknown",
+        "La page parcourue ; cet opérateur ne peut pas lire sa nouvelle URL.",
+    ),
 ];
 
 pub const DE: &[(&str, &str)] = &[
@@ -161,19 +281,43 @@ pub const DE: &[(&str, &str)] = &[
     ("external", "Im Systembrowser öffnen"),
     ("sandbox.disable", "Sandbox-Einschränkungen deaktivieren"),
     ("sandbox.enable", "Sandbox-Einschränkungen wiederherstellen"),
-    ("sandbox.warning", "Sandbox-Einschränkungen sind deaktiviert; Die Seite kann durch die App der obersten Ebene navigieren und Downloads, modale Dialoge und Eingabesperren verwenden."),
-    ("start", "Geben Sie eine HTTP(S)-Adresse ein, um mit dem Surfen zu beginnen"),
+    (
+        "sandbox.warning",
+        "Sandbox-Einschränkungen sind deaktiviert; Die Seite kann durch die App der obersten Ebene navigieren und Downloads, modale Dialoge und Eingabesperren verwenden.",
+    ),
+    (
+        "start",
+        "Geben Sie eine HTTP(S)-Adresse ein, um mit dem Surfen zu beginnen",
+    ),
     ("loading", "Eröffnung…"),
     ("restore.previous", "Zuvor geöffnet"),
     ("restore.action", "Seite wiederherstellen"),
     ("error.empty", "Geben Sie eine Adresse ein."),
     ("error.invalid", "Diese Adresse ist ungültig oder zu lang."),
-    ("error.protocol", "Es werden nur die Adressen HTTP und HTTPS unterstützt. Verwenden Sie die Dokumentvorschau für lokale Dateien."),
-    ("error.credentials", "Adressen dürfen weder einen Benutzernamen noch ein Passwort enthalten."),
-    ("error.application-origin", "Der eingebettete Browser kann die DSH-Anwendung selbst nicht öffnen."),
-    ("load.failed", "Die Seite konnte nicht geladen werden; neu laden oder im Systembrowser öffnen."),
-    ("load.failed.detail", "Laden der Seite fehlgeschlagen ({code}): {description}"),
-    ("address.unknown", "Die Seite wurde navigiert; Dieser Netzbetreiber kann seine neue URL nicht lesen."),
+    (
+        "error.protocol",
+        "Es werden nur die Adressen HTTP und HTTPS unterstützt. Verwenden Sie die Dokumentvorschau für lokale Dateien.",
+    ),
+    (
+        "error.credentials",
+        "Adressen dürfen weder einen Benutzernamen noch ein Passwort enthalten.",
+    ),
+    (
+        "error.application-origin",
+        "Der eingebettete Browser kann die DSH-Anwendung selbst nicht öffnen.",
+    ),
+    (
+        "load.failed",
+        "Die Seite konnte nicht geladen werden; neu laden oder im Systembrowser öffnen.",
+    ),
+    (
+        "load.failed.detail",
+        "Laden der Seite fehlgeschlagen ({code}): {description}",
+    ),
+    (
+        "address.unknown",
+        "Die Seite wurde navigiert; Dieser Netzbetreiber kann seine neue URL nicht lesen.",
+    ),
 ];
 
 pub const RU: &[(&str, &str)] = &[
@@ -190,19 +334,43 @@ pub const RU: &[(&str, &str)] = &[
     ("external", "Открыть в системном браузере"),
     ("sandbox.disable", "Отключить ограничения песочницы"),
     ("sandbox.enable", "Восстановить ограничения песочницы"),
-    ("sandbox.warning", "Ограничения песочницы отключены; страница может перемещаться по приложению верхнего уровня и использовать загрузки, модальные диалоговые окна и блокировки ввода."),
+    (
+        "sandbox.warning",
+        "Ограничения песочницы отключены; страница может перемещаться по приложению верхнего уровня и использовать загрузки, модальные диалоговые окна и блокировки ввода.",
+    ),
     ("start", "Введите адрес HTTP(S), чтобы начать просмотр."),
     ("loading", "Открытие…"),
     ("restore.previous", "Ранее открыто"),
     ("restore.action", "Восстановить страницу"),
     ("error.empty", "Введите адрес."),
-    ("error.invalid", "Этот адрес недействителен или слишком длинный."),
-    ("error.protocol", "Поддерживаются только адреса HTTP и HTTPS; используйте предварительный просмотр документа для локальных файлов."),
-    ("error.credentials", "Адреса не могут содержать имя пользователя или пароль."),
-    ("error.application-origin", "Встроенный браузер не может открыть само приложение DSH."),
-    ("load.failed", "Страница не может загрузиться; перезагрузите или откройте его в системном браузере."),
-    ("load.failed.detail", "Ошибка загрузки страницы ({code}): {description}"),
-    ("address.unknown", "Страница перемещалась; этот оператор связи не может прочитать свой новый URL-адрес."),
+    (
+        "error.invalid",
+        "Этот адрес недействителен или слишком длинный.",
+    ),
+    (
+        "error.protocol",
+        "Поддерживаются только адреса HTTP и HTTPS; используйте предварительный просмотр документа для локальных файлов.",
+    ),
+    (
+        "error.credentials",
+        "Адреса не могут содержать имя пользователя или пароль.",
+    ),
+    (
+        "error.application-origin",
+        "Встроенный браузер не может открыть само приложение DSH.",
+    ),
+    (
+        "load.failed",
+        "Страница не может загрузиться; перезагрузите или откройте его в системном браузере.",
+    ),
+    (
+        "load.failed.detail",
+        "Ошибка загрузки страницы ({code}): {description}",
+    ),
+    (
+        "address.unknown",
+        "Страница перемещалась; этот оператор связи не может прочитать свой новый URL-адрес.",
+    ),
 ];
 
 pub const PT: &[(&str, &str)] = &[
@@ -219,19 +387,40 @@ pub const PT: &[(&str, &str)] = &[
     ("external", "Abrir no navegador do sistema"),
     ("sandbox.disable", "Desativar restrições de sandbox"),
     ("sandbox.enable", "Restaurar restrições de sandbox"),
-    ("sandbox.warning", "As restrições do sandbox estão desativadas; a página pode navegar no aplicativo de nível superior e usar downloads, caixas de diálogo modais e bloqueios de entrada."),
+    (
+        "sandbox.warning",
+        "As restrições do sandbox estão desativadas; a página pode navegar no aplicativo de nível superior e usar downloads, caixas de diálogo modais e bloqueios de entrada.",
+    ),
     ("start", "Insira um endereço HTTP(S) para começar a navegar"),
     ("loading", "Abrindo…"),
     ("restore.previous", "Aberto anteriormente"),
     ("restore.action", "Restaurar página"),
     ("error.empty", "Insira um endereço."),
     ("error.invalid", "Esse endereço é inválido ou muito longo."),
-    ("error.protocol", "Somente endereços HTTP e HTTPS são suportados; use a visualização do documento para arquivos locais."),
-    ("error.credentials", "Os endereços não podem conter um nome de usuário ou senha."),
-    ("error.application-origin", "O navegador incorporado não pode abrir o aplicativo DSH sozinho."),
-    ("load.failed", "A página não pôde carregar; recarregue ou abra-o no navegador do sistema."),
-    ("load.failed.detail", "Falha no carregamento da página ({code}): {description}"),
-    ("address.unknown", "A página navegada; esta operadora não consegue ler seu novo URL."),
+    (
+        "error.protocol",
+        "Somente endereços HTTP e HTTPS são suportados; use a visualização do documento para arquivos locais.",
+    ),
+    (
+        "error.credentials",
+        "Os endereços não podem conter um nome de usuário ou senha.",
+    ),
+    (
+        "error.application-origin",
+        "O navegador incorporado não pode abrir o aplicativo DSH sozinho.",
+    ),
+    (
+        "load.failed",
+        "A página não pôde carregar; recarregue ou abra-o no navegador do sistema.",
+    ),
+    (
+        "load.failed.detail",
+        "Falha no carregamento da página ({code}): {description}",
+    ),
+    (
+        "address.unknown",
+        "A página navegada; esta operadora não consegue ler seu novo URL.",
+    ),
 ];
 
 /// Exact fallback chain used by the TypeScript locale service: active language, English, then the zh key set.
@@ -239,7 +428,10 @@ pub const PT: &[(&str, &str)] = &[
 pub fn translate(locale: Locale, key: &str) -> Option<&'static str> {
     for candidate in [locale, Locale::En, Locale::Zh] {
         let table = table(candidate);
-        if let Some((_, value)) = table.iter().find(|(candidate_key, _)| *candidate_key == key) {
+        if let Some((_, value)) = table
+            .iter()
+            .find(|(candidate_key, _)| *candidate_key == key)
+        {
             return Some(value);
         }
     }

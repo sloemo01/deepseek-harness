@@ -6,7 +6,8 @@ use std::rc::Rc;
 
 use super::frame::{BrowserFrameState, MemoryBrowserFrame, empty_browser_frame};
 use super::model::{
-    BrowserAddressFailure, BrowserTabState, BrowserTarget, current_browser_target, parse_browser_address,
+    BrowserAddressFailure, BrowserTabState, BrowserTarget, current_browser_target,
+    parse_browser_address,
 };
 
 /// Live tab state; navigation comes from its provider and draft validation stays local.
@@ -76,7 +77,11 @@ impl BrowserController {
 
     pub fn state(&self) -> BrowserControllerState {
         BrowserControllerState {
-            frame: if self.disposed { empty_browser_frame() } else { self.frame.state() },
+            frame: if self.disposed {
+                empty_browser_frame()
+            } else {
+                self.frame.state()
+            },
             restore_target: self.restore_target.clone(),
             address_failure: self.address_failure,
             address_revision: self.address_revision,
@@ -169,7 +174,12 @@ impl BrowserController {
     }
 
     /// Carrier failure observation, carrying its native diagnostic when available.
-    pub fn handle_load_failed(&mut self, revision: u64, code: Option<i32>, description: Option<String>) {
+    pub fn handle_load_failed(
+        &mut self,
+        revision: u64,
+        code: Option<i32>,
+        description: Option<String>,
+    ) {
         self.frame.handle_load_failed(revision, code, description);
         self.after_frame_change(false);
     }
@@ -247,9 +257,10 @@ impl BrowserControllers {
         store: SharedBrowserStore,
         initial_url: Option<&str>,
     ) -> &mut BrowserController {
-        let controller = self.controllers.entry(tab_id.to_owned()).or_insert_with(|| {
-            BrowserController::new(tab_id, application_origin, initial, store)
-        });
+        let controller = self
+            .controllers
+            .entry(tab_id.to_owned())
+            .or_insert_with(|| BrowserController::new(tab_id, application_origin, initial, store));
         controller.mount();
         controller.start(initial_url);
         controller
@@ -292,7 +303,8 @@ mod tests {
         let mut first = BrowserController::new("tab1", "https://dsh.local", None, store.clone());
         first.start(Some("example.com"));
         let saved = store.borrow().by_tab.get("tab1").cloned().unwrap();
-        let mut restored = BrowserController::new("tab1", "https://dsh.local", Some(saved), store.clone());
+        let mut restored =
+            BrowserController::new("tab1", "https://dsh.local", Some(saved), store.clone());
         assert!(restored.state().restore_target.is_some());
         assert!(restored.state().frame.target.is_none());
         restored.restore();
@@ -305,9 +317,15 @@ mod tests {
         let store: SharedBrowserStore = Rc::new(RefCell::new(BrowserState::default()));
         let mut controller = BrowserController::new("tab1", "https://dsh.local", None, store);
         controller.load_url("file:///tmp/a");
-        assert_eq!(controller.state().address_failure, Some(BrowserAddressFailure::Protocol));
+        assert_eq!(
+            controller.state().address_failure,
+            Some(BrowserAddressFailure::Protocol)
+        );
         controller.load_url("example.com");
         assert_eq!(controller.state().address_failure, None);
-        assert!(matches!(controller.frame.navigation_state().navigation, BrowserNavigationStatus::Loading { .. }));
+        assert!(matches!(
+            controller.frame.navigation_state().navigation,
+            BrowserNavigationStatus::Loading { .. }
+        ));
     }
 }

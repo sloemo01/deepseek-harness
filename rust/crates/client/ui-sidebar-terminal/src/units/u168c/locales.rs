@@ -30,12 +30,24 @@ pub const ZH: &[(&str, &str)] = &[
     ("inputFull", "输入缓冲区已满，请重新连接后重试。"),
     ("attachmentEnded", "终端连接已结束，请重新连接。"),
     ("invalidOutput", "终端画面传输异常，请重新连接。"),
-    ("terminalLimit", "终端数量已达上限，请关闭不用的终端后重试。已退出的终端也计入数量。"),
+    (
+        "terminalLimit",
+        "终端数量已达上限，请关闭不用的终端后重试。已退出的终端也计入数量。",
+    ),
     ("badge.agent", "Agent"),
-    ("badge.agentHint", "由 Agent 打开。你一输入就由你接管，Agent 之后只能读取。"),
+    (
+        "badge.agentHint",
+        "由 Agent 打开。你一输入就由你接管，Agent 之后只能读取。",
+    ),
     ("badge.sandbox", "沙箱"),
-    ("badge.readOnlyHint", "命令在 Agent 的只读沙箱里运行，包括你在这里输入的命令。"),
-    ("badge.workspaceWriteHint", "命令在 Agent 的工作区沙箱里运行，包括你在这里输入的命令。"),
+    (
+        "badge.readOnlyHint",
+        "命令在 Agent 的只读沙箱里运行，包括你在这里输入的命令。",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "命令在 Agent 的工作区沙箱里运行，包括你在这里输入的命令。",
+    ),
 ];
 
 pub const EN: &[(&str, &str)] = &[
@@ -61,22 +73,52 @@ pub const EN: &[(&str, &str)] = &[
     ("rename", "Terminal name"),
     ("unavailable", "Unavailable"),
     ("retry", "Retry"),
-    ("cleanupFailed", "Terminal “{title}” could not be ended: {message}"),
-    ("missingTerminal", "This terminal no longer exists. Open a new terminal."),
-    ("inputFull", "The input buffer is full. Reconnect and try again."),
-    ("attachmentEnded", "The terminal connection ended. Reconnect to continue."),
-    ("invalidOutput", "The terminal screen could not be received. Reconnect to recover it."),
-    ("terminalLimit", "The terminal limit has been reached. Close unused terminals and try again. Exited terminals also count toward the limit."),
+    (
+        "cleanupFailed",
+        "Terminal “{title}” could not be ended: {message}",
+    ),
+    (
+        "missingTerminal",
+        "This terminal no longer exists. Open a new terminal.",
+    ),
+    (
+        "inputFull",
+        "The input buffer is full. Reconnect and try again.",
+    ),
+    (
+        "attachmentEnded",
+        "The terminal connection ended. Reconnect to continue.",
+    ),
+    (
+        "invalidOutput",
+        "The terminal screen could not be received. Reconnect to recover it.",
+    ),
+    (
+        "terminalLimit",
+        "The terminal limit has been reached. Close unused terminals and try again. Exited terminals also count toward the limit.",
+    ),
     ("badge.agent", "Agent"),
-    ("badge.agentHint", "Opened by the agent. Typing here takes over; the agent can then only read it."),
+    (
+        "badge.agentHint",
+        "Opened by the agent. Typing here takes over; the agent can then only read it.",
+    ),
     ("badge.sandbox", "Sandbox"),
-    ("badge.readOnlyHint", "Commands run in the agent's read-only sandbox, including commands you type here."),
-    ("badge.workspaceWriteHint", "Commands run in the agent's workspace sandbox, including commands you type here."),
+    (
+        "badge.readOnlyHint",
+        "Commands run in the agent's read-only sandbox, including commands you type here.",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "Commands run in the agent's workspace sandbox, including commands you type here.",
+    ),
 ];
 
 pub const JA: &[(&str, &str)] = &[
     ("shortcut.noSession", "先にセッションを選択してください"),
-    ("recoveryFailed", "ターミナルの復元に失敗しました: {message}"),
+    (
+        "recoveryFailed",
+        "ターミナルの復元に失敗しました: {message}",
+    ),
     ("retryRecovery", "ターミナルの復元を再試行"),
     ("shell", "シェルを選択"),
     ("shellLoading", "シェルを読み込み中…"),
@@ -97,27 +139,60 @@ pub const JA: &[(&str, &str)] = &[
     ("rename", "ターミナル名"),
     ("unavailable", "利用不可"),
     ("retry", "再試行"),
-    ("cleanupFailed", "ターミナル「{title}」を終了できませんでした: {message}"),
-    ("missingTerminal", "このターミナルはすでに存在しません。新しいターミナルを開いてください。"),
-    ("inputFull", "入力バッファがいっぱいです。再接続して再試行してください。"),
-    ("attachmentEnded", "ターミナル接続が終了しました。続行するには再接続してください。"),
-    ("invalidOutput", "ターミナル画面を受信できませんでした。再接続して復元してください。"),
-    ("terminalLimit", "ターミナルの上限に達しました。未使用のターミナルを閉じて再試行してください。終了したターミナルも上限に含まれます。"),
+    (
+        "cleanupFailed",
+        "ターミナル「{title}」を終了できませんでした: {message}",
+    ),
+    (
+        "missingTerminal",
+        "このターミナルはすでに存在しません。新しいターミナルを開いてください。",
+    ),
+    (
+        "inputFull",
+        "入力バッファがいっぱいです。再接続して再試行してください。",
+    ),
+    (
+        "attachmentEnded",
+        "ターミナル接続が終了しました。続行するには再接続してください。",
+    ),
+    (
+        "invalidOutput",
+        "ターミナル画面を受信できませんでした。再接続して復元してください。",
+    ),
+    (
+        "terminalLimit",
+        "ターミナルの上限に達しました。未使用のターミナルを閉じて再試行してください。終了したターミナルも上限に含まれます。",
+    ),
     ("badge.agent", "エージェント"),
-    ("badge.agentHint", "エージェントが開きました。ここで入力すると操作を引き継ぎ、以後エージェントは読み取りのみ可能になります。"),
+    (
+        "badge.agentHint",
+        "エージェントが開きました。ここで入力すると操作を引き継ぎ、以後エージェントは読み取りのみ可能になります。",
+    ),
     ("badge.sandbox", "サンドボックス"),
-    ("badge.readOnlyHint", "コマンドはエージェントの読み取り専用サンドボックスで実行されます（ここで入力したコマンドも含みます）。"),
-    ("badge.workspaceWriteHint", "コマンドはエージェントのワークスペースサンドボックスで実行されます（ここで入力したコマンドも含みます）。"),
+    (
+        "badge.readOnlyHint",
+        "コマンドはエージェントの読み取り専用サンドボックスで実行されます（ここで入力したコマンドも含みます）。",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "コマンドはエージェントのワークスペースサンドボックスで実行されます（ここで入力したコマンドも含みます）。",
+    ),
 ];
 
 pub const ES: &[(&str, &str)] = &[
     ("shortcut.noSession", "Seleccione una sesión primero"),
-    ("recoveryFailed", "Falló la recuperación del terminal: {message}"),
+    (
+        "recoveryFailed",
+        "Falló la recuperación del terminal: {message}",
+    ),
     ("retryRecovery", "Reintentar la recuperación del terminal"),
     ("shell", "Elige concha"),
     ("shellLoading", "Cargando proyectiles…"),
     ("shellEmpty", "No hay conchas disponibles"),
-    ("description", "Ejecutar comandos en el espacio de trabajo de sesión"),
+    (
+        "description",
+        "Ejecutar comandos en el espacio de trabajo de sesión",
+    ),
     ("title", "terminales"),
     ("new", "Nueva terminal"),
     ("loading", "Entorno de terminal de lectura..."),
@@ -133,27 +208,60 @@ pub const ES: &[(&str, &str)] = &[
     ("rename", "Nombre del terminal"),
     ("unavailable", "No disponible"),
     ("retry", "Reintentar"),
-    ("cleanupFailed", "No se pudo finalizar el terminal “{title}”: {message}"),
-    ("missingTerminal", "Esta terminal ya no existe. Abra una nueva terminal."),
-    ("inputFull", "El búfer de entrada está lleno. Vuelve a conectarte y vuelve a intentarlo."),
-    ("attachmentEnded", "La conexión del terminal terminó. Vuelva a conectarse para continuar."),
-    ("invalidOutput", "No se pudo recibir la pantalla del terminal. Vuelva a conectarse para recuperarlo."),
-    ("terminalLimit", "Se ha alcanzado el límite terminal. Cierre los terminales no utilizados y vuelva a intentarlo. Las terminales salidas también cuentan para el límite."),
+    (
+        "cleanupFailed",
+        "No se pudo finalizar el terminal “{title}”: {message}",
+    ),
+    (
+        "missingTerminal",
+        "Esta terminal ya no existe. Abra una nueva terminal.",
+    ),
+    (
+        "inputFull",
+        "El búfer de entrada está lleno. Vuelve a conectarte y vuelve a intentarlo.",
+    ),
+    (
+        "attachmentEnded",
+        "La conexión del terminal terminó. Vuelva a conectarse para continuar.",
+    ),
+    (
+        "invalidOutput",
+        "No se pudo recibir la pantalla del terminal. Vuelva a conectarse para recuperarlo.",
+    ),
+    (
+        "terminalLimit",
+        "Se ha alcanzado el límite terminal. Cierre los terminales no utilizados y vuelva a intentarlo. Las terminales salidas también cuentan para el límite.",
+    ),
     ("badge.agent", "Agente"),
-    ("badge.agentHint", "Abierto por el agente. Al escribir aquí toma el control; después el agente solo podrá leerlo."),
+    (
+        "badge.agentHint",
+        "Abierto por el agente. Al escribir aquí toma el control; después el agente solo podrá leerlo.",
+    ),
     ("badge.sandbox", "Sandbox"),
-    ("badge.readOnlyHint", "Los comandos se ejecutan en el sandbox de solo lectura del agente, incluidos los que escriba aquí."),
-    ("badge.workspaceWriteHint", "Los comandos se ejecutan en el sandbox del espacio de trabajo del agente, incluidos los que escriba aquí."),
+    (
+        "badge.readOnlyHint",
+        "Los comandos se ejecutan en el sandbox de solo lectura del agente, incluidos los que escriba aquí.",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "Los comandos se ejecutan en el sandbox del espacio de trabajo del agente, incluidos los que escriba aquí.",
+    ),
 ];
 
 pub const FR: &[(&str, &str)] = &[
     ("shortcut.noSession", "Sélectionnez d'abord une session"),
-    ("recoveryFailed", "Échec de la récupération du terminal : {message}"),
+    (
+        "recoveryFailed",
+        "Échec de la récupération du terminal : {message}",
+    ),
     ("retryRecovery", "Réessayez la récupération du terminal"),
     ("shell", "Choisissez la coque"),
     ("shellLoading", "Chargement des obus…"),
     ("shellEmpty", "Aucune coquille disponible"),
-    ("description", "Exécuter des commandes dans l’espace de travail de la session"),
+    (
+        "description",
+        "Exécuter des commandes dans l’espace de travail de la session",
+    ),
     ("title", "Borne"),
     ("new", "Nouvelle borne"),
     ("loading", "Environnement du terminal de lecture…"),
@@ -169,27 +277,63 @@ pub const FR: &[(&str, &str)] = &[
     ("rename", "Nom du terminal"),
     ("unavailable", "Indisponible"),
     ("retry", "Réessayer"),
-    ("cleanupFailed", "Le terminal « {title} » n'a pas pu être terminé : {message}"),
-    ("missingTerminal", "Ce terminal n'existe plus. Ouvrez un nouveau terminal."),
-    ("inputFull", "Le tampon d'entrée est plein. Reconnectez-vous et réessayez."),
-    ("attachmentEnded", "La connexion du terminal est terminée. Reconnectez-vous pour continuer."),
-    ("invalidOutput", "L'écran du terminal n'a pas pu être reçu. Reconnectez-vous pour le récupérer."),
-    ("terminalLimit", "La limite terminale a été atteinte. Fermez les terminaux inutilisés et réessayez. Les terminaux sortis comptent également dans la limite."),
+    (
+        "cleanupFailed",
+        "Le terminal « {title} » n'a pas pu être terminé : {message}",
+    ),
+    (
+        "missingTerminal",
+        "Ce terminal n'existe plus. Ouvrez un nouveau terminal.",
+    ),
+    (
+        "inputFull",
+        "Le tampon d'entrée est plein. Reconnectez-vous et réessayez.",
+    ),
+    (
+        "attachmentEnded",
+        "La connexion du terminal est terminée. Reconnectez-vous pour continuer.",
+    ),
+    (
+        "invalidOutput",
+        "L'écran du terminal n'a pas pu être reçu. Reconnectez-vous pour le récupérer.",
+    ),
+    (
+        "terminalLimit",
+        "La limite terminale a été atteinte. Fermez les terminaux inutilisés et réessayez. Les terminaux sortis comptent également dans la limite.",
+    ),
     ("badge.agent", "Agent"),
-    ("badge.agentHint", "Ouvert par l’agent. Saisir du texte ici vous en donne le contrôle ; l’agent ne peut ensuite que le lire."),
+    (
+        "badge.agentHint",
+        "Ouvert par l’agent. Saisir du texte ici vous en donne le contrôle ; l’agent ne peut ensuite que le lire.",
+    ),
     ("badge.sandbox", "Sandbox"),
-    ("badge.readOnlyHint", "Les commandes s’exécutent dans le sandbox en lecture seule de l’agent, y compris celles que vous saisissez ici."),
-    ("badge.workspaceWriteHint", "Les commandes s’exécutent dans le sandbox de l’espace de travail de l’agent, y compris celles que vous saisissez ici."),
+    (
+        "badge.readOnlyHint",
+        "Les commandes s’exécutent dans le sandbox en lecture seule de l’agent, y compris celles que vous saisissez ici.",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "Les commandes s’exécutent dans le sandbox de l’espace de travail de l’agent, y compris celles que vous saisissez ici.",
+    ),
 ];
 
 pub const DE: &[(&str, &str)] = &[
     ("shortcut.noSession", "Wählen Sie zunächst eine Sitzung aus"),
-    ("recoveryFailed", "Terminalwiederherstellung fehlgeschlagen: {message}"),
-    ("retryRecovery", "Versuchen Sie die Terminalwiederherstellung erneut"),
+    (
+        "recoveryFailed",
+        "Terminalwiederherstellung fehlgeschlagen: {message}",
+    ),
+    (
+        "retryRecovery",
+        "Versuchen Sie die Terminalwiederherstellung erneut",
+    ),
     ("shell", "Wählen Sie Shell"),
     ("shellLoading", "Granaten werden geladen…"),
     ("shellEmpty", "Keine Muscheln verfügbar"),
-    ("description", "Führen Sie Befehle im Sitzungsarbeitsbereich aus"),
+    (
+        "description",
+        "Führen Sie Befehle im Sitzungsarbeitsbereich aus",
+    ),
     ("title", "Terminal"),
     ("new", "Neues Terminal"),
     ("loading", "Terminalumgebung lesen…"),
@@ -205,23 +349,56 @@ pub const DE: &[(&str, &str)] = &[
     ("rename", "Terminalname"),
     ("unavailable", "Nicht verfügbar"),
     ("retry", "Erneut versuchen"),
-    ("cleanupFailed", "Terminal „{title}“ konnte nicht beendet werden: {message}"),
-    ("missingTerminal", "Dieses Terminal existiert nicht mehr. Öffnen Sie ein neues Terminal."),
-    ("inputFull", "Der Eingabepuffer ist voll. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut."),
-    ("attachmentEnded", "Die Terminalverbindung wurde beendet. Stellen Sie die Verbindung wieder her, um fortzufahren."),
-    ("invalidOutput", "Der Terminalbildschirm konnte nicht empfangen werden. Stellen Sie die Verbindung wieder her, um es wiederherzustellen."),
-    ("terminalLimit", "Das Endlimit wurde erreicht. Schließen Sie nicht verwendete Terminals und versuchen Sie es erneut. Auch verlassene Terminals werden auf das Limit angerechnet."),
+    (
+        "cleanupFailed",
+        "Terminal „{title}“ konnte nicht beendet werden: {message}",
+    ),
+    (
+        "missingTerminal",
+        "Dieses Terminal existiert nicht mehr. Öffnen Sie ein neues Terminal.",
+    ),
+    (
+        "inputFull",
+        "Der Eingabepuffer ist voll. Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.",
+    ),
+    (
+        "attachmentEnded",
+        "Die Terminalverbindung wurde beendet. Stellen Sie die Verbindung wieder her, um fortzufahren.",
+    ),
+    (
+        "invalidOutput",
+        "Der Terminalbildschirm konnte nicht empfangen werden. Stellen Sie die Verbindung wieder her, um es wiederherzustellen.",
+    ),
+    (
+        "terminalLimit",
+        "Das Endlimit wurde erreicht. Schließen Sie nicht verwendete Terminals und versuchen Sie es erneut. Auch verlassene Terminals werden auf das Limit angerechnet.",
+    ),
     ("badge.agent", "Agent"),
-    ("badge.agentHint", "Vom Agenten geöffnet. Wenn Sie hier tippen, übernehmen Sie die Kontrolle; der Agent kann es danach nur noch lesen."),
+    (
+        "badge.agentHint",
+        "Vom Agenten geöffnet. Wenn Sie hier tippen, übernehmen Sie die Kontrolle; der Agent kann es danach nur noch lesen.",
+    ),
     ("badge.sandbox", "Sandbox"),
-    ("badge.readOnlyHint", "Befehle laufen in der schreibgeschützten Sandbox des Agenten, auch Befehle, die Sie hier eingeben."),
-    ("badge.workspaceWriteHint", "Befehle laufen in der Arbeitsbereich-Sandbox des Agenten, auch Befehle, die Sie hier eingeben."),
+    (
+        "badge.readOnlyHint",
+        "Befehle laufen in der schreibgeschützten Sandbox des Agenten, auch Befehle, die Sie hier eingeben.",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "Befehle laufen in der Arbeitsbereich-Sandbox des Agenten, auch Befehle, die Sie hier eingeben.",
+    ),
 ];
 
 pub const RU: &[(&str, &str)] = &[
     ("shortcut.noSession", "Сначала выберите сеанс"),
-    ("recoveryFailed", "Восстановление терминала не удалось: {message}"),
-    ("retryRecovery", "Повторить попытку восстановления терминала"),
+    (
+        "recoveryFailed",
+        "Восстановление терминала не удалось: {message}",
+    ),
+    (
+        "retryRecovery",
+        "Повторить попытку восстановления терминала",
+    ),
     ("shell", "Выбрать оболочку"),
     ("shellLoading", "Загрузка снарядов…"),
     ("shellEmpty", "Нет доступных ракушек"),
@@ -241,27 +418,63 @@ pub const RU: &[(&str, &str)] = &[
     ("rename", "Имя терминала"),
     ("unavailable", "Недоступно"),
     ("retry", "Повторить"),
-    ("cleanupFailed", "Терминал «{title}» не удалось завершить: {message}"),
-    ("missingTerminal", "Этого терминала больше не существует. Откройте новый терминал."),
-    ("inputFull", "Входной буфер заполнен. Подключитесь и повторите попытку."),
-    ("attachmentEnded", "Терминальное соединение завершилось. Подключитесь повторно, чтобы продолжить."),
-    ("invalidOutput", "Не удалось получить экран терминала. Повторно подключитесь, чтобы восстановить его."),
-    ("terminalLimit", "Достигнут лимит терминала. Закройте неиспользуемые терминалы и повторите попытку. Вышедшие терминалы также учитываются в лимите."),
+    (
+        "cleanupFailed",
+        "Терминал «{title}» не удалось завершить: {message}",
+    ),
+    (
+        "missingTerminal",
+        "Этого терминала больше не существует. Откройте новый терминал.",
+    ),
+    (
+        "inputFull",
+        "Входной буфер заполнен. Подключитесь и повторите попытку.",
+    ),
+    (
+        "attachmentEnded",
+        "Терминальное соединение завершилось. Подключитесь повторно, чтобы продолжить.",
+    ),
+    (
+        "invalidOutput",
+        "Не удалось получить экран терминала. Повторно подключитесь, чтобы восстановить его.",
+    ),
+    (
+        "terminalLimit",
+        "Достигнут лимит терминала. Закройте неиспользуемые терминалы и повторите попытку. Вышедшие терминалы также учитываются в лимите.",
+    ),
     ("badge.agent", "Агент"),
-    ("badge.agentHint", "Открыт агентом. Если вы начнёте вводить здесь, управление перейдёт к вам; после этого агент сможет только читать его."),
+    (
+        "badge.agentHint",
+        "Открыт агентом. Если вы начнёте вводить здесь, управление перейдёт к вам; после этого агент сможет только читать его.",
+    ),
     ("badge.sandbox", "Песочница"),
-    ("badge.readOnlyHint", "Команды выполняются в песочнице агента только для чтения, включая команды, которые вы вводите здесь."),
-    ("badge.workspaceWriteHint", "Команды выполняются в песочнице рабочей области агента, включая команды, которые вы вводите здесь."),
+    (
+        "badge.readOnlyHint",
+        "Команды выполняются в песочнице агента только для чтения, включая команды, которые вы вводите здесь.",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "Команды выполняются в песочнице рабочей области агента, включая команды, которые вы вводите здесь.",
+    ),
 ];
 
 pub const PT: &[(&str, &str)] = &[
     ("shortcut.noSession", "Selecione uma sessão primeiro"),
-    ("recoveryFailed", "Falha na recuperação do terminal: {message}"),
-    ("retryRecovery", "Tentar novamente a recuperação do terminal"),
+    (
+        "recoveryFailed",
+        "Falha na recuperação do terminal: {message}",
+    ),
+    (
+        "retryRecovery",
+        "Tentar novamente a recuperação do terminal",
+    ),
     ("shell", "Escolha a concha"),
     ("shellLoading", "Carregando conchas…"),
     ("shellEmpty", "Não há conchas disponíveis"),
-    ("description", "Execute comandos no espaço de trabalho Sessão"),
+    (
+        "description",
+        "Execute comandos no espaço de trabalho Sessão",
+    ),
     ("title", "Terminais"),
     ("new", "Novo terminal"),
     ("loading", "Lendo o ambiente do terminal…"),
@@ -277,17 +490,44 @@ pub const PT: &[(&str, &str)] = &[
     ("rename", "Nome do terminal"),
     ("unavailable", "Indisponível"),
     ("retry", "Tentar novamente"),
-    ("cleanupFailed", "O terminal “{title}” não pôde ser finalizado: {message}"),
-    ("missingTerminal", "Este terminal não existe mais. Abra um novo terminal."),
-    ("inputFull", "O buffer de entrada está cheio. Reconecte e tente novamente."),
-    ("attachmentEnded", "A conexão do terminal terminou. Reconecte para continuar."),
-    ("invalidOutput", "A tela do terminal não pôde ser recebida. Reconecte para recuperá-lo."),
-    ("terminalLimit", "O limite terminal foi atingido. Feche os terminais não utilizados e tente novamente. Os terminais encerrados também contam para o limite."),
+    (
+        "cleanupFailed",
+        "O terminal “{title}” não pôde ser finalizado: {message}",
+    ),
+    (
+        "missingTerminal",
+        "Este terminal não existe mais. Abra um novo terminal.",
+    ),
+    (
+        "inputFull",
+        "O buffer de entrada está cheio. Reconecte e tente novamente.",
+    ),
+    (
+        "attachmentEnded",
+        "A conexão do terminal terminou. Reconecte para continuar.",
+    ),
+    (
+        "invalidOutput",
+        "A tela do terminal não pôde ser recebida. Reconecte para recuperá-lo.",
+    ),
+    (
+        "terminalLimit",
+        "O limite terminal foi atingido. Feche os terminais não utilizados e tente novamente. Os terminais encerrados também contam para o limite.",
+    ),
     ("badge.agent", "Agente"),
-    ("badge.agentHint", "Aberto pelo agente. Digitar aqui assume o controle; depois o agente só poderá lê-lo."),
+    (
+        "badge.agentHint",
+        "Aberto pelo agente. Digitar aqui assume o controle; depois o agente só poderá lê-lo.",
+    ),
     ("badge.sandbox", "Sandbox"),
-    ("badge.readOnlyHint", "Os comandos são executados no sandbox somente leitura do agente, incluindo os que você digitar aqui."),
-    ("badge.workspaceWriteHint", "Os comandos são executados no sandbox do espaço de trabalho do agente, incluindo os que você digitar aqui."),
+    (
+        "badge.readOnlyHint",
+        "Os comandos são executados no sandbox somente leitura do agente, incluindo os que você digitar aqui.",
+    ),
+    (
+        "badge.workspaceWriteHint",
+        "Os comandos são executados no sandbox do espaço de trabalho do agente, incluindo os que você digitar aqui.",
+    ),
 ];
 
 /// Exact fallback chain used by the TypeScript locale service: active language, English, then the zh key set.
@@ -295,7 +535,10 @@ pub const PT: &[(&str, &str)] = &[
 pub fn translate(locale: Locale, key: &str) -> Option<&'static str> {
     for candidate in [locale, Locale::En, Locale::Zh] {
         let table = table(candidate);
-        if let Some((_, value)) = table.iter().find(|(candidate_key, _)| *candidate_key == key) {
+        if let Some((_, value)) = table
+            .iter()
+            .find(|(candidate_key, _)| *candidate_key == key)
+        {
             return Some(value);
         }
     }

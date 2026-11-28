@@ -120,8 +120,12 @@ pub fn terminal_status(state: &TerminalViewState) -> Option<TerminalStatus> {
         TerminalPhase::Connecting => Some(TerminalStatus::Connecting),
         TerminalPhase::Disconnected => Some(TerminalStatus::Disconnected),
         TerminalPhase::Closed => Some(TerminalStatus::Closed),
-        _ if state.process_state == Some(TerminalProcessState::Exited) => Some(TerminalStatus::Exited(state.exit_code)),
-        _ if state.process_state == Some(TerminalProcessState::Failed) => Some(TerminalStatus::Unavailable),
+        _ if state.process_state == Some(TerminalProcessState::Exited) => {
+            Some(TerminalStatus::Exited(state.exit_code))
+        }
+        _ if state.process_state == Some(TerminalProcessState::Failed) => {
+            Some(TerminalStatus::Unavailable)
+        }
         _ => None,
     }
 }
@@ -146,7 +150,14 @@ pub fn is_typed_input(data: &str, milliseconds_since_gesture: u64) -> bool {
 }
 
 /// Fit the terminal grid into measured room while respecting host maxima.
-pub fn fit_grid(width: f32, height: f32, cell_width: f32, cell_height: f32, max_cols: u16, max_rows: u16) -> Option<(u16, u16)> {
+pub fn fit_grid(
+    width: f32,
+    height: f32,
+    cell_width: f32,
+    cell_height: f32,
+    max_cols: u16,
+    max_rows: u16,
+) -> Option<(u16, u16)> {
     if width <= 0.0 || height <= 0.0 || cell_width <= 0.0 || cell_height <= 0.0 {
         return None;
     }
@@ -188,29 +199,57 @@ pub struct ShellMenuItem {
 pub fn shell_menu_items(state: &ShellMenuState) -> Vec<ShellMenuItem> {
     match state {
         ShellMenuState::Loading => vec![ShellMenuItem {
-            id: "loading".into(), label_key_or_text: "shellLoading".into(), disabled: true, selected: false, retry: false,
+            id: "loading".into(),
+            label_key_or_text: "shellLoading".into(),
+            disabled: true,
+            selected: false,
+            retry: false,
         }],
         ShellMenuState::Failed(message) => vec![
-            ShellMenuItem { id: "error".into(), label_key_or_text: message.clone(), disabled: true, selected: false, retry: false },
-            ShellMenuItem { id: "retry".into(), label_key_or_text: "retry".into(), disabled: false, selected: false, retry: true },
+            ShellMenuItem {
+                id: "error".into(),
+                label_key_or_text: message.clone(),
+                disabled: true,
+                selected: false,
+                retry: false,
+            },
+            ShellMenuItem {
+                id: "retry".into(),
+                label_key_or_text: "retry".into(),
+                disabled: false,
+                selected: false,
+                retry: true,
+            },
         ],
         ShellMenuState::Ready(choices) if choices.shells.is_empty() => vec![ShellMenuItem {
-            id: "empty".into(), label_key_or_text: "shellEmpty".into(), disabled: true, selected: false, retry: false,
-        }],
-        ShellMenuState::Ready(choices) => choices.shells.iter().map(|shell| ShellMenuItem {
-            id: shell.path.clone(),
-            label_key_or_text: shell.name.clone(),
-            disabled: false,
-            selected: choices.selected_shell.as_deref() == Some(shell.path.as_str()),
+            id: "empty".into(),
+            label_key_or_text: "shellEmpty".into(),
+            disabled: true,
+            selected: false,
             retry: false,
-        }).collect(),
+        }],
+        ShellMenuState::Ready(choices) => choices
+            .shells
+            .iter()
+            .map(|shell| ShellMenuItem {
+                id: shell.path.clone(),
+                label_key_or_text: shell.name.clone(),
+                disabled: false,
+                selected: choices.selected_shell.as_deref() == Some(shell.path.as_str()),
+                retry: false,
+            })
+            .collect(),
     }
 }
 
 /// Rename editor semantics: Enter commits, Escape cancels, blank/unchanged is ignored.
 pub fn rename_commit(input: &str, current: &str) -> Option<String> {
     let next = input.trim();
-    if next.is_empty() || next == current { None } else { Some(next.chars().take(120).collect()) }
+    if next.is_empty() || next == current {
+        None
+    } else {
+        Some(next.chars().take(120).collect())
+    }
 }
 
 #[cfg(test)]

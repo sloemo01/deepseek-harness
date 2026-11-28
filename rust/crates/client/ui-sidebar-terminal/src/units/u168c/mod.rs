@@ -13,9 +13,11 @@ pub mod view;
 
 pub use model::{
     LaunchShell, SandboxMode, ShellMenuItem, ShellMenuState, TERMINAL_ID, TERMINAL_KIND,
-    TYPED_INPUT_WINDOW_MS, TerminalIssue, TerminalLaunchShells, TerminalPhase, TerminalProcessState,
-    TerminalStatus, TerminalViewState, fit_grid, is_typed_input, rename_commit, shell_menu_items,
-    status_locale_key, terminal_status,
+    TYPED_INPUT_WINDOW_MS, TerminalIssue, TerminalLaunchShells, TerminalPhase,
+    TerminalProcessState, TerminalStatus, TerminalViewState, fit_grid, is_typed_input,
+    rename_commit, shell_menu_items, status_locale_key, terminal_status,
 };
-pub use theme::{TerminalTheme, color_channels, color_index, cursor_colors, luminance, opaque_color, osc_color};
+pub use theme::{
+    TerminalTheme, color_channels, color_index, cursor_colors, luminance, opaque_color, osc_color,
+};
 pub use view::{TerminalBodyView, terminal_copy, terminal_title_parts};

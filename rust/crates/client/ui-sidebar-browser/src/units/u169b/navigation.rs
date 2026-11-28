@@ -1,7 +1,8 @@
 //! Bounded application-known navigation history.
 
 use super::model::{
-    BrowserLoadRequest, BrowserNavigationStatus, BrowserTabState, BrowserTarget, current_browser_target,
+    BrowserLoadRequest, BrowserNavigationStatus, BrowserTabState, BrowserTarget,
+    current_browser_target,
 };
 
 /// Maximum retained application-known navigation entries per tab.
@@ -42,13 +43,21 @@ impl BrowserNavigation {
 
     /// Add a controlled target and discard its stale forward branch.
     pub fn navigate(&mut self, target: BrowserTarget) -> BrowserLoadRequest {
-        let mut entries = self.value.entries[..usize::try_from(self.value.index + 1).unwrap_or(0)].to_vec();
+        let mut entries =
+            self.value.entries[..usize::try_from(self.value.index + 1).unwrap_or(0)].to_vec();
         entries.push(target.clone());
         if entries.len() > MAX_BROWSER_HISTORY {
             entries.drain(..entries.len() - MAX_BROWSER_HISTORY);
         }
         let index = entries.len() as isize - 1;
-        self.request(target, BrowserTabState { entries, index, ..self.value.clone() })
+        self.request(
+            target,
+            BrowserTabState {
+                entries,
+                index,
+                ..self.value.clone()
+            },
+        )
     }
 
     /// Select the preceding application-known target.
@@ -58,7 +67,13 @@ impl BrowserNavigation {
         }
         let index = self.value.index - 1;
         let target = self.value.entries.get(index as usize)?.clone();
-        Some(self.request(target, BrowserTabState { index, ..self.value.clone() }))
+        Some(self.request(
+            target,
+            BrowserTabState {
+                index,
+                ..self.value.clone()
+            },
+        ))
     }
 
     /// Select the following application-known target.
@@ -68,7 +83,13 @@ impl BrowserNavigation {
         }
         let index = self.value.index + 1;
         let target = self.value.entries.get(index as usize)?.clone();
-        Some(self.request(target, BrowserTabState { index, ..self.value.clone() }))
+        Some(self.request(
+            target,
+            BrowserTabState {
+                index,
+                ..self.value.clone()
+            },
+        ))
     }
 
     /// Start another load of the selected target without adding an entry.
@@ -91,7 +112,12 @@ impl BrowserNavigation {
     }
 
     fn request(&mut self, target: BrowserTarget, basis: BrowserTabState) -> BrowserLoadRequest {
-        let revision = self.value.request.as_ref().map_or(0, |request| request.revision) + 1;
+        let revision = self
+            .value
+            .request
+            .as_ref()
+            .map_or(0, |request| request.revision)
+            + 1;
         let request = BrowserLoadRequest { revision, target };
         self.value = BrowserTabState {
             request: Some(request.clone()),
@@ -135,7 +161,11 @@ mod tests {
     use crate::units::u169b::model::BrowserTargetKind;
 
     fn target(url: &str) -> BrowserTarget {
-        BrowserTarget { kind: BrowserTargetKind::Https, url: url.into(), title: url.into() }
+        BrowserTarget {
+            kind: BrowserTargetKind::Https,
+            url: url.into(),
+            title: url.into(),
+        }
     }
 
     #[test]
@@ -155,7 +185,10 @@ mod tests {
         let revision = navigation.reload().unwrap().revision;
         navigation.frame_loaded(revision);
         navigation.frame_loaded(revision);
-        assert!(matches!(navigation.snapshot().navigation, BrowserNavigationStatus::Unknown { .. }));
+        assert!(matches!(
+            navigation.snapshot().navigation,
+            BrowserNavigationStatus::Unknown { .. }
+        ));
         assert!(!navigation.can_go_back());
     }
 }

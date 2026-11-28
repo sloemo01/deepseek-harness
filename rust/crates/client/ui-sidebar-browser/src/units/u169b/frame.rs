@@ -6,7 +6,10 @@
 //! sidebar browser's externally visible navigation, persistence, sandbox and
 //! failure semantics independent of any WebView or browser toolkit.
 
-use super::model::{BrowserLoadRequest, BrowserNavigationStatus, BrowserTabState, BrowserTarget, current_browser_target};
+use super::model::{
+    BrowserLoadRequest, BrowserNavigationStatus, BrowserTabState, BrowserTarget,
+    current_browser_target,
+};
 use super::navigation::BrowserNavigation;
 
 /// A loading failure, optionally carrying the underlying browser's diagnostic.
@@ -88,7 +91,11 @@ impl MemoryBrowserFrame {
 
     pub fn state(&self) -> BrowserFrameState {
         let state = self.navigation.snapshot();
-        let target = if self.started { current_browser_target(Some(state)).cloned() } else { None };
+        let target = if self.started {
+            current_browser_target(Some(state)).cloned()
+        } else {
+            None
+        };
         BrowserFrameState {
             address: if target.is_none() {
                 BrowserAddressState::Empty
@@ -97,7 +104,8 @@ impl MemoryBrowserFrame {
             } else {
                 BrowserAddressState::Requested
             },
-            loading: matches!(state.navigation, BrowserNavigationStatus::Loading { .. }) && self.error.is_none(),
+            loading: matches!(state.navigation, BrowserNavigationStatus::Loading { .. })
+                && self.error.is_none(),
             can_go_back: self.navigation.can_go_back(),
             can_go_forward: self.navigation.can_go_forward(),
             error: self.error.clone(),
@@ -118,7 +126,10 @@ impl MemoryBrowserFrame {
         if self.disposed {
             return;
         }
-        let request = if current_browser_target(Some(self.navigation.snapshot())).map(|current| current.url.as_str()) == Some(target.url.as_str()) {
+        let request = if current_browser_target(Some(self.navigation.snapshot()))
+            .map(|current| current.url.as_str())
+            == Some(target.url.as_str())
+        {
             self.navigation.reload()
         } else {
             Some(self.navigation.navigate(target))
@@ -171,8 +182,21 @@ impl MemoryBrowserFrame {
     }
 
     /// Publish a failure only for the current document generation.
-    pub fn handle_load_failed(&mut self, revision: u64, code: Option<i32>, description: Option<String>) {
-        if self.disposed || self.navigation.snapshot().request.as_ref().map(|request| request.revision) != Some(revision) {
+    pub fn handle_load_failed(
+        &mut self,
+        revision: u64,
+        code: Option<i32>,
+        description: Option<String>,
+    ) {
+        if self.disposed
+            || self
+                .navigation
+                .snapshot()
+                .request
+                .as_ref()
+                .map(|request| request.revision)
+                != Some(revision)
+        {
             return;
         }
         self.error = Some(BrowserLoadError { code, description });

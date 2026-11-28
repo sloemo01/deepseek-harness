@@ -3,9 +3,22 @@
 use std::collections::BTreeMap;
 
 pub const ANSI_KEYS: [&str; 16] = [
-    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
-    "brightBlack", "brightRed", "brightGreen", "brightYellow", "brightBlue", "brightMagenta",
-    "brightCyan", "brightWhite",
+    "black",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "magenta",
+    "cyan",
+    "white",
+    "brightBlack",
+    "brightRed",
+    "brightGreen",
+    "brightYellow",
+    "brightBlue",
+    "brightMagenta",
+    "brightCyan",
+    "brightWhite",
 ];
 pub const SPECIAL_KEYS: [&str; 3] = ["foreground", "background", "cursor"];
 
@@ -27,9 +40,13 @@ impl TerminalTheme {
             return;
         }
         for (key, value) in [
-            ("background", background), ("foreground", foreground), ("cursor", foreground),
-            ("cursorAccent", background), ("selectionBackground", foreground),
-            ("selectionForeground", background), ("selectionInactiveBackground", foreground),
+            ("background", background),
+            ("foreground", foreground),
+            ("cursor", foreground),
+            ("cursorAccent", background),
+            ("selectionBackground", foreground),
+            ("selectionForeground", background),
+            ("selectionInactiveBackground", foreground),
         ] {
             self.defaults.insert(key.into(), value.into());
         }
@@ -37,7 +54,10 @@ impl TerminalTheme {
 
     /// Preferred cursor color after the initial DSH update, including OSC 12 overrides.
     pub fn cursor(&self) -> Option<&str> {
-        self.special.get("cursor").or(self.defaults.get("cursor")).map(String::as_str)
+        self.special
+            .get("cursor")
+            .or(self.defaults.get("cursor"))
+            .map(String::as_str)
     }
 
     /// Feed one complete OSC command. Returns whether it mutated the palette.
@@ -73,7 +93,9 @@ impl TerminalTheme {
                 let offset = usize::from((code - 10) as u8);
                 let mut changed = false;
                 for (i, part) in data.split(';').enumerate() {
-                    if let (Some(target), Some(color)) = (SPECIAL_KEYS.get(offset + i), osc_color(part)) {
+                    if let (Some(target), Some(color)) =
+                        (SPECIAL_KEYS.get(offset + i), osc_color(part))
+                    {
                         self.special.insert(*target, color);
                         changed = true;
                     }
@@ -95,7 +117,9 @@ impl TerminalTheme {
             out.insert((*key).into(), value.clone());
         }
         for (index, color) in &self.indexed {
-            let name = ANSI_KEYS.get(usize::from(*index)).map_or_else(|| format!("extended{index}"), |name| (*name).into());
+            let name = ANSI_KEYS
+                .get(usize::from(*index))
+                .map_or_else(|| format!("extended{index}"), |name| (*name).into());
             out.insert(name, color.clone());
         }
         out
@@ -113,7 +137,11 @@ pub fn color_index(value: &str) -> Option<u8> {
 pub fn osc_color(value: &str) -> Option<String> {
     if let Some(rest) = value.strip_prefix("rgb:") {
         let channels: Vec<_> = rest.split('/').collect();
-        if channels.len() != 3 || channels.iter().any(|c| c.is_empty() || c.len() > 4 || !c.bytes().all(|b| b.is_ascii_hexdigit())) {
+        if channels.len() != 3
+            || channels
+                .iter()
+                .any(|c| c.is_empty() || c.len() > 4 || !c.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
             return None;
         }
         let width = channels[0].len();
@@ -129,7 +157,11 @@ pub fn osc_color(value: &str) -> Option<String> {
         return Some(out);
     }
     let hex = value.strip_prefix('#')?;
-    if hex.len() % 3 != 0 || hex.is_empty() || hex.len() > 12 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+    if hex.len() % 3 != 0
+        || hex.is_empty()
+        || hex.len() > 12
+        || !hex.bytes().all(|b| b.is_ascii_hexdigit())
+    {
         return None;
     }
     let width = hex.len() / 3;
@@ -152,32 +184,54 @@ pub fn color_channels(color: &str) -> Option<[f32; 4]> {
         let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok().map(f32::from);
         return Some([channel(0)?, channel(2)?, channel(4)?, 255.0]);
     }
-    let inner = color.strip_prefix("rgba(").or_else(|| color.strip_prefix("rgb("))?.strip_suffix(')')?;
-    let values: Vec<f32> = inner.split(',').filter_map(|v| v.trim().parse().ok()).collect();
+    let inner = color
+        .strip_prefix("rgba(")
+        .or_else(|| color.strip_prefix("rgb("))?
+        .strip_suffix(')')?;
+    let values: Vec<f32> = inner
+        .split(',')
+        .filter_map(|v| v.trim().parse().ok())
+        .collect();
     if values.len() < 3 {
         return None;
     }
-    let alpha = if color.starts_with("rgba(") { values.get(3).copied().unwrap_or(1.0) * 255.0 } else { 255.0 };
+    let alpha = if color.starts_with("rgba(") {
+        values.get(3).copied().unwrap_or(1.0) * 255.0
+    } else {
+        255.0
+    };
     Some([values[0], values[1], values[2], alpha])
 }
 
 /// Composite an sRGB color over an opaque background.
 pub fn opaque_color(color: &str, background: &str) -> String {
-    let Some(rgba) = color_channels(color) else { return color.into() };
+    let Some(rgba) = color_channels(color) else {
+        return color.into();
+    };
     if rgba[3] >= 255.0 {
         return color.into();
     }
-    let Some(surface) = color_channels(background) else { return color.into() };
+    let Some(surface) = color_channels(background) else {
+        return color.into();
+    };
     let alpha = rgba[3] / 255.0;
-    let channels: Vec<_> = (0..3).map(|i| (rgba[i] * alpha + surface[i] * (1.0 - alpha)).round() as u8).collect();
+    let channels: Vec<_> = (0..3)
+        .map(|i| (rgba[i] * alpha + surface[i] * (1.0 - alpha)).round() as u8)
+        .collect();
     format!("rgb({}, {}, {})", channels[0], channels[1], channels[2])
 }
 
 pub fn luminance(color: &str) -> f32 {
-    let Some([r, g, b, _]) = color_channels(color) else { return 0.0 };
+    let Some([r, g, b, _]) = color_channels(color) else {
+        return 0.0;
+    };
     let linear = |channel: f32| {
         let value = channel / 255.0;
-        if value <= 0.04045 { value / 12.92 } else { ((value + 0.055) / 1.055).powf(2.4) }
+        if value <= 0.04045 {
+            value / 12.92
+        } else {
+            ((value + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
@@ -195,7 +249,11 @@ pub fn cursor_colors(background: &str, preferred: &str) -> (String, String) {
     } else {
         "#ffffff".into()
     };
-    let accent = if luminance(&fill) > 0.179 { "#000000" } else { "#ffffff" };
+    let accent = if luminance(&fill) > 0.179 {
+        "#000000"
+    } else {
+        "#ffffff"
+    };
     (fill, accent.into())
 }
 

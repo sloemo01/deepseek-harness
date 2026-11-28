@@ -75,7 +75,11 @@ fn has_explicit_scheme(input: &str) -> bool {
     let digits: usize = rest.chars().take_while(|ch| ch.is_ascii_digit()).count();
     if digits > 0 {
         let after = &rest[digits..];
-        if after.is_empty() || after.starts_with('/') || after.starts_with('?') || after.starts_with('#') {
+        if after.is_empty()
+            || after.starts_with('/')
+            || after.starts_with('?')
+            || after.starts_with('#')
+        {
             return false;
         }
     }
@@ -87,7 +91,10 @@ fn has_explicit_scheme(input: &str) -> bool {
 /// Missing schemes become `https://`; userinfo, non-HTTP(S) schemes, malformed
 /// input, overlong input, and the application origin are refused exactly as in
 /// the TypeScript implementation.
-pub fn parse_browser_address(input: &str, application_origin: Option<&str>) -> Result<BrowserTarget, BrowserAddressFailure> {
+pub fn parse_browser_address(
+    input: &str,
+    application_origin: Option<&str>,
+) -> Result<BrowserTarget, BrowserAddressFailure> {
     let trimmed = input.trim();
     if trimmed.is_empty() {
         return Err(BrowserAddressFailure::Empty);
@@ -172,7 +179,10 @@ pub fn current_browser_target(state: Option<&BrowserTabState>) -> Option<&Browse
 /// Checkpoint an observed address without serializing native history.
 pub fn browser_address_checkpoint(target: BrowserTarget, revision: u64) -> BrowserTabState {
     BrowserTabState {
-        request: Some(BrowserLoadRequest { target: target.clone(), revision }),
+        request: Some(BrowserLoadRequest {
+            target: target.clone(),
+            revision,
+        }),
         entries: vec![target],
         index: 0,
         navigation: BrowserNavigationStatus::Known { revision },
@@ -190,10 +200,27 @@ mod tests {
         assert_eq!(target.kind, BrowserTargetKind::Https);
         assert_eq!(target.url, "https://example.com/a%20b");
         assert_eq!(target.title, "example.com");
-        assert_eq!(parse_browser_address("http://localhost:3000", None).unwrap().kind, BrowserTargetKind::Http);
-        assert_eq!(parse_browser_address("", None), Err(BrowserAddressFailure::Empty));
-        assert_eq!(parse_browser_address("https://u:p@example.com", None), Err(BrowserAddressFailure::Credentials));
-        assert_eq!(parse_browser_address("file:///tmp/a", None), Err(BrowserAddressFailure::Protocol));
-        assert_eq!(parse_browser_address("https://app.example", Some("https://app.example/settings")), Err(BrowserAddressFailure::ApplicationOrigin));
+        assert_eq!(
+            parse_browser_address("http://localhost:3000", None)
+                .unwrap()
+                .kind,
+            BrowserTargetKind::Http
+        );
+        assert_eq!(
+            parse_browser_address("", None),
+            Err(BrowserAddressFailure::Empty)
+        );
+        assert_eq!(
+            parse_browser_address("https://u:p@example.com", None),
+            Err(BrowserAddressFailure::Credentials)
+        );
+        assert_eq!(
+            parse_browser_address("file:///tmp/a", None),
+            Err(BrowserAddressFailure::Protocol)
+        );
+        assert_eq!(
+            parse_browser_address("https://app.example", Some("https://app.example/settings")),
+            Err(BrowserAddressFailure::ApplicationOrigin)
+        );
     }
 }
