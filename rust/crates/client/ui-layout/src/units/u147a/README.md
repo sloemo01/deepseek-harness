@@ -1,6 +1,6 @@
 # Native frame layout
 
-The window owns `Layout`; panel additions and removals supply branded `PanelId` values. Select no panel to show Conversation without changing the current Session. The rightbar occupant reports its presentation independently of whether a column track is reserved. The shell passes rendered slot children to `app_frame`; it owns pointer capture and feeds drag widths into the layout state.
+Mount `Shell` with a window-local `Layout` and a `ShellSlots` renderer. Panel additions and removals supply branded `PanelId` values. Select no panel to show Conversation without changing the current Session. The rightbar occupant reports its presentation independently of whether a column track is reserved. The shell responds to viewport changes, drawer dismissal and track resizing; the window owner persists `LayoutChange` widths and registers the global sidebar toggle. Window chrome, conversation, sidebar contents and overlays are owner-supplied slots.
 
 ## UI foundation integration
 

@@ -6,6 +6,9 @@ use dsh_ui_prelude::{
     px,
 };
 
+mod shell;
+pub use shell::{LayoutChange, Shell, ShellSlots};
+
 pub use dsh_ui_prelude::layout::*;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -246,6 +249,16 @@ pub fn app_frame(
     close_drawer: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
     cx: &App,
 ) -> Div {
+    assemble(frame, slots, None, close_drawer, cx)
+}
+
+fn assemble(
+    frame: Frame,
+    slots: FrameSlots,
+    chrome_left: Option<f32>,
+    close_drawer: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    cx: &App,
+) -> Div {
     let p = cx.theme().palette;
     let mut sidebar = Some(slots.sidebar);
     let mut body = gpui::div()
@@ -261,6 +274,9 @@ pub fn app_frame(
                 .w(px(frame.columns.sidebar))
                 .h_full()
                 .flex_none()
+                .when(chrome_left.is_some(), |sidebar| {
+                    sidebar.bg(p.specific_sidebar_fill)
+                })
                 .overflow_hidden()
                 .children(sidebar.take()),
         );
@@ -298,8 +314,8 @@ pub fn app_frame(
         body = body.child(
             gpui::div()
                 .absolute()
-                .top_0()
-                .left_0()
+                .top(px(if chrome_left.is_some() { 11. } else { 0. }))
+                .left(px(chrome_left.unwrap_or_default()))
                 .children(slots.leading),
         );
     }
@@ -319,7 +335,7 @@ pub fn app_frame(
                     .id("sidebar-drawer-mask")
                     .absolute()
                     .inset_0()
-                    .bg(gpui::black().opacity(0.3))
+                    .bg(p.alias_bg_mask_1)
                     .on_click(close_drawer),
             )
             .child(
@@ -329,6 +345,7 @@ pub fn app_frame(
                     .bottom_0()
                     .left_0()
                     .w(px(frame.sidebar_width))
+                    .bg(p.specific_sidebar_fill)
                     .occlude()
                     .children(sidebar),
             );
