@@ -2,6 +2,17 @@
 
 mod launch;
 
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use dsh_client_central_workflows::{
+    CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
+    register_central_definitions,
+};
+use dsh_client_ui_workflow_run::units::u156c::{
+    SessionId, SubagentAddress, WorkflowRunPanel,
+};
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
@@ -49,6 +60,27 @@ struct HarnessShell {
     messages: Vec<Message>,
     transcript_scroll: ScrollHandle,
     sidebar_scroll: ScrollHandle,
+    /// Central workflow/subagent Conversation Definition effects, kept alive
+    /// for the shell's lifetime exactly as Cordis effects own the oracle
+    /// plugin registrations.
+    _central_effects: CentralWorkflowEffects,
+    /// Definition-driven engine folding this session's events into keyed
+    /// Conversation nodes. Fed through [`HarnessShell::apply_session_events`]
+    /// by the backend-connection lane.
+    central_engine: CentralConversationEngine,
+    /// Live workflow-run panel entities keyed by Conversation node key, so
+    /// disclosure state survives re-renders exactly as keyed React elements
+    /// preserve it.
+    workflow_panels: HashMap<String, gpui::Entity<WorkflowRunPanel>>,
+    /// Session identity of the shell's foreground conversation. The
+    /// backend-connection lane owns real session identity; until it binds,
+    /// the shell-local conversation uses this placeholder and never persists
+    /// navigation or projection state under it.
+    session_id: SessionId,
+    /// Navigation intents produced by subagent surfaces. The
+    /// workspace/session-owner lane drains this mailbox when it binds; the
+    /// shell records rather than drops them so no user gesture is lost.
+    pending_navigations: Rc<RefCell<Vec<SubagentAddress>>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -61,6 +93,10 @@ impl HarnessShell {
         });
         let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
         window.focus(&composer_focus);
+        let registry = DefinitionRegistry::new();
+        let central_effects =
+            register_central_definitions(&registry).expect("central workflow definitions register once");
+        let central_engine = CentralConversationEngine::new(registry);
         Self {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
             sidebar_width: layout::SIDEBAR_DEFAULT,
@@ -72,8 +108,101 @@ impl HarnessShell {
             messages: Vec::new(),
             transcript_scroll: ScrollHandle::new(),
             sidebar_scroll: ScrollHandle::new(),
+            _central_effects: central_effects,
+            central_engine,
+            workflow_panels: HashMap::new(),
+            session_id: SessionId("local".to_owned()),
+            pending_navigations: Rc::new(RefCell::new(Vec::new())),
             _subscriptions: vec![appearance],
         }
+    }
+
+    /// Fold durable session events into the central Conversation engine and
+    /// synchronize the keyed node surfaces. This is the ingestion seam the
+    /// backend-connection lane feeds with real session events; events must
+    /// form one contiguous window in ascending sequence order, matching the
+    /// oracle assembler contract.
+    pub fn apply_session_events(
+        &mut self,
+        events: Vec<CentralEvent>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Err(error) = self.central_engine.replace_window(events) {
+            // The oracle propagates definition failures loudly; the shell
+            // surfaces them instead of swallowing them into a blank view.
+            eprintln!("dsh-gpui: conversation engine rejected window: {error}");
+        }
+        self.sync_workflow_panels(window, cx);
+        cx.notify();
+    }
+
+    /// Append one contiguous live tail event, the streaming counterpart of
+    /// [`HarnessShell::apply_session_events`].
+    // Consumed by the backend-connection lane's live event stream; the seam
+    // predates its consumer by design in this lane.
+    #[allow(dead_code)]
+    pub fn append_session_event(
+        &mut self,
+        event: CentralEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match self.central_engine.append(event) {
+            Ok(true) => {
+                self.sync_workflow_panels(window, cx);
+                cx.notify();
+            }
+            Ok(false) => {}
+            Err(error) => {
+                eprintln!("dsh-gpui: conversation engine rejected event: {error}");
+            }
+        }
+    }
+
+    /// Create or update one keyed workflow-run panel entity per materialized
+    /// node and retire entities whose nodes vanished. Entity identity follows
+    /// the node key exactly as the React keyed renderer's identity does.
+    fn sync_workflow_panels(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let nodes = self.central_engine.view_nodes("chat");
+        let mut live = std::collections::HashSet::new();
+        for node in &nodes {
+            let Some(plan) =
+                dsh_client_central_workflows::WorkflowChatNodePlan::from_node(node)
+            else {
+                continue;
+            };
+            live.insert(plan.node_key.clone());
+            if let Some(entity) = self.workflow_panels.get(&plan.node_key) {
+                let data = plan.data.clone();
+                entity.update(cx, |panel, cx| {
+                    panel.update_data(data, window, cx);
+                });
+                continue;
+            }
+            let parent = self.session_id.clone();
+            let navigations = self.pending_navigations.clone();
+            let open_session: dsh_client_ui_workflow_run::units::u156c::OpenSession =
+                Rc::new(move |address: SubagentAddress| {
+                    navigations.borrow_mut().push(address);
+                });
+            let key = plan.node_key.clone();
+            let entity = cx.new(|cx| {
+                WorkflowRunPanel::new(key, plan.data.clone(), parent, open_session, window, cx)
+            });
+            self.workflow_panels.insert(plan.node_key, entity);
+        }
+        self.workflow_panels
+            .retain(|key, _| live.contains(key));
+    }
+
+    /// Drain recorded subagent-navigation intents. The workspace lane owns
+    /// the real `openSession` behavior; until it binds, the shell exposes the
+    /// intents rather than dropping user gestures.
+    // Consumed by the workspace/session-owner lane when it binds.
+    #[allow(dead_code)]
+    pub fn take_pending_navigations(&self) -> Vec<SubagentAddress> {
+        std::mem::take(&mut *self.pending_navigations.borrow_mut())
     }
 
     fn toggle_sidebar(&mut self, _: &ToggleSidebar, _: &mut Window, cx: &mut Context<Self>) {
@@ -93,6 +222,13 @@ impl HarnessShell {
     fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
         self.messages.clear();
         self.draft.clear();
+        // A new foreground conversation starts an empty event window; keyed
+        // node entities retire with it exactly as the oracle renderer unmounts
+        // the previous session's nodes.
+        if let Err(error) = self.central_engine.replace_window(Vec::new()) {
+            eprintln!("dsh-gpui: conversation engine reset failed: {error}");
+        }
+        self.workflow_panels.clear();
         window.focus(&self.composer_focus);
         cx.notify();
     }
@@ -657,6 +793,20 @@ impl HarnessShell {
                     } else {
                         row.child(text)
                     }
+                }))
+                // Keyed Conversation nodes render in anchor order after the
+                // message rows until the chat-flow lane owns full seq
+                // interleaving; with no session events applied this row set
+                // is empty and the transcript is unchanged.
+                .children(self.central_engine.view_nodes("chat").iter().filter_map(|node| {
+                    let entity = self.workflow_panels.get(&node.key)?;
+                    Some(
+                        div()
+                            .flex()
+                            .w(px(width))
+                            .max_w(relative(1.0))
+                            .child(entity.clone()),
+                    )
                 }));
             div()
                 .flex()
@@ -825,11 +975,72 @@ fn open_main_window(cx: &mut App) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
-    cx.open_window(options, |window, cx| {
-        cx.new(|cx| HarnessShell::new(window, cx))
-    })
-    .expect("open main window");
+    let window = cx
+        .open_window(options, |window, cx| {
+            cx.new(|cx| HarnessShell::new(window, cx))
+        })
+        .expect("open main window");
     apply_sidebar_vibrancy_material();
+    // Keyless recorded-session replay seam: `DSH_SESSION_EVENTS_JSONL` names
+    // one committed session JSONL (the snapshots/session format). The shell
+    // folds it through the real central Conversation engine, so workflow-run
+    // surfaces render their exact durable behavior without a backend. This
+    // is the same ingestion path the backend-connection lane feeds live.
+    if let Ok(path) = std::env::var("DSH_SESSION_EVENTS_JSONL") {
+        match load_session_jsonl(&path) {
+            Ok(events) => {
+                let count = events.len();
+                let _ = window.update(cx, |shell, window, cx| {
+                    shell.apply_session_events(events, window, cx);
+                });
+                eprintln!("dsh-gpui: replayed {count} session events from {path}");
+            }
+            Err(error) => {
+                eprintln!("dsh-gpui: failed to load session events from {path}: {error}");
+            }
+        }
+    }
+}
+
+/// Parse one committed session JSONL into central engine events. Lines carry
+/// no explicit sequence column in the durable format; the contiguous line
+/// order is the sequence, and absent times default to zero exactly as an
+/// in-memory replay window supplies them.
+fn load_session_jsonl(path: &str) -> Result<Vec<CentralEvent>, String> {
+    let content = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
+    let mut events = Vec::new();
+    for (index, line) in content.lines().enumerate() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let value: dsh_ui_prelude::serde_json::Value =
+            dsh_ui_prelude::serde_json::from_str(line).map_err(|error| {
+                format!("line {}: {error}", index + 1)
+            })?;
+        let Some(type_name) = value.get("type").and_then(|type_| type_.as_str()) else {
+            continue;
+        };
+        // The session header row is file metadata, not a Session event.
+        if type_name == "session" {
+            continue;
+        }
+        let data = value
+            .get("data")
+            .cloned()
+            .unwrap_or(dsh_ui_prelude::serde_json::Value::Null);
+        let time = value
+            .get("time")
+            .and_then(|time| time.as_i64())
+            .unwrap_or(0);
+        events.push(CentralEvent::durable(
+            type_name,
+            events.len() as u64 + 1,
+            time,
+            data,
+        ));
+    }
+    Ok(events)
 }
 
 /// Focus or recreate the primary window, never during quit.
