@@ -56,11 +56,11 @@ impl NativeAgentPresetsRemote {
     async fn call<T: DeserializeOwned>(
         &self,
         method: &'static str,
-        args: Vec<Value>,
+        args: Value,
     ) -> Result<T, RemoteError> {
         let value = self
             .bridge
-            .rpc_local(method, args)
+            .rpc_local_object(method, args)
             .await
             .map_err(remote_error)?;
         decode(value, method)
@@ -70,7 +70,7 @@ impl NativeAgentPresetsRemote {
 #[async_trait(?Send)]
 impl AgentPresetsRemote for NativeAgentPresetsRemote {
     async fn list(&self) -> Result<AgentPresetRoster, RemoteError> {
-        let roster: AgentPresetRoster = self.call("agentPresets/list", Vec::new()).await?;
+        let roster: AgentPresetRoster = self.call("agentPresets/list", json!({})).await?;
         if roster.presets.len() > 256 {
             return Err(wire_result_invalid(
                 "agentPresets/list exceeded the shell roster memory budget",
@@ -93,7 +93,9 @@ impl AgentPresetsRemote for NativeAgentPresetsRemote {
     }
 
     async fn read(&self, id: &str) -> Result<AgentPresetDocument, RemoteError> {
-        let document: AgentPresetDocument = self.call("agentPresets/read", vec![json!(id)]).await?;
+        let document: AgentPresetDocument = self
+            .call("agentPresets/read", json!({ "agentPreset": id }))
+            .await?;
         if document.content.len() > 256 * 1024 {
             return Err(wire_result_invalid(
                 "agentPresets/read exceeded the shell composition memory budget",
@@ -109,22 +111,28 @@ impl AgentPresetsRemote for NativeAgentPresetsRemote {
     ) -> Result<String, RemoteError> {
         self.call(
             "agentPresets/select",
-            vec![json!(session_id.as_str()), json!(agent_preset)],
+            json!({ "agent": session_id.as_str(), "agentPreset": agent_preset }),
         )
         .await
     }
 }
 
-/// `remote.settings.update` for the preset registry. Revisions are positional
-/// and omitted only when unfenced, matching the generated client wire.
+/// `remote.settings.update` for the preset registry. Arguments use their
+/// generated wire field names; the revision is omitted only when unfenced. The
+/// successful namespace view carries the next revision; the sink keeps the
+/// config-form snapshot current because this shell has no settings event stream.
 #[derive(Clone)]
 pub(crate) struct NativeSettingsUpdateRemote {
     bridge: HostBridge,
+    revision_sink: Rc<dyn Fn(&str, u64)>,
 }
 
 impl NativeSettingsUpdateRemote {
-    pub(crate) fn new(bridge: HostBridge) -> Rc<Self> {
-        Rc::new(Self { bridge })
+    pub(crate) fn new(bridge: HostBridge, revision_sink: Rc<dyn Fn(&str, u64)>) -> Rc<Self> {
+        Rc::new(Self {
+            bridge,
+            revision_sink,
+        })
     }
 }
 
@@ -136,15 +144,18 @@ impl AgentPresetSettingsRemote for NativeSettingsUpdateRemote {
         patch: Value,
         expected_revision: Option<u64>,
     ) -> Result<Value, RemoteError> {
-        let mut args = vec![json!(namespace), patch];
+        let mut args = json!({ "ns": namespace, "patch": patch });
         if let Some(revision) = expected_revision {
-            args.push(json!(revision));
+            args["expectedRevision"] = json!(revision);
         }
         let value = self
             .bridge
-            .rpc_local("settings/update", args)
+            .rpc_local_object("settings/update", args)
             .await
             .map_err(remote_error)?;
+        if let Some(revision) = value.get("revision").and_then(Value::as_u64) {
+            (self.revision_sink)(namespace, revision);
+        }
         Ok(value)
     }
 }

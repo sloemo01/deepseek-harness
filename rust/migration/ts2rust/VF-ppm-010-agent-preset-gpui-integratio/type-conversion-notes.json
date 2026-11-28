@@ -1,0 +1,145 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ agentPresetSection: SnapshotStore<AgentPresetSectionState> /** Shared Coding Tools preference; off hides the built-in PTC and Minimal cards. */ developerTools: ObservableSnapshot<boolean> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "AgentPresetSectionInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentPresetSectionInjected.startCreatorDraft"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentPresetSectionInjected.load"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentPresetSectionInjected.view"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentPresetSectionInjected.closeView"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentPresetSectionInjected.makeDefault"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.section'> & PropsLocale<'settings.agentPreset'> & InjectFace<AgentPresetSectionInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "AgentPresetSectionProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ text }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "CardDescription"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ text: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "CardDescription"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  useAgentPresetSection, load, view, closeView, makeDefault, startCreatorDraft,\n  close: closeSettings, useDeveloperTools, t,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AgentPresetSection"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "string | { readonly preset: AgentPresetOption; readonly reason: string } | null",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AgentPresetSeatState.error"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "| { readonly kind: 'applied' | 'staged' | 'unchanged' } | { readonly kind: 'refused'; readonly reason: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "AgentPresetApplyOutcome"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Pick< SessionSummary, 'id' | 'blank' | 'projectionValues' >",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AgentPresetSeatController.new"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "AgentPresetSeatState['error']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AgentPresetSeatController.dismissRefusal"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionSummary['id']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AgentPresetSeatController.blankSessionId"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionSummary['id']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AgentPresetSeatController.syncBlankSession"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "AgentPresetRoster['presets'][number]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RosterPreset"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "{ ok: true; value: AgentPresetRoster } | { ok: false; error: string }",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "RosterRead"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ id: string; name?: string; description?: string; broken?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "presetOptions"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'idle' | 'loading' | 'ready' | 'unavailable' | 'error'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "AgentPresetSettingsState.status"
+    }
+  ]
+}
