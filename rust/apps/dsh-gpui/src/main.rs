@@ -20,13 +20,19 @@ use dsh_client_central_workflows::{
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
-use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
-use dsh_client_ui_chat::units::u115a::transcript::{
-    Row, TurnTailInteraction, merge_turn_tail_rows, render_row, rows,
+use dsh_client_ui_chat::units::u115a::compaction::{
+    CompactionEventInput, CompactionInteractionState, CompactionSurfaceOp, compaction_summary_text,
 };
-use dsh_client_ui_chat::units::u116b::turn_tail::TurnTailViewModel;
-use dsh_client_ui_chat::units::u116c::framework::SessionEventLike;
-use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
+use dsh_client_ui_chat::units::u115a::projection::TurnNavigationItem;
+use dsh_client_ui_chat::units::u115a::transcript::{
+    CompactionOpenAction, Row, render_row_with_action, row_seq, rows_with_compactions,
+};
+use dsh_client_ui_chat::units::u115a::turn_navigator::{
+    TurnRailAnchor, TurnRailItem, merge_turn_rail_items,
+};
+use dsh_client_ui_chat::units::u115a::view::{
+    ChatDispatch, ChatGesture, TurnNavigatorChrome, render_turn_navigator,
+};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
 };
@@ -139,6 +145,10 @@ struct ChatRuntime {
     reference: Option<SessionReference>,
     error: Option<String>,
     revision: u64,
+    compactions: HashMap<String, CompactionInteractionState>,
+    navigator: TurnNavigatorChrome,
+    navigator_active_turn: Option<u32>,
+    navigator_generation: u64,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
@@ -163,33 +173,220 @@ fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
     }
 }
 
-/// Convert one durable or transient entry into the framework event shape the
-/// chat turn-tail fold consumes. Surface placement markers decode through the
-/// same JSON envelope the durable log carries.
-fn session_event_like(entry: &api::SessionEventLikeEntry) -> SessionEventLike {
-    match entry {
-        api::SessionEventLikeEntry::Event(event) => SessionEventLike {
-            event_type: event.event_type.clone(),
-            seq: event.seq.max(0) as u64,
-            time: event.time.max(0) as u64,
-            data: event.data.clone(),
-            surface_op: event
-                .surface_op
-                .as_ref()
-                .and_then(|op| serde_json::from_value(op.clone()).ok()),
-        },
-        api::SessionEventLikeEntry::Transient(event) => SessionEventLike::new(
-            event.event_type.clone(),
-            event.seq.max(0.0) as u64,
-            event.time.max(0) as u64,
-            serde_json::json!({
-                "attemptId": event.data.attempt_id,
-                "turn": event.data.turn,
-                "step": event.data.step,
-                "chunk": event.data.chunk,
-            }),
-        ),
+fn compaction_surface_op(value: Option<&Value>) -> Option<CompactionSurfaceOp> {
+    let value = value?;
+    if value.as_str() == Some("append") {
+        return Some(CompactionSurfaceOp::Append);
     }
+    if value.get("op").and_then(Value::as_str) == Some("replace") {
+        let start_seq = value.get("startSeq").and_then(Value::as_u64)?;
+        let end_seq = value.get("endSeq").and_then(Value::as_u64)?;
+        return Some(CompactionSurfaceOp::Replace { start_seq, end_seq });
+    }
+    None
+}
+
+fn runtime_compaction_event(entry: &api::SessionEventLikeEntry) -> Option<CompactionEventInput> {
+    let api::SessionEventLikeEntry::Event(event) = entry else {
+        return None;
+    };
+    (event.seq >= 0).then(|| {
+        CompactionEventInput::new(
+            event.event_type.clone(),
+            event.seq as u64,
+            event.time.max(0) as u64,
+            event.data.clone(),
+            compaction_surface_op(event.surface_op.as_ref()),
+        )
+    })
+}
+
+fn runtime_compaction_events(entries: &[api::SessionEventLikeEntry]) -> Vec<CompactionEventInput> {
+    entries
+        .iter()
+        .filter_map(runtime_compaction_event)
+        .collect()
+}
+
+fn rail_text_parts(content: &[Value]) -> Vec<String> {
+    content
+        .iter()
+        .filter_map(|block| {
+            (block.get("type").and_then(Value::as_str) == Some("text"))
+                .then(|| block.get("text")?.as_str())
+                .flatten()
+                .map(str::to_owned)
+        })
+        .collect()
+}
+
+fn rail_take_chars(text: &str, limit: usize) -> String {
+    text.chars().take(limit).collect()
+}
+
+/// Bounded rail preview mirrored from the oracle: collapse whitespace, cap the
+/// visible text, and use an ellipsis both for clipping and unread surplus.
+fn rail_preview(parts: impl IntoIterator<Item = String>, limit: usize) -> String {
+    let mut text = String::new();
+    let mut unread = false;
+    for part in parts {
+        if text.chars().count() >= limit * 2 {
+            unread = true;
+            break;
+        }
+        let clipped = part.chars().count() > limit * 2;
+        let chunk = if clipped {
+            rail_take_chars(&part, limit * 2)
+        } else {
+            part
+        };
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&chunk);
+        if clipped {
+            unread = true;
+            break;
+        }
+    }
+    let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let length = normalized.chars().count();
+    if length > limit.saturating_sub(1) {
+        let mut clipped = rail_take_chars(&normalized, limit.saturating_sub(1));
+        while clipped.ends_with(char::is_whitespace) {
+            clipped.pop();
+        }
+        format!("{clipped}…")
+    } else if unread {
+        format!("{normalized}…")
+    } else {
+        normalized
+    }
+}
+
+struct TurnRailAccumulation {
+    anchor_seq: Option<u64>,
+    prompt: String,
+    response: String,
+}
+
+fn outline_turn_for_seq(outline: &Value, seq: i64) -> Option<u32> {
+    let entries = outline.as_array()?;
+    let mut found = None;
+    for entry in entries {
+        let turn = entry.get("turn").and_then(Value::as_u64);
+        let start = entry.get("seq").and_then(Value::as_i64);
+        if let (Some(turn), Some(start)) = (turn, start)
+            && start <= seq
+        {
+            found = u32::try_from(turn).ok();
+        }
+    }
+    found
+}
+
+fn runtime_turn_navigation_items(
+    entries: &[api::SessionEventLikeEntry],
+    outline: &Value,
+) -> Vec<TurnNavigationItem> {
+    let mut current_turn = None;
+    let mut turns = BTreeMap::<u32, TurnRailAccumulation>::new();
+    for entry in entries {
+        let Some(event) = entry.as_event() else {
+            continue;
+        };
+        if event.event_type == "turn/start" {
+            current_turn = event.data.get("turn").and_then(Value::as_u64);
+            continue;
+        }
+        let turn = event
+            .data
+            .get("turn")
+            .and_then(Value::as_u64)
+            .or(current_turn)
+            .or_else(|| outline_turn_for_seq(outline, event.seq).map(u64::from))
+            .and_then(|turn| u32::try_from(turn).ok());
+        let Some(turn) = turn else {
+            continue;
+        };
+        let item = turns.entry(turn).or_insert(TurnRailAccumulation {
+            anchor_seq: None,
+            prompt: String::new(),
+            response: String::new(),
+        });
+        match event.event_type.as_str() {
+            "user/message" => {
+                let source_kind = event
+                    .data
+                    .get("source")
+                    .and_then(|source| source.get("kind"))
+                    .and_then(Value::as_str);
+                if source_kind != Some("compact-checkpoint") {
+                    if item.anchor_seq.is_none() {
+                        item.anchor_seq = Some(event.seq.max(0) as u64);
+                    }
+                    if item.prompt.is_empty() {
+                        let content = event
+                            .data
+                            .get("content")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        item.prompt = rail_preview(rail_text_parts(&content), 50);
+                    }
+                }
+            }
+            "assistant/message" => {
+                if item.anchor_seq.is_none() {
+                    item.anchor_seq = Some(event.seq.max(0) as u64);
+                }
+                let content = event
+                    .data
+                    .get("message")
+                    .and_then(|message| message.get("content"))
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let response = rail_preview(rail_text_parts(&content), 120);
+                if !response.is_empty() {
+                    item.response = response;
+                }
+            }
+            _ => {}
+        }
+    }
+    turns
+        .into_iter()
+        .filter_map(|(turn, item)| {
+            item.anchor_seq.map(|seq| TurnNavigationItem {
+                turn,
+                anchor_key: seq.to_string(),
+                prompt: item.prompt,
+                response: item.response,
+            })
+        })
+        .collect()
+}
+
+fn runtime_turn_rail_items(
+    entries: &[api::SessionEventLikeEntry],
+    outline: &Value,
+) -> Vec<TurnRailItem> {
+    merge_turn_rail_items(&runtime_turn_navigation_items(entries, outline), outline)
+}
+
+fn right_sidebar_body(
+    pane: &dsh_client_ui_sidebar_right::units::u161a::SidebarPaneState,
+    _: &mut Context<SidebarRightView>,
+) -> SharedString {
+    let body = pane.active.as_deref().and_then(|active| {
+        pane.tabs
+            .iter()
+            .find(|tab| occurrence_key(tab) == active)
+            .filter(|tab| tab.page == "compaction-summary")
+            .and_then(|tab| tab.resource.clone())
+    });
+    SharedString::from(body.unwrap_or_default())
 }
 
 fn runtime_central_event(entry: &api::SessionEventLikeEntry) -> CentralEvent {
@@ -276,6 +473,10 @@ fn install_session_runtime(
                 runtime.reference = Some(reference);
                 runtime.session = Some(binding.session.clone());
                 runtime.sessions = Some(sessions.clone());
+                runtime.compactions.clear();
+                runtime.navigator = TurnNavigatorChrome::default();
+                runtime.navigator_active_turn = None;
+                runtime.navigator_generation = runtime.navigator_generation.wrapping_add(1);
                 runtime.replace_entries(initial);
                 cx.notify();
             });
@@ -323,19 +524,12 @@ fn row_resident_bytes(row: &Row) -> usize {
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
-        Row::TurnTail { data, .. } => data.closing.as_ref().map_or(0, |closing| {
-            closing
-                    .blocks
-                    .iter()
-                    .map(|block| match block {
-                        dsh_client_ui_chat::units::u115a::model::AssistantBlock::Text { text }
-                        | dsh_client_ui_chat::units::u115a::model::AssistantBlock::Reasoning {
-                            text,
-                        } => text.len(),
-                        _ => 0,
-                    })
-                    .sum()
-        }),
+        Row::Compaction {
+            text,
+            failure: Some(failure),
+            ..
+        } => text.len() + failure.len(),
+        Row::Compaction { key, text, .. } => key.len() + text.len(),
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -480,8 +674,8 @@ struct HarnessShell {
     runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
-    usage_open_turns: std::collections::BTreeSet<u32>,
-    copied_turn: Option<(u32, u64)>,
+    turn_anchor_rows: RefCell<HashMap<u64, usize>>,
+    turn_by_row: Rc<RefCell<HashMap<usize, u32>>>,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -515,6 +709,7 @@ struct HarnessShell {
     open_path_cell: Rc<RefCell<Option<String>>>,
     open_execute: Execute,
     open_report: Report,
+    compaction_cancellations: HashMap<String, api::CancelToken>,
     runtime_handle: tokio::runtime::Handle,
     _subscriptions: Vec<Subscription>,
 }
@@ -559,7 +754,11 @@ impl HarnessShell {
             cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), false, window, cx));
         let mut right_controller = SidebarRightController::new("local-session");
         right_controller.hide();
-        let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
+        let right_sidebar = cx.new(|_| {
+            let mut view = SidebarRightView::new(right_controller);
+            view.render_body = Some(right_sidebar_body);
+            view
+        });
         let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         let terminal_shutdown = cx.on_app_quit(|this, _| {
             this.terminal_manager.close_all();
@@ -587,6 +786,26 @@ impl HarnessShell {
         let central_effects = register_central_definitions(&registry)
             .expect("central workflow definitions register once");
         let central_engine = CentralConversationEngine::new(registry);
+
+        let turn_by_row = Rc::new(RefCell::new(HashMap::new()));
+        let transcript_list = ListState::new(0, ListAlignment::Bottom, px(600.0));
+        let scroll_rows = Rc::clone(&turn_by_row);
+        let scroll_runtime = runtime.clone();
+        transcript_list.set_scroll_handler(move |event, _window, cx| {
+            let active = event
+                .visible_range
+                .clone()
+                .find_map(|index| scroll_rows.borrow().get(&index).copied());
+            let Some(active) = active else {
+                return;
+            };
+            scroll_runtime.update(cx, |runtime, cx| {
+                if runtime.navigator_active_turn != Some(active) {
+                    runtime.navigator_active_turn = Some(active);
+                    cx.notify();
+                }
+            });
+        });
 
         let entity = cx.entity();
         let sidebar_entity = entity.clone();
@@ -719,10 +938,10 @@ impl HarnessShell {
             terminal_pump_started: false,
             runtime,
             runtime_revision: 0,
-            transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
+            transcript_list,
             transcript_limits: ResidencyLimits::default(),
-            usage_open_turns: std::collections::BTreeSet::new(),
-            copied_turn: None,
+            turn_anchor_rows: RefCell::new(HashMap::new()),
+            turn_by_row,
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -756,6 +975,7 @@ impl HarnessShell {
             open_path_cell,
             open_execute: execute.clone(),
             open_report: report.clone(),
+            compaction_cancellations: HashMap::new(),
             runtime_handle,
             _subscriptions: vec![
                 appearance,
@@ -837,19 +1057,6 @@ impl HarnessShell {
                 self.settings_document
                     .finish_open(event.result.err().map(Into::into));
             }
-            "session/fork" => match event.result {
-                Ok(value) => {
-                    if let Some(session) = value.get("sessionId").and_then(Value::as_str) {
-                        let session = session.to_owned();
-                        self.select_workspace_session(&session, cx);
-                    }
-                }
-                Err(error) => {
-                    self.runtime.update(cx, |runtime, _| {
-                        runtime.error = Some(format!("Session fork failed: {error}"));
-                    });
-                }
-            },
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
                     self.agent_presets = Some(value);
@@ -1815,6 +2022,9 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
+        for (_, cancellation) in self.compaction_cancellations.drain() {
+            cancellation.cancel();
+        }
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -1950,6 +2160,243 @@ impl HarnessShell {
         let focus = self.composer.read(cx).focus_handle(cx);
         window.focus(&focus);
         cx.notify();
+    }
+
+    fn land_turn_navigation(&mut self, turn: u32, cx: &mut Context<Self>) {
+        let (entries, outline) = {
+            let runtime = self.runtime.read(cx);
+            let outline = runtime
+                .session
+                .as_ref()
+                .and_then(|session| session.projections.get("turnOutline"))
+                .unwrap_or(Value::Null);
+            (runtime.entries.clone(), outline)
+        };
+        let items = runtime_turn_rail_items(&entries, &outline);
+        let Some(item) = items.iter().find(|item| item.turn == turn) else {
+            return;
+        };
+        let TurnRailAnchor::Loaded { key } = &item.anchor else {
+            return;
+        };
+        if let Ok(seq) = key.parse::<u64>()
+            && let Some(index) = self.turn_anchor_rows.borrow().get(&seq)
+        {
+            self.transcript_list.scroll_to_reveal_item(*index);
+        }
+        self.runtime.update(cx, |runtime, _| {
+            runtime.navigator.busy_turn = None;
+            runtime.navigator_active_turn = Some(turn);
+        });
+        cx.notify();
+    }
+
+    fn navigate_turn_rail(&mut self, turn: u32, cx: &mut Context<Self>) {
+        let (entries, outline, session) = {
+            let runtime = self.runtime.read(cx);
+            let outline = runtime
+                .session
+                .as_ref()
+                .and_then(|session| session.projections.get("turnOutline"))
+                .unwrap_or(Value::Null);
+            (
+                runtime.entries.clone(),
+                outline,
+                runtime.session.as_ref().map(Arc::clone),
+            )
+        };
+        let items = runtime_turn_rail_items(&entries, &outline);
+        let Some(item) = items.iter().find(|item| item.turn == turn).cloned() else {
+            return;
+        };
+        match item.anchor {
+            TurnRailAnchor::Loaded { .. } => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator_generation = runtime.navigator_generation.wrapping_add(1);
+                });
+                self.land_turn_navigation(turn, cx);
+            }
+            TurnRailAnchor::Unloaded { seq } => {
+                let generation = self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator_generation = runtime.navigator_generation.wrapping_add(1);
+                    runtime.navigator.busy_turn = Some(turn);
+                    runtime.navigator_active_turn = Some(turn);
+                    runtime.navigator_generation
+                });
+                cx.notify();
+                let Some(session) = session else {
+                    return;
+                };
+                cx.spawn(async move |this, cx| {
+                    session.load_through(seq as i64).await;
+                    gpui::Timer::after(Duration::from_millis(120)).await;
+                    let _ = this.update(cx, |this, cx| {
+                        let current = this.runtime.update(cx, |runtime, _| {
+                            if runtime.navigator_generation == generation {
+                                runtime.navigator.busy_turn = None;
+                            }
+                            runtime.navigator_generation
+                        });
+                        if current == generation {
+                            this.land_turn_navigation(turn, cx);
+                        }
+                    });
+                })
+                .detach();
+            }
+        }
+    }
+
+    fn handle_turn_navigator_gesture(&mut self, gesture: ChatGesture, cx: &mut Context<Self>) {
+        match gesture {
+            ChatGesture::NavigateTurn(turn) => self.navigate_turn_rail(turn, cx),
+            ChatGesture::PreviewTurn(turn) => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator.preview_turn = turn;
+                });
+                cx.notify();
+            }
+            ChatGesture::FocusTurn(turn) => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator.focused_turn = turn;
+                    runtime.navigator.preview_turn = turn;
+                });
+                cx.notify();
+            }
+            ChatGesture::TurnRailPointerInside(inside) => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator.controller.pointer_inside = inside;
+                });
+            }
+            _ => {}
+        }
+    }
+
+    fn open_compaction(&mut self, row_key: String, summary_seq: u64, cx: &mut Context<Self>) {
+        let Some(session) = self.runtime.read(cx).session.clone() else {
+            return;
+        };
+        let identity = format!("{row_key}:{summary_seq}");
+        let mut epoch = None;
+        let mut retire_previous = false;
+        self.runtime.update(cx, |runtime, _| {
+            let state = runtime
+                .compactions
+                .entry(row_key.clone())
+                .or_insert_with(|| CompactionInteractionState::new(identity.clone()));
+            retire_previous = state.reset_identity(identity.clone()).is_some();
+            epoch = state.begin(true);
+        });
+        if retire_previous
+            && let Some(cancellation) = self.compaction_cancellations.remove(&row_key)
+        {
+            cancellation.cancel();
+        }
+        let Some(epoch) = epoch else {
+            return;
+        };
+        let cancellation = api::CancelToken::new();
+        self.compaction_cancellations
+            .insert(row_key.clone(), cancellation.clone());
+        let snapshot = session.snapshot();
+        let address = snapshot.subagent.as_ref().map_or(
+            api::SessionAddress::Session {
+                session_id: session.session_id.clone(),
+            },
+            |subagent| subagent.wire_address(),
+        );
+        let mut identity_values = match &address {
+            api::SessionAddress::Session { session_id } => {
+                vec![serde_json::to_value(session_id).unwrap_or(Value::Null)]
+            }
+            api::SessionAddress::Subagent {
+                parent_session_id,
+                child_session_id,
+                mode,
+            } => vec![
+                serde_json::to_value(parent_session_id).unwrap_or(Value::Null),
+                serde_json::to_value(child_session_id).unwrap_or(Value::Null),
+                serde_json::to_value(mode).unwrap_or(Value::Null),
+            ],
+        };
+        identity_values.push(Value::from(summary_seq));
+        let preview_key = serde_json::to_string(&Value::Array(identity_values))
+            .unwrap_or_else(|_| "[]".to_owned());
+        let sidebar = self.right_sidebar.clone();
+        cx.spawn(async move |this, cx| {
+            session.load_through(summary_seq as i64).await;
+            let read_failed =
+                session.snapshot().history_load_status == api::HistoryLoadStatus::Error;
+            let entries = session.event_source.snapshot().entries;
+            let result = if cancellation.is_cancelled() {
+                None
+            } else {
+                Some((entries, read_failed))
+            };
+            let _ = this.update(cx, |this, cx| {
+                let locale = cx
+                    .try_global::<Catalog>()
+                    .map_or(Locale::En, |catalog| catalog.locale());
+                let mut failure = None;
+                let mut opened = false;
+                if cancellation.is_cancelled() {
+                    return;
+                }
+                if let Some((entries, read_failed)) = result {
+                    if read_failed {
+                        failure = Some(dsh_client_ui_chat::units::u115a::locale::t(
+                            locale,
+                            "message.compaction.readFailed",
+                        ));
+                    }
+                    let markdown = (!read_failed)
+                        .then(|| {
+                            entries.iter().find_map(|entry| {
+                                let event = entry.as_event()?;
+                                (event.seq == summary_seq as i64)
+                                    .then(|| {
+                                        compaction_summary_text(&event.event_type, &event.data)
+                                    })
+                                    .flatten()
+                            })
+                        })
+                        .flatten();
+                    if let Some(markdown) = markdown {
+                        let key = preview_key.clone();
+                        let title = dsh_client_ui_chat::units::u115a::locale::t(
+                            locale,
+                            "message.compaction",
+                        );
+                        sidebar.update(cx, |view, cx| {
+                            let occurrence = view.controller.open_content(
+                                "compaction-summary",
+                                Some(markdown),
+                                Some(key),
+                                Some(title),
+                            );
+                            view.controller.layout.primary.active = Some(occurrence);
+                            cx.notify();
+                        });
+                        opened = true;
+                    } else if !read_failed {
+                        failure = Some(dsh_client_ui_chat::units::u115a::locale::t(
+                            locale,
+                            "message.compaction.notFound",
+                        ));
+                    }
+                }
+                this.compaction_cancellations.remove(&row_key);
+                this.runtime.update(cx, |runtime, _| {
+                    if let Some(state) = runtime.compactions.get_mut(&row_key) {
+                        state.finish(epoch, failure);
+                    }
+                });
+                if opened {
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     fn submit_composer(&mut self, cx: &mut Context<Self>) {
@@ -3855,19 +4302,18 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let (snapshot, runtime_error, session_events, session_connected) = {
-            let runtime_state = self.runtime.read(cx);
-            (
-                runtime_state.snapshot(),
-                runtime_state.error.clone(),
-                runtime_state
-                    .entries
-                    .iter()
-                    .map(session_event_like)
-                    .collect::<Vec<SessionEventLike>>(),
-                runtime_state.session.is_some(),
-            )
-        };
+        let runtime_state = self.runtime.read(cx);
+        let snapshot = runtime_state.snapshot();
+        let runtime_error = runtime_state.error.clone();
+        let runtime_entries = runtime_state.entries.clone();
+        let compaction_states = runtime_state.compactions.clone();
+        let navigator_chrome = runtime_state.navigator.clone();
+        let navigator_active_turn = runtime_state.navigator_active_turn;
+        let turn_outline = runtime_state
+            .session
+            .as_ref()
+            .and_then(|session| session.projections.get("turnOutline"))
+            .unwrap_or(Value::Null);
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank = snapshot.nodes.is_empty()
             && snapshot.streaming.is_none()
@@ -3998,13 +4444,25 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let merged_rows = merge_turn_tail_rows(
-                rows(&snapshot, chat_language),
-                transcript_tail_rows(&session_events),
-            );
+            let compaction_events = runtime_compaction_events(&runtime_entries);
+            let mut projected_rows =
+                rows_with_compactions(&snapshot, &compaction_events, chat_language);
+            for row in &mut projected_rows {
+                if let Row::Compaction {
+                    key,
+                    opening,
+                    failure,
+                    ..
+                } = row
+                    && let Some(state) = compaction_states.get(key)
+                {
+                    *opening = state.opening;
+                    *failure = state.failure.clone();
+                }
+            }
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            for row in merged_rows.into_iter().rev() {
+            for row in projected_rows.into_iter().rev() {
                 let row_bytes = row_resident_bytes(&row);
                 if transcript_rows.len() >= self.transcript_limits.max_items
                     || resident_bytes + row_bytes > self.transcript_limits.max_bytes
@@ -4021,6 +4479,47 @@ impl HarnessShell {
                     text: error,
                 });
             }
+            *self.turn_anchor_rows.borrow_mut() = transcript_rows
+                .iter()
+                .enumerate()
+                .map(|(index, row)| (row_seq(row), index))
+                .collect();
+            let latest_outline_turn = turn_outline
+                .as_array()
+                .and_then(|entries| entries.last())
+                .and_then(|entry| entry.get("turn"))
+                .and_then(Value::as_u64)
+                .and_then(|turn| u32::try_from(turn).ok());
+            *self.turn_by_row.borrow_mut() = transcript_rows
+                .iter()
+                .enumerate()
+                .filter_map(|(index, row)| {
+                    let seq = row_seq(row);
+                    let turn = if seq == u64::MAX {
+                        latest_outline_turn
+                    } else {
+                        outline_turn_for_seq(&turn_outline, seq as i64)
+                    };
+                    turn.map(|turn| (index, turn))
+                })
+                .collect();
+            let loaded_turn_items = runtime_turn_navigation_items(&runtime_entries, &turn_outline);
+            let rail_items = merge_turn_rail_items(&loaded_turn_items, &turn_outline);
+            let rail_active_turn =
+                navigator_active_turn.or_else(|| rail_items.last().map(|item| item.turn));
+            let navigator_shell = cx.entity();
+            let navigator_dispatch: ChatDispatch = Rc::new(move |gesture, _window, cx| {
+                let _ = navigator_shell.update(cx, |this, cx| {
+                    this.handle_turn_navigator_gesture(gesture, cx);
+                });
+            });
+            let turn_rail = render_turn_navigator(
+                &rail_items,
+                rail_active_turn,
+                &navigator_chrome,
+                navigator_dispatch,
+                cx,
+            );
             let workflow_rows: Vec<_> = workflow_nodes
                 .iter()
                 .filter_map(|node| self.workflow_panels.get(&node.key).cloned())
@@ -4030,134 +4529,20 @@ impl HarnessShell {
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
-            let detailed_usage = self
-                .setting("ui-chat", "performanceUsage")
-                .and_then(Value::as_str)
-                .and_then(PerformanceUsageMode::parse)
-                .unwrap_or_default()
-                == PerformanceUsageMode::Detailed;
-            let usage_open_turns = self.usage_open_turns.clone();
-            let copied_turn = self.copied_turn.map(|(turn, _)| turn);
             let shell_entity = cx.entity();
-            let fork_allowed = session_connected;
-            let fork_session_id = self.session_id.0.clone();
-            let fork_bridge = self.host_bridge.clone();
-            let fork_events = self.host_events.clone();
-            let tail_locale = Locale::from_tag(chat_language).unwrap_or_default();
-            let now_ms = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|elapsed| elapsed.as_millis() as i64)
-                .unwrap_or(0);
-            let latest_tail_turn = transcript_rows
-                .iter()
-                .filter_map(|row| match row {
-                    Row::TurnTail { data, .. } => Some(data.turn),
-                    _ => None,
-                })
-                .max();
+            let open_compaction: CompactionOpenAction =
+                Rc::new(move |row_key, summary_seq, _window, cx| {
+                    let _ = shell_entity.update(cx, |this, cx| {
+                        this.open_compaction(row_key, summary_seq, cx);
+                    });
+                });
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
                 let row = if index < chat_row_count {
-                    match &transcript_rows[index] {
-                        Row::TurnTail {
-                            data,
-                            has_later_chat_node,
-                            ..
-                        } => {
-                            let turn = data.turn;
-                            let copy_text = data
-                                .closing
-                                .as_ref()
-                                .map(|closing| {
-                                    closing
-                                        .blocks
-                                        .iter()
-                                        .filter_map(|block| match block {
-                                            dsh_client_ui_chat::units::u115a::model::AssistantBlock::Text {
-                                                text,
-                                            } => Some(text.as_str()),
-                                            _ => None,
-                                        })
-                                        .collect::<String>()
-                                })
-                                .unwrap_or_default();
-                            let copy_action = {
-                                let entity = shell_entity.clone();
-                                let text = copy_text.clone();
-                                std::rc::Rc::new(move |_window: &mut Window, cx: &mut App| {
-                                    cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                                    let mut epoch = 0_u64;
-                                    entity.update(cx, |this, cx| {
-                                        epoch = this
-                                            .copied_turn
-                                            .map(|(_, epoch)| epoch.saturating_add(1))
-                                            .unwrap_or(0);
-                                        this.copied_turn = Some((turn, epoch));
-                                        cx.notify();
-                                    });
-                                    let entity = entity.clone();
-                                    cx.spawn(async move |cx| {
-                                        gpui::Timer::after(std::time::Duration::from_secs(1))
-                                            .await;
-                                        entity.update(cx, |this, cx| {
-                                            if this.copied_turn == Some((turn, epoch)) {
-                                                this.copied_turn = None;
-                                                cx.notify();
-                                            }
-                                        });
-                                    })
-                                    .detach();
-                                })
-                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
-                            };
-                            let usage_toggle = {
-                                let entity = shell_entity.clone();
-                                std::rc::Rc::new(move |_window: &mut Window, cx: &mut App| {
-                                    entity.update(cx, |this, cx| {
-                                        if !this.usage_open_turns.insert(turn) {
-                                            this.usage_open_turns.remove(&turn);
-                                        }
-                                        cx.notify();
-                                    });
-                                })
-                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
-                            };
-                            let branch_action = {
-                                let bridge = fork_bridge.clone();
-                                let events = fork_events.clone();
-                                let session_id = fork_session_id.clone();
-                                let at_seq = data.seq as i64;
-                                std::rc::Rc::new(move |_window: &mut Window, _cx: &mut App| {
-                                    bridge.spawn_rpc(
-                                        "session/fork",
-                                        vec![serde_json::json!({
-                                            "sessionId": session_id,
-                                            "atSeq": at_seq,
-                                        })],
-                                        events.clone(),
-                                    );
-                                })
-                                    as std::rc::Rc<dyn Fn(&mut Window, &mut App)>
-                            };
-                            let interaction = TurnTailInteraction {
-                                view: TurnTailViewModel {
-                                    detailed_usage,
-                                    fork_allowed,
-                                    has_later_chat_node: *has_later_chat_node,
-                                    ends_with_response: latest_tail_turn == Some(turn)
-                                        && data.closing.is_some(),
-                                    usage_open: usage_open_turns.contains(&turn),
-                                    copied: copied_turn == Some(turn),
-                                    now_ms,
-                                },
-                                copy_action,
-                                branch_action,
-                                usage_toggle,
-                                locale: tail_locale,
-                            };
-                            render_row(&transcript_rows[index], Some(&interaction), cx)
-                        }
-                        _ => render_row(&transcript_rows[index], None, cx),
-                    }
+                    render_row_with_action(
+                        &transcript_rows[index],
+                        Some(open_compaction.clone()),
+                        cx,
+                    )
                 } else {
                     div()
                         .flex()
@@ -4189,12 +4574,20 @@ impl HarnessShell {
                 .flex_col()
                 .flex_1()
                 .min_h_0()
-                .child(list_scroll_area(
-                    &self.transcript_list,
-                    Elevation::L1,
-                    transcript_list,
-                    cx,
-                ))
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .flex_1()
+                        .min_h_0()
+                        .child(div().flex_1().min_w_0().h_full().child(list_scroll_area(
+                            &self.transcript_list,
+                            Elevation::L1,
+                            transcript_list,
+                            cx,
+                        )))
+                        .child(div().flex_none().pt(px(16.0)).pr(px(8.0)).child(turn_rail)),
+                )
                 .child(
                     div()
                         .px(px(cm::SIDE_CLEARANCE))

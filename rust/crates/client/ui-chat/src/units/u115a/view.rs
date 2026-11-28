@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
     AnyElement, App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    StatefulInteractiveElement, Styled, Window, div, point, px,
 };
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, FocusRing, Locale, icon};
 
@@ -30,6 +30,12 @@ use crate::units::u115a::settings::{
     StepGrouping, TranscriptViewMode, presentation_policy_for,
 };
 use crate::units::u115a::store::ChatStoreState;
+use crate::units::u115a::turn_navigator::{
+    MAX_RAIL_VIEWPORT_PX, TURN_SPACING_PX, TurnNavigatorController, TurnRailAnchor, TurnRailItem,
+    merge_turn_rail_items, turn_rail_total_size, turn_scroll_target, virtual_turn_marks,
+};
+use dsh_prelude::serde_json::Value;
+use dsh_ui_prelude::gpui::ScrollHandle;
 
 /// User gestures emitted by native Chat chrome. Integration adapters map them to
 /// session-controller, sidebar, clipboard, and settings operations.
@@ -38,6 +44,9 @@ pub enum ChatGesture {
     ReturnToBottom,
     LoadEarlier,
     NavigateTurn(u32),
+    PreviewTurn(Option<u32>),
+    FocusTurn(Option<u32>),
+    TurnRailPointerInside(bool),
     ToggleTurnProcess(u32),
     ToggleProcessGroup(String),
     ToggleReasoning(String),
@@ -112,6 +121,31 @@ fn markdown_link_handler(dispatch: &ChatDispatch) -> MarkdownLinkHandler {
     })
 }
 
+/// Native turn-rail interaction and platform state. The scroll handle is the
+/// GPUI adapter; all sizing and imperative decisions remain in `turn_navigator`.
+#[derive(Clone, Debug)]
+pub struct TurnNavigatorChrome {
+    pub scroll: ScrollHandle,
+    pub controller: TurnNavigatorController,
+    pub busy_turn: Option<u32>,
+    pub preview_turn: Option<u32>,
+    pub focused_turn: Option<u32>,
+    pub outline: Value,
+}
+
+impl Default for TurnNavigatorChrome {
+    fn default() -> Self {
+        Self {
+            scroll: ScrollHandle::new(),
+            controller: TurnNavigatorController::default(),
+            busy_turn: None,
+            preview_turn: None,
+            focused_turn: None,
+            outline: Value::Null,
+        }
+    }
+}
+
 /// Runtime chrome state not represented by durable conversation nodes.
 #[derive(Clone, Debug)]
 pub struct ChatChrome {
@@ -120,6 +154,7 @@ pub struct ChatChrome {
     pub now_ms: i64,
     pub following_tail: bool,
     pub active_turn: Option<u32>,
+    pub navigator: TurnNavigatorChrome,
     pub history_state: HistoryChrome,
     pub file_open_error: Option<FileOpenError>,
     pub presentation: ChatPresentationPolicy,
@@ -134,6 +169,7 @@ impl Default for ChatChrome {
             now_ms: 0,
             following_tail: true,
             active_turn: None,
+            navigator: TurnNavigatorChrome::default(),
             history_state: HistoryChrome::Start,
             file_open_error: None,
             presentation: presentation_policy_for(
@@ -1457,9 +1493,86 @@ fn running_status(chrome: &ChatChrome, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-fn navigator(
-    items: &[TurnNavigationItem],
+fn turn_mark(
+    item: &TurnRailItem,
+    _index: usize,
+    active: bool,
+    chrome: &TurnNavigatorChrome,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    let p = cx.theme().palette;
+    let previewed = chrome.preview_turn == Some(item.turn);
+    let focused = chrome.focused_turn == Some(item.turn);
+    let busy = chrome.busy_turn == Some(item.turn);
+    let unloaded = matches!(item.anchor, TurnRailAnchor::Unloaded { .. });
+    let width = if active || focused {
+        20.0
+    } else if previewed {
+        18.0
+    } else if unloaded {
+        8.0
+    } else {
+        12.0
+    };
+    let color = if focused {
+        p.alias_state_business_primary
+    } else if active {
+        p.alias_label_primary
+    } else if previewed {
+        p.alias_label_tertiary
+    } else {
+        p.alias_border_l4
+    };
+    let hover_dispatch = dispatch.clone();
+    let hover_turn = item.turn;
+    click(
+        dsh_ui_prelude::gpui::ElementId::Name(format!("turn-mark-{}", item.turn).into()),
+        div()
+            .w(px(28.0))
+            .h(px(TURN_SPACING_PX))
+            .flex()
+            .items_center()
+            .child(
+                div()
+                    .w(px(width))
+                    .h(px(2.0))
+                    .rounded(px(1.0))
+                    .bg(color)
+                    .opacity(if busy || unloaded { 0.55 } else { 1.0 }),
+            ),
+        ChatGesture::NavigateTurn(item.turn),
+        dispatch,
+        cx,
+    )
+    .on_hover(move |hovered, window, cx| {
+        hover_dispatch(
+            ChatGesture::PreviewTurn(if *hovered { Some(hover_turn) } else { None }),
+            window,
+            cx,
+        );
+    })
+    .into_any_element()
+}
+
+/// Render the fixed-pitch virtualized Turn rail. Hosts own gesture reduction,
+/// transcript activation, unloaded history paging, and reduced-motion injection;
+/// this adapter owns bounded materialization, mark geometry, hover preview, and
+/// scroll-handle application.
+pub fn render_turn_navigator(
+    items: &[TurnRailItem],
     active_turn: Option<u32>,
+    chrome: &TurnNavigatorChrome,
+    dispatch: ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    navigator_impl(items, active_turn, chrome, &dispatch, cx)
+}
+
+fn navigator_impl(
+    items: &[TurnRailItem],
+    active_turn: Option<u32>,
+    chrome: &TurnNavigatorChrome,
     dispatch: &ChatDispatch,
     cx: &App,
 ) -> AnyElement {
@@ -1467,72 +1580,164 @@ fn navigator(
         return div().into_any_element();
     }
     let p = cx.theme().palette;
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(4.0))
-        .w(px(160.0))
-        .children(items.iter().map(|item| {
-            let active = active_turn == Some(item.turn);
-            click(
-                dsh_ui_prelude::gpui::ElementId::Name(format!("turn-nav-{}", item.turn).into()),
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.0))
-                    .px(px(8.0))
-                    .py(px(6.0))
-                    .rounded(px(8.0))
-                    .border_l(px(2.0))
-                    .border_color(if active {
-                        p.alias_state_business_primary
-                    } else {
-                        gpui_transparent()
-                    })
-                    .bg(if active {
-                        p.alias_interactive_bg_hover
-                    } else {
-                        gpui_transparent()
-                    })
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .line_height(px(16.0))
-                            .font_weight(if active {
-                                FontWeight::MEDIUM
-                            } else {
-                                FontWeight::NORMAL
-                            })
-                            .text_color(if active {
-                                p.alias_label_primary
-                            } else {
-                                p.alias_label_secondary
-                            })
-                            .child(t_with(
-                                Locale::detect(),
-                                "chat.turnNavigation.turn",
-                                &[("turn", item.turn.to_string())],
-                            )),
-                    )
-                    .when(!item.prompt.is_empty(), |d| {
-                        d.child(
-                            div()
-                                .text_size(px(11.0))
-                                .line_height(px(15.0))
-                                .text_color(p.alias_label_tertiary)
-                                .overflow_hidden()
-                                .whitespace_nowrap()
-                                .text_ellipsis()
-                                .child(item.prompt.clone()),
-                        )
-                    }),
-                ChatGesture::NavigateTurn(item.turn),
+    let scroll = &chrome.scroll;
+    let measured_height: f32 = scroll.bounds().size.height.into();
+    let viewport = if measured_height > 1.0 {
+        measured_height.min(MAX_RAIL_VIEWPORT_PX)
+    } else {
+        MAX_RAIL_VIEWPORT_PX.min(turn_rail_total_size(items.len()))
+    };
+    let scroll_top: f32 = scroll.offset().y.into();
+    let focused_index = chrome
+        .focused_turn
+        .and_then(|turn| TurnNavigatorController::index_of(items, turn));
+    let marks = virtual_turn_marks(items.len(), scroll_top, viewport, focused_index);
+
+    if !chrome.controller.pointer_inside
+        && let Some(turn) = active_turn
+        && let Some(index) = TurnNavigatorController::index_of(items, turn)
+        && let Some((target, _behavior)) = turn_scroll_target(
+            index,
+            items.len(),
+            scroll_top,
+            viewport,
+            true,
+            chrome.controller.reduced_motion,
+        )
+    {
+        scroll.set_offset(point(px(0.0), px(target)));
+    }
+
+    let total = turn_rail_total_size(items.len());
+    let mut virtualized = div().relative().w(px(28.0)).h(px(total));
+    for mark in marks {
+        let Some(item) = items.get(mark.index) else {
+            continue;
+        };
+        virtualized = virtualized.child(div().absolute().left(px(0.0)).top(px(mark.start)).child(
+            turn_mark(
+                item,
+                mark.index,
+                active_turn == Some(item.turn),
+                chrome,
                 dispatch,
                 cx,
+            ),
+        ));
+    }
+
+    let pointer_dispatch = dispatch.clone();
+    let frame_height = total.min(MAX_RAIL_VIEWPORT_PX);
+    let scroller = div()
+        .id("chat-turn-navigation-scroller")
+        .w_full()
+        .h_full()
+        .overflow_y_scroll()
+        .track_scroll(scroll)
+        .child(virtualized);
+    let mut frame = div()
+        .id("chat-turn-navigation")
+        .relative()
+        .w(px(28.0))
+        .h(px(frame_height))
+        .max_h(px(MAX_RAIL_VIEWPORT_PX))
+        .child(scroller)
+        .on_hover(move |inside, window, cx| {
+            pointer_dispatch(ChatGesture::TurnRailPointerInside(*inside), window, cx);
+            if !*inside {
+                pointer_dispatch(ChatGesture::PreviewTurn(None), window, cx);
+            }
+        });
+    let transparent = dsh_ui_prelude::gpui::Rgba {
+        a: 0.0,
+        ..p.alias_bg_layer_1
+    };
+    if scroll_top > 1.0 {
+        frame = frame.child(
+            div()
+                .absolute()
+                .top(px(0.0))
+                .left(px(0.0))
+                .w_full()
+                .h(px(24.0))
+                .bg(dsh_ui_prelude::gpui::linear_gradient(
+                    180.0,
+                    dsh_ui_prelude::gpui::linear_color_stop(p.alias_bg_layer_1, 0.0),
+                    dsh_ui_prelude::gpui::linear_color_stop(transparent, 1.0),
+                )),
+        );
+    }
+    if scroll_top < (total - viewport - 1.0).max(0.0) {
+        frame = frame.child(
+            div()
+                .absolute()
+                .bottom(px(0.0))
+                .left(px(0.0))
+                .w_full()
+                .h(px(24.0))
+                .bg(dsh_ui_prelude::gpui::linear_gradient(
+                    180.0,
+                    dsh_ui_prelude::gpui::linear_color_stop(transparent, 0.0),
+                    dsh_ui_prelude::gpui::linear_color_stop(p.alias_bg_layer_1, 1.0),
+                )),
+        );
+    }
+
+    if let Some(preview_turn) = chrome.preview_turn
+        && let Some(index) = TurnNavigatorController::index_of(items, preview_turn)
+        && let Some(item) = items.get(index)
+    {
+        let center = crate::units::u115a::turn_navigator::turn_mark_start(index)
+            + TURN_SPACING_PX / 2.0
+            - scroll_top;
+        let top = (center - 50.0).clamp(0.0, (viewport - 100.0).max(0.0));
+        let prompt = if item.prompt.is_empty() {
+            t_with(
+                Locale::detect(),
+                "chat.turnNavigation.turn",
+                &[("turn", item.turn.to_string())],
             )
-            .into_any_element()
-        }))
-        .into_any_element()
+        } else {
+            item.prompt.clone()
+        };
+        let mut preview = div()
+            .absolute()
+            .left(px(38.0))
+            .top(px(top))
+            .w(px(300.0))
+            .max_h(px(100.0))
+            .overflow_hidden()
+            .px(px(12.0))
+            .py(px(10.0))
+            .rounded(px(8.0))
+            .bg(p.alias_bg_layer_1)
+            .shadow(cx.theme().elevation_panel(p.alias_border_l3))
+            .text_color(p.alias_label_primary)
+            .child(
+                div()
+                    .text_size(px(13.0))
+                    .line_height(px(18.0))
+                    .font_weight(FontWeight::MEDIUM)
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(prompt),
+            );
+        if !item.response.is_empty() {
+            preview = preview.child(
+                div()
+                    .mt(px(4.0))
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
+                    .max_h(px(48.0))
+                    .overflow_hidden()
+                    .text_color(p.alias_label_caption)
+                    .child(item.response.clone()),
+            );
+        }
+        frame = frame.child(preview);
+    }
+    frame.into_any_element()
 }
 
 fn gpui_transparent() -> dsh_ui_prelude::gpui::Rgba {
@@ -1680,12 +1885,22 @@ pub fn render_chat(
         .flex_1()
         .min_h_0()
         .child(transcript)
-        .child(div().flex_none().pt(px(16.0)).pr(px(8.0)).child(navigator(
-            &projection.navigation,
-            chrome.active_turn,
-            dispatch,
-            cx,
-        )))
+        .child(
+            div()
+                .flex_none()
+                .h_full()
+                .flex()
+                .flex_col()
+                .justify_center()
+                .pr(px(8.0))
+                .child(navigator_impl(
+                    &merge_turn_rail_items(&projection.navigation, &chrome.navigator.outline),
+                    chrome.active_turn,
+                    &chrome.navigator,
+                    dispatch,
+                    cx,
+                )),
+        )
         .when(!chrome.following_tail, |root| {
             root.child(
                 div()
