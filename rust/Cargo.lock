@@ -4234,7 +4234,13 @@ dependencies = [
 name = "dsh-session-session-checkpoint-policy"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
