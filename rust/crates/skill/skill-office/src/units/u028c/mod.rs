@@ -1021,6 +1021,9 @@ impl OfficeSkillProvider {
         let raw = match read_file_text(&path, signal).await {
             Ok(raw) => raw,
             Err(SkillOfficeError::Aborted) => return Err(SkillOfficeError::Aborted),
+            Err(error) if signal.is_some_and(SkillAbortSignal::is_aborted) => {
+                return Err(error);
+            }
             Err(error) => {
                 let persistent = persistent_read_failure(&error);
                 return Ok(self.failed(skill_name, error, persistent));
