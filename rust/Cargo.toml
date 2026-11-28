@@ -421,7 +421,8 @@ members = [
     "crates/workflow/workflow-ptc",
     "crates/workspace/workspace",
     "python/sdk",
-    "python/sdk-runtime"
+    "python/sdk-runtime",
+    "migration/validation",
 ]
 
 [workspace.package]
