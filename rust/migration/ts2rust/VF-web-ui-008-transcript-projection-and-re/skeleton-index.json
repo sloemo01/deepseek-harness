@@ -1,0 +1,38 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-action-cards/src/index.ts",
+      "lines": 5,
+      "bytes": 182,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/index.ts",
+      "lines": 46,
+      "bytes": 2056,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-conversation/src/index.ts",
+      "lines": 31,
+      "bytes": 1213,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Config"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 1
+}

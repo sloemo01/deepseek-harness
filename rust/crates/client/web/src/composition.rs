@@ -674,15 +674,27 @@ pub fn render_browser_shell(input: &BrowserRendererInput) -> Result<String, Stri
 }
 
 /// Conversation shell renderer. Transcript row markup is produced by the Chat
-/// transcript renderer and supplied as trusted SSR in `data.transcriptHtml`;
-/// this contribution owns only its slot landmark and never concatenates raw
-/// event text itself.
+/// transcript renderer and supplied as trusted SSR in `data.transcriptHtml`.
+/// Hosts that only have object state may instead supply a serialized
+/// `transcript` snapshot or contiguous `events` window; both are projected by
+/// the same lossless assembler before markup reaches this shell contribution.
 pub fn render_conversation_main(input: &BrowserRendererInput) -> Result<String, String> {
-    let transcript = input
-        .data
-        .get("transcriptHtml")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "conversation input requires transcriptHtml".to_owned())?;
+    let transcript = if let Some(html) = input.data.get("transcriptHtml").and_then(Value::as_str) {
+        html.to_owned()
+    } else if let Some(snapshot) = input.data.get("transcript") {
+        let snapshot: dsh_client_ui_chat::browser::BrowserTranscriptSnapshot =
+            serde_json::from_value(snapshot.clone())
+                .map_err(|error| format!("conversation transcript snapshot is invalid: {error}"))?;
+        dsh_client_ui_chat::leptos::transcript_html(&snapshot)
+    } else if let Some(events) = input.data.get("events") {
+        let events: Vec<dsh_client_ui_chat::browser::BrowserEvent> =
+            serde_json::from_value(events.clone())
+                .map_err(|error| format!("conversation event window is invalid: {error}"))?;
+        let assembler = dsh_client_ui_chat::browser::BrowserTranscriptAssembler::load(events);
+        dsh_client_ui_chat::leptos::transcript_html(&assembler.snapshot())
+    } else {
+        return Err("conversation input requires transcriptHtml, transcript, or events".to_owned());
+    };
     let session = input
         .session_id
         .as_deref()
@@ -928,6 +940,27 @@ mod tests {
             ))
             .unwrap_err();
         assert!(error.contains("accepts one contribution"));
+    }
+
+    #[test]
+    fn conversation_renderer_projects_event_windows_losslessly() {
+        let mut user = dsh_client_ui_chat::browser::BrowserEvent::durable(
+            "user/message",
+            1.0,
+            1_000.0,
+            serde_json::json!({"id":"u","content":[{"type":"text","text":"hello"}],"source":{}}),
+        );
+        user.surface_op = Some(Value::String("append".into()));
+        let input = BrowserRendererInput {
+            slot: "shell.main".into(),
+            contribution: "conversation".into(),
+            session_id: Some("s".into()),
+            data: serde_json::json!({"events":[user]}),
+        };
+        let html = render_conversation_main(&input).unwrap();
+        assert!(html.contains("dsh-chat-surface-user"));
+        assert!(html.contains("hello"));
+        assert!(html.contains("data-session-id=\"s\""));
     }
 
     #[test]
