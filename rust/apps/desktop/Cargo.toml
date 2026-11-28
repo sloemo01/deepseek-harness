@@ -10,3 +10,12 @@ dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-host = { path = "../../crates/host", default-features = false }
 url = "2"
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+regex = "1"
+semver = "1"
+libc = "0.2"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
