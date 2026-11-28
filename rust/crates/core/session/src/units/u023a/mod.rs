@@ -17,6 +17,23 @@ use dsh_core::session_header::{
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value, json};
 
+pub mod repair;
+pub mod request_header;
+pub mod surface;
+pub mod tool_history;
+
+pub use repair::{
+    OpenTurnCloseCause, TOOL_NOT_STARTED, TOOL_OUTCOME_UNKNOWN, ToolCallRecovery,
+    interrupted_turn_closers, open_turn_closers,
+};
+pub use request_header::{canonical_header, fold_request_header, header_equals};
+pub use surface::{
+    SurfaceFoldReplacement, SurfaceFoldResult, derive_event_message_value, derive_message_values,
+    fold_surface, is_append_surface_event, is_replacement_surface_event, is_surface_event,
+    validate_session_event_data, validate_surface_metadata,
+};
+pub use tool_history::{ToolHistoryProjection, ToolHistorySnapshot, ToolHistoryUpdate};
+
 /// Error codes for session runtime operations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SessionRuntimeError {
@@ -83,19 +100,24 @@ pub fn validate_request_header_data(data: &Value) -> Result<(), SessionRuntimeEr
             "request/header data must be an object".into(),
         ));
     };
-    if obj.contains_key("system") {
+    let Some(header) = obj.get("header").and_then(Value::as_object) else {
         return Err(SessionRuntimeError::Validation(
-            "request/header must not contain `system`".into(),
+            "request/header header must be an object".into(),
+        ));
+    };
+    if header.contains_key("system") {
+        return Err(SessionRuntimeError::Validation(
+            "request/header must omit header.system; use system/message".into(),
         ));
     }
-    if let Some(tools) = obj.get("tools")
+    if let Some(tools) = header.get("tools")
         && tools.as_array().is_some_and(Vec::is_empty)
     {
         return Err(SessionRuntimeError::Validation(
             "request/header must omit empty `tools: []`".into(),
         ));
     }
-    if let Some(defaults) = obj.get("adapterDefaults")
+    if let Some(defaults) = header.get("adapterDefaults")
         && defaults.as_object().is_some_and(Map::is_empty)
     {
         return Err(SessionRuntimeError::Validation(
@@ -105,17 +127,25 @@ pub fn validate_request_header_data(data: &Value) -> Result<(), SessionRuntimeEr
     Ok(())
 }
 
-/// Validate `tool/result` error consistency: `error` is only permitted when `isError == true`.
+/// Validate `tool/result` error consistency: `error` is only permitted when
+/// the nested result message has `isError: true`.
 pub fn validate_tool_result_data(data: &Value) -> Result<(), SessionRuntimeError> {
     let Some(obj) = data.as_object() else {
         return Err(SessionRuntimeError::Validation(
             "tool/result data must be an object".into(),
         ));
     };
-    let is_error = obj.get("isError").and_then(Value::as_bool).unwrap_or(false);
-    if !is_error && obj.get("error").is_some_and(|v| !v.is_null()) {
+    if obj.get("error").is_none_or(Value::is_null) {
+        return Ok(());
+    }
+    let is_error = obj
+        .get("message")
+        .and_then(|message| message.get("isError"))
+        .and_then(Value::as_bool)
+        == Some(true);
+    if !is_error {
         return Err(SessionRuntimeError::Validation(
-            "tool/result.error is only allowed when isError is true".into(),
+            "tool/result error requires message.isError === true".into(),
         ));
     }
     Ok(())
@@ -260,82 +290,60 @@ impl ToolHistory {
     }
 }
 
-/// Synthesize repair events for an open turn / unanswered tool calls on resume or crash recovery.
+/// Synthesize repair inputs for an open turn / unanswered tool calls on resume
+/// or crash recovery. This retains the live-session input API while delegating
+/// durable wording and lifecycle order to the exact [`open_turn_closers`] fold.
+/// `now_ms` is only a fallback for an empty synthetic sequence; canonical
+/// closers reuse the last real event's timestamp.
 pub fn build_open_turn_repair_events(
     events: &[EventEnvelope],
-    now_ms: i64,
+    _now_ms: i64,
 ) -> Vec<SessionEventInput> {
-    let mut open_turn: Option<u64> = None;
-    let mut open_step: Option<(u64, u64)> = None;
-    for ev in events {
-        match ev.kind.as_str() {
-            "turn/start" => {
-                open_turn = ev.data.get("turn").and_then(Value::as_u64).or(Some(1));
-            }
-            "turn/end" => {
-                open_turn = None;
-                open_step = None;
-            }
-            "step/start" => {
-                let t = ev.data.get("turn").and_then(Value::as_u64).unwrap_or(1);
-                let s = ev.data.get("step").and_then(Value::as_u64).unwrap_or(1);
-                open_step = Some((t, s));
-            }
-            "step/end" => {
-                open_step = None;
-            }
-            _ => {}
-        }
-    }
+    open_turn_closers(events, OpenTurnCloseCause::Interrupted)
+        .into_iter()
+        .map(|event| SessionEventInput {
+            kind: event.kind,
+            data: event.data,
+            surface_op: event.surface_op,
+            source_event_seqs: event.source_event_seqs,
+            ignorable: event.ignorable,
+            time: Some(event.time),
+        })
+        .collect()
+}
 
-    let Some(turn) = open_turn else {
-        return Vec::new();
-    };
-
-    let mut repair = Vec::new();
-    let hist = ToolHistory::from_events(events);
-    for call_id in hist.unanswered_calls() {
-        repair.push(SessionEventInput {
-            kind: "tool/result".into(),
-            data: json!({
-                "callId": call_id,
-                "isError": true,
-                "content": [{ "type": "text", "text": "Tool execution was interrupted. Its outcome is unknown." }],
-                "error": {
-                    "message": "Tool execution was interrupted. Its outcome is unknown.",
-                    "info": { "code": "TOOL_OUTCOME_UNKNOWN" }
-                }
-            }),
-            surface_op: Some(json!("append")),
-            source_event_seqs: None,
-            ignorable: None,
-            time: Some(now_ms),
+/// Copy an inclusive source-event prefix, mark its inherited cut, and close an
+/// open tail with forked-cause synthetic results and lifecycle boundaries.
+/// Closed steps and turns are preserved unchanged. This is the exact analogue
+/// of `packages/core/session/src/fork.ts`'s `buildForkSeed`.
+pub fn build_fork_seed_events(
+    events: &[EventEnvelope],
+    boundary: u64,
+) -> Result<Vec<EventEnvelope>, SessionRuntimeError> {
+    let index = boundary as usize;
+    if index >= events.len() || events[index].seq.get() != boundary {
+        return Err(SessionRuntimeError::ForkOutOfRange {
+            boundary,
+            len: events.len(),
         });
     }
-    if let Some((t, s)) = open_step {
-        repair.push(SessionEventInput {
-            kind: "step/end".into(),
-            data: json!({ "turn": t, "step": s }),
-            surface_op: None,
-            source_event_seqs: None,
-            ignorable: None,
-            time: Some(now_ms),
-        });
-    }
-    repair.push(SessionEventInput {
-        kind: "turn/end".into(),
-        data: json!({ "turn": turn, "reason": { "kind": "interrupted" } }),
+    let mut seeded = events[..=index].to_vec();
+    seeded.push(EventEnvelope {
+        kind: "session/end-seed".into(),
+        seq: SessionSeq::try_from(boundary + 1)
+            .map_err(|err| SessionRuntimeError::Validation(err.to_owned()))?,
+        time: events[index].time,
+        data: json!({ "inherited": true }),
         surface_op: None,
         source_event_seqs: None,
         ignorable: None,
-        time: Some(now_ms),
     });
-    repair
+    seeded.extend(open_turn_closers(&seeded, OpenTurnCloseCause::Forked));
+    Ok(seeded)
 }
 
-/// Build the forked child header and seeded event log from `source_events[..boundary]`.
-///
-/// Rejects boundaries that end inside an open turn.
+/// Build the forked child header and seeded event log through an inclusive
+/// source sequence boundary. `None` selects the source log's last event.
 pub fn build_fork_seed(
     source_header: &SessionHeader,
     source_events: &[EventEnvelope],
@@ -343,39 +351,16 @@ pub fn build_fork_seed(
     child_id: SessionId,
     now_ms: i64,
 ) -> Result<(SessionHeader, Vec<EventEnvelope>), SessionRuntimeError> {
-    let cut = boundary.unwrap_or(source_events.len());
-    if cut > source_events.len() {
+    let inclusive = boundary
+        .map(|value| value as u64)
+        .or_else(|| source_events.len().checked_sub(1).map(|last| last as u64));
+    let Some(inclusive) = inclusive else {
         return Err(SessionRuntimeError::ForkOutOfRange {
-            boundary: cut as u64,
-            len: source_events.len(),
+            boundary: 0,
+            len: 0,
         });
-    }
-    let mut open_turn_start: Option<u64> = None;
-    for ev in &source_events[..cut] {
-        match ev.kind.as_str() {
-            "turn/start" => open_turn_start = Some(ev.seq.get()),
-            "turn/end" => open_turn_start = None,
-            _ => {}
-        }
-    }
-    if let Some(open_seq) = open_turn_start {
-        return Err(SessionRuntimeError::ForkInsideOpenTurn {
-            open_turn_start_seq: open_seq,
-        });
-    }
-
-    let mut seeded = source_events[..cut].to_vec();
-    let seq = SessionSeq::try_from(seeded.len() as u64)
-        .map_err(|e| SessionRuntimeError::Validation(e.to_owned()))?;
-    seeded.push(EventEnvelope {
-        kind: "session/end-seed".into(),
-        seq,
-        time: now_ms,
-        data: json!({ "inherited": true }),
-        surface_op: None,
-        source_event_seqs: None,
-        ignorable: None,
-    });
+    };
+    let seeded = build_fork_seed_events(source_events, inclusive)?;
 
     let child_header = SessionHeader {
         version: SESSION_FORMAT_VERSION,
@@ -708,7 +693,7 @@ mod tests {
     }
 
     #[test]
-    fn fork_rejects_open_turn_and_repair_closes_unanswered_calls() {
+    fn fork_closes_open_turn_and_repair_closes_unanswered_calls() {
         let sess = LiveSession::new(test_header("s2"), vec![]).unwrap();
         sess.append_many(&[
             SessionEventInput {
@@ -720,8 +705,28 @@ mod tests {
                 time: Some(10),
             },
             SessionEventInput {
+                kind: "step/start".into(),
+                data: json!({ "turn": 1, "step": 1 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(10),
+            },
+            SessionEventInput {
+                kind: "assistant/message".into(),
+                data: json!({
+                    "turn": 1,
+                    "step": 1,
+                    "message": { "content": [{ "type": "tool-call", "id": "tc1" }] }
+                }),
+                surface_op: Some(json!("append")),
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(10),
+            },
+            SessionEventInput {
                 kind: "tool/call".into(),
-                data: json!({ "callId": "tc1", "name": "bash", "arguments": "{}" }),
+                data: json!({ "callId": "tc1", "turn": 1, "step": 1, "name": "bash", "arguments": "{}" }),
                 surface_op: None,
                 source_event_seqs: None,
                 ignorable: None,
@@ -730,24 +735,32 @@ mod tests {
         ])
         .unwrap();
 
-        assert!(matches!(
-            sess.fork(None, SessionId::from("child")),
-            Err(SessionRuntimeError::ForkInsideOpenTurn { .. })
-        ));
+        let open_fork = sess.fork(None, SessionId::from("open-child")).unwrap();
+        let open_events = open_fork.events();
+        assert_eq!(open_events.len(), 8);
+        assert_eq!(open_events[4].kind, "session/end-seed");
+        assert_eq!(open_events[5].data["error"]["code"], TOOL_OUTCOME_UNKNOWN);
+        assert_eq!(open_events[5].data["message"]["source"]["callId"], "tc1");
+        assert!(
+            open_events[5].data["message"]["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("inherited by this branch")
+        );
+        assert_eq!(open_events[6].kind, "step/end");
+        assert_eq!(open_events[7].data["reason"]["kind"], "forked");
 
         let repairs = build_open_turn_repair_events(&sess.events(), 20);
-        assert_eq!(repairs.len(), 2);
+        assert_eq!(repairs.len(), 3);
         assert_eq!(repairs[0].kind, "tool/result");
-        assert_eq!(
-            repairs[0].data["error"]["info"]["code"],
-            "TOOL_OUTCOME_UNKNOWN"
-        );
-        assert_eq!(repairs[1].kind, "turn/end");
-        assert_eq!(repairs[1].data["reason"]["kind"], "interrupted");
+        assert_eq!(repairs[0].data["error"]["code"], TOOL_OUTCOME_UNKNOWN);
+        assert_eq!(repairs[1].kind, "step/end");
+        assert_eq!(repairs[2].kind, "turn/end");
+        assert_eq!(repairs[2].data["reason"]["kind"], "interrupted");
 
         sess.append_many(&repairs).unwrap();
         let forked = sess.fork(None, SessionId::from("child")).unwrap();
         assert!(forked.header().is_seeded);
-        assert_eq!(forked.inherited_event_count().get(), 4);
+        assert_eq!(forked.inherited_event_count().get(), 7);
     }
 }

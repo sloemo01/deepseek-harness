@@ -7,8 +7,29 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 
 use dsh_prelude::async_trait;
+use dsh_prelude::futures::StreamExt;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{self, Value, json};
+
+pub mod json_schema;
+pub mod presentation;
+pub mod schema;
+
+pub use json_schema::{
+    JsonSchemaError, UNSUPPORTED_SCHEMA, assert_object_json_schema, assert_supported_json_schema,
+    validate_json_schema_value,
+};
+pub use presentation::{
+    DiffCallView, DiffResultView, FileDiff, FileLocation, GenericCallView, GenericResultView,
+    ReadFileLine, ReadResultView, SearchFileMatches, SearchLineMatch, SearchMatchesResultView,
+    SearchPathsResultView, SearchResultView, TerminalCallView, TerminalResultView, ToolCallKind,
+    ToolCallView, ToolResultView, WebFetchResultView, WebResultView, WebSearchResultView,
+    WebSource,
+};
+pub use schema::{
+    ToolArgsError, parameter_schema_spec_to_json_schema, project_tool_schema, validate_args,
+    validate_args_or_error, value_schema_spec_to_json_schema,
+};
 
 /// Canonical tool error codes (`packages/core/tools/src/error-codes.ts`).
 pub mod error_codes {
@@ -40,8 +61,8 @@ pub struct ToolSchema {
     pub name: String,
     pub description: String,
     pub parameters: Value,
-    #[serde(default)]
-    pub mode: ToolExecutionMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defer_loading: Option<bool>,
 }
 
 /// Closed union returned by `tools/pre-execute` waterfall listeners.
@@ -181,6 +202,13 @@ pub struct ToolCallRequest {
 #[async_trait]
 pub trait ToolHandler: Send + Sync {
     fn schema(&self) -> ToolSchema;
+
+    /// Pure classifier for overlap with sibling tool calls. Only an exact
+    /// `true` opts in; omission, invalid arguments, and panics are exclusive,
+    /// mirroring `ToolDefinition.isConcurrencySafe` in the TypeScript oracle.
+    fn is_concurrency_safe(&self, _args: &Value) -> bool {
+        false
+    }
 
     async fn execute(&self, call_id: &str, args: Value) -> ToolExecutionOutcome;
 }
@@ -441,30 +469,115 @@ impl ToolRegistry {
         outcome
     }
 
-    /// Execute a batch of tool calls in model order, collecting FIFO `additional_contexts`
-    /// and tracking whether any successful call requested `conclude_turn`.
+    fn execution_mode_for(
+        &self,
+        tool_set: &ResolvedToolSet,
+        call: &ToolCallRequest,
+    ) -> ToolExecutionMode {
+        let Ok(args) = serde_json::from_str::<Value>(&call.raw_arguments) else {
+            return ToolExecutionMode::Exclusive;
+        };
+        let Some(handler) = tool_set.get(&call.name) else {
+            return ToolExecutionMode::Exclusive;
+        };
+        let safe = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            handler.is_concurrency_safe(&args)
+        }))
+        .unwrap_or(false);
+        if safe {
+            ToolExecutionMode::Parallel
+        } else {
+            ToolExecutionMode::Exclusive
+        }
+    }
+
+    /// Execute a batch of tool calls in model order, collecting FIFO
+    /// `additional_contexts` and tracking whether any successful call requested
+    /// `conclude_turn`. Contiguous calls whose handlers explicitly opt in through
+    /// `is_concurrency_safe` overlap up to `max_parallel`; all other calls are
+    /// exclusive ordering barriers. Results always commit in model order.
+    pub async fn execute_batch_with_limit(
+        &self,
+        tool_set: &ResolvedToolSet,
+        calls: &[ToolCallRequest],
+        is_aborted: impl Fn() -> bool,
+        max_parallel: usize,
+    ) -> ToolBatchResult {
+        let mut results = Vec::with_capacity(calls.len());
+        let mut additional_contexts = Vec::new();
+        let mut concluded = false;
+        let max_parallel = max_parallel.max(1);
+
+        let record = |outcome: ToolExecutionOutcome,
+                      results: &mut Vec<ToolExecutionOutcome>,
+                      additional_contexts: &mut Vec<String>,
+                      concluded: &mut bool| {
+            if !outcome.is_error && outcome.conclude_turn {
+                *concluded = true;
+            }
+            additional_contexts.extend(outcome.additional_contexts.clone());
+            results.push(outcome);
+        };
+
+        let mut index = 0;
+        while index < calls.len() {
+            let mode = self.execution_mode_for(tool_set, &calls[index]);
+            if mode == ToolExecutionMode::Exclusive {
+                let outcome = self
+                    .execute_one(tool_set, &calls[index], is_aborted())
+                    .await;
+                record(
+                    outcome,
+                    &mut results,
+                    &mut additional_contexts,
+                    &mut concluded,
+                );
+                index += 1;
+                continue;
+            }
+
+            let start = index;
+            index += 1;
+            while index < calls.len()
+                && self.execution_mode_for(tool_set, &calls[index]) == ToolExecutionMode::Parallel
+            {
+                index += 1;
+            }
+            let group = &calls[start..index];
+            let outcomes: Vec<ToolExecutionOutcome> = dsh_prelude::futures::stream::iter(
+                group
+                    .iter()
+                    .map(|call| self.execute_one(tool_set, call, is_aborted())),
+            )
+            .buffered(max_parallel)
+            .collect()
+            .await;
+            for outcome in outcomes {
+                record(
+                    outcome,
+                    &mut results,
+                    &mut additional_contexts,
+                    &mut concluded,
+                );
+            }
+        }
+
+        ToolBatchResult {
+            results,
+            additional_contexts,
+            concluded,
+        }
+    }
+
+    /// Execute a batch with the executor default parallel budget.
     pub async fn execute_batch(
         &self,
         tool_set: &ResolvedToolSet,
         calls: &[ToolCallRequest],
         is_aborted: impl Fn() -> bool,
     ) -> ToolBatchResult {
-        let mut results = Vec::with_capacity(calls.len());
-        let mut additional_contexts = Vec::new();
-        let mut concluded = false;
-        for call in calls {
-            let outcome = self.execute_one(tool_set, call, is_aborted()).await;
-            if !outcome.is_error && outcome.conclude_turn {
-                concluded = true;
-            }
-            additional_contexts.extend(outcome.additional_contexts.clone());
-            results.push(outcome);
-        }
-        ToolBatchResult {
-            results,
-            additional_contexts,
-            concluded,
-        }
+        self.execute_batch_with_limit(tool_set, calls, is_aborted, 10)
+            .await
     }
 }
 
@@ -489,7 +602,7 @@ mod tests {
                 name: "add".into(),
                 description: "Add two numbers".into(),
                 parameters: json!({ "type": "object" }),
-                mode: ToolExecutionMode::Parallel,
+                defer_loading: None,
             }
         }
 
