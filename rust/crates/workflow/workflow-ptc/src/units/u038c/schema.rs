@@ -135,11 +135,6 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
     }
 
     if has_one_of {
-        for key in ONE_OF_SIBLING_KEYWORDS {
-            if record.contains_key(*key) {
-                violations.push(format!("{path}.{key} is not supported beside oneOf"));
-            }
-        }
         match record.get("oneOf").and_then(Value::as_array) {
             Some(branches) if branches.len() >= 2 => {
                 for (index, branch) in branches.iter().enumerate() {
@@ -149,6 +144,12 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
             _ => violations.push(format!(
                 "{path}.oneOf must be an array of at least two schemas"
             )),
+        }
+        // The source's explicit stack runs branch frames before this tail.
+        for key in ONE_OF_SIBLING_KEYWORDS {
+            if record.contains_key(*key) {
+                violations.push(format!("{path}.{key} is not supported beside oneOf"));
+            }
         }
         return;
     }
@@ -252,6 +253,18 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
             }
         }
         _ => unreachable!("schema_type was narrowed from the closed SCHEMA_TYPES table"),
+    }
+}
+
+/// Assert the enforced subset without imposing a root type. Annotation-only
+/// schemas are the standard unconstrained-JSON form.
+pub fn assert_supported_json_schema(schema: &Value) -> Result<(), JsonSchemaError> {
+    let mut violations = Vec::new();
+    check_schema_node(schema, "schema", &mut violations);
+    if violations.is_empty() {
+        Ok(())
+    } else {
+        Err(JsonSchemaError::new(violations))
     }
 }
 

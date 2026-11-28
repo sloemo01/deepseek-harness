@@ -486,7 +486,7 @@ impl WorkflowExecution {
         stages: Vec<S>,
     ) -> Result<Vec<Value>, ScriptFailure>
     where
-        S: Fn(Value, Value, usize) -> Fut + Send + Sync + Copy + 'static,
+        S: Fn(Value, Value, usize) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Value, ScriptFailure>> + Send + 'static,
     {
         self.assert_item_cap(items.len() as u64, "pipeline()")?;

@@ -96,11 +96,14 @@ impl ProgressPump {
                         state.queued.clear();
                     }
                 }
-                pump.inner.notify.notify_waiters();
             }
+            // Start the coalesced follow-up batch before waking drainers. The
+            // promise-chain continuation in the source does the same, so a
+            // drain can never observe a false idle gap between batches.
             if retry {
                 pump.flush();
             }
+            pump.inner.notify.notify_waiters();
         });
     }
 
@@ -245,6 +248,7 @@ pub async fn run_workflow_guest(
 mod tests {
     use super::tokio;
     use super::{ProgressPump, WorkflowGuestHost};
+    use crate::units::u038c::runtime::ClosureScript;
     use crate::units::u038c::types::{
         ChildResult, ChildStartRequest, StartedWorkflowChild, WorkerInit, WorkerLimits,
         WorkflowChildRequest, WorkflowMeta, WorkflowProgress,
@@ -331,5 +335,82 @@ mod tests {
         assert_eq!(batches.len(), 2);
         assert_eq!(batches[0].len(), 1);
         assert_eq!(batches[1].len(), 9);
+    }
+
+    struct FailingHost;
+
+    #[async_trait]
+    impl WorkflowGuestHost for FailingHost {
+        async fn begin(&self) -> Result<WorkerInit, String> {
+            Ok(WorkerInit {
+                meta: WorkflowMeta {
+                    name: "x".to_owned(),
+                    description: "x".to_owned(),
+                    when_to_use: None,
+                    phases: None,
+                },
+                body: String::new(),
+                args: None,
+                limits: WorkerLimits {
+                    max_concurrent_agents: 1,
+                    max_total_agents: 1,
+                    max_items_per_call: 1,
+                    sync_timeout_ms: 1,
+                },
+            })
+        }
+        async fn start_child(
+            &self,
+            _request: ChildStartRequest,
+        ) -> Result<StartedWorkflowChild, String> {
+            unreachable!()
+        }
+        async fn child_result(
+            &self,
+            _request: WorkflowChildRequest,
+        ) -> Result<ChildResult, String> {
+            unreachable!()
+        }
+        async fn dispose_child(&self, _request: WorkflowChildRequest) -> Result<(), String> {
+            unreachable!()
+        }
+        async fn progress(&self, _events: Vec<WorkflowProgress>) -> Result<(), String> {
+            Err("host progress failed".to_owned())
+        }
+    }
+
+    struct NativeFactory;
+
+    impl super::WorkflowExecutionFactory for NativeFactory {
+        fn create(
+            &self,
+            init: &WorkerInit,
+            observer: Arc<dyn super::ExecutionObserver>,
+            children: Arc<dyn super::ChildPort>,
+        ) -> Result<(super::WorkflowExecution, Box<dyn super::WorkflowScript>), String> {
+            let execution =
+                super::WorkflowExecution::new(&init.meta, init.limits, observer, children);
+            Ok((
+                execution,
+                Box::new(ClosureScript::new(
+                    |execution: super::WorkflowExecution| async move {
+                        execution.log(" narrated");
+                        Ok(None)
+                    },
+                )),
+            ))
+        }
+    }
+
+    #[tokio::test]
+    async fn progress_failure_overrides_terminal_result() {
+        let result = super::run_workflow_guest(Arc::new(FailingHost), &NativeFactory)
+            .await
+            .expect("guest completes with a data result");
+        assert_eq!(
+            result.stop_reason,
+            crate::units::u038c::types::WorkflowStopReason::Error
+        );
+        assert_eq!(result.error.as_deref(), Some("host progress failed"));
     }
 }

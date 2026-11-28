@@ -39,7 +39,7 @@ pub use runtime::{
     ChildHandle, ChildPort, ClosureScript, ExecutionObserver, NoopExecutionObserver,
     WorkflowExecution, WorkflowScript, default_label,
 };
-pub use schema::{JsonSchemaError, assert_object_json_schema};
+pub use schema::{JsonSchemaError, assert_object_json_schema, assert_supported_json_schema};
 pub use types::{
     ChildResult, ChildStartRequest, ScriptFailure, SessionId, StartedWorkflowChild, WorkerInit,
     WorkerLimits, WorkflowAgentEndInfo, WorkflowAgentInfo, WorkflowAgentOutcome,
