@@ -1,0 +1,33 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(strokeWidth: number) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "IconArtwork.svg"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof typeof ICON_ARTWORK",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "IconGlyph"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "`dsw-icon-${IconGlyph}-${IconWeight}`",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "IconSymbolId"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "keyof typeof zh",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ThemeKey"
+    }
+  ]
+}
