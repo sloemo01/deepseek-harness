@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-018-test-support-client-runtime",
+  "file_count": 9,
+  "files": [
+    "packages/test-support/client-runtime/src/assembly/bundle-roster.ts",
+    "packages/test-support/client-runtime/src/assembly/index.ts",
+    "packages/test-support/client-runtime/src/assembly/modules.ts",
+    "packages/test-support/client-runtime/src/assembly/remote-default-responses.ts",
+    "packages/test-support/client-runtime/src/assembly/remote-proxies.ts",
+    "packages/test-support/client-runtime/src/assembly/roster.ts",
+    "packages/test-support/client-runtime/src/assembly/test-client.ts",
+    "packages/test-support/client-runtime/src/assembly/vitest.ts",
+    "packages/test-support/client-runtime/src/workspaces.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
