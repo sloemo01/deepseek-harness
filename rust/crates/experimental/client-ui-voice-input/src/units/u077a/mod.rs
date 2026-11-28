@@ -33,7 +33,8 @@ pub use controller::{
 };
 pub use lifecycle::{
     INJECT, PluginNavigationPresence, VOICE_BUNDLE_KEY, VOICE_SLOT_REGISTRATIONS,
-    VoiceInputLifecycle, VoiceSlotComponent, VoiceSlotRegistration, apply, unwrap_remote_result,
+    VoiceInputLifecycle, VoiceMountTeardown, VoiceMountTransaction, VoiceSlotComponent,
+    VoiceSlotRegistration, apply, unwrap_remote_result,
 };
 pub use locale::{EN, NS, VoiceLocale, dictionary, interpolate, lookup, translate};
 pub use microphone::{
