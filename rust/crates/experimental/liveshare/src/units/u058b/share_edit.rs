@@ -10,9 +10,9 @@ use serde_json::Value;
 
 use crate::units::u049a::liveshare_t;
 use crate::units::u049d::{
-    AccessMode, CreatedShare, OwnerShareView, SetShareCapabilitiesRequest, ShareAccess,
-    ShareCapabilityGroup, UpdateSharePermissionsRequest, ViewerPluginAccess, ViewerPluginPolicy,
-    ViewerPluginPolicyMode, ViewerSessionMode,
+    AccessMode, CreatedShare, LiveshareError, OwnerShareView, SetShareCapabilitiesRequest,
+    ShareAccess, ShareCapabilityGroup, UpdateSharePermissionsRequest, ViewerPluginAccess,
+    ViewerPluginPolicy, ViewerPluginPolicyMode, ViewerSessionMode,
 };
 use crate::units::u058c::OwnerSharesClient;
 use dsh_ui_prelude::Locale;
@@ -468,7 +468,7 @@ impl ShareEditController {
         self.save_notice.clear();
         self.save_error.clear();
         let mut permission_saved = false;
-        let result = async {
+        let result: Result<Vec<ViewerPluginPolicy>, LiveshareError> = async {
             shares
                 .update_permissions(UpdateSharePermissionsRequest {
                     share_id: share_id.clone(),

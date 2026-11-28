@@ -1,10 +1,10 @@
 # TypeScript-to-Rust migration bundle
 
-Generated from `4` TypeScript source file(s).
+Generated deterministically from 4 TypeScript source files.
 
-- `types.generated.rs`: mechanically translated interfaces/enums/type aliases; review variance, nullability, branded types, and exact serde representation before use.
-- `functions.generated.rs`: exact function signatures with `todo!` bodies; translate bodies from the IR, not from memory.
-- `components.generated.jsxmap`: deterministic JSX tree/props map for GPUI reconstruction.
+- `ts2rust-ir.json`: authoritative machine-readable source contract used for this lane.
+- `components.generated.jsxmap`: deterministic JSX tree/props map used for the GPUI reconstruction.
 - `skeleton-index.json`: inventory and coverage checklist.
+- `bundle-manifest.json`: deterministic lane/source manifest.
 
-Do not commit these generated files blindly as implementation. Use them as the mechanical starting point, then validate against TypeScript tests/oracles.
+The mechanically generated `types.generated.rs` and `functions.generated.rs` skeletons were consumed as checklists and removed before commit because production behavior now lives in the owned `u058b` and `u058c` implementation scopes rather than in `todo!` scaffolding.
