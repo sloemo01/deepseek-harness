@@ -158,11 +158,7 @@ fn now_epoch_millis() -> u64 {
 }
 
 impl LiveWebhookSessionFactory {
-    async fn rollback_detach(
-        &self,
-        workspace: &Arc<dyn WebhookWorkspace>,
-        session_id: &SessionId,
-    ) {
+    async fn rollback_detach(&self, workspace: &Arc<dyn WebhookWorkspace>, session_id: &SessionId) {
         if let Err(error) = workspace.detach_session(session_id).await {
             self.logger.warn(&format!(
                 "webhook: Workspace detach for Session \"{session_id}\" rollback failed: {error}"
@@ -299,10 +295,7 @@ mod tests {
             if self.fail_attach {
                 return Err("attach refused".into());
             }
-            self.attached
-                .lock()
-                .expect("lock")
-                .push(session_id.clone());
+            self.attached.lock().expect("lock").push(session_id.clone());
             Ok(())
         }
         async fn detach_session(&self, session_id: &SessionId) -> Result<(), String> {
@@ -393,7 +386,10 @@ mod tests {
     impl WebhookLogger for MemoryLogger {
         fn debug(&self, _message: &str) {}
         fn warn(&self, message: &str) {
-            self.warnings.lock().expect("lock").push(message.to_string());
+            self.warnings
+                .lock()
+                .expect("lock")
+                .push(message.to_string());
         }
     }
 
@@ -474,7 +470,14 @@ mod tests {
         assert!(error.contains("attach refused"));
         // Rollback disposed the agent and never detached what never attached.
         assert!(harness.factory.registry().list().is_empty());
-        assert!(harness.workspace.detach_calls.lock().expect("lock").is_empty());
+        assert!(
+            harness
+                .workspace
+                .detach_calls
+                .lock()
+                .expect("lock")
+                .is_empty()
+        );
     }
 
     #[dsh_prelude::tokio::test]
@@ -488,7 +491,10 @@ mod tests {
         assert!(error.contains("set failed"));
         assert!(harness.factory.registry().list().is_empty());
         // Attachment happened, so rollback detached exactly that session.
-        assert_eq!(harness.workspace.detach_calls.lock().expect("lock").len(), 1);
+        assert_eq!(
+            harness.workspace.detach_calls.lock().expect("lock").len(),
+            1
+        );
         // The title step never ran: the failure preceded it in oracle order.
         assert!(harness.titles.renamed.lock().expect("lock").is_empty());
     }

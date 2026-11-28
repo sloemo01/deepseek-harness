@@ -209,7 +209,9 @@ mod tests {
                 }))
             }),
         );
-        let live = lookup.get("child-4").expect("child without cwd is still found");
+        let live = lookup
+            .get("child-4")
+            .expect("child without cwd is still found");
         // The installer, not this adapter, refuses the installation for a missing cwd.
         assert_eq!(live.session.cwd, None);
     }

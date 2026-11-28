@@ -165,10 +165,7 @@ impl SessionBinding for CatalogSessionBinding {
         }
         let id = self.effects.next.get();
         self.effects.next.set(id + 1);
-        self.effects
-            .entries
-            .borrow_mut()
-            .push((id, Some(cleanup)));
+        self.effects.entries.borrow_mut().push((id, Some(cleanup)));
         let effects = self.effects.clone();
         Box::new(move || {
             // Early disposal runs the cleanup exactly once and unregisters it:
@@ -348,10 +345,7 @@ mod tests {
         let service = CatalogSessionsService::new(catalog.clone());
         let first = service.binding(&SessionId("s1".into())).expect("live");
         let second = service.binding(&SessionId("s1".into())).expect("live");
-        assert!(Rc::ptr_eq(
-            &first,
-            &second,
-        ));
+        assert!(Rc::ptr_eq(&first, &second,));
     }
 
     #[test]
