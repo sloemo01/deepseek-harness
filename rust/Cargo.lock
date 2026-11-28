@@ -3857,7 +3857,10 @@ dependencies = [
  "dsh-ui-prelude",
  "gpui",
  "objc",
+ "reqwest",
+ "serde_json",
  "tokio",
+ "uuid",
 ]
 
 [[package]]

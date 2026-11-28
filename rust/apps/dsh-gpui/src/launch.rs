@@ -110,6 +110,16 @@ impl Launch {
         self.quitting.load(Ordering::SeqCst)
     }
 
+    /// Supervised backend owner used by shell RPC adapters.
+    pub fn backend(&self) -> Option<Arc<BackendController<ProcessBackend>>> {
+        self.backend.clone()
+    }
+
+    /// Runtime that owns Host child supervision and may execute loopback RPC adapters.
+    pub fn runtime_handle(&self) -> tokio::runtime::Handle {
+        self.runtime.handle().clone()
+    }
+
     /// Begin quitting once; resolves after the Host child has stopped or the
     /// deadline expired. Later calls resolve immediately.
     pub fn quit(&self) -> impl Future<Output = ()> + Send + 'static {

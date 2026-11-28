@@ -24,6 +24,9 @@ dsh-client-ui-schedule = { path = "../../crates/client/ui-schedule" }
 gpui = { workspace = true }
 dsh-host = { path = "../../crates/host", default-features = false }
 tokio = { workspace = true }
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26.0"

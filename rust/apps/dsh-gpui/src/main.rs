@@ -2,7 +2,12 @@
 
 mod launch;
 
-use std::rc::Rc;
+use std::{
+    collections::BTreeMap,
+    rc::Rc,
+    sync::{Arc, mpsc},
+    time::Duration,
+};
 
 use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
 use dsh_client_ui_permission_presets::units::u147b::copy as permission_copy;
@@ -10,8 +15,8 @@ use dsh_client_ui_plugin_manager::units::u153b::presentation::translate as plugi
 use dsh_client_ui_schedule::units::u148a::copy::ScheduleCopy;
 use dsh_client_ui_settings_account::units::u152c::locales::copy as account_copy;
 use dsh_client_ui_settings_general::units::u158a::{
-    self as settings_shell, DesktopUpdateView, SettingsDocumentState, SettingsSectionRow,
-    SettingsShellState,
+    self as settings_shell, ConnectionIndicatorState, DesktopUpdateView, SettingsDocumentState,
+    SettingsSectionRow, SettingsShellState,
 };
 use dsh_client_ui_settings_models::units::u155b::ModelsCopy;
 use dsh_client_ui_settings_session_log::units::u152c::locales::copy as session_log_copy;
@@ -19,11 +24,12 @@ use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
 };
 use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
+use dsh_host::supervisor::{BackendController, ProcessBackend};
 use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, Div, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
-    MouseButton, ScrollHandle, SharedString, Subscription, Window, actions, div, linear_color_stop,
-    linear_gradient, prelude::*, px, relative,
+    MouseButton, ScrollHandle, SharedString, Subscription, Timer, Window, actions, div,
+    linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -36,6 +42,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
+use serde_json::{Value, json};
 
 actions!(
     dsh,
@@ -56,6 +63,97 @@ struct Message {
     body: SharedString,
 }
 
+#[derive(Clone)]
+struct HostBridge {
+    backend: Option<Arc<BackendController<ProcessBackend>>>,
+    runtime: tokio::runtime::Handle,
+}
+
+#[derive(Debug)]
+struct HostEvent {
+    method: &'static str,
+    result: Result<Value, String>,
+}
+
+impl HostBridge {
+    fn spawn_rpc(&self, method: &'static str, args: Vec<Value>, events: mpsc::Sender<HostEvent>) {
+        let Some(backend) = self.backend.clone() else {
+            let _ = events.send(HostEvent {
+                method,
+                result: Err("desktop backend is unavailable".into()),
+            });
+            return;
+        };
+        self.runtime.spawn(async move {
+            let result = host_rpc(&backend, method, args).await;
+            let _ = events.send(HostEvent { method, result });
+        });
+    }
+}
+
+async fn host_rpc(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, String> {
+    let (_, process_backend) = backend
+        .host()
+        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+    let process = process_backend
+        .process()
+        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+    let mut ready_receiver = process.ready_receiver();
+    let ready = ready_receiver
+        .wait_for(Option::is_some)
+        .await
+        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .clone()
+        .expect("ready receiver settled")
+        .map_err(|error| error.to_string())?;
+    let url = format!(
+        "{}/api/{method}",
+        ready.url.trim_end_matches('/'),
+        method = method
+    );
+    let body = json!({
+        "type": "client-request",
+        "rpcId": uuid::Uuid::new_v4().to_string(),
+        "method": method,
+        "payload": { "args": args },
+    });
+    let response = reqwest::Client::new()
+        .post(url)
+        .header(reqwest::header::COOKIE, ready.authentication_cookie)
+        .header(reqwest::header::CONTENT_TYPE, "application/json")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|error| format!("transport failure for {method}: {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "transport failure for {method}: HTTP {}",
+            response.status()
+        ));
+    }
+    let envelope: Value = response
+        .json()
+        .await
+        .map_err(|error| format!("invalid response for {method}: {error}"))?;
+    let result = envelope
+        .get("result")
+        .ok_or_else(|| format!("invalid response for {method}: missing result"))?;
+    if result.get("ok").and_then(Value::as_bool) == Some(true) {
+        Ok(result.get("value").cloned().unwrap_or(Value::Null))
+    } else {
+        Err(result
+            .get("error")
+            .and_then(|error| error.get("message"))
+            .and_then(Value::as_str)
+            .unwrap_or("remote settings call failed")
+            .to_owned())
+    }
+}
+
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_state: SidebarState,
@@ -67,6 +165,13 @@ struct HarnessShell {
     settings_nav_scroll: ScrollHandle,
     settings_options_scroll: ScrollHandle,
     settings_dispatch: settings_shell::Dispatch,
+    host_bridge: HostBridge,
+    host_events: mpsc::Sender<HostEvent>,
+    settings_values: BTreeMap<String, Value>,
+    settings_loading: bool,
+    settings_writable: bool,
+    settings_error: Option<String>,
+    connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
     session_log_upload: bool,
     sidebar_width: f32,
@@ -82,7 +187,7 @@ struct HarnessShell {
 }
 
 impl HarnessShell {
-    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>, host_bridge: HostBridge) -> Self {
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
             let system = Appearance::from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
@@ -122,7 +227,8 @@ impl HarnessShell {
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
-        Self {
+        let (host_events, host_rx) = mpsc::channel();
+        let mut this = Self {
             sidebar_open,
             sidebar_state,
             sidebar_panels,
@@ -133,6 +239,13 @@ impl HarnessShell {
             settings_nav_scroll: ScrollHandle::new(),
             settings_options_scroll: ScrollHandle::new(),
             settings_dispatch,
+            host_bridge,
+            host_events,
+            settings_values: BTreeMap::new(),
+            settings_loading: false,
+            settings_writable: false,
+            settings_error: None,
+            connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
             session_log_upload: false,
             sidebar_width: layout::SIDEBAR_DEFAULT,
@@ -145,7 +258,148 @@ impl HarnessShell {
             transcript_scroll: ScrollHandle::new(),
             sidebar_scroll: ScrollHandle::new(),
             _subscriptions: vec![appearance],
+        };
+        this.start_host_listener(host_rx, cx);
+        this.request_settings_describe();
+        this
+    }
+
+    fn start_host_listener(&mut self, rx: mpsc::Receiver<HostEvent>, cx: &mut Context<Self>) {
+        cx.spawn(async move |entity, cx| {
+            loop {
+                let mut events = Vec::new();
+                while let Ok(event) = rx.try_recv() {
+                    events.push(event);
+                }
+                if !events.is_empty() {
+                    let _ = entity.update(cx, |this, cx| {
+                        for event in events {
+                            this.apply_host_event(event, cx);
+                        }
+                        cx.notify();
+                    });
+                }
+                Timer::after(Duration::from_millis(50)).await;
+            }
+        })
+        .detach();
+    }
+
+    fn request_settings_describe(&mut self) {
+        if self.settings_loading {
+            return;
         }
+        self.settings_loading = true;
+        self.host_bridge
+            .spawn_rpc("settings/describe", Vec::new(), self.host_events.clone());
+    }
+
+    fn apply_host_event(&mut self, event: HostEvent, cx: &mut Context<Self>) {
+        match event.method {
+            "settings/describe" => {
+                self.settings_loading = false;
+                match event.result {
+                    Ok(value) => {
+                        self.connection_indicator = None;
+                        self.apply_settings_describe(&value, cx);
+                    }
+                    Err(error) => {
+                        self.connection_indicator = Some(ConnectionIndicatorState::Disconnected);
+                        self.settings_error = Some(error.clone());
+                        self.settings_document.apply_describe(None, Some(error));
+                    }
+                }
+            }
+            "settings/mutate" => match event.result {
+                Ok(value) => {
+                    self.settings_error = None;
+                    if let Some(ns) = value.get("ns").and_then(Value::as_str) {
+                        self.settings_values.insert(ns.to_owned(), value);
+                    }
+                }
+                Err(error) => {
+                    self.settings_error = Some(error);
+                    self.request_settings_describe();
+                }
+            },
+            "settings/openSettingsDocument" => {
+                self.settings_document
+                    .finish_open(event.result.err().map(Into::into));
+            }
+            _ => {}
+        }
+    }
+
+    fn apply_settings_describe(&mut self, value: &Value, cx: &mut Context<Self>) {
+        self.settings_error = None;
+        self.settings_writable = value
+            .get("writable")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        self.settings_document
+            .apply_describe(value.get("hasDocument").and_then(Value::as_bool), None);
+        if let Some(namespaces) = value.get("namespaces").and_then(Value::as_array) {
+            for namespace in namespaces {
+                if let Some(ns) = namespace.get("ns").and_then(Value::as_str) {
+                    self.settings_values
+                        .insert(ns.to_owned(), namespace.clone());
+                }
+            }
+        }
+        if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
+            if let Some(locale) = Locale::ALL
+                .iter()
+                .copied()
+                .find(|locale| locale.code() == preference)
+            {
+                cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(locale));
+            }
+        }
+        if let Some(preference) = self
+            .setting("ui-theme", "preference")
+            .and_then(Value::as_str)
+        {
+            let preference = match preference {
+                "light" => Some(dsh_ui_prelude::ThemePreference::Light),
+                "dark" => Some(dsh_ui_prelude::ThemePreference::Dark),
+                "system" => Some(dsh_ui_prelude::ThemePreference::System),
+                _ => None,
+            };
+            if let Some(preference) = preference {
+                cx.update_global::<Theme, _>(|theme, _| theme.set_preference(preference));
+            }
+        }
+        if let Some(enabled) = self
+            .setting("ui-settings", "enabled")
+            .and_then(Value::as_bool)
+        {
+            self.developer_tools = enabled;
+        }
+        if let Some(enabled) = self
+            .setting("session-log-deepseek", "enabled")
+            .and_then(Value::as_bool)
+        {
+            self.session_log_upload = enabled;
+        }
+    }
+
+    fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
+        self.settings_values.get(ns)?.get("value")?.get(key)
+    }
+
+    fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
+        let revision = self
+            .settings_values
+            .get(ns)
+            .and_then(|namespace| namespace.get("revision"))
+            .and_then(Value::as_u64);
+        let ops = json!([{ "op": "set", "path": [key], "value": value }]);
+        let mut args = vec![json!(ns), ops];
+        if let Some(revision) = revision {
+            args.push(json!(revision));
+        }
+        self.host_bridge
+            .spawn_rpc("settings/mutate", args, self.host_events.clone());
     }
 
     fn handle_sidebar_action(&mut self, action: SidebarAction, cx: &mut Context<Self>) {
@@ -160,9 +414,6 @@ impl HarnessShell {
             }
             SidebarAction::SelectPanel(id) => {
                 self.sidebar_state.select_panel(id.clone());
-                if id == "plugins" {
-                    self.settings_state.open_section("plugins");
-                }
             }
             SidebarAction::SetPinned { id, pinned } => {
                 self.sidebar_state.pins.set_pinned(&id, pinned);
@@ -185,23 +436,45 @@ impl HarnessShell {
     ) {
         use settings_shell::Gesture as G;
         match gesture {
-            G::Open => self.settings_state.open(),
+            G::Open => {
+                self.settings_state.open();
+                self.request_settings_describe();
+            }
             G::Close => self.settings_state.close(),
-            G::SelectSection(id) | G::OpenSection(id) => self.settings_state.select(id),
-            G::ToggleDeveloperTools(enabled) => self.developer_tools = enabled,
-            G::OpenSettingsDocument
-            | G::SelectDesktopChannel(_)
+            G::SelectSection(id) => self.settings_state.select(id),
+            G::OpenSection(id) => {
+                self.settings_state.open();
+                self.settings_state.select(id);
+            }
+            G::ToggleDeveloperTools(enabled) => {
+                self.developer_tools = enabled;
+                self.persist_setting("ui-settings", "enabled", json!(enabled));
+            }
+            G::OpenSettingsDocument => {
+                if self.settings_document.begin_open() {
+                    self.host_bridge.spawn_rpc(
+                        "settings/openSettingsDocument",
+                        Vec::new(),
+                        self.host_events.clone(),
+                    );
+                }
+            }
+            G::SelectDesktopChannel(_)
             | G::DismissChannelNotice(_)
             | G::OpenDesktopUpdate
-            | G::Reconnect
             | G::DismissReleasePrompt
             | G::ReloadPage => {}
+            G::Reconnect => {
+                self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
+                self.request_settings_describe();
+            }
         }
         cx.notify();
     }
 
     fn open_settings(&mut self, _: &OpenSettings, _: &mut Window, cx: &mut Context<Self>) {
         self.settings_state.open();
+        self.request_settings_describe();
         cx.notify();
     }
 
@@ -593,7 +866,7 @@ impl HarnessShell {
         settings_shell::render_trigger(
             wide,
             self.settings_state.open,
-            None,
+            self.connection_indicator,
             &self.settings_desktop_update,
             cx.global::<Catalog>().locale(),
             &self.settings_dispatch,
@@ -735,13 +1008,21 @@ impl HarnessShell {
         let index = Locale::ALL.iter().position(|l| *l == current).unwrap_or(0);
         let next = Locale::ALL[(index + 1) % Locale::ALL.len()];
         cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(next));
+        self.persist_setting("locale", "preference", json!(next.code()));
         cx.notify();
     }
 
     fn cycle_appearance(&mut self, cx: &mut Context<Self>) {
+        let preference = cx.theme().preference.next();
         cx.update_global::<Theme, _>(|theme, _| {
-            theme.set_preference(theme.preference.next());
+            theme.set_preference(preference);
         });
+        let stored = match preference {
+            dsh_ui_prelude::ThemePreference::System => "system",
+            dsh_ui_prelude::ThemePreference::Light => "light",
+            dsh_ui_prelude::ThemePreference::Dark => "dark",
+        };
+        self.persist_setting("ui-theme", "preference", json!(stored));
         cx.notify();
     }
 
@@ -876,13 +1157,36 @@ impl HarnessShell {
             Locale::Pt => "Idioma",
             Locale::En => "Language",
         };
+        if self.settings_loading {
+            col = col.child(
+                div()
+                    .py(px(8.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(cx.t(ns::COMMON, "loading")),
+            );
+        }
+        if self.settings_error.is_some() {
+            col = col.child(
+                div()
+                    .py(px(8.0))
+                    .text_size(px(13.0))
+                    .text_color(p.alias_state_error_primary)
+                    .child(cx.t(ns::COMMON, "load.failed")),
+            );
+        }
+
         col = col.child(self.settings_row(
             language_title,
             None,
             Some(self.settings_button(
                 "settings-language",
                 language_label.into(),
-                |this, _, cx| this.cycle_locale(cx),
+                |this, _, cx| {
+                    if this.settings_writable {
+                        this.cycle_locale(cx);
+                    }
+                },
                 cx,
             )),
             cx,
@@ -899,7 +1203,11 @@ impl HarnessShell {
             Some(self.settings_button(
                 "settings-appearance",
                 appearance.into(),
-                |this, _, cx| this.cycle_appearance(cx),
+                |this, _, cx| {
+                    if this.settings_writable {
+                        this.cycle_appearance(cx);
+                    }
+                },
                 cx,
             )),
             cx,
@@ -1026,7 +1334,7 @@ impl HarnessShell {
             "account" => account_copy(locale, "signedOut")
                 .unwrap_or("Not signed in")
                 .into(),
-            "models" => ModelsCopy::current(cx).text("addCustomUnavailable").into(),
+            "models" => ModelsCopy::current(cx).text("title").into(),
             "agent-presets" => AgentPresetCopy::new(locale).t("sectionIntro"),
             "plugins" => plugin_copy(locale.code(), "manager.title", &[]).into(),
             _ => active.to_string().into(),
@@ -1035,9 +1343,7 @@ impl HarnessShell {
             "account" => account_copy(locale, "profileUnavailable")
                 .unwrap_or("Account details are not available yet.")
                 .into(),
-            "models" => dsh_client_ui_settings_models::units::u155a::onboarding_copy(locale)
-                .onboarding_description
-                .into(),
+            "models" => ModelsCopy::current(cx).text("intro").into(),
             "agent-presets" => AgentPresetCopy::new(locale).t("sectionIntro"),
             "plugins" => plugin_copy(locale.code(), "manager.search.placeholder", &[]).into(),
             _ => "".into(),
@@ -1548,19 +1854,19 @@ fn apply_sidebar_vibrancy_material() {
 #[cfg(not(target_os = "macos"))]
 fn apply_sidebar_vibrancy_material() {}
 
-fn open_main_window(cx: &mut App) {
+fn open_main_window(cx: &mut App, host_bridge: &HostBridge) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
     cx.open_window(options, |window, cx| {
-        cx.new(|cx| HarnessShell::new(window, cx))
+        cx.new(|cx| HarnessShell::new(window, cx, host_bridge.clone()))
     })
     .expect("open main window");
     apply_sidebar_vibrancy_material();
 }
 
 /// Focus or recreate the primary window, never during quit.
-fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
+fn focus_primary_window(launch: &launch::Launch, host_bridge: &HostBridge, cx: &mut App) {
     if launch.is_quitting() {
         return;
     }
@@ -1568,7 +1874,7 @@ fn focus_primary_window(launch: &launch::Launch, cx: &mut App) {
         Some(window) => {
             let _ = window.update(cx, |_, window, _| window.activate_window());
         }
-        None => open_main_window(cx),
+        None => open_main_window(cx, host_bridge),
     }
     cx.activate(true);
 }
@@ -1581,6 +1887,10 @@ fn main() {
     let activations = launch.activations();
     let backend_states = launch.backend_states();
     let launch = std::rc::Rc::new(launch);
+    let host_bridge = HostBridge {
+        backend: launch.backend(),
+        runtime: launch.runtime_handle(),
+    };
     let application = Application::new().with_assets(DshAssets::new());
     {
         let launch = launch.clone();
@@ -1588,9 +1898,10 @@ fn main() {
     }
     {
         let launch = launch.clone();
+        let host_bridge = host_bridge.clone();
         application.on_reopen(move |cx| {
             if cx.windows().is_empty() {
-                focus_primary_window(&launch, cx);
+                focus_primary_window(&launch, &host_bridge, cx);
             }
         });
     }
@@ -1619,10 +1930,14 @@ fn main() {
         }
         if let Some(mut activations) = activations {
             let launch = launch.clone();
+            let host_bridge = host_bridge.clone();
             cx.spawn(async move |cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
-                    if cx.update(|cx| focus_primary_window(&launch, cx)).is_err() {
+                    if cx
+                        .update(|cx| focus_primary_window(&launch, &host_bridge, cx))
+                        .is_err()
+                    {
                         break;
                     }
                 }
@@ -1638,7 +1953,7 @@ fn main() {
             .detach();
         }
         launch.start_backend();
-        open_main_window(cx);
+        open_main_window(cx, &host_bridge);
         cx.activate(true);
     });
 }
