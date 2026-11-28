@@ -971,6 +971,8 @@ pub struct CordisPanelView {
     pub retry_requests: HashMap<CordisDynamicPluginId, super::events::CordisUserRunRequest>,
     pub rollback_requests: HashMap<CordisDynamicPluginId, super::events::CordisUserRunRequest>,
     pub on_panel_intent: Option<Rc<dyn Fn(PanelIntent)>>,
+    pub on_refresh: Option<Rc<dyn Fn()>>,
+    visible_approval_requests: std::collections::BTreeSet<super::events::ApprovalRequestId>,
 }
 
 impl CordisPanelView {
@@ -995,7 +997,44 @@ impl CordisPanelView {
             retry_requests: HashMap::new(),
             rollback_requests: HashMap::new(),
             on_panel_intent: None,
+            on_refresh: None,
+            visible_approval_requests: std::collections::BTreeSet::new(),
         }
+    }
+
+    /// Initial mount effect: read the inventory once even before the panel opens.
+    pub fn start(&self) {
+        if let Some(refresh) = &self.on_refresh {
+            refresh();
+        }
+    }
+
+    /// Record the currently visible approval requests. A newly discovered
+    /// request opens the panel automatically, matching the React effect.
+    pub fn note_approval_requests<I>(&mut self, request_ids: I, cx: &mut Context<Self>)
+    where
+        I: IntoIterator<Item = super::events::ApprovalRequestId>,
+    {
+        let now: std::collections::BTreeSet<_> = request_ids.into_iter().collect();
+        let discovered = now
+            .iter()
+            .any(|request_id| !self.visible_approval_requests.contains(request_id));
+        self.visible_approval_requests = now;
+        if discovered {
+            self.set_open(true, cx);
+        }
+    }
+
+    /// Open or close and fire the owner refresh exactly when the panel opens.
+    pub fn set_open(&mut self, open: bool, cx: &mut Context<Self>) {
+        if self.open == open {
+            return;
+        }
+        self.open = open;
+        if open && let Some(refresh) = &self.on_refresh {
+            refresh();
+        }
+        cx.notify();
     }
 }
 
@@ -1061,7 +1100,7 @@ impl Render for CordisPanelView {
                             .line_height(px(16.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(p.alias_label_caption)
-                            .child(title),
+                            .child(title.to_string().to_uppercase()),
                     )
                     .child(div().flex().flex_col().gap(px(8.0)).children(rows))
                     .into_any_element()
@@ -1071,16 +1110,25 @@ impl Render for CordisPanelView {
         let other_group = make_group(tr(language, "panel.group.others"), make_rows(&theirs));
         let mut root = div()
             .id("cordis-panel-layer")
+            .relative()
             .flex()
             .items_center()
             .when(self.wide, |layer| layer.w_full().h(px(42.0)).mt(px(8.0)))
             .when(!self.wide, |layer| layer.w(px(36.0)).h(px(36.0)))
             .when(self.rows.is_empty(), |layer| {
                 layer.w(px(0.0)).h(px(0.0)).overflow_hidden().opacity(0.0)
-            });
+            })
+            .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                if this.open {
+                    this.set_open(false, cx);
+                }
+            }));
         if self.open {
             root = root.child(
                 div()
+                    .absolute()
+                    .left(px(0.0))
+                    .bottom(px(if self.wide { 50.0 } else { 44.0 }))
                     .w(px(420.0))
                     .max_h(window.viewport_size().height * 0.6)
                     .max_w(window.viewport_size().width - px(24.0))
@@ -1171,8 +1219,8 @@ impl Render for CordisPanelView {
                     badge.text_color(p.alias_state_business_primary)
                 })
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.open = !this.open;
-                    cx.notify();
+                    let open = !this.open;
+                    this.set_open(open, cx);
                 }))
                 .child(icon("cordis-plugin-outline").size(if self.wide { 16.0 } else { 18.0 }))
                 .when(self.wide, |badge| {
@@ -1717,8 +1765,10 @@ pub fn configure_panel_view(
     rows: Vec<RowView>,
     models: &[super::panel::PanelRowModel],
     invoke: Rc<dyn Fn(PanelIntent)>,
+    cx: &mut Context<CordisPanelView>,
 ) {
-    view.rows = rows;
+    view.note_approval_requests(models.iter().filter_map(|model| model.awaiting.clone()), cx);
+    view.rows = super::panel::blocking_first(&rows);
     view.statuses.clear();
     view.actions.clear();
     view.failure_messages.clear();
