@@ -133,6 +133,7 @@ mod tests {
             seq,
             time,
             data,
+            surface_op: None,
         }
     }
 
