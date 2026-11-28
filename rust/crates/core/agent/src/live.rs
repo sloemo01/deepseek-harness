@@ -1330,7 +1330,7 @@ mod tests {
         agent
             .append_event(
                 "request/header",
-                json!({ "header": { "config": { "provider": "deepseek", "model": "deepseek-chat" } } }),
+                json!({ "header": { "config": { "provider": "deepseek", "model": "deepseek-chat" } }, "reason": "initial" }),
             )
             .unwrap();
         let config = agent.request_header_config().unwrap();

@@ -781,7 +781,7 @@ mod tests {
 
         sess.append(SessionEventInput {
             kind: "user/message".into(),
-            data: json!({ "content": [{ "type": "text", "text": "first" }] }),
+            data: json!({ "id": "u1", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "first" }] }),
             surface_op: Some(json!("append")),
             source_event_seqs: None,
             ignorable: None,
@@ -790,7 +790,7 @@ mod tests {
         .unwrap();
         sess.append(SessionEventInput {
             kind: "user/message".into(),
-            data: json!({ "content": [{ "type": "text", "text": "summary" }] }),
+            data: json!({ "id": "u2", "role": "user", "source": { "kind": "user" }, "content": [{ "type": "text", "text": "summary" }] }),
             surface_op: Some(json!({ "op": "replace", "startSeq": 0, "endSeq": 0 })),
             source_event_seqs: Some(json!([0])),
             ignorable: None,
@@ -828,7 +828,13 @@ mod tests {
                 data: json!({
                     "turn": 1,
                     "step": 1,
-                    "message": { "content": [{ "type": "tool-call", "id": "tc1" }] }
+                    "message": {
+                        "id": "a1",
+                        "role": "assistant",
+                        "source": { "kind": "model", "provider": "deepseek", "model": "chat" },
+                        "content": [{ "type": "tool-call", "id": "tc1", "name": "bash", "arguments": "{}" }]
+                    },
+                    "stream": []
                 }),
                 surface_op: Some(json!("append")),
                 source_event_seqs: None,

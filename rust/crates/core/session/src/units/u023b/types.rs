@@ -851,11 +851,32 @@ impl PreciseSessionEvent {
     }
 }
 
+impl Serialize for PreciseSessionEvent {
+    fn serialize<S: dsh_prelude::serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        self.to_envelope()
+            .map_err(dsh_prelude::serde::ser::Error::custom)?
+            .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for PreciseSessionEvent {
+    fn deserialize<D: dsh_prelude::serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        let envelope = EventEnvelope::deserialize(deserializer)?;
+        Self::from_envelope(&envelope).map_err(dsh_prelude::serde::de::Error::custom)
+    }
+}
+
 /// Core entries of the merge-extensible session event map.
 ///
 /// TypeScript narrows `data` through declaration merging and mapped unions.
 /// Rust cannot express plugin declaration merging; this catalog keeps the core
-/// keys explicit while each payload remains lossless JSON for its owning lane.
+/// keys explicit with their precise payload contracts; plugin declarations merge through
+/// `SessionEventPayload::Extension` at runtime.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionEventMap {
     pub turn_start: TurnStartData,
@@ -1024,5 +1045,23 @@ mod tests {
             canonical_json_string(&value),
             "{\"0\":\"zero\",\"2\":\"two\",\"a\":1,\"small\":1e-7,\"large\":1e+21,\"fraction\":0.000001,\"negativeZero\":0}"
         );
+    }
+    #[test]
+    fn precise_event_roundtrips_core_payload_and_surface_metadata() {
+        let envelope = EventEnvelope {
+            kind: "turn/start".into(),
+            seq: SessionSeq::try_from(0).unwrap(),
+            time: 7,
+            data: json!({"turn": 1}),
+            ignorable: None,
+            surface_op: None,
+            source_event_seqs: None,
+        };
+        let precise = PreciseSessionEvent::from_envelope(&envelope).unwrap();
+        assert!(matches!(precise.payload, SessionEventPayload::TurnStart(_)));
+        let encoded = dsh_prelude::serde_json::to_value(&precise).unwrap();
+        assert_eq!(encoded["data"], json!({"turn": 1}));
+        let decoded: PreciseSessionEvent = dsh_prelude::serde_json::from_value(encoded).unwrap();
+        assert_eq!(decoded, precise);
     }
 }
