@@ -1,0 +1,1773 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:09.515Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/util/plugin-market-index/src/index.ts",
+      "bytes": 16203,
+      "lines": 336,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "semver",
+          "clause": {
+            "default": "semver",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MarketDeclaration",
+                "local": "MarketDeclaration"
+              },
+              {
+                "imported": "MarketEngines",
+                "local": "MarketEngines"
+              },
+              {
+                "imported": "MarketIndex",
+                "local": "MarketIndex"
+              },
+              {
+                "imported": "MarketIndexMetadata",
+                "local": "MarketIndexMetadata"
+              },
+              {
+                "imported": "MarketInstallTarget",
+                "local": "MarketInstallTarget"
+              },
+              {
+                "imported": "MarketPlugin",
+                "local": "MarketPlugin"
+              },
+              {
+                "imported": "MarketPluginMetadata",
+                "local": "MarketPluginMetadata"
+              },
+              {
+                "imported": "MarketRepository",
+                "local": "MarketRepository"
+              },
+              {
+                "imported": "MarketSortKeyDeclaration",
+                "local": "MarketSortKeyDeclaration"
+              },
+              {
+                "imported": "MarketSource",
+                "local": "MarketSource"
+              },
+              {
+                "imported": "MarketVersion",
+                "local": "MarketVersion"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "MarketIndexError",
+        "FirstStatement",
+        "parseMarketIndex",
+        "marketInstallTarget"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type * from './types.ts'"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MarketIndexError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class MarketIndexError extends Error {\n  /**\n   * @param path - JSON path of the offending value.\n   * @param reason - the violated rule.\n   */\n  constructor(readonly path: string, readonly reason: string) {\n    super(`${path} ${reason}`)\n    this.name = 'MarketIndexError'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`${path} ${reason}`)\n    this.name = 'MarketIndexError'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LANGUAGE_ID = /^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/u",
+          "variables": [
+            {
+              "name": "LANGUAGE_ID",
+              "type": null,
+              "initializer": "/^[a-z]{2,8}(?:-[a-z0-9]{1,8})*$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PACKAGE_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\\/)?[a-z0-9][a-z0-9._~-]*$/u",
+          "variables": [
+            {
+              "name": "PACKAGE_NAME",
+              "type": null,
+              "initializer": "/^(?:@[a-z0-9][a-z0-9._~-]*\\/)?[a-z0-9][a-z0-9._~-]*$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PACKAGE_NAME_MAX_LENGTH = 214",
+          "variables": [
+            {
+              "name": "PACKAGE_NAME_MAX_LENGTH",
+              "type": null,
+              "initializer": "214"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const NUMERIC = '(?:0|[1-9]\\\\d*)'",
+          "variables": [
+            {
+              "name": "NUMERIC",
+              "type": null,
+              "initializer": "'(?:0|[1-9]\\\\d*)'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PRERELEASE_PART = `(?:${NUMERIC}|\\\\d*[a-zA-Z-][0-9a-zA-Z-]*)`",
+          "variables": [
+            {
+              "name": "PRERELEASE_PART",
+              "type": null,
+              "initializer": "`(?:${NUMERIC}|\\\\d*[a-zA-Z-][0-9a-zA-Z-]*)`"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SEMVER = new RegExp(\n  `^${NUMERIC}\\\\.${NUMERIC}\\\\.${NUMERIC}(?:-${PRERELEASE_PART}(?:\\\\.${PRERELEASE_PART})*)?(?:\\\\+[0-9a-zA-Z-]+(?:\\\\.[0-9a-zA-Z-]+)*)?$`, 'u',\n)",
+          "variables": [
+            {
+              "name": "SEMVER",
+              "type": null,
+              "initializer": "new RegExp(\n  `^${NUMERIC}\\\\.${NUMERIC}\\\\.${NUMERIC}(?:-${PRERELEASE_PART}(?:\\\\.${PRERELEASE_PART})*)?(?:\\\\+[0-9a-zA-Z-]+(?:\\\\.[0-9a-zA-Z-]+)*)?$`, 'u',\n)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const COMMIT = /^[0-9a-f]{40}$/u",
+          "variables": [
+            {
+              "name": "COMMIT",
+              "type": null,
+              "initializer": "/^[0-9a-f]{40}$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PATH_SEGMENT = /^[A-Za-z0-9._@+-]+$/u",
+          "variables": [
+            {
+              "name": "PATH_SEGMENT",
+              "type": null,
+              "initializer": "/^[A-Za-z0-9._@+-]+$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DATA_ICON = /^data:(?:image\\/svg\\+xml|image\\/png|image\\/jpeg|image\\/webp);base64,([A-Za-z0-9+/]*={0,2})$/u",
+          "variables": [
+            {
+              "name": "DATA_ICON",
+              "type": null,
+              "initializer": "/^data:(?:image\\/svg\\+xml|image\\/png|image\\/jpeg|image\\/webp);base64,([A-Za-z0-9+/]*={0,2})$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u",
+          "variables": [
+            {
+              "name": "BASE64",
+              "type": null,
+              "initializer": "/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MAX_INLINE_ICON_BYTES = 32 * 1024",
+          "variables": [
+            {
+              "name": "MAX_INLINE_ICON_BYTES",
+              "type": null,
+              "initializer": "32 * 1024"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAX_PUBLISH_TIMESTAMP = 1e11",
+          "variables": [
+            {
+              "name": "MAX_PUBLISH_TIMESTAMP",
+              "type": null,
+              "initializer": "1e11"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Json",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Json = Record<string, unknown>",
+          "aliasType": "Record<string, unknown>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fail",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fail(path: string, reason: string): never {\n  throw new MarketIndexError(path, reason)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "reason",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new MarketIndexError(path, reason)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "objectAt",
+          "exported": false,
+          "modifiers": [],
+          "text": "function objectAt(value: unknown, path: string): Json {\n  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(path, 'must be an object')\n  return value as Json\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Json",
+          "body": "{\n  if (typeof value !== 'object' || value === null || Array.isArray(value)) fail(path, 'must be an object')\n  return value as Json\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "stringAt",
+          "exported": false,
+          "modifiers": [],
+          "text": "function stringAt(value: unknown, path: string): string {\n  if (typeof value !== 'string' || value.trim() === '') fail(path, 'must be a string with a non-whitespace character')\n  return value\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (typeof value !== 'string' || value.trim() === '') fail(path, 'must be a string with a non-whitespace character')\n  return value\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "optional",
+          "exported": false,
+          "modifiers": [],
+          "text": "function optional<T>(object: Json, key: string, path: string, read: (value: unknown, path: string) => T): T | undefined {\n  return Object.hasOwn(object, key) ? read(object[key], `${path}.${key}`) : undefined\n}",
+          "params": [
+            {
+              "name": "object",
+              "type": "Json",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "read",
+              "type": "(value: unknown, path: string) => T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T | undefined",
+          "body": "{\n  return Object.hasOwn(object, key) ? read(object[key], `${path}.${key}`) : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "localizedText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function localizedText(value: unknown, path: string): LocalizedText {\n  if (typeof value === 'string') return stringAt(value, path)\n  const object = objectAt(value, path)\n  const text: Record<string, string> = {}\n  for (const [language, member] of Object.entries(object)) {\n    if (!LANGUAGE_ID.test(language)) fail(`${path}.${language}`, 'must be keyed by a lowercase language id')\n    own(text, language, stringAt(member, `${path}.${language}`))\n  }\n  if (!Object.hasOwn(text, 'en')) fail(path, 'must contain en')\n  return text as LocalizedText\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "LocalizedText",
+          "body": "{\n  if (typeof value === 'string') return stringAt(value, path)\n  const object = objectAt(value, path)\n  const text: Record<string, string> = {}\n  for (const [language, member] of Object.entries(object)) {\n    if (!LANGUAGE_ID.test(language)) fail(`${path}.${language}`, 'must be keyed by a lowercase language id')\n    own(text, language, stringAt(member, `${path}.${language}`))\n  }\n  if (!Object.hasOwn(text, 'en')) fail(path, 'must contain en')\n  return text as LocalizedText\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "own",
+          "exported": false,
+          "modifiers": [],
+          "text": "function own<T>(record: Record<string, T>, key: string, value: T): void {\n  Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true })\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Record<string, T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  Object.defineProperty(record, key, { value, enumerable: true, writable: true, configurable: true })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "declarations",
+          "exported": false,
+          "modifiers": [],
+          "text": "function declarations<T>(value: unknown, path: string, read: (object: Json, path: string) => T): Record<string, T> {\n  const result: Record<string, T> = {}\n  for (const [id, member] of Object.entries(objectAt(value, path))) {\n    if (id === '') fail(path, 'must not declare an empty id')\n    own(result, id, read(objectAt(member, `${path}.${id}`), `${path}.${id}`))\n  }\n  return result\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "read",
+              "type": "(object: Json, path: string) => T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, T>",
+          "body": "{\n  const result: Record<string, T> = {}\n  for (const [id, member] of Object.entries(objectAt(value, path))) {\n    if (id === '') fail(path, 'must not declare an empty id')\n    own(result, id, read(objectAt(member, `${path}.${id}`), `${path}.${id}`))\n  }\n  return result\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "declaration",
+          "exported": false,
+          "modifiers": [],
+          "text": "function declaration(object: Json, path: string): MarketDeclaration {\n  return { title: localizedText(object.title, `${path}.title`) }\n}",
+          "params": [
+            {
+              "name": "object",
+              "type": "Json",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketDeclaration",
+          "body": "{\n  return { title: localizedText(object.title, `${path}.title`) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sortKeyDeclaration",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sortKeyDeclaration(object: Json, path: string): MarketSortKeyDeclaration {\n  if (object.order !== 'asc' && object.order !== 'desc') fail(`${path}.order`, 'must be \"asc\" or \"desc\"')\n  return { title: localizedText(object.title, `${path}.title`), order: object.order }\n}",
+          "params": [
+            {
+              "name": "object",
+              "type": "Json",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketSortKeyDeclaration",
+          "body": "{\n  if (object.order !== 'asc' && object.order !== 'desc') fail(`${path}.order`, 'must be \"asc\" or \"desc\"')\n  return { title: localizedText(object.title, `${path}.title`), order: object.order }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "indexMetadata",
+          "exported": false,
+          "modifiers": [],
+          "text": "function indexMetadata(value: unknown, path: string): MarketIndexMetadata {\n  const object = value === undefined ? {} : objectAt(value, path)\n  return {\n    categories: optional(object, 'categories', path, (member, at) => declarations(member, at, declaration)) ?? {},\n    labels: optional(object, 'labels', path, (member, at) => declarations(member, at, declaration)) ?? {},\n    sortKeys: optional(object, 'sortKeys', path, (member, at) => declarations(member, at, sortKeyDeclaration)) ?? {},\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketIndexMetadata",
+          "body": "{\n  const object = value === undefined ? {} : objectAt(value, path)\n  return {\n    categories: optional(object, 'categories', path, (member, at) => declarations(member, at, declaration)) ?? {},\n    labels: optional(object, 'labels', path, (member, at) => declarations(member, at, declaration)) ?? {},\n    sortKeys: optional(object, 'sortKeys', path, (member, at) => declarations(member, at, sortKeyDeclaration)) ?? {},\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "declaredId",
+          "exported": false,
+          "modifiers": [],
+          "text": "function declaredId(value: unknown, path: string, declared: Readonly<Record<string, unknown>>): string {\n  const id = stringAt(value, path)\n  if (!Object.hasOwn(declared, id)) fail(path, `references undeclared id ${JSON.stringify(id)}`)\n  return id\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "declared",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const id = stringAt(value, path)\n  if (!Object.hasOwn(declared, id)) fail(path, `references undeclared id ${JSON.stringify(id)}`)\n  return id\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pluginMetadata",
+          "exported": false,
+          "modifiers": [],
+          "text": "function pluginMetadata(value: unknown, path: string, index: MarketIndexMetadata): MarketPluginMetadata {\n  const object = value === undefined || value === null ? {} : objectAt(value, path)\n  const field = <T>(key: string, read: (value: unknown, path: string) => T): T | undefined =>\n    object[key] === null ? undefined : optional(object, key, path, read)\n  const category = field('category', (member, at) => declaredId(member, at, index.categories))\n  const keywords = field('keywords', (member, at) => {\n    if (!Array.isArray(member)) fail(at, 'must be an array')\n    return member.map((keyword, position) => {\n      if (typeof keyword !== 'string') fail(`${at}[${String(position)}]`, 'must be a string')\n      return keyword\n    })\n  }) ?? []\n  const labels = field('labels', (member, at) => {\n    if (!Array.isArray(member)) fail(at, 'must be an array')\n    const ids = member.map((label, position) => declaredId(label, `${at}[${String(position)}]`, index.labels))\n    if (new Set(ids).size !== ids.length) fail(at, 'must not repeat a label')\n    return ids\n  }) ?? []\n  const sortKeys = field('sortKeys', (member, at) => {\n    const values: Record<string, number> = {}\n    for (const [id, sortValue] of Object.entries(objectAt(member, at))) {\n      declaredId(id, `${at}.${id}`, index.sortKeys)\n      if (sortValue === null) continue\n      if (typeof sortValue !== 'number' || !Number.isFinite(sortValue)) fail(`${at}.${id}`, 'must be a finite number')\n      own(values, id, sortValue)\n    }\n    return values\n  }) ?? {}\n  return { ...category === undefined ? {} : { category }, keywords, labels, sortKeys }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": "MarketIndexMetadata",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketPluginMetadata",
+          "body": "{\n  const object = value === undefined || value === null ? {} : objectAt(value, path)\n  const field = <T>(key: string, read: (value: unknown, path: string) => T): T | undefined =>\n    object[key] === null ? undefined : optional(object, key, path, read)\n  const category = field('category', (member, at) => declaredId(member, at, index.categories))\n  const keywords = field('keywords', (member, at) => {\n    if (!Array.isArray(member)) fail(at, 'must be an array')\n    return member.map((keyword, position) => {\n      if (typeof keyword !== 'string') fail(`${at}[${String(position)}]`, 'must be a string')\n      return keyword\n    })\n  }) ?? []\n  const labels = field('labels', (member, at) => {\n    if (!Array.isArray(member)) fail(at, 'must be an array')\n    const ids = member.map((label, position) => declaredId(label, `${at}[${String(position)}]`, index.labels))\n    if (new Set(ids).size !== ids.length) fail(at, 'must not repeat a label')\n    return ids\n  }) ?? []\n  const sortKeys = field('sortKeys', (member, at) => {\n    const values: Record<string, number> = {}\n    for (const [id, sortValue] of Object.entries(objectAt(member, at))) {\n      declaredId(id, `${at}.${id}`, index.sortKeys)\n      if (sortValue === null) continue\n      if (typeof sortValue !== 'number' || !Number.isFinite(sortValue)) fail(`${at}.${id}`, 'must be a finite number')\n      own(values, id, sortValue)\n    }\n    return values\n  }) ?? {}\n  return { ...category === undefined ? {} : { category }, keywords, labels, sortKeys }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "httpUrl",
+          "exported": false,
+          "modifiers": [],
+          "text": "function httpUrl(value: unknown, path: string, protocols: readonly string[]): URL {\n  const text = stringAt(value, path)\n  let url: URL\n  try {\n    url = new URL(text)\n  } catch {\n    // Unparseable text: report the rule instead of the parser message.\n    fail(path, 'must be an absolute URL')\n  }\n  if (!protocols.includes(url.protocol)) fail(path, `must use ${protocols.join(' or ')}`)\n  if (url.username !== '' || url.password !== '') fail(path, 'must not contain credentials')\n  if (url.href.includes('?') || url.href.includes('#')) fail(path, 'must not contain a query or fragment')\n  return url\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "protocols",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "URL",
+          "body": "{\n  const text = stringAt(value, path)\n  let url: URL\n  try {\n    url = new URL(text)\n  } catch {\n    // Unparseable text: report the rule instead of the parser message.\n    fail(path, 'must be an absolute URL')\n  }\n  if (!protocols.includes(url.protocol)) fail(path, `must use ${protocols.join(' or ')}`)\n  if (url.username !== '' || url.password !== '') fail(path, 'must not contain credentials')\n  if (url.href.includes('?') || url.href.includes('#')) fail(path, 'must not contain a query or fragment')\n  return url\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "homepageUrl",
+          "exported": false,
+          "modifiers": [],
+          "text": "function homepageUrl(value: unknown, path: string): string {\n  const text = stringAt(value, path)\n  if (!URL.canParse(text)) fail(path, 'must be an absolute URL')\n  const url = new URL(text)\n  if (url.protocol !== 'https:' && url.protocol !== 'http:') fail(path, 'must use https: or http:')\n  return url.href\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const text = stringAt(value, path)\n  if (!URL.canParse(text)) fail(path, 'must be an absolute URL')\n  const url = new URL(text)\n  if (url.protocol !== 'https:' && url.protocol !== 'http:') fail(path, 'must use https: or http:')\n  return url.href\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "gitUrl",
+          "exported": false,
+          "modifiers": [],
+          "text": "function gitUrl(value: unknown, path: string): string {\n  const url = httpUrl(value, path, ['https:'])\n  if (url.href !== value) fail(path, 'must be a canonical URL')\n  if (!/^(?:\\/[^/]+){2,}$/u.test(url.pathname)) fail(path, 'must name a repository with at least two path segments')\n  if (/\\.(?:tgz|tar\\.gz)$/iu.test(url.pathname)) fail(path, 'must name a repository, not a tarball')\n  return url.href\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const url = httpUrl(value, path, ['https:'])\n  if (url.href !== value) fail(path, 'must be a canonical URL')\n  if (!/^(?:\\/[^/]+){2,}$/u.test(url.pathname)) fail(path, 'must name a repository with at least two path segments')\n  if (/\\.(?:tgz|tar\\.gz)$/iu.test(url.pathname)) fail(path, 'must name a repository, not a tarball')\n  return url.href\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "packagePath",
+          "exported": false,
+          "modifiers": [],
+          "text": "function packagePath(value: unknown, path: string): string {\n  const text = stringAt(value, path)\n  const segments = text.split('/')\n  if (segments.some(segment => segment === '.' || segment === '..' || !PATH_SEGMENT.test(segment))) {\n    fail(path, 'must be a relative directory of letters, digits, and ._@+- segments without . or ..')\n  }\n  return text\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const text = stringAt(value, path)\n  const segments = text.split('/')\n  if (segments.some(segment => segment === '.' || segment === '..' || !PATH_SEGMENT.test(segment))) {\n    fail(path, 'must be a relative directory of letters, digits, and ._@+- segments without . or ..')\n  }\n  return text\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "repository",
+          "exported": false,
+          "modifiers": [],
+          "text": "function repository(value: unknown, path: string): MarketRepository {\n  const object = objectAt(value, path)\n  const url = httpUrl(object.url, `${path}.url`, ['https:', 'http:']).href\n  const directory = optional(object, 'directory', path, packagePath)\n  return { url, ...directory === undefined ? {} : { directory } }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketRepository",
+          "body": "{\n  const object = objectAt(value, path)\n  const url = httpUrl(object.url, `${path}.url`, ['https:', 'http:']).href\n  const directory = optional(object, 'directory', path, packagePath)\n  return { url, ...directory === undefined ? {} : { directory } }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "source",
+          "exported": false,
+          "modifiers": [],
+          "text": "function source(value: unknown, path: string): MarketSource {\n  const object = objectAt(value, path)\n  switch (object.type) {\n    case 'npm': {\n      const registry = optional(object, 'registry', path, (member, at) => httpUrl(member, at, ['https:', 'http:']).href)\n      return { type: 'npm', ...registry === undefined ? {} : { registry } }\n    }\n    case 'git': {\n      const commit = stringAt(object.commit, `${path}.commit`)\n      if (!COMMIT.test(commit)) fail(`${path}.commit`, 'must be a lowercase 40-hex-digit commit SHA')\n      const packageDir = optional(object, 'path', path, packagePath)\n      return { type: 'git', url: gitUrl(object.url, `${path}.url`), commit, ...packageDir === undefined ? {} : { path: packageDir } }\n    }\n    default: return fail(`${path}.type`, 'must be \"npm\" or \"git\"')\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketSource",
+          "body": "{\n  const object = objectAt(value, path)\n  switch (object.type) {\n    case 'npm': {\n      const registry = optional(object, 'registry', path, (member, at) => httpUrl(member, at, ['https:', 'http:']).href)\n      return { type: 'npm', ...registry === undefined ? {} : { registry } }\n    }\n    case 'git': {\n      const commit = stringAt(object.commit, `${path}.commit`)\n      if (!COMMIT.test(commit)) fail(`${path}.commit`, 'must be a lowercase 40-hex-digit commit SHA')\n      const packageDir = optional(object, 'path', path, packagePath)\n      return { type: 'git', url: gitUrl(object.url, `${path}.url`), commit, ...packageDir === undefined ? {} : { path: packageDir } }\n    }\n    default: return fail(`${path}.type`, 'must be \"npm\" or \"git\"')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "engines",
+          "exported": false,
+          "modifiers": [],
+          "text": "function engines(value: unknown, path: string): MarketEngines {\n  const object = objectAt(value, path)\n  const dsh = optional(object, 'dsh', path, (member, at) => {\n    const range = stringAt(member, at)\n    if (range.startsWith('workspace:')) fail(at, 'must not be a workspace: range')\n    if (semver.validRange(range) === null) fail(at, 'must be a SemVer range')\n    return range\n  })\n  return dsh === undefined ? {} : { dsh }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketEngines",
+          "body": "{\n  const object = objectAt(value, path)\n  const dsh = optional(object, 'dsh', path, (member, at) => {\n    const range = stringAt(member, at)\n    if (range.startsWith('workspace:')) fail(at, 'must not be a workspace: range')\n    if (semver.validRange(range) === null) fail(at, 'must be a SemVer range')\n    return range\n  })\n  return dsh === undefined ? {} : { dsh }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "icon",
+          "exported": false,
+          "modifiers": [],
+          "text": "function icon(value: unknown, path: string, indexUrl: URL): string {\n  const text = stringAt(value, path)\n  if (text.startsWith('data:')) {\n    const match = DATA_ICON.exec(text)\n    const payload = match?.[1]\n    if (payload === undefined || payload === '' || !BASE64.test(payload)) fail(path, 'must be a base64 SVG, PNG, JPEG, or WebP data URL')\n    const bytes = payload.length / 4 * 3 - (payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0)\n    if (bytes > MAX_INLINE_ICON_BYTES) fail(path, `must not exceed ${String(MAX_INLINE_ICON_BYTES / 1024)} KiB of decoded bytes`)\n    return text\n  }\n  if (indexUrl.protocol.startsWith('git+') && !URL.canParse(text)) fail(path, 'Git indexes require an absolute HTTPS or inline icon URL')\n  let resolved: URL\n  try {\n    resolved = new URL(text, indexUrl)\n  } catch {\n    // Unresolvable reference: report the rule instead of the parser message.\n    fail(path, 'must be a URL reference')\n  }\n  if (resolved.protocol !== 'https:' && (resolved.origin === 'null' || resolved.origin !== indexUrl.origin)) fail(path, 'must resolve to https or the index origin')\n  return resolved.href\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "indexUrl",
+              "type": "URL",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const text = stringAt(value, path)\n  if (text.startsWith('data:')) {\n    const match = DATA_ICON.exec(text)\n    const payload = match?.[1]\n    if (payload === undefined || payload === '' || !BASE64.test(payload)) fail(path, 'must be a base64 SVG, PNG, JPEG, or WebP data URL')\n    const bytes = payload.length / 4 * 3 - (payload.endsWith('==') ? 2 : payload.endsWith('=') ? 1 : 0)\n    if (bytes > MAX_INLINE_ICON_BYTES) fail(path, `must not exceed ${String(MAX_INLINE_ICON_BYTES / 1024)} KiB of decoded bytes`)\n    return text\n  }\n  if (indexUrl.protocol.startsWith('git+') && !URL.canParse(text)) fail(path, 'Git indexes require an absolute HTTPS or inline icon URL')\n  let resolved: URL\n  try {\n    resolved = new URL(text, indexUrl)\n  } catch {\n    // Unresolvable reference: report the rule instead of the parser message.\n    fail(path, 'must be a URL reference')\n  }\n  if (resolved.protocol !== 'https:' && (resolved.origin === 'null' || resolved.origin !== indexUrl.origin)) fail(path, 'must resolve to https or the index origin')\n  return resolved.href\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "marketVersion",
+          "exported": false,
+          "modifiers": [],
+          "text": "function marketVersion(value: unknown, path: string): MarketVersion {\n  const object = objectAt(value, path)\n  const version = stringAt(object.version, `${path}.version`)\n  if (!SEMVER.test(version)) fail(`${path}.version`, 'must be an exact SemVer version')\n  const publishTimestamp = object.publishTimestamp\n  if (typeof publishTimestamp !== 'number' || !Number.isInteger(publishTimestamp) || publishTimestamp < 0 || publishTimestamp >= MAX_PUBLISH_TIMESTAMP) {\n    fail(`${path}.publishTimestamp`, 'must be an integer number of Unix seconds in [0, 10^11)')\n  }\n  return {\n    version, publishTimestamp,\n    source: source(object.source, `${path}.source`),\n    engines: optional(object, 'engines', path, engines) ?? {},\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketVersion",
+          "body": "{\n  const object = objectAt(value, path)\n  const version = stringAt(object.version, `${path}.version`)\n  if (!SEMVER.test(version)) fail(`${path}.version`, 'must be an exact SemVer version')\n  const publishTimestamp = object.publishTimestamp\n  if (typeof publishTimestamp !== 'number' || !Number.isInteger(publishTimestamp) || publishTimestamp < 0 || publishTimestamp >= MAX_PUBLISH_TIMESTAMP) {\n    fail(`${path}.publishTimestamp`, 'must be an integer number of Unix seconds in [0, 10^11)')\n  }\n  return {\n    version, publishTimestamp,\n    source: source(object.source, `${path}.source`),\n    engines: optional(object, 'engines', path, engines) ?? {},\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "versions",
+          "exported": false,
+          "modifiers": [],
+          "text": "function versions(value: unknown, path: string): MarketVersion[] {\n  if (!Array.isArray(value) || value.length === 0) fail(path, 'must be a non-empty array')\n  const seen = new Set<string>()\n  const parsed = value.map((member, position) => {\n    const at = `${path}[${String(position)}]`\n    const entry = marketVersion(member, at)\n    if (seen.has(entry.version)) fail(`${at}.version`, `duplicates ${entry.version}`)\n    seen.add(entry.version)\n    return entry\n  })\n  return parsed.sort((left, right) => semver.rcompare(left.version, right.version))\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketVersion[]",
+          "body": "{\n  if (!Array.isArray(value) || value.length === 0) fail(path, 'must be a non-empty array')\n  const seen = new Set<string>()\n  const parsed = value.map((member, position) => {\n    const at = `${path}[${String(position)}]`\n    const entry = marketVersion(member, at)\n    if (seen.has(entry.version)) fail(`${at}.version`, `duplicates ${entry.version}`)\n    seen.add(entry.version)\n    return entry\n  })\n  return parsed.sort((left, right) => semver.rcompare(left.version, right.version))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "plugin",
+          "exported": false,
+          "modifiers": [],
+          "text": "function plugin(value: unknown, path: string, index: MarketIndexMetadata, indexUrl: URL): MarketPlugin {\n  const object = objectAt(value, path)\n  const name = stringAt(object.name, `${path}.name`)\n  if (name.length > PACKAGE_NAME_MAX_LENGTH || !PACKAGE_NAME.test(name)) fail(`${path}.name`, 'must be a valid npm package name')\n  const title = optional(object, 'title', path, localizedText)\n  const description = optional(object, 'description', path, localizedText)\n  const iconUrl = optional(object, 'icon', path, (member, at) => icon(member, at, indexUrl))\n  const author = optional(object, 'author', path, stringAt)\n  const homepage = optional(object, 'homepage', path, homepageUrl)\n  const repo = optional(object, 'repository', path, repository)\n  return {\n    name,\n    ...title === undefined ? {} : { title },\n    ...description === undefined ? {} : { description },\n    ...iconUrl === undefined ? {} : { icon: iconUrl },\n    ...author === undefined ? {} : { author },\n    ...homepage === undefined ? {} : { homepage },\n    ...repo === undefined ? {} : { repository: repo },\n    metadata: pluginMetadata(object.metadata, `${path}.metadata`, index),\n    versions: versions(object.versions, `${path}.versions`),\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "index",
+              "type": "MarketIndexMetadata",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "indexUrl",
+              "type": "URL",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketPlugin",
+          "body": "{\n  const object = objectAt(value, path)\n  const name = stringAt(object.name, `${path}.name`)\n  if (name.length > PACKAGE_NAME_MAX_LENGTH || !PACKAGE_NAME.test(name)) fail(`${path}.name`, 'must be a valid npm package name')\n  const title = optional(object, 'title', path, localizedText)\n  const description = optional(object, 'description', path, localizedText)\n  const iconUrl = optional(object, 'icon', path, (member, at) => icon(member, at, indexUrl))\n  const author = optional(object, 'author', path, stringAt)\n  const homepage = optional(object, 'homepage', path, homepageUrl)\n  const repo = optional(object, 'repository', path, repository)\n  return {\n    name,\n    ...title === undefined ? {} : { title },\n    ...description === undefined ? {} : { description },\n    ...iconUrl === undefined ? {} : { icon: iconUrl },\n    ...author === undefined ? {} : { author },\n    ...homepage === undefined ? {} : { homepage },\n    ...repo === undefined ? {} : { repository: repo },\n    metadata: pluginMetadata(object.metadata, `${path}.metadata`, index),\n    versions: versions(object.versions, `${path}.versions`),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseMarketIndex",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseMarketIndex(value: unknown, indexUrl: string): MarketIndex {\n  if (!URL.canParse(indexUrl)) fail('$', `index URL ${JSON.stringify(indexUrl)} must be an absolute URL`)\n  const base = new URL(indexUrl)\n  const object = objectAt(value, '$')\n  if (object.format !== 1) fail('$.format', 'must be 1')\n  const metadata = indexMetadata(object.metadata, '$.metadata')\n  if (!Array.isArray(object.plugins)) fail('$.plugins', 'must be an array')\n  const names = new Set<string>()\n  const plugins = object.plugins.map((entry, position) => {\n    const parsed = plugin(entry, `$.plugins[${String(position)}]`, metadata, base)\n    if (names.has(parsed.name)) fail(`$.plugins[${String(position)}].name`, `duplicates ${parsed.name}`)\n    names.add(parsed.name)\n    return parsed\n  })\n  const title = localizedText(object.title, '$.title')\n  const description = optional(object, 'description', '$', localizedText)\n  return { format: 1, title, ...description === undefined ? {} : { description }, metadata, plugins }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "indexUrl",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketIndex",
+          "body": "{\n  if (!URL.canParse(indexUrl)) fail('$', `index URL ${JSON.stringify(indexUrl)} must be an absolute URL`)\n  const base = new URL(indexUrl)\n  const object = objectAt(value, '$')\n  if (object.format !== 1) fail('$.format', 'must be 1')\n  const metadata = indexMetadata(object.metadata, '$.metadata')\n  if (!Array.isArray(object.plugins)) fail('$.plugins', 'must be an array')\n  const names = new Set<string>()\n  const plugins = object.plugins.map((entry, position) => {\n    const parsed = plugin(entry, `$.plugins[${String(position)}]`, metadata, base)\n    if (names.has(parsed.name)) fail(`$.plugins[${String(position)}].name`, `duplicates ${parsed.name}`)\n    names.add(parsed.name)\n    return parsed\n  })\n  const title = localizedText(object.title, '$.title')\n  const description = optional(object, 'description', '$', localizedText)\n  return { format: 1, title, ...description === undefined ? {} : { description }, metadata, plugins }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "marketInstallTarget",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function marketInstallTarget(name: string, version: Pick<MarketVersion, 'version' | 'source'>): MarketInstallTarget {\n  const { source: from } = version\n  if (from.type === 'npm') return { spec: `${name}@${version.version}`, ...from.registry === undefined ? {} : { registry: from.registry } }\n  const repository = from.url.endsWith('.git') ? from.url : `${from.url}.git`\n  return { spec: `git+${repository}#${from.commit}${from.path === undefined ? '' : `&path:/${from.path}`}` }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "version",
+              "type": "Pick<MarketVersion, 'version' | 'source'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "MarketInstallTarget",
+          "body": "{\n  const { source: from } = version\n  if (from.type === 'npm') return { spec: `${name}@${version.version}`, ...from.registry === undefined ? {} : { registry: from.registry } }\n  const repository = from.url.endsWith('.git') ? from.url : `${from.url}.git`\n  return { spec: `git+${repository}#${from.commit}${from.path === undefined ? '' : `&path:/${from.path}`}` }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/plugin-market-index/src/source.ts",
+      "bytes": 5023,
+      "lines": 90,
+      "imports": [],
+      "exports": [
+        "GitMarketIndexSource",
+        "isGitMarketIndexSourceAddress",
+        "parseGitMarketIndexSource",
+        "gitMarketIndexSource"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GIT_ADDRESS = /^git\\+(?:https|ssh):\\/\\//u",
+          "variables": [
+            {
+              "name": "GIT_ADDRESS",
+              "type": null,
+              "initializer": "/^git\\+(?:https|ssh):\\/\\//u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SSH_SHORTHAND = /^git@github\\.com:([^\\s?#]+)$/iu",
+          "variables": [
+            {
+              "name": "SSH_SHORTHAND",
+              "type": null,
+              "initializer": "/^git@github\\.com:([^\\s?#]+)$/iu"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GITHUB_REPOSITORY = /^\\/[\\w.-]+\\/[\\w.-]+\\/?$/u",
+          "variables": [
+            {
+              "name": "GITHUB_REPOSITORY",
+              "type": null,
+              "initializer": "/^\\/[\\w.-]+\\/[\\w.-]+\\/?$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SSH_USER = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u",
+          "variables": [
+            {
+              "name": "SSH_USER",
+              "type": null,
+              "initializer": "/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_PATH = 'index.json'",
+          "variables": [
+            {
+              "name": "DEFAULT_PATH",
+              "type": null,
+              "initializer": "'index.json'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GitMarketIndexSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GitMarketIndexSource {\n  readonly url: string\n  readonly repository: string\n  readonly path: string\n  readonly ref?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "repository",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ref",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isGitMarketIndexSourceAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isGitMarketIndexSourceAddress(input: string): boolean {\n  const address = input.trim()\n  if (GIT_ADDRESS.test(address) || /^ssh:\\/\\//u.test(address) || SSH_SHORTHAND.test(address)) return true\n  if (!URL.canParse(address)) return false\n  const url = new URL(address)\n  if (url.protocol !== 'https:' || url.hostname === 'raw.githubusercontent.com') return false\n  return url.host === 'github.com' ? GITHUB_REPOSITORY.test(url.pathname) : /\\.git\\/?$/u.test(url.pathname)\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const address = input.trim()\n  if (GIT_ADDRESS.test(address) || /^ssh:\\/\\//u.test(address) || SSH_SHORTHAND.test(address)) return true\n  if (!URL.canParse(address)) return false\n  const url = new URL(address)\n  if (url.protocol !== 'https:' || url.hostname === 'raw.githubusercontent.com') return false\n  return url.host === 'github.com' ? GITHUB_REPOSITORY.test(url.pathname) : /\\.git\\/?$/u.test(url.pathname)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseGitMarketIndexSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseGitMarketIndexSource(input: string): GitMarketIndexSource {\n  if (!GIT_ADDRESS.test(input)) throw new Error('Use a git+https or git+ssh index address')\n  const remote = new URL(input.slice(4))\n  const ssh = remote.protocol === 'ssh:'\n  if (remote.href.includes('#') || remote.password !== '' || (ssh ? !SSH_USER.test(remote.username) : remote.username !== '')) {\n    throw new Error('Git index addresses cannot contain credentials or fragments; SSH addresses include an SSH user')\n  }\n  if (remote.hostname === '' || remote.pathname === '' || remote.pathname === '/' || /[\\s\\\\]/u.test(input)) {\n    throw new Error('Use a Git repository address with a host and repository path')\n  }\n  if (remote.host === 'github.com') {\n    if (!GITHUB_REPOSITORY.test(remote.pathname)) throw new Error('Use the GitHub repository address and specify the index file separately')\n    const project = remote.pathname.replace(/\\/$/u, '')\n    remote.pathname = project.endsWith('.git') ? project : `${project}.git`\n  }\n  const options = remote.searchParams\n  const path = options.get('path') ?? DEFAULT_PATH\n  const requestedRef = options.get('ref') ?? undefined\n  if ([...options].some(([key]) => key !== 'path' && key !== 'ref') || options.getAll('path').length > 1 || options.getAll('ref').length > 1) {\n    throw new Error('A Git index address accepts one path and one ref option')\n  }\n  if (/[\\x00-\\x1f\\x7f\\\\]/u.test(path) || path.split('/').some(part => part === '' || part === '.' || part === '..')) {\n    throw new Error('Use an index file path relative to the repository root')\n  }\n  if (requestedRef !== undefined && (/[\\x00-\\x20\\x7f~^:?*\\[\\\\]/u.test(requestedRef) || requestedRef === '@' || requestedRef === 'HEAD' ||\n    requestedRef.startsWith('-') || requestedRef.includes('..') || requestedRef.includes('@{') || requestedRef.endsWith('.') ||\n    requestedRef.split('/').some(part => part === '' || part.startsWith('.') || part.endsWith('.lock')))) {\n    throw new Error('Use a Git branch name or a full commit SHA')\n  }\n  const ref = requestedRef !== undefined && /^[0-9a-f]{40}$/iu.test(requestedRef) ? requestedRef.toLowerCase() : requestedRef\n  remote.search = ''\n  const repository = remote.href\n  if (path !== DEFAULT_PATH) remote.searchParams.set('path', path)\n  if (ref !== undefined) remote.searchParams.set('ref', ref)\n  return { url: `git+${remote.href}`, repository, path, ...ref === undefined ? {} : { ref } }\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GitMarketIndexSource",
+          "body": "{\n  if (!GIT_ADDRESS.test(input)) throw new Error('Use a git+https or git+ssh index address')\n  const remote = new URL(input.slice(4))\n  const ssh = remote.protocol === 'ssh:'\n  if (remote.href.includes('#') || remote.password !== '' || (ssh ? !SSH_USER.test(remote.username) : remote.username !== '')) {\n    throw new Error('Git index addresses cannot contain credentials or fragments; SSH addresses include an SSH user')\n  }\n  if (remote.hostname === '' || remote.pathname === '' || remote.pathname === '/' || /[\\s\\\\]/u.test(input)) {\n    throw new Error('Use a Git repository address with a host and repository path')\n  }\n  if (remote.host === 'github.com') {\n    if (!GITHUB_REPOSITORY.test(remote.pathname)) throw new Error('Use the GitHub repository address and specify the index file separately')\n    const project = remote.pathname.replace(/\\/$/u, '')\n    remote.pathname = project.endsWith('.git') ? project : `${project}.git`\n  }\n  const options = remote.searchParams\n  const path = options.get('path') ?? DEFAULT_PATH\n  const requestedRef = options.get('ref') ?? undefined\n  if ([...options].some(([key]) => key !== 'path' && key !== 'ref') || options.getAll('path').length > 1 || options.getAll('ref').length > 1) {\n    throw new Error('A Git index address accepts one path and one ref option')\n  }\n  if (/[\\x00-\\x1f\\x7f\\\\]/u.test(path) || path.split('/').some(part => part === '' || part === '.' || part === '..')) {\n    throw new Error('Use an index file path relative to the repository root')\n  }\n  if (requestedRef !== undefined && (/[\\x00-\\x20\\x7f~^:?*\\[\\\\]/u.test(requestedRef) || requestedRef === '@' || requestedRef === 'HEAD' ||\n    requestedRef.startsWith('-') || requestedRef.includes('..') || requestedRef.includes('@{') || requestedRef.endsWith('.') ||\n    requestedRef.split('/').some(part => part === '' || part.startsWith('.') || part.endsWith('.lock')))) {\n    throw new Error('Use a Git branch name or a full commit SHA')\n  }\n  const ref = requestedRef !== undefined && /^[0-9a-f]{40}$/iu.test(requestedRef) ? requestedRef.toLowerCase() : requestedRef\n  remote.search = ''\n  const repository = remote.href\n  if (path !== DEFAULT_PATH) remote.searchParams.set('path', path)\n  if (ref !== undefined) remote.searchParams.set('ref', ref)\n  return { url: `git+${remote.href}`, repository, path, ...ref === undefined ? {} : { ref } }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "gitMarketIndexSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function gitMarketIndexSource(input: string, path?: string, ref?: string): string {\n  const address = input.trim()\n  const shorthand = SSH_SHORTHAND.exec(address)\n  const url = new URL(shorthand === null ? address.replace(/^git\\+/u, '') : `ssh://git@github.com/${shorthand[1]}`)\n  if (path !== undefined && path !== '') url.searchParams.set('path', path)\n  if (ref !== undefined && ref !== '') url.searchParams.set('ref', ref)\n  return parseGitMarketIndexSource(`git+${url.href}`).url\n}",
+          "params": [
+            {
+              "name": "input",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ref",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const address = input.trim()\n  const shorthand = SSH_SHORTHAND.exec(address)\n  const url = new URL(shorthand === null ? address.replace(/^git\\+/u, '') : `ssh://git@github.com/${shorthand[1]}`)\n  if (path !== undefined && path !== '') url.searchParams.set('path', path)\n  if (ref !== undefined && ref !== '') url.searchParams.set('ref', ref)\n  return parseGitMarketIndexSource(`git+${url.href}`).url\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/plugin-market-index/src/types.ts",
+      "bytes": 4190,
+      "lines": 112,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "MarketDeclaration",
+        "MarketSortKeyDeclaration",
+        "MarketIndexMetadata",
+        "MarketPluginMetadata",
+        "MarketRepository",
+        "MarketSource",
+        "MarketEngines",
+        "MarketVersion",
+        "MarketPlugin",
+        "MarketIndex",
+        "MarketInstallTarget"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketDeclaration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketDeclaration {\n  readonly title: LocalizedText\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketSortKeyDeclaration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketSortKeyDeclaration {\n  readonly title: LocalizedText\n  readonly order: 'asc' | 'desc'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "order",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'asc' | 'desc'",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketIndexMetadata",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketIndexMetadata {\n  readonly categories: Readonly<Record<string, MarketDeclaration>>\n  readonly labels: Readonly<Record<string, MarketDeclaration>>\n  readonly sortKeys: Readonly<Record<string, MarketSortKeyDeclaration>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "categories",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, MarketDeclaration>>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "labels",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, MarketDeclaration>>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sortKeys",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, MarketSortKeyDeclaration>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketPluginMetadata",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketPluginMetadata {\n  readonly category?: string\n  /** Free-form strings, conventionally from package keywords; absent or null input becomes an empty array. */\n  readonly keywords: readonly string[]\n  readonly labels: readonly string[]\n  /** Unavailable values (absent or null in JSON) are omitted; zero remains a measured value. */\n  readonly sortKeys: Readonly<Record<string, number>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "category",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "keywords",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "labels",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sortKeys",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, number>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketRepository",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketRepository {\n  /** Absolute http(s) URL of the repository's web page, without credentials, query, or fragment. */\n  readonly url: string\n  /** Relative POSIX directory of the package inside the repository; absent means the repository root. */\n  readonly directory?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "directory",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MarketSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MarketSource =\n  | {\n    readonly type: 'npm'\n    /** http(s) registry URL; absent means the installing client's configured registry. */\n    readonly registry?: string\n  }\n  | {\n    readonly type: 'git'\n    /** Canonical https repository URL without credentials, query, or fragment. */\n    readonly url: string\n    /** Lowercase 40-hex-digit commit SHA. */\n    readonly commit: string\n    /** Relative POSIX package directory; absent means the repository root. */\n    readonly path?: string\n  }",
+          "aliasType": "| {\n    readonly type: 'npm'\n    /** http(s) registry URL; absent means the installing client's configured registry. */\n    readonly registry?: string\n  }\n  | {\n    readonly type: 'git'\n    /** Canonical https repository URL without credentials, query, or fragment. */\n    readonly url: string\n    /** Lowercase 40-hex-digit commit SHA. */\n    readonly commit: string\n    /** Relative POSIX package directory; absent means the repository root. */\n    readonly path?: string\n  }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketEngines",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketEngines {\n  /** SemVer range of DSH versions the version runs on; absent means any DSH version. */\n  readonly dsh?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "dsh",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketVersion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketVersion {\n  /** Exact SemVer version, unique within its plugin. */\n  readonly version: string\n  /** Publish time of `version` in Unix seconds. */\n  readonly publishTimestamp: number\n  readonly source: MarketSource\n  readonly engines: MarketEngines\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "publishTimestamp",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MarketSource",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "engines",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MarketEngines",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketPlugin",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketPlugin {\n  /** npm package name, unique within its index. */\n  readonly name: string\n  readonly title?: LocalizedText\n  readonly description?: LocalizedText\n  /** Base64 `data:` URL or absolute URL; a relative index reference is already resolved against the index URL. */\n  readonly icon?: string\n  readonly author?: string\n  /** Absolute http(s) URL of a page about the plugin. */\n  readonly homepage?: string\n  /** Web page of the plugin's source repository and its package directory; display only. */\n  readonly repository?: MarketRepository\n  readonly metadata: MarketPluginMetadata\n  /** Non-empty, in descending SemVer precedence. */\n  readonly versions: readonly MarketVersion[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "icon",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "author",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "homepage",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "repository",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MarketRepository",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "metadata",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MarketPluginMetadata",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "versions",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MarketVersion[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketIndex",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketIndex {\n  readonly format: 1\n  readonly title: LocalizedText\n  readonly description?: LocalizedText\n  readonly metadata: MarketIndexMetadata\n  /** Plugins in the index's default order. */\n  readonly plugins: readonly MarketPlugin[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "format",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "1",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "LocalizedText",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "metadata",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "MarketIndexMetadata",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "plugins",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly MarketPlugin[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MarketInstallTarget",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface MarketInstallTarget {\n  /** Install spec accepted by `pnpm add`. */\n  readonly spec: string\n  /** Registry to ask first; absent means the installing client's configured registry. */\n  readonly registry?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "spec",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "registry",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

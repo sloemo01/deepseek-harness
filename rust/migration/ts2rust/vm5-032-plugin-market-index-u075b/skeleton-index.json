@@ -1,0 +1,69 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/plugin-market-index/src/index.ts",
+      "lines": 336,
+      "bytes": 16203
+    },
+    {
+      "path": "packages/util/plugin-market-index/src/source.ts",
+      "lines": 90,
+      "bytes": 5023
+    },
+    {
+      "path": "packages/util/plugin-market-index/src/types.ts",
+      "lines": 112,
+      "bytes": 4190
+    }
+  ],
+  "interfaces": [
+    "GitMarketIndexSource",
+    "MarketDeclaration",
+    "MarketSortKeyDeclaration",
+    "MarketIndexMetadata",
+    "MarketPluginMetadata",
+    "MarketRepository",
+    "MarketEngines",
+    "MarketVersion",
+    "MarketPlugin",
+    "MarketIndex",
+    "MarketInstallTarget"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Json",
+    "MarketSource"
+  ],
+  "functions": [
+    "fail",
+    "objectAt",
+    "stringAt",
+    "optional",
+    "localizedText",
+    "own",
+    "declarations",
+    "declaration",
+    "sortKeyDeclaration",
+    "indexMetadata",
+    "declaredId",
+    "pluginMetadata",
+    "httpUrl",
+    "homepageUrl",
+    "gitUrl",
+    "packagePath",
+    "repository",
+    "source",
+    "engines",
+    "icon",
+    "marketVersion",
+    "versions",
+    "plugin",
+    "parseMarketIndex",
+    "marketInstallTarget",
+    "isGitMarketIndexSourceAddress",
+    "parseGitMarketIndexSource",
+    "gitMarketIndexSource"
+  ],
+  "jsxRoots": 0
+}
