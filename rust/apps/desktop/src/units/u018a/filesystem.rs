@@ -10,7 +10,7 @@ use std::{
 use dsh_prelude::{
     anyhow::{Result, anyhow},
     serde::{Deserialize, Serialize},
-    serde_json::{Value, json},
+    serde_json::Value,
 };
 
 /// Resolved popup preference; channel failures do not disable a valid popup preference.
@@ -95,21 +95,27 @@ pub async fn read_desktop_settings(user_data: impl AsRef<Path>) -> DesktopSettin
 async fn read_desktop_settings_result(user_data: &Path) -> Result<DesktopSettings> {
     let path = settings_path(user_data);
     if read_settings_document(&path).await?.is_none() {
-        dsh_prelude::tokio::fs::create_dir_all(path.parent().expect("settings path has a parent"))
-            .await?;
-        let create = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-            .and_then(|mut file| {
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::PermissionsExt;
-                    fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
-                }
-                file.write_all(INITIAL_SETTINGS.as_bytes())?;
-                file.sync_all()
-            });
+        let parent = path.parent().expect("settings path has a parent");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            let mut builder = fs::DirBuilder::new();
+            builder.recursive(true).mode(0o700);
+            builder.create(parent)?;
+        }
+        #[cfg(not(unix))]
+        fs::create_dir_all(parent)?;
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let create = options.open(&path).and_then(|mut file| {
+            file.write_all(INITIAL_SETTINGS.as_bytes())?;
+            file.sync_all()
+        });
         match create {
             Ok(()) => {}
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
@@ -146,23 +152,36 @@ pub struct UpdateCleanupFailure {
 /// Flush one cleanup warning to disk; diagnostic failure falls back to stderr without
 /// reviving a target.
 pub fn record_update_cleanup_failure(directory: impl AsRef<Path>, failure: &UpdateCleanupFailure) {
-    let entry = json!({
-        "time": dsh_prelude::chrono::Utc::now().to_rfc3339_opts(dsh_prelude::chrono::SecondsFormat::Millis, true),
-        "event": "update-cache-cleanup-failed",
-        "operation": failure.operation,
-        "path": failure.path.to_string_lossy(),
-        "code": failure.code,
-        "reason": failure.reason,
-    });
+    fn quoted(value: impl Serialize) -> String {
+        dsh_prelude::serde_json::to_string(&value).expect("cleanup scalar serializes")
+    }
+    let time = dsh_prelude::chrono::Utc::now()
+        .to_rfc3339_opts(dsh_prelude::chrono::SecondsFormat::Millis, true);
+    let code = failure
+        .code
+        .as_ref()
+        .map_or_else(|| "null".to_owned(), quoted);
+    // JSON.stringify emits fields in insertion order with no whitespace. Build the
+    // object explicitly because serde_json maps do not guarantee that order.
+    let entry = format!(
+        "{{\"time\":{},\"event\":\"update-cache-cleanup-failed\",\"operation\":{},\"path\":{},\"code\":{},\"reason\":{}}}",
+        quoted(time),
+        quoted(failure.operation),
+        quoted(failure.path.to_string_lossy()),
+        code,
+        quoted(&failure.reason),
+    );
     let result = (|| -> io::Result<()> {
         fs::create_dir_all(directory.as_ref())?;
         let path = directory.as_ref().join("update-cleanup.jsonl");
-        let mut file = OpenOptions::new().create(true).append(true).open(&path)?;
+        let mut options = OpenOptions::new();
+        options.create(true).append(true);
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
         }
+        let mut file = options.open(&path)?;
         writeln!(file, "{entry}")?;
         file.sync_all()
     })();
