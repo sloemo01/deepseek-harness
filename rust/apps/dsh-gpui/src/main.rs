@@ -11683,7 +11683,7 @@ impl HarnessShell {
 
     fn main_panel(&self, panel_id: &str, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
         match panel_id {
-            "plugins" => Some(self.plugin_manager.clone().into_any_element()),
+            "plugins" => Some(self.plugin_manager_surface.clone().into_any_element()),
             "schedules" => {
                 let locale = cx.global::<Catalog>().locale();
                 let copy = TaskManagerCopy::new(locale);
@@ -12342,10 +12342,6 @@ impl Render for HarnessShell {
             layout::SIDEBAR_COLLAPSED
         };
         let session_present = self.runtime.read(cx).active_session_id.is_some();
-        if session_present {
-            self.ensure_composer_catalogs(cx);
-            self.sync_permission_picker(cx);
-        }
         let (right_sidebar_width, right_fullscreen) = {
             let controller = &self.right_sidebar.read(cx).controller;
             let expanded = session_present && controller.is_expanded();
