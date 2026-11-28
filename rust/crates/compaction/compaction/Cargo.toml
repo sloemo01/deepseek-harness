@@ -6,4 +6,11 @@ license = "MIT"
 publish = false
 
 [dependencies]
+async-trait.workspace = true
+dsh-core = { path = "../../core" }
+dsh-llm-llm = { path = "../../llm/llm" }
 dsh-prelude = { path = "../../prelude" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
