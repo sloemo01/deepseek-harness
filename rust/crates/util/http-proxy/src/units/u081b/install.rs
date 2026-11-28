@@ -324,6 +324,7 @@ impl ProxyInstallation {
     /// released rather than destroyed, so a request already dispatched through
     /// a cloned route can finish, matching undici's close-not-destroy lifecycle.
     pub async fn dispose(self) {
+        let restore_installed = !matches!(self.undo, InstallationUndo::DirectOnly);
         let undo = self.undo;
         let environment = match undo {
             InstallationUndo::DirectOnly => None,
@@ -335,7 +336,9 @@ impl ProxyInstallation {
         {
             let mut state = process_proxy_state();
             state.active = self.previous_policy;
-            state.installed = self.previous_installed;
+            if restore_installed {
+                state.installed = self.previous_installed;
+            }
         }
         if let Some(environment) = environment {
             environment.restore();
