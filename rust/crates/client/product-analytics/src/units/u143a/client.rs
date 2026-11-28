@@ -23,6 +23,22 @@ where
     Arc::new(dispatch)
 }
 
+/// Adapt an asynchronous authenticated RPC report method. The report future is spawned and its
+/// success or transport rejection is intentionally ignored: analytics never interrupts the user
+/// action and never retries or backfills a dropped event.
+pub fn spawning_event_dispatcher<F, Fut, E>(report: F) -> EventDispatcher
+where
+    F: Fn(ProductEvent) -> Fut + Send + Sync + 'static,
+    Fut: std::future::Future<Output = Result<(), E>> + Send + 'static,
+{
+    Arc::new(move |event| {
+        let submission = report(event);
+        drop(dsh_prelude::tokio::spawn(async move {
+            let _ = submission.await;
+        }));
+    })
+}
+
 /// One frame of the reconnecting Remote policy stream. The transport integration owns frame
 /// acknowledgement; this trait preserves the oracle's accept-after-state-commit ordering.
 pub trait PolicyStreamFrame {
@@ -161,11 +177,11 @@ mod tests {
             Event::AuthPageClick {
                 button_name: AuthButton::SignIn,
             },
-            Some(123),
+            Some(123.0),
         );
         let events = events.lock().unwrap();
         assert_eq!(events.len(), 1);
-        assert_eq!(events[0].timestamp, 123);
+        assert_eq!(events[0].timestamp, 123.0);
     }
 
     #[test]

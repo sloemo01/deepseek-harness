@@ -134,7 +134,7 @@ mod tests {
         let event = policy
             .accept(ProductEvent {
                 event: Event::DesktopAppLaunch {},
-                timestamp: 25,
+                timestamp: 25.0,
             })
             .unwrap();
         policy.set_enabled(false);

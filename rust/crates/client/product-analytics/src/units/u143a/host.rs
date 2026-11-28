@@ -123,10 +123,41 @@ impl<'de> Deserialize<'de> for Config {
             #[serde(default = "default_enabled")]
             enabled: bool,
             app_version: Option<String>,
-            #[serde(default = "default_timeout_millis")]
+            #[serde(default = "default_timeout_millis", deserialize_with = "integer_u64")]
             environment_query_timeout_millis: u64,
-            #[serde(default = "default_max_output_bytes")]
+            #[serde(
+                default = "default_max_output_bytes",
+                deserialize_with = "integer_usize"
+            )]
             environment_query_max_output_bytes: usize,
+        }
+
+        fn integer_u64<'de, D>(deserializer: D) -> Result<u64, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let number = dsh_prelude::serde_json::Number::deserialize(deserializer)?;
+            if let Some(value) = number.as_u64() {
+                return Ok(value);
+            }
+            if let Some(value) = number.as_f64()
+                && value.fract() == 0.0
+                && value >= 0.0
+                && value <= u64::MAX as f64
+            {
+                return Ok(value as u64);
+            }
+            Err(dsh_prelude::serde::de::Error::custom("expected an integer"))
+        }
+
+        fn integer_usize<'de, D>(deserializer: D) -> Result<usize, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let value = integer_u64(deserializer)?;
+            usize::try_from(value).map_err(|_| {
+                dsh_prelude::serde::de::Error::custom("integer does not fit this platform")
+            })
         }
 
         fn default_enabled() -> bool {
@@ -333,7 +364,14 @@ impl ProductAnalytics {
             signal: self.environment_lifetime.signal(),
         });
         let environment = self.environment.wait();
-        let identity = AssertUnwindSafe((self.identity)()).catch_unwind();
+        let identity = match catch_unwind(AssertUnwindSafe(|| (self.identity)())) {
+            Ok(identity) => identity,
+            Err(_) => {
+                tracing::warn!("Product analytics submission failed: identity lookup panicked");
+                return false;
+            }
+        };
+        let identity = AssertUnwindSafe(identity).catch_unwind();
         let (environment, identity) = join(environment, identity).await;
         if !self.enabled() {
             return false;
@@ -482,7 +520,7 @@ mod tests {
                 !analytics
                     .report(ProductEvent {
                         event: Event::DesktopAppLaunch {},
-                        timestamp: 100,
+                        timestamp: 100.0,
                     })
                     .await
             );
@@ -501,7 +539,7 @@ mod tests {
                         event: Event::AuthPageClick {
                             button_name: super::super::AuthButton::SignIn,
                         },
-                        timestamp: 100,
+                        timestamp: 100.0,
                     })
                     .await
             );
@@ -549,7 +587,7 @@ mod tests {
                 !analytics
                     .report(ProductEvent {
                         event: Event::AuthPageView {},
-                        timestamp: 1,
+                        timestamp: 1.0,
                     })
                     .await
             );

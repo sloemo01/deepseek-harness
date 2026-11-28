@@ -196,7 +196,14 @@ fn deserialize_timestamp<'de, D>(deserializer: D) -> Result<f64, D::Error>
 where
     D: Deserializer<'de>,
 {
-    f64::deserialize(deserializer)
+    let timestamp = f64::deserialize(deserializer)?;
+    if timestamp.is_finite() {
+        Ok(timestamp)
+    } else {
+        Err(dsh_prelude::serde::de::Error::custom(
+            "timestamp must be a finite number",
+        ))
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -302,7 +309,7 @@ mod tests {
     fn empty_event_attributes_and_fractional_timestamps_keep_their_wire_shape() {
         let empty = ProductEvent {
             event: Event::DesktopAppLaunch {},
-            timestamp: 25,
+            timestamp: 25.0,
         };
         assert_eq!(
             serde_json::to_value(&empty).unwrap(),
@@ -321,19 +328,19 @@ mod tests {
     #[test]
     fn public_dimension_names_match_the_oracle_wire_values() {
         assert_eq!(
-            serde_json::to_value(SidebarAnalyticsEntry::NewSession).unwrap(),
+            serde_json::to_value(SidebarEntry::NewSession).unwrap(),
             json!("new_session")
         );
         assert_eq!(
-            serde_json::to_value(SidebarAnalyticsPosition::SidebarMore).unwrap(),
+            serde_json::to_value(SidebarPosition::SidebarMore).unwrap(),
             json!("sidebar_more")
         );
         assert_eq!(
-            serde_json::to_value(EntryAnalyticsRegion::Conversation).unwrap(),
+            serde_json::to_value(Region::Conversation).unwrap(),
             json!("conversation")
         );
         assert_eq!(
-            serde_json::to_value(AnalyticsPreset::Creator).unwrap(),
+            serde_json::to_value(Preset::Creator).unwrap(),
             json!("creator")
         );
     }
