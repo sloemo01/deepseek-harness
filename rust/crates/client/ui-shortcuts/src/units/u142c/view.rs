@@ -1103,23 +1103,30 @@ impl ReferenceView {
                             }))
                             .child(super::copy::message(self.locale, "cancel")),
                     )
-                    .child(
-                        div()
+                    .child({
+                        let disabled = self.pending.is_some()
+                            || self.snapshot.status != super::ConfigStatus::Ready;
+                        let mut confirm = div()
                             .id("shortcut-reset-confirm")
-                            .h(px(28.))
-                            .px(px(10.))
+                            .h(px(36.))
+                            .px(px(14.))
                             .flex()
                             .items_center()
-                            .rounded(px(radius::SM))
+                            .rounded(px(radius::MD))
                             .bg(p.alias_button_primary_fill)
                             .text_color(p.alias_label_primary_foreground)
-                            .text_size(px(12.))
-                            .line_height(px(18.))
-                            .cursor_pointer()
-                            .hover(|style| style.bg(p.alias_button_primary_hover))
-                            .on_click(cx.listener(|this, _, _, cx| this.confirm_reset_all(cx)))
-                            .child(super::copy::message(self.locale, "reset")),
-                    ),
+                            .text_size(px(14.))
+                            .line_height(px(22.));
+                        if disabled {
+                            confirm = confirm.opacity(0.4);
+                        } else {
+                            confirm = confirm
+                                .cursor_pointer()
+                                .hover(|style| style.bg(p.alias_button_primary_hover))
+                                .on_click(cx.listener(|this, _, _, cx| this.confirm_reset_all(cx)));
+                        }
+                        confirm.child(super::copy::message(self.locale, "reset"))
+                    }),
             );
         div()
             .absolute()
@@ -1437,11 +1444,13 @@ impl Render for ReferenceView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut root = div()
             .id("shortcut-reference-root")
-            .size_full()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key_down))
             .on_key_up(cx.listener(Self::key_up))
             .on_modifiers_changed(cx.listener(Self::modifiers));
+        if self.reference.opened() || self.toast.is_some() {
+            root = root.size_full();
+        }
         if self.reference.opened() {
             root = root.child(self.render_modal(window, cx));
             if self.reset_revision.is_some() {
