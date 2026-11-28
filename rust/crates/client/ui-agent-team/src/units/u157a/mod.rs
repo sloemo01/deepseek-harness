@@ -36,6 +36,6 @@ pub use types::{
 };
 pub use views::{
     MotionClock, TeamBoardActions, TeamBoardView, TeamCommandRowView, TeamDisableActions,
-    TeamDisableConfirmationView, TeamModePaneActions, TeamModePaneView, state_dot,
-    team_mode_summary, team_progress,
+    TeamDisableConfirmationView, TeamModePaneActions, TeamModePaneView, TeamModeSummaryView,
+    state_dot, team_mode_summary, team_progress,
 };

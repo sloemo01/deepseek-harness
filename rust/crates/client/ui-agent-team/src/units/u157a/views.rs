@@ -944,8 +944,9 @@ impl Render for TeamCommandRowView {
                     .px(px(style::command::BODY_PAD_X))
                     .py(px(style::command::BODY_PAD_Y))
                     .font_family(typography.code_family.clone())
-                    .text_size(px(style::command::BODY_FONT))
-                    .line_height(px(style::command::BODY_LINE))
+                    .text_size(px(typography.code_font_size))
+                    .line_height(px(style::command::BODY_LINE
+                        + (typography.code_font_size - style::command::BODY_FONT)))
                     .text_color(if failed {
                         p.alias_state_error_primary
                     } else {
@@ -1044,6 +1045,115 @@ pub fn team_mode_summary(
             });
     }
     Some(row.into_any_element())
+}
+
+/// Focusable native entity for the model-menu summary (`TeamModeToggle`).
+///
+/// The stateless [`team_mode_summary`] helper is useful for layout adapters,
+/// but this view is the behavioral surface: it carries the row's focus handle
+/// and keyboard activation just like the HTML menu item button.
+pub struct TeamModeSummaryView {
+    team: Option<TeamProjection>,
+    eligibility: TeamSessionEligibility,
+    locked: bool,
+    open_pane: OpenPane,
+    focus: FocusHandle,
+}
+
+impl TeamModeSummaryView {
+    pub fn new(open_pane: OpenPane, cx: &mut Context<Self>) -> Self {
+        Self {
+            team: None,
+            eligibility: TeamSessionEligibility::default(),
+            locked: false,
+            open_pane,
+            focus: cx.focus_handle().tab_stop(true),
+        }
+    }
+
+    pub fn update(
+        &mut self,
+        team: Option<TeamProjection>,
+        eligibility: TeamSessionEligibility,
+        locked: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.team = team;
+        self.eligibility = eligibility;
+        self.locked = locked;
+        cx.notify();
+    }
+}
+
+impl Render for TeamModeSummaryView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !self.eligibility.root() || self.team.is_none() {
+            return div().hidden().into_any_element();
+        }
+        let copy = TeamCopy::from_app(cx);
+        let team = self.team.as_ref().expect("checked above");
+        let p = cx.theme().palette;
+        let title = copy.t(TeamKey::CommandTitle).to_string();
+        let state = copy.t(if team.enabled {
+            TeamKey::ModeOn
+        } else {
+            TeamKey::ModeOff
+        });
+        let mut row = div()
+            .id("team-mode-summary")
+            .track_focus(&self.focus)
+            .tab_index(if self.locked { -1 } else { 0 })
+            .focus_ring(cx)
+            .flex()
+            .items_center()
+            .gap(px(style::mode::SUMMARY_GAP))
+            .w_full()
+            .h(px(style::mode::SUMMARY_HEIGHT))
+            .px(px(style::mode::SUMMARY_PAD_X))
+            .rounded(px(radius::MD))
+            .text_color(p.alias_label_primary)
+            .text_size(px(style::mode::FONT))
+            .line_height(px(style::mode::LINE))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .truncate()
+                    .child(copy.t(TeamKey::CommandTitle)),
+            )
+            .child(
+                div()
+                    .flex_none()
+                    .text_color(p.alias_label_tertiary)
+                    .child(state),
+            )
+            .child(
+                icon("chevron-right-outline")
+                    .size(style::mode::CHEVRON)
+                    .color(p.alias_label_tertiary),
+            );
+        if self.locked {
+            row = row.opacity(0.5).cursor_default();
+        } else {
+            row = row
+                .cursor_pointer()
+                .hover(move |s| s.bg(p.alias_interactive_bg_hover))
+                .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                    if !event.is_keyboard() {
+                        (this.open_pane)("agent-team", title.clone(), window, cx);
+                    }
+                }))
+                .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                    if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                        window.prevent_default();
+                        cx.stop_propagation();
+                        let title = TeamCopy::from_app(cx).t(TeamKey::CommandTitle).to_string();
+                        (this.open_pane)("agent-team", title, window, cx);
+                    }
+                }));
+        }
+        row.into_any_element()
+    }
 }
 
 /// Host operations supplied to the Team settings pane.
@@ -1289,6 +1399,8 @@ pub struct TeamDisableConfirmationView {
     close_focus: FocusHandle,
     body_scroll: ScrollHandle,
     autofocus_cancel: bool,
+    enter_since: Option<Instant>,
+    reduced_motion: bool,
 }
 
 impl TeamDisableConfirmationView {
@@ -1302,7 +1414,15 @@ impl TeamDisableConfirmationView {
             close_focus: cx.focus_handle().tab_stop(true),
             body_scroll: ScrollHandle::new(),
             autofocus_cancel: false,
+            enter_since: None,
+            reduced_motion: false,
         }
+    }
+
+    /// Reduced-motion environment (`prefers-reduced-motion`).
+    pub fn set_reduced_motion(&mut self, reduced_motion: bool, cx: &mut Context<Self>) {
+        self.reduced_motion = reduced_motion;
+        cx.notify();
     }
 
     /// Publish the shell request. A new Session key resets the form, matching
@@ -1317,6 +1437,7 @@ impl TeamDisableConfirmationView {
             self.state = DisableFormState::Ready;
             self.body_scroll = ScrollHandle::new();
             self.autofocus_cancel = true;
+            self.enter_since = Some(Instant::now());
         }
         self.request = request;
         cx.notify();
@@ -1348,22 +1469,25 @@ impl TeamDisableConfirmationView {
         cx.spawn_in(window, async move |this, cx| {
             let result = task.await;
             this.update_in(cx, |this, window, cx| {
-                // The keyed React form is unmounted when the request is cleared or
-                // replaced, so a late write cannot affect another confirmation.
-                if !this
-                    .request
-                    .as_ref()
-                    .is_some_and(|current| current.session_id == request.session_id)
-                {
-                    return;
-                }
                 let failure = match result {
                     Ok(failure) => failure,
                     Err(error) => Some(error),
                 };
                 match failure {
+                    // Even after the keyed React form is replaced, its settled
+                    // success closure still calls `cancelDisable(original)`; the
+                    // store then decides whether that Session is current.
                     None => (this.actions.cancel_disable)(&request.session_id, window, cx),
-                    Some(message) => this.state = DisableFormState::Failed(message),
+                    // A failure only mutates the still-mounted keyed form.
+                    Some(message) => {
+                        if this
+                            .request
+                            .as_ref()
+                            .is_some_and(|current| current.session_id == request.session_id)
+                        {
+                            this.state = DisableFormState::Failed(message);
+                        }
+                    }
                 }
                 cx.notify();
             })
@@ -1428,6 +1552,18 @@ impl Render for TeamDisableConfirmationView {
             self.autofocus_cancel = false;
             self.cancel_focus.focus(window);
         }
+        let enter = if self.reduced_motion {
+            1.0
+        } else if let Some(start) = self.enter_since {
+            let progress =
+                (start.elapsed().as_secs_f32() / motion::STANDARD.as_secs_f32()).clamp(0.0, 1.0);
+            if progress < 1.0 {
+                window.request_animation_frame();
+            }
+            motion::ease_in_out(progress)
+        } else {
+            1.0
+        };
         let copy = TeamCopy::from_app(cx);
         let p = cx.theme().palette;
         let saving = self.saving();
@@ -1527,17 +1663,21 @@ impl Render for TeamDisableConfirmationView {
             .max_w_full()
             .max_h_full()
             .pb(px(style::dialog::DIALOG_BOTTOM_PAD))
+            .overflow_hidden()
             .rounded(px(radius::PANEL))
             .bg(p.alias_bg_layer_2)
             .shadow(cx.theme().elevation_prominent(p.alias_border_l2))
+            .opacity(enter)
             .flex()
             .flex_col()
             .gap(px(style::dialog::DIALOG_GAP))
-            .child(
+            .child(scroll_area(
+                "team-disable-content",
+                &self.body_scroll,
+                Elevation::L2,
                 div()
                     .flex()
                     .flex_col()
-                    .min_h_0()
                     .child(
                         div()
                             .flex()
@@ -1568,14 +1708,9 @@ impl Render for TeamDisableConfirmationView {
                             )
                             .child(close),
                     )
-                    .child(scroll_area(
-                        "team-disable-body",
-                        &self.body_scroll,
-                        Elevation::L2,
-                        div().px(px(style::dialog::BODY_PAD_X)).child(copy_block),
-                        cx,
-                    )),
-            )
+                    .child(div().px(px(style::dialog::BODY_PAD_X)).child(copy_block)),
+                cx,
+            ))
             .child(
                 div()
                     .flex()
@@ -1606,6 +1741,7 @@ impl Render for TeamDisableConfirmationView {
                     .absolute()
                     .inset_0()
                     .bg(p.alias_bg_mask_1)
+                    .opacity(enter)
                     .on_mouse_down(
                         gpui::MouseButton::Left,
                         cx.listener(|this, _, window, cx| {
