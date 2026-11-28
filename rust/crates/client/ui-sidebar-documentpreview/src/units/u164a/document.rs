@@ -256,6 +256,12 @@ pub enum DocumentLoadMode {
     Renderer,
 }
 
+impl Default for DocumentLoadMode {
+    fn default() -> Self {
+        Self::TextPages
+    }
+}
+
 /// One renderer implementation, independent of component registration.
 #[derive(Clone, Debug)]
 pub struct DocumentPreviewDefinition {

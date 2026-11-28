@@ -18,6 +18,16 @@ pub struct RemoteFailure {
     pub details: Value,
 }
 
+impl RemoteFailure {
+    pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+            details: Value::Null,
+        }
+    }
+}
+
 /// One Host text page.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(crate = "dsh_prelude::serde")]
@@ -89,6 +99,12 @@ pub fn fresh_text_tab_state() -> TextTabState {
         scroll_top: 0.0,
         wrap: true,
         revision: None,
+    }
+}
+
+impl Default for TextTabState {
+    fn default() -> Self {
+        fresh_text_tab_state()
     }
 }
 

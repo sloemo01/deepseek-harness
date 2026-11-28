@@ -19,7 +19,7 @@ pub use composition::{
     SkippedBundle, compose_profile, init_profile, profile_directory, resolve_home, template,
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
-pub use presets::register_presets;
+pub use presets::{register_preset_declarations, register_presets};
 
 pub mod env;
 pub mod patch;
@@ -65,7 +65,7 @@ pub use dsh_vendor_loader::units::u101b::{
 };
 
 use dsh_cordis::{
-    Plugin,
+    EventPlane, EventPlaneProvider, Plugin,
     js_bridge::{EvalScope, JsBridge},
 };
 use dsh_prelude::{anyhow::Result, serde_json::json};
@@ -106,6 +106,7 @@ pub async fn boot_with(
     providers: &[&dyn Plugin],
 ) -> Result<Booted> {
     let mut registry = registry.clone();
+    register_preset_declarations(&mut registry);
     dsh_bundle_web_app::units::u099c::register_web_startup(&mut registry);
     let scope = EvalScope {
         env: environment.values(),
@@ -120,13 +121,17 @@ pub async fn boot_with(
             "dir": profile.directory,
         }),
     );
+    let event_plane = EventPlaneProvider::new(Arc::new(EventPlane::new()));
+    let mut activation_providers: Vec<&dyn Plugin> = Vec::with_capacity(providers.len() + 1);
+    activation_providers.push(&event_plane);
+    activation_providers.extend_from_slice(providers);
     dsh_vendor_loader::units::u101b::activate_with(
         profile.tree.entries,
         &registry,
         bridge,
         scope,
         required,
-        providers,
+        &activation_providers,
     )
     .await
 }

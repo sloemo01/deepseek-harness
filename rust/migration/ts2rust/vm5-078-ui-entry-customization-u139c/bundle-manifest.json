@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-078-ui-entry-customization-u139c",
+  "file_count": 6,
+  "files": [
+    "packages/client/ui-entry-customization/src/client/EntryMenuContent.tsx",
+    "packages/client/ui-entry-customization/src/client/index.ts",
+    "packages/client/ui-entry-customization/src/client/locales.ts",
+    "packages/client/ui-entry-customization/src/css-modules.d.ts",
+    "packages/client/ui-entry-customization/src/index.ts",
+    "packages/client/ui-entry-customization/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

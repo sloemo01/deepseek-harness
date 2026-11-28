@@ -9,6 +9,7 @@ use crate::{
         self, DragResource, FrameError, HostEvent, PlatformSession, RequestId, ShellMessage,
         UpdateTaskAction,
     },
+    flow::{ByteBoundedSender, byte_bounded_channel},
     lifecycle::Generation,
 };
 use dsh_prelude::async_trait;
@@ -36,6 +37,10 @@ pub const GRACEFUL_EXIT_DEADLINE: Duration = Duration::from_secs(10);
 pub const TERMINATE_DEADLINE: Duration = Duration::from_secs(5);
 pub const KILL_DEADLINE: Duration = Duration::from_secs(5);
 const MAX_HOST_DIAGNOSTIC_BYTES: usize = 64 * 1024;
+/// Complete shell-to-Host control bytes awaiting socket writes. Drag addresses
+/// are small in normal use; the budget exists for fault and flood cases.
+const MAX_HOST_CONTROL_OUTBOUND_BYTES: usize = 2 * 1024 * 1024;
+const CONTROL_RECOVERY_DEADLINE: Duration = Duration::from_secs(1);
 
 /// Executable and arguments for one Host child. The credential is never part of it.
 #[derive(Debug, Clone)]
@@ -155,12 +160,12 @@ struct Shared {
     state: Mutex<ProcessState>,
     ready: watch::Sender<Option<Result<HostReady, HostFailure>>>,
     platform_session: watch::Sender<Option<PlatformSession>>,
-    outbound: mpsc::UnboundedSender<Vec<u8>>,
+    outbound: ByteBoundedSender<Vec<u8>>,
     signals: mpsc::UnboundedSender<KillSignal>,
     on_failure: Option<FailureSink>,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum KillSignal {
     Terminate,
     Kill,
@@ -194,6 +199,8 @@ impl HostProcess {
             .stdout(Stdio::inherit())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
         if let Some(cwd) = &launch.cwd {
             command.current_dir(cwd);
         }
@@ -208,7 +215,7 @@ impl HostProcess {
         let parent = tokio::net::UnixStream::from_std(parent)
             .map_err(|error| HostFailure::Spawn(error.to_string()))?;
         let (read, mut write) = parent.into_split();
-        let (outbound, mut frames) = mpsc::unbounded_channel::<Vec<u8>>();
+        let (outbound, mut frames) = byte_bounded_channel(MAX_HOST_CONTROL_OUTBOUND_BYTES);
         let (signals, mut kills) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
             generation,
@@ -224,11 +231,14 @@ impl HostProcess {
             on_failure,
         });
         tokio::spawn(async move {
-            while let Some(frame) = frames.recv().await {
-                if control::write_frame(&mut write, &frame).await.is_err() {
+            while let Some((frame, bytes)) = frames.recv().await {
+                let result = control::write_frame(&mut write, &frame).await;
+                frames.settle(bytes);
+                if result.is_err() {
                     break;
                 }
             }
+            frames.close();
         });
         let (exit_tx, exit) = watch::channel(None);
         let stderr = child.stderr.take();
@@ -263,9 +273,14 @@ impl HostProcess {
         self.shared.generation
     }
 
+    /// Owned receiver for ready facts, letting callers await without borrowing this process.
+    pub fn ready_receiver(&self) -> watch::Receiver<Option<Result<HostReady, HostFailure>>> {
+        self.shared.ready.subscribe()
+    }
+
     /// Await ready facts after the authentication handoff.
     pub async fn ready(&self) -> Result<HostReady, HostFailure> {
-        let mut ready = self.shared.ready.subscribe();
+        let mut ready = self.ready_receiver();
         let settled = ready
             .wait_for(Option::is_some)
             .await
@@ -364,18 +379,30 @@ impl HostProcess {
         };
         let message = request(request_id);
         let cancellable = matches!(message, ShellMessage::FileDragResource { .. });
-        if self.shared.outbound.send(message.encode()).is_err() {
+        let frame = message.encode();
+        let frame_bytes = frame.len();
+        let exchange = async {
             self.shared
-                .state
-                .lock()
-                .unwrap()
-                .pending
-                .remove(&request_id);
-            return Err(HostFailure::Unavailable(operation));
-        }
-        match tokio::time::timeout(deadline, response).await {
-            Ok(Ok(result)) => result,
-            Ok(Err(_)) => Err(HostFailure::Unavailable(operation)),
+                .outbound
+                .send(frame, frame_bytes)
+                .await
+                .map_err(|error| HostFailure::Request(format!("{operation}: {error}")))?;
+            response
+                .await
+                .map_err(|_| HostFailure::Unavailable(operation))?
+        };
+        match tokio::time::timeout(deadline, exchange).await {
+            Ok(result) => {
+                if result.is_err() {
+                    self.shared
+                        .state
+                        .lock()
+                        .unwrap()
+                        .pending
+                        .remove(&request_id);
+                }
+                result
+            }
             Err(_) => {
                 self.shared
                     .state
@@ -384,10 +411,13 @@ impl HostProcess {
                     .pending
                     .remove(&request_id);
                 if cancellable {
-                    let _ = self
-                        .shared
-                        .outbound
-                        .send(ShellMessage::FileDragCancel { request_id }.encode());
+                    let frame = ShellMessage::FileDragCancel { request_id }.encode();
+                    let bytes = frame.len();
+                    let _ = tokio::time::timeout(
+                        CONTROL_RECOVERY_DEADLINE,
+                        self.shared.outbound.send(frame, bytes),
+                    )
+                    .await;
                 }
                 Err(HostFailure::Deadline(deadline_message))
             }
@@ -398,7 +428,13 @@ impl HostProcess {
     pub async fn stop(&self, require_graceful: bool) -> Result<(), StopError> {
         self.shared.state.lock().unwrap().stopping = true;
         self.shared.platform_session.send_replace(None);
-        let _ = self.shared.outbound.send(ShellMessage::Shutdown.encode());
+        let frame = ShellMessage::Shutdown.encode();
+        let bytes = frame.len();
+        let _ = tokio::time::timeout(
+            CONTROL_RECOVERY_DEADLINE,
+            self.shared.outbound.send(frame, bytes),
+        )
+        .await;
         let graceful = self.exited_within(GRACEFUL_EXIT_DEADLINE).await;
         if !graceful {
             let _ = self.shared.signals.send(KillSignal::Terminate);
@@ -458,7 +494,7 @@ impl Shared {
         let _ = self.signals.send(KillSignal::Terminate);
     }
 
-    fn handle(&self, event: HostEvent) {
+    async fn handle(&self, event: HostEvent) {
         match event {
             HostEvent::PluginOperation { record } => {
                 let run_id = self.state.lock().unwrap().run_id;
@@ -472,15 +508,21 @@ impl Shared {
                 }
             }
             HostEvent::Starting { run_id } => {
-                let mut state = self.state.lock().unwrap();
-                if state.run_id.is_none() && !state.failure_reported && !state.stopping {
-                    state.run_id = Some(run_id);
-                    state.delivered = self
-                        .outbound
-                        .send(ShellMessage::DesktopAuth(self.secret.clone()).encode())
-                        .is_ok();
-                    if !state.delivered {
-                        drop(state);
+                let should_deliver = {
+                    let mut state = self.state.lock().unwrap();
+                    if state.run_id.is_none() && !state.failure_reported && !state.stopping {
+                        state.run_id = Some(run_id);
+                        true
+                    } else {
+                        false
+                    }
+                };
+                if should_deliver {
+                    let frame = ShellMessage::DesktopAuth(self.secret.clone()).encode();
+                    let bytes = frame.len();
+                    let delivered = self.outbound.send(frame, bytes).await.is_ok();
+                    self.state.lock().unwrap().delivered = delivered;
+                    if !delivered {
                         self.protocol_failure("dsh desktop host authentication handoff failed");
                     }
                 }
@@ -563,7 +605,7 @@ async fn read_events(shared: Weak<Shared>, mut reader: BufReader<tokio::net::uni
         };
         match read {
             Ok(Some(())) => match HostEvent::decode(&frame) {
-                Ok(event) => shared.handle(event),
+                Ok(event) => shared.handle(event).await,
                 Err(error) => {
                     shared.protocol_failure(&error.to_string());
                     return;
@@ -594,14 +636,23 @@ async fn collect_stderr(shared: Arc<Shared>, mut stderr: tokio::process::ChildSt
 
 #[cfg(unix)]
 fn send_signal(child: &mut tokio::process::Child, signal: KillSignal) {
-    match (signal, child.id()) {
-        (KillSignal::Terminate, Some(pid)) => {
-            // SAFETY: kill(2) on our own unreaped child id.
-            unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
+    if let Some(pid) = child.id() {
+        let pid = pid as libc::pid_t;
+        if pid > 0 {
+            let number = match signal {
+                KillSignal::Terminate => libc::SIGTERM,
+                KillSignal::Kill => libc::SIGKILL,
+            };
+            // The Host starts in its own process group. Signalling the negative
+            // group id includes terminal/MCP/plugin grandchildren that did not
+            // escape into a new group; the direct child is reaped by `wait`.
+            // SAFETY: kill(2) only signals processes owned by this user; the
+            // exact child is still protected by the supervisor's exit watch.
+            unsafe { libc::kill(-pid, number) };
         }
-        _ => {
-            let _ = child.start_kill();
-        }
+    }
+    if signal == KillSignal::Kill {
+        let _ = child.start_kill();
     }
 }
 

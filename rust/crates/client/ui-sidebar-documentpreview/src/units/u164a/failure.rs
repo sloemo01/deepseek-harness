@@ -78,6 +78,17 @@ pub fn empty_failure_recourse(failure: &RemoteFailure) -> EmptyFailureRecourse {
     }
 }
 
+/// Stable machine-to-message key decision; interpolation/localization lives in locales.rs.
+pub fn failure_key(failure: &RemoteFailure) -> &'static str {
+    match failure.code.as_str() {
+        "workspace-file/not-found" => "error.notFound",
+        "workspace-file/too-large" => "error.tooLarge",
+        "workspace-file/not-text" => "error.notText",
+        "workspace-file/not-regular-file" => "error.notRegularFile",
+        _ => "error.unavailable",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

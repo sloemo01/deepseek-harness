@@ -133,7 +133,7 @@ pub fn render_empty_failure(
                     .child(
                         div()
                             .text_color(p.alias_label_primary)
-                            .child(t(locale, "open")),
+                            .child(t(locale, "openWith")),
                     ),
             );
         }

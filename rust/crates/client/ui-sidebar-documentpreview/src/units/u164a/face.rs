@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use crate::units::u164a::documents::{LoadedPage, last_line_loaded, loaded_pages};
-use crate::units::u164a::model::{
-    DocumentFileBytes, RemoteFailure, SessionFile, WorkspaceFileText,
-};
+use crate::units::u164a::model::SessionFile;
 use crate::units::u164a::registry::{DocumentLoadMode, DocumentPreviewDefinition};
-use crate::units::u164a::store::TextTabState;
+use crate::units::u164a::store::{
+    DocumentFileBytes, RemoteFailure, TextTabState, WorkspaceFileText,
+};
 
 /// Content passed to a renderer exactly at the document-body boundary.
 #[derive(Clone, Debug, PartialEq)]
@@ -286,13 +286,13 @@ pub trait DocumentFileBackend: Send + Sync {
 mod tests {
     use super::*;
     use crate::units::u164a::store::TextPage;
-    use std::collections::HashMap;
+    use std::collections::BTreeMap;
 
     #[test]
     fn accumulated_text_joins_positive_pages_with_boundary_newline() {
         let mut tab = TextTabState::default();
         tab.mode = Some(DocumentLoadMode::TextPages);
-        tab.pages = HashMap::from([
+        tab.pages = BTreeMap::from([
             (
                 1,
                 TextPage {
@@ -346,7 +346,7 @@ mod tests {
         > {
             Box::pin(async move {
                 Ok(WorkspaceFileText {
-                    offset: line,
+                    offset: line as u32,
                     text: "line".into(),
                     lines: 1,
                     eof: true,

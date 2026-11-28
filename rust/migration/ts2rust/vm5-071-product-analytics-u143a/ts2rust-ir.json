@@ -1,0 +1,1409 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:06:13.199Z",
+  "fileCount": 6,
+  "files": [
+    {
+      "path": "packages/client/product-analytics/src/client/index.ts",
+      "bytes": 2625,
+      "lines": 64,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-gateway/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../events.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ProductEvent",
+                "local": "ProductEvent"
+              },
+              {
+                "imported": "ProductEventMap",
+                "local": "ProductEventMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {} from '@deepseek-ai/dsh-client-product-analytics/remote'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  AnalyticsPreset, EntryAnalyticsRegion, ProductEvent, ProductEventMap,\n  SidebarAnalyticsEntry, SidebarAnalyticsPosition, TrackProductEvent,\n} from '../events.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    productAnalytics: DesktopAnalytics\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    productAnalytics: DesktopAnalytics\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "DesktopAnalytics",
+          "exported": false,
+          "modifiers": [],
+          "text": "class DesktopAnalytics extends Service {\n  private collecting = false\n  // RPC dispatch stays in the provider context when Cordis traces a consumer call.\n  private readonly submit: (event: ProductEvent) => Promise<void>\n\n  constructor(ctx: Context) {\n    super(ctx, 'productAnalytics')\n    this.submit = async (event) => {\n      try { await ctx.remote.productAnalytics.report(event) } catch (_error) {\n        // Missing or disconnected Remote services must not interrupt the interaction.\n      }\n    }\n    if (!('dshDesktop' in globalThis)) return\n    const stream = ctx.remote.$stream<boolean>({\n      name: 'product analytics policy', open: signal => ctx.remote.productAnalytics.watchPolicy(signal),\n      ended: () => new Error('product analytics policy stream ended'),\n      carrierFailed: () => { this.collecting = false },\n    })\n    ctx.effect(() => () => { this.collecting = false; return stream.dispose() })\n    void (async () => {\n      for await (const frame of stream) { this.collecting = frame.value; frame.accept() }\n    })().catch(() => { this.collecting = false })\n  }\n\n  /** Whether the synchronized Host configuration currently permits collection. */\n  get enabled(): boolean {\n    return this.collecting\n  }\n\n  /**\n   * Send an event without retaining it for reconnect or later enablement.\n   * @param name - event name.\n   * @param attributes - approved business fields.\n   * @param timestamp - occurrence time; defaults to the current time.\n   */\n  track<K extends keyof ProductEventMap>(name: K, attributes: ProductEventMap[K], timestamp = Date.now()): void {\n    if (!this.enabled) return\n    const event = { eventName: name, attributes, timestamp } as ProductEvent\n    void this.submit(event)\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "collecting",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "submit",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "(event: ProductEvent) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'productAnalytics')\n    this.submit = async (event) => {\n      try { await ctx.remote.productAnalytics.report(event) } catch (_error) {\n        // Missing or disconnected Remote services must not interrupt the interaction.\n      }\n    }\n    if (!('dshDesktop' in globalThis)) return\n    const stream = ctx.remote.$stream<boolean>({\n      name: 'product analytics policy', open: signal => ctx.remote.productAnalytics.watchPolicy(signal),\n      ended: () => new Error('product analytics policy stream ended'),\n      carrierFailed: () => { this.collecting = false },\n    })\n    ctx.effect(() => () => { this.collecting = false; return stream.dispose() })\n    void (async () => {\n      for await (const frame of stream) { this.collecting = frame.value; frame.accept() }\n    })().catch(() => { this.collecting = false })\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "enabled",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return this.collecting\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "track",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "K",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "attributes",
+                  "type": "ProductEventMap[K]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timestamp",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "Date.now()"
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (!this.enabled) return\n    const event = { eventName: name, attributes, timestamp } as ProductEvent\n    void this.submit(event)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['remote', 'remote.productAnalytics']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['remote', 'remote.productAnalytics']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void { ctx.plugin(DesktopAnalytics) }",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{ ctx.plugin(DesktopAnalytics) }",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/product-analytics/src/environment-query.ts",
+      "bytes": 2374,
+      "lines": 49,
+      "imports": [
+        {
+          "module": "node:child_process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "execFile",
+                "local": "execFile"
+              },
+              {
+                "imported": "ChildProcess",
+                "local": "ChildProcess"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "MissingReason",
+        "QueryResult",
+        "QueryOptions",
+        "queryEnvironment"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MissingReason",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MissingReason = 'unavailable' | 'invalid-value' | 'query-failed' | 'timeout' | 'output-limit' | 'unsupported'",
+          "aliasType": "'unavailable' | 'invalid-value' | 'query-failed' | 'timeout' | 'output-limit' | 'unsupported'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "QueryResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type QueryResult = { kind: 'value'; stdout: string } | { kind: 'missing'; reason: MissingReason }",
+          "aliasType": "{ kind: 'value'; stdout: string } | { kind: 'missing'; reason: MissingReason }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "QueryOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface QueryOptions {\n  /** Maximum execution time of each query, in milliseconds. */\n  timeoutMillis: number\n  /** Maximum bytes captured from either output stream. */\n  maxOutputBytes: number\n  /** Disposal aborts the command and waits for its close event. */\n  signal: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMillis",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxOutputBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "queryEnvironment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function queryEnvironment(command: string, args: readonly string[], options: QueryOptions): Promise<QueryResult> {\n  const result = Promise.withResolvers<QueryResult>()\n  let child: ChildProcess\n  try {\n    child = execFile(command, [...args], {\n      encoding: 'utf8', windowsHide: true, signal: options.signal, killSignal: 'SIGKILL',\n      timeout: options.timeoutMillis, maxBuffer: options.maxOutputBytes,\n    }, (error, stdout) => {\n      if (error === null) { result.resolve({ kind: 'value', stdout }); return }\n      const reason = error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ? 'output-limit'\n        : error.killed && !options.signal.aborted ? 'timeout' : 'query-failed'\n      result.resolve({ kind: 'missing', reason })\n    })\n  } catch (_error) {\n    // Synchronous OS spawn failures create no child; other queries remain owned.\n    return { kind: 'missing', reason: 'query-failed' }\n  }\n  // execFile can report abort before stdio closes; disposal owns both settlements.\n  const closed = new Promise<void>((resolve) => { child.once('close', () => { resolve() }) })\n  const [output] = await Promise.all([result.promise, closed])\n  return output\n}",
+          "params": [
+            {
+              "name": "command",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "args",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "options",
+              "type": "QueryOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<QueryResult>",
+          "body": "{\n  const result = Promise.withResolvers<QueryResult>()\n  let child: ChildProcess\n  try {\n    child = execFile(command, [...args], {\n      encoding: 'utf8', windowsHide: true, signal: options.signal, killSignal: 'SIGKILL',\n      timeout: options.timeoutMillis, maxBuffer: options.maxOutputBytes,\n    }, (error, stdout) => {\n      if (error === null) { result.resolve({ kind: 'value', stdout }); return }\n      const reason = error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' ? 'output-limit'\n        : error.killed && !options.signal.aborted ? 'timeout' : 'query-failed'\n      result.resolve({ kind: 'missing', reason })\n    })\n  } catch (_error) {\n    // Synchronous OS spawn failures create no child; other queries remain owned.\n    return { kind: 'missing', reason: 'query-failed' }\n  }\n  // execFile can report abort before stdio closes; disposal owns both settlements.\n  const closed = new Promise<void>((resolve) => { child.once('close', () => { resolve() }) })\n  const [output] = await Promise.all([result.promise, closed])\n  return output\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/product-analytics/src/environment.ts",
+      "bytes": 8951,
+      "lines": 175,
+      "imports": [
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "cpus",
+                "local": "cpus"
+              },
+              {
+                "imported": "platform",
+                "local": "platform"
+              },
+              {
+                "imported": "release",
+                "local": "release"
+              },
+              {
+                "imported": "totalmem",
+                "local": "totalmem"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./environment-query.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "queryEnvironment",
+                "local": "queryEnvironment"
+              },
+              {
+                "imported": "MissingReason",
+                "local": "MissingReason"
+              },
+              {
+                "imported": "QueryOptions",
+                "local": "QueryOptions"
+              },
+              {
+                "imported": "QueryResult",
+                "local": "QueryResult"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "EnvironmentAttributes",
+        "collectEnvironment"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "EnvironmentAttributes",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface EnvironmentAttributes {\n  /** Platform name: windows, macos, or the unsupported Node platform. */\n  os_name: string\n  /** Legacy platform and kernel release string. */\n  os_version?: string\n  /** Windows major.minor.build.revision or macOS product version. */\n  os_version_full?: string\n  /** Windows build or macOS product build. */\n  os_build?: string\n  /** Native system architecture, independent of process emulation. */\n  os_arch?: string\n  /** Architecture of the running application binary. */\n  app_arch: string\n  /** Model reported by the first logical processor. */\n  cpu_model?: string\n  /** System-reported logical processor count, not available parallelism. */\n  cpu_logical_count?: number\n  /** Total physical cores across CPU sockets; never inferred from logical processors. */\n  cpu_physical_core_count?: number\n  /** Total physical memory in bytes. */\n  memory_total_bytes?: number\n  /** Only failed fields, with no raw commands, output, or errors. */\n  missing_fields: Partial<Record<EnvironmentField, MissingReason>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "os_name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "os_version",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "os_version_full",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "os_build",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "os_arch",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "app_arch",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cpu_model",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cpu_logical_count",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cpu_physical_core_count",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "memory_total_bytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "missing_fields",
+              "modifiers": [],
+              "type": "Partial<Record<EnvironmentField, MissingReason>>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EnvironmentField",
+          "exported": false,
+          "modifiers": [],
+          "text": "type EnvironmentField = Exclude<keyof EnvironmentAttributes, 'missing_fields' | 'os_name' | 'app_arch'>",
+          "aliasType": "Exclude<keyof EnvironmentAttributes, 'missing_fields' | 'os_name' | 'app_arch'>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const windowsVersion = z.object({\n  major: z.number().int().nonnegative().nullable(), minor: z.number().int().nonnegative().nullable(),\n  build: z.string().regex(/^\\d+$/).nullable(), revision: z.number().int().nonnegative().nullable(),\n})",
+          "variables": [
+            {
+              "name": "windowsVersion",
+              "type": null,
+              "initializer": "z.object({\n  major: z.number().int().nonnegative().nullable(), minor: z.number().int().nonnegative().nullable(),\n  build: z.string().regex(/^\\d+$/).nullable(), revision: z.number().int().nonnegative().nullable(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const windowsCpu = z.array(z.object({ cores: z.number().int().positive().nullable(), architecture: z.number().int().nullable() })).min(1)",
+          "variables": [
+            {
+              "name": "windowsCpu",
+              "type": null,
+              "initializer": "z.array(z.object({ cores: z.number().int().positive().nullable(), architecture: z.number().int().nullable() })).min(1)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const VERSION_QUERY = `\n$ErrorActionPreference = 'Stop'\n$r = Get-Item -LiteralPath 'HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\CurrentVersion'\n@{ major = $r.GetValue('CurrentMajorVersionNumber'); minor = $r.GetValue('CurrentMinorVersionNumber'); build = $r.GetValue('CurrentBuildNumber'); revision = $r.GetValue('UBR') } | ConvertTo-Json -Compress\n`",
+          "variables": [
+            {
+              "name": "VERSION_QUERY",
+              "type": null,
+              "initializer": "`\n$ErrorActionPreference = 'Stop'\n$r = Get-Item -LiteralPath 'HKLM:\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\CurrentVersion'\n@{ major = $r.GetValue('CurrentMajorVersionNumber'); minor = $r.GetValue('CurrentMinorVersionNumber'); build = $r.GetValue('CurrentBuildNumber'); revision = $r.GetValue('UBR') } | ConvertTo-Json -Compress\n`"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CPU_QUERY = `\n$ErrorActionPreference = 'Stop'\nConvertTo-Json -Compress -InputObject @(Get-CimInstance -ClassName Win32_Processor -Property NumberOfCores,Architecture | ForEach-Object { @{ cores = $_.NumberOfCores; architecture = $_.Architecture } })\n`",
+          "variables": [
+            {
+              "name": "CPU_QUERY",
+              "type": null,
+              "initializer": "`\n$ErrorActionPreference = 'Stop'\nConvertTo-Json -Compress -InputObject @(Get-CimInstance -ClassName Win32_Processor -Property NumberOfCores,Architecture | ForEach-Object { @{ cores = $_.NumberOfCores; architecture = $_.Architecture } })\n`"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "collectEnvironment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function collectEnvironment(options: QueryOptions): Promise<EnvironmentAttributes> {\n  const hostPlatform = platform()\n  const fields: EnvironmentAttributes = {\n    os_name: hostPlatform === 'darwin' ? 'macos' : hostPlatform === 'win32' ? 'windows' : hostPlatform,\n    app_arch: process.arch, missing_fields: {},\n  }\n  const missing = (keys: readonly EnvironmentField[], reason: MissingReason): void => {\n    for (const key of keys) fields.missing_fields[key] = reason\n  }\n  const read = <K extends EnvironmentField>(key: K, source: () => EnvironmentAttributes[K]): void => {\n    let value: EnvironmentAttributes[K]\n    try { value = source() } catch (_error) {\n      // The failed OS source cannot invalidate independently collected fields.\n      missing([key], 'unavailable'); return\n    }\n    if (value === undefined || value === '' || (typeof value === 'number' && (!Number.isSafeInteger(value) || value <= 0))) {\n      missing([key], 'unavailable'); return\n    }\n    Object.assign(fields, { [key]: value })\n  }\n  read('os_version', () => `${hostPlatform} ${release()}`)\n  read('memory_total_bytes', totalmem)\n  let processors: ReturnType<typeof cpus> = []\n  try { processors = cpus() } catch (_error) {\n    // CPU metadata is optional; memory and OS collection remain usable.\n  }\n  read('cpu_model', () => processors[0]?.model.trim())\n  read('cpu_logical_count', () => processors.length)\n\n  if (hostPlatform === 'win32') {\n    const root = process.env.SystemRoot\n    if (root === undefined || root === '') {\n      missing(['os_version_full', 'os_build', 'os_arch', 'cpu_physical_core_count'], 'unavailable')\n      return fields\n    }\n    const command = join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')\n    const query = (script: string): Promise<QueryResult> => queryEnvironment(command,\n      ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], options)\n    const [version, cpu] = await Promise.all([query(VERSION_QUERY), query(CPU_QUERY)])\n    if (version.kind === 'missing') missing(['os_version_full', 'os_build'], version.reason)\n    else {\n      const parsed = decode(version.stdout, windowsVersion)\n      if (parsed === undefined) missing(['os_version_full', 'os_build'], 'invalid-value')\n      else {\n        if (parsed.build === null) missing(['os_build'], 'unavailable')\n        else fields.os_build = parsed.build\n        if (parsed.major === null || parsed.minor === null || parsed.build === null || parsed.revision === null) missing(['os_version_full'], 'unavailable')\n        else fields.os_version_full = `${parsed.major}.${parsed.minor}.${parsed.build}.${parsed.revision}`\n      }\n    }\n    if (cpu.kind === 'missing') missing(['os_arch', 'cpu_physical_core_count'], cpu.reason)\n    else {\n      const parsed = decode(cpu.stdout, windowsCpu)\n      if (parsed === undefined) missing(['os_arch', 'cpu_physical_core_count'], 'invalid-value')\n      else {\n        const counts = parsed.map(value => value.cores)\n        if (counts.every((count): count is number => count !== null)) read('cpu_physical_core_count', () => counts.reduce((sum, count) => sum + count, 0))\n        else missing(['cpu_physical_core_count'], 'unavailable')\n        const architectures: Record<number, string> = { 0: 'ia32', 5: 'arm', 9: 'x64', 12: 'arm64' }\n        const arch = parsed[0]?.architecture\n        if (arch == null || !parsed.every(value => value.architecture === arch) || architectures[arch] === undefined) missing(['os_arch'], 'unavailable')\n        else fields.os_arch = architectures[arch]\n      }\n    }\n  } else if (hostPlatform === 'darwin') {\n    const [version, cpu] = await Promise.all([\n      queryEnvironment('/usr/bin/sw_vers', [], options),\n      queryEnvironment('/usr/sbin/sysctl', ['-i', 'hw.physicalcpu', 'hw.optional.arm64'], options),\n    ])\n    if (version.kind === 'missing') missing(['os_version_full', 'os_build'], version.reason)\n    else {\n      const values = lines(version.stdout)\n      const product = values.get('ProductVersion')\n      const extra = values.get('ProductVersionExtra') || undefined\n      const match = product?.match(/^(\\d+(?:\\.\\d+){1,2})(?: (\\([a-z]\\)))?$/)\n      if (product !== undefined && match !== undefined && match !== null && (extra === undefined || /^\\([a-z]\\)$/.test(extra))\n        && (match[2] === undefined || extra === undefined || match[2] === extra)) {\n        const suffix = match[2] ?? extra\n        fields.os_version_full = suffix === undefined ? product : `${match[1]} ${suffix}`\n      } else missing(['os_version_full'], 'invalid-value')\n      const build = values.get('BuildVersion')\n      if (build !== undefined && /^\\d+[A-Za-z]\\d+[a-z]?$/.test(build)) fields.os_build = build\n      else missing(['os_build'], 'invalid-value')\n    }\n    if (cpu.kind === 'missing') missing(['os_arch', 'cpu_physical_core_count'], cpu.reason)\n    else {\n      const values = lines(cpu.stdout)\n      const cores = values.get('hw.physicalcpu')\n      if (cores !== undefined && /^\\d+$/.test(cores) && Number.isSafeInteger(Number(cores)) && Number(cores) > 0) {\n        fields.cpu_physical_core_count = Number(cores)\n      }\n      else missing(['cpu_physical_core_count'], 'invalid-value')\n      const arm = values.get('hw.optional.arm64')\n      if (arm === '1') fields.os_arch = 'arm64'\n      else if (arm === undefined || arm === '0') fields.os_arch = 'x64'\n      else missing(['os_arch'], 'invalid-value')\n    }\n  } else {\n    missing(['os_version_full', 'os_build', 'os_arch', 'cpu_physical_core_count'], 'unsupported')\n  }\n  return fields\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "QueryOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<EnvironmentAttributes>",
+          "body": "{\n  const hostPlatform = platform()\n  const fields: EnvironmentAttributes = {\n    os_name: hostPlatform === 'darwin' ? 'macos' : hostPlatform === 'win32' ? 'windows' : hostPlatform,\n    app_arch: process.arch, missing_fields: {},\n  }\n  const missing = (keys: readonly EnvironmentField[], reason: MissingReason): void => {\n    for (const key of keys) fields.missing_fields[key] = reason\n  }\n  const read = <K extends EnvironmentField>(key: K, source: () => EnvironmentAttributes[K]): void => {\n    let value: EnvironmentAttributes[K]\n    try { value = source() } catch (_error) {\n      // The failed OS source cannot invalidate independently collected fields.\n      missing([key], 'unavailable'); return\n    }\n    if (value === undefined || value === '' || (typeof value === 'number' && (!Number.isSafeInteger(value) || value <= 0))) {\n      missing([key], 'unavailable'); return\n    }\n    Object.assign(fields, { [key]: value })\n  }\n  read('os_version', () => `${hostPlatform} ${release()}`)\n  read('memory_total_bytes', totalmem)\n  let processors: ReturnType<typeof cpus> = []\n  try { processors = cpus() } catch (_error) {\n    // CPU metadata is optional; memory and OS collection remain usable.\n  }\n  read('cpu_model', () => processors[0]?.model.trim())\n  read('cpu_logical_count', () => processors.length)\n\n  if (hostPlatform === 'win32') {\n    const root = process.env.SystemRoot\n    if (root === undefined || root === '') {\n      missing(['os_version_full', 'os_build', 'os_arch', 'cpu_physical_core_count'], 'unavailable')\n      return fields\n    }\n    const command = join(root, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')\n    const query = (script: string): Promise<QueryResult> => queryEnvironment(command,\n      ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], options)\n    const [version, cpu] = await Promise.all([query(VERSION_QUERY), query(CPU_QUERY)])\n    if (version.kind === 'missing') missing(['os_version_full', 'os_build'], version.reason)\n    else {\n      const parsed = decode(version.stdout, windowsVersion)\n      if (parsed === undefined) missing(['os_version_full', 'os_build'], 'invalid-value')\n      else {\n        if (parsed.build === null) missing(['os_build'], 'unavailable')\n        else fields.os_build = parsed.build\n        if (parsed.major === null || parsed.minor === null || parsed.build === null || parsed.revision === null) missing(['os_version_full'], 'unavailable')\n        else fields.os_version_full = `${parsed.major}.${parsed.minor}.${parsed.build}.${parsed.revision}`\n      }\n    }\n    if (cpu.kind === 'missing') missing(['os_arch', 'cpu_physical_core_count'], cpu.reason)\n    else {\n      const parsed = decode(cpu.stdout, windowsCpu)\n      if (parsed === undefined) missing(['os_arch', 'cpu_physical_core_count'], 'invalid-value')\n      else {\n        const counts = parsed.map(value => value.cores)\n        if (counts.every((count): count is number => count !== null)) read('cpu_physical_core_count', () => counts.reduce((sum, count) => sum + count, 0))\n        else missing(['cpu_physical_core_count'], 'unavailable')\n        const architectures: Record<number, string> = { 0: 'ia32', 5: 'arm', 9: 'x64', 12: 'arm64' }\n        const arch = parsed[0]?.architecture\n        if (arch == null || !parsed.every(value => value.architecture === arch) || architectures[arch] === undefined) missing(['os_arch'], 'unavailable')\n        else fields.os_arch = architectures[arch]\n      }\n    }\n  } else if (hostPlatform === 'darwin') {\n    const [version, cpu] = await Promise.all([\n      queryEnvironment('/usr/bin/sw_vers', [], options),\n      queryEnvironment('/usr/sbin/sysctl', ['-i', 'hw.physicalcpu', 'hw.optional.arm64'], options),\n    ])\n    if (version.kind === 'missing') missing(['os_version_full', 'os_build'], version.reason)\n    else {\n      const values = lines(version.stdout)\n      const product = values.get('ProductVersion')\n      const extra = values.get('ProductVersionExtra') || undefined\n      const match = product?.match(/^(\\d+(?:\\.\\d+){1,2})(?: (\\([a-z]\\)))?$/)\n      if (product !== undefined && match !== undefined && match !== null && (extra === undefined || /^\\([a-z]\\)$/.test(extra))\n        && (match[2] === undefined || extra === undefined || match[2] === extra)) {\n        const suffix = match[2] ?? extra\n        fields.os_version_full = suffix === undefined ? product : `${match[1]} ${suffix}`\n      } else missing(['os_version_full'], 'invalid-value')\n      const build = values.get('BuildVersion')\n      if (build !== undefined && /^\\d+[A-Za-z]\\d+[a-z]?$/.test(build)) fields.os_build = build\n      else missing(['os_build'], 'invalid-value')\n    }\n    if (cpu.kind === 'missing') missing(['os_arch', 'cpu_physical_core_count'], cpu.reason)\n    else {\n      const values = lines(cpu.stdout)\n      const cores = values.get('hw.physicalcpu')\n      if (cores !== undefined && /^\\d+$/.test(cores) && Number.isSafeInteger(Number(cores)) && Number(cores) > 0) {\n        fields.cpu_physical_core_count = Number(cores)\n      }\n      else missing(['cpu_physical_core_count'], 'invalid-value')\n      const arm = values.get('hw.optional.arm64')\n      if (arm === '1') fields.os_arch = 'arm64'\n      else if (arm === undefined || arm === '0') fields.os_arch = 'x64'\n      else missing(['os_arch'], 'invalid-value')\n    }\n  } else {\n    missing(['os_version_full', 'os_build', 'os_arch', 'cpu_physical_core_count'], 'unsupported')\n  }\n  return fields\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lines",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lines(stdout: string): Map<string, string> {\n  return new Map(stdout.trim().split(/\\r?\\n/).map((line) => {\n    const colon = line.indexOf(':')\n    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()]\n  }))\n}",
+          "params": [
+            {
+              "name": "stdout",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Map<string, string>",
+          "body": "{\n  return new Map(stdout.trim().split(/\\r?\\n/).map((line) => {\n    const colon = line.indexOf(':')\n    return [line.slice(0, colon).trim(), line.slice(colon + 1).trim()]\n  }))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decode",
+          "exported": false,
+          "modifiers": [],
+          "text": "function decode<T>(stdout: string, schema: z.ZodType<T>): T | undefined {\n  let value: unknown\n  try { value = JSON.parse(stdout) } catch (_error) {\n    // Malformed command JSON supplies no validated metadata.\n    return undefined\n  }\n  const result = schema.safeParse(value)\n  return result.success ? result.data : undefined\n}",
+          "params": [
+            {
+              "name": "stdout",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "schema",
+              "type": "z.ZodType<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T | undefined",
+          "body": "{\n  let value: unknown\n  try { value = JSON.parse(stdout) } catch (_error) {\n    // Malformed command JSON supplies no validated metadata.\n    return undefined\n  }\n  const result = schema.safeParse(value)\n  return result.success ? result.data : undefined\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/product-analytics/src/events.ts",
+      "bytes": 4050,
+      "lines": 81,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MessageId",
+                "local": "MessageId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ProductEventMap",
+        "SidebarAnalyticsEntry",
+        "SidebarAnalyticsPosition",
+        "EntryAnalyticsRegion",
+        "AnalyticsPreset",
+        "OnboardingPage",
+        "ProductEvent",
+        "TrackProductEvent"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ProductEventMap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ProductEventMap {\n  desktop_app_launch: Record<string, never>\n  auth_page_view: Record<string, never>\n  auth_page_click: { button_name: 'sign_in' | 'api-key' }\n  api_key_save_click: Record<string, never>\n  onboarding_page_view: { page_name: OnboardingPage }\n  onboarding_page_click: {\n    page_name: OnboardingPage\n    button_name: 'next' | 'back' | 'skip' | 'charge' | 'later' | 'continue'\n    selected_content?: 'office' | 'code' | 'code_office' | 'focus_result' | 'key_detail' | 'full_process'\n  }\n  onboarding_popup_view: { popup_name: 'skip_charge' | 'skip_setting' }\n  onboarding_popup_click: { popup_name: 'skip_charge' | 'skip_setting'; button_name: 'charge' | 'know' | 'enter' | 'setting' | 'close' }\n  desktop_upgrade_click: Record<string, never>\n  desktop_upgrade_download_result: { is_success: boolean; error_reason?: string }\n  desktop_upgrade_install_restart_click: Record<string, never>\n  send_button_click: {\n    session_id?: SessionId\n    model_name?: string\n    thinking_effort?: string\n    run_mode: 'plan' | 'goal' | 'default'\n    msg_type: 'default' | 'steer' | 'queue'\n    /** Whether the message is the first one of a blank Session. */\n    is_new_session: boolean\n    /** Fixed category of the Session's Agent preset, when known. */\n    agent_preset?: AnalyticsPreset | 'other'\n  }\n  model_switch: { session_id?: SessionId; switch_from: string; switch_to: string }\n  thinking_level_switch: { session_id?: SessionId; switch_from: string; switch_to: string; model_name: string }\n  context_compression: { session_id: SessionId; trigger_type: 'auto' | 'manual' }\n  branch_session_click: {\n    session_id: SessionId\n    parent_session_id: SessionId\n    parent_message_id?: MessageId\n    click_position: 'footer' | 'sidebar'\n  }\n  sidebar_menu_click: { menu_name: SidebarAnalyticsEntry; position?: SidebarAnalyticsPosition }\n  more_menu_item_click: { region: EntryAnalyticsRegion; action: 'browse_plugins' | 'create_plugin' }\n  agent_preset_switch: { switch_from: AnalyticsPreset | 'other'; switch_to: AnalyticsPreset; code_work_view_enabled: boolean }\n  code_work_view_toggle: { is_enabled: boolean }\n  plugin_toggle: { plugin_name: string; plugin_type: 'plugin' | 'bundle'; is_enabled: boolean; is_builtin: boolean }\n  plugin_add_button_click: Record<string, never>\n  plugin_install_click: { input_value: string }\n  install_plugin_result: {\n    input_value: string\n    is_success: boolean\n    error_reason?: string\n    duration: number\n    plugin_name?: string\n  }\n  confirm_uninstall_plugin: { plugin_name: string }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "desktop_app_launch",
+              "modifiers": [],
+              "type": "Record<string, never>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "auth_page_view",
+              "modifiers": [],
+              "type": "Record<string, never>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "auth_page_click",
+              "modifiers": [],
+              "type": "{ button_name: 'sign_in' | 'api-key' }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "api_key_save_click",
+              "modifiers": [],
+              "type": "Record<string, never>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onboarding_page_view",
+              "modifiers": [],
+              "type": "{ page_name: OnboardingPage }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onboarding_page_click",
+              "modifiers": [],
+              "type": "{\n    page_name: OnboardingPage\n    button_name: 'next' | 'back' | 'skip' | 'charge' | 'later' | 'continue'\n    selected_content?: 'office' | 'code' | 'code_office' | 'focus_result' | 'key_detail' | 'full_process'\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onboarding_popup_view",
+              "modifiers": [],
+              "type": "{ popup_name: 'skip_charge' | 'skip_setting' }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onboarding_popup_click",
+              "modifiers": [],
+              "type": "{ popup_name: 'skip_charge' | 'skip_setting'; button_name: 'charge' | 'know' | 'enter' | 'setting' | 'close' }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "desktop_upgrade_click",
+              "modifiers": [],
+              "type": "Record<string, never>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "desktop_upgrade_download_result",
+              "modifiers": [],
+              "type": "{ is_success: boolean; error_reason?: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "desktop_upgrade_install_restart_click",
+              "modifiers": [],
+              "type": "Record<string, never>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "send_button_click",
+              "modifiers": [],
+              "type": "{\n    session_id?: SessionId\n    model_name?: string\n    thinking_effort?: string\n    run_mode: 'plan' | 'goal' | 'default'\n    msg_type: 'default' | 'steer' | 'queue'\n    /** Whether the message is the first one of a blank Session. */\n    is_new_session: boolean\n    /** Fixed category of the Session's Agent preset, when known. */\n    agent_preset?: AnalyticsPreset | 'other'\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "model_switch",
+              "modifiers": [],
+              "type": "{ session_id?: SessionId; switch_from: string; switch_to: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "thinking_level_switch",
+              "modifiers": [],
+              "type": "{ session_id?: SessionId; switch_from: string; switch_to: string; model_name: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "context_compression",
+              "modifiers": [],
+              "type": "{ session_id: SessionId; trigger_type: 'auto' | 'manual' }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "branch_session_click",
+              "modifiers": [],
+              "type": "{\n    session_id: SessionId\n    parent_session_id: SessionId\n    parent_message_id?: MessageId\n    click_position: 'footer' | 'sidebar'\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sidebar_menu_click",
+              "modifiers": [],
+              "type": "{ menu_name: SidebarAnalyticsEntry; position?: SidebarAnalyticsPosition }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "more_menu_item_click",
+              "modifiers": [],
+              "type": "{ region: EntryAnalyticsRegion; action: 'browse_plugins' | 'create_plugin' }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "agent_preset_switch",
+              "modifiers": [],
+              "type": "{ switch_from: AnalyticsPreset | 'other'; switch_to: AnalyticsPreset; code_work_view_enabled: boolean }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "code_work_view_toggle",
+              "modifiers": [],
+              "type": "{ is_enabled: boolean }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "plugin_toggle",
+              "modifiers": [],
+              "type": "{ plugin_name: string; plugin_type: 'plugin' | 'bundle'; is_enabled: boolean; is_builtin: boolean }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "plugin_add_button_click",
+              "modifiers": [],
+              "type": "Record<string, never>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "plugin_install_click",
+              "modifiers": [],
+              "type": "{ input_value: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "install_plugin_result",
+              "modifiers": [],
+              "type": "{\n    input_value: string\n    is_success: boolean\n    error_reason?: string\n    duration: number\n    plugin_name?: string\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "confirm_uninstall_plugin",
+              "modifiers": [],
+              "type": "{ plugin_name: string }",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SidebarAnalyticsEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SidebarAnalyticsEntry = 'new_session' | 'plugin' | 'cron' | 'more'",
+          "aliasType": "'new_session' | 'plugin' | 'cron' | 'more'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SidebarAnalyticsPosition",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SidebarAnalyticsPosition = 'sidebar' | 'sidebar_more' | 'titlebar'",
+          "aliasType": "'sidebar' | 'sidebar_more' | 'titlebar'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EntryAnalyticsRegion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type EntryAnalyticsRegion = 'sidebar' | 'conversation' | 'rightbar'",
+          "aliasType": "'sidebar' | 'conversation' | 'rightbar'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AnalyticsPreset",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type AnalyticsPreset = 'creator' | 'ptc' | 'minimal' | 'standard'",
+          "aliasType": "'creator' | 'ptc' | 'minimal' | 'standard'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "OnboardingPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type OnboardingPage = 'onboarding_welcome' | 'onboarding_recharge' | 'onboarding_use_case' | 'onboarding_process'",
+          "aliasType": "'onboarding_welcome' | 'onboarding_recharge' | 'onboarding_use_case' | 'onboarding_process'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ProductEvent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ProductEvent = {\n  [K in keyof ProductEventMap]: { eventName: K; attributes: ProductEventMap[K]; timestamp: number }\n}[keyof ProductEventMap]",
+          "aliasType": "{\n  [K in keyof ProductEventMap]: { eventName: K; attributes: ProductEventMap[K]; timestamp: number }\n}[keyof ProductEventMap]"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "TrackProductEvent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type TrackProductEvent = <K extends keyof ProductEventMap>(name: K, attributes: ProductEventMap[K]) => void",
+          "aliasType": "<K extends keyof ProductEventMap>(name: K, attributes: ProductEventMap[K]) => void"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/product-analytics/src/index.ts",
+      "bytes": 5692,
+      "lines": 131,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-host-product-telemetry-otel",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-account",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-settings",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-compaction/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./events.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ProductEvent",
+                "local": "ProductEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./environment.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "collectEnvironment",
+                "local": "collectEnvironment"
+              },
+              {
+                "imported": "EnvironmentAttributes",
+                "local": "EnvironmentAttributes"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Config",
+        "ProductAnalytics"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Live application collection policy; ordinary Web does not mount this service. */\n  enabled: Volatile<boolean>\n  /** Running Desktop release, absent when unavailable. */\n  appVersion?: string\n  /** Maximum execution time per static environment query, in milliseconds. */\n  environmentQueryTimeoutMillis: number\n  /** Maximum captured bytes per environment query output stream. */\n  environmentQueryMaxOutputBytes: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "enabled",
+              "modifiers": [],
+              "type": "Volatile<boolean>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "appVersion",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "environmentQueryTimeoutMillis",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "environmentQueryMaxOutputBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    productAnalytics: ProductAnalytics\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    productAnalytics: ProductAnalytics\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ProductAnalytics",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "DefaultKeyword"
+          ],
+          "text": "export default class ProductAnalytics extends TypertRemoteService {\n  static inject = ['deepseekAccount', 'productTelemetry']\n  static Config = z.object({\n    enabled: z.boolean().default(true).volatile(), appVersion: z.string(),\n    environmentQueryTimeoutMillis: z.number().step(1).min(1).max(2_147_483_647).default(5000),\n    environmentQueryMaxOutputBytes: z.number().step(1).min(1).max(2_147_483_647).default(16384),\n  })\n  private active = true\n  private readonly environmentLifetime = new AbortController()\n  private environment: Promise<EnvironmentAttributes> | undefined\n  private readonly listeners = new Set<() => void>()\n\n  constructor(ctx: Context, private readonly config: Config) {\n    super(ctx, 'productAnalytics')\n    ctx.effect(() => async () => {\n      this.active = false\n      for (const listener of this.listeners) listener()\n      this.environmentLifetime.abort()\n      await this.environment\n    })\n    ctx.on('loader/volatile-update', () => { for (const listener of this.listeners) listener() })\n    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n    ctx.on('session/event', (session, event) => {\n      if (event.type !== 'compaction/start') return\n      void this.report({ eventName: 'context_compression', timestamp: Date.now(),\n        attributes: { session_id: session.id, trigger_type: event.data.turn === null ? 'manual' : 'auto' } })\n    })\n  }\n\n  /**\n   * Read the collection policy.\n   * @returns whether this Host currently accepts Desktop analytics.\n   */\n  @Remote\n  enabled(): boolean { return this.active && this.config.enabled.get() }\n\n  /**\n   * Stream the effective policy initially and after live configuration edits.\n   * @param signal - subscriber lifetime.\n   * @returns current policy values until cancellation or service disposal.\n   */\n  @Remote({ mode: 'stream' })\n  async *watchPolicy(signal: AbortSignal): AsyncIterable<boolean> {\n    let update = Promise.withResolvers<void>()\n    const changed = (): void => { update.resolve() }\n    this.listeners.add(changed)\n    signal.addEventListener('abort', changed, { once: true })\n    try {\n      while (this.active && !signal.aborted) {\n        yield this.enabled()\n        await update.promise\n        update = Promise.withResolvers<void>()\n      }\n    } finally {\n      this.listeners.delete(changed)\n      signal.removeEventListener('abort', changed)\n    }\n  }\n\n  /**\n   * Submit selected Desktop fields with cached static environment and fresh identity.\n   * The first intake waits for bounded environment queries; concurrent intakes share them.\n   * Missing identity is omitted; failed environment fields carry fixed reasons.\n   * @param event - typed product event without message contents or credentials.\n   * @returns after local submission; no delivery or warehouse acknowledgement.\n   */\n  @Remote\n  async report(event: ProductEvent): Promise<void> {\n    if (!this.enabled()) return\n    try {\n      this.environment ??= collectEnvironment({\n        timeoutMillis: this.config.environmentQueryTimeoutMillis,\n        maxOutputBytes: this.config.environmentQueryMaxOutputBytes,\n        signal: this.environmentLifetime.signal,\n      })\n      const [environment, identity] = await Promise.all([\n        this.environment, this.ctx.deepseekAccount.getDeviceIdentity().catch(() => undefined),\n      ])\n      if (!this.enabled()) return\n      const { missing_fields: missingFields, ...metadata } = environment\n      const missing = Object.entries(missingFields).sort(([a], [b]) => a.localeCompare(b))\n        .map(([field, reason]) => `${field}=${reason}`).join(',')\n      this.ctx.productTelemetry.emit({\n        ...event, body: event.eventName,\n        attributes: {\n          ...event.attributes,\n          ...metadata,\n          ...missing === '' ? {} : { missing_fields: missing },\n          ...identity?.deviceId === undefined ? {} : { device_id: identity.deviceId },\n          ...identity?.userId === undefined ? {} : { user_id: identity.userId },\n          ...this.config.appVersion === undefined ? {} : { app_version: this.config.appVersion },\n        },\n      })\n    } catch (error) {\n      this.ctx.logger.warn('Product analytics submission failed', error)\n    }\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['deepseekAccount', 'productTelemetry']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    enabled: z.boolean().default(true).volatile(), appVersion: z.string(),\n    environmentQueryTimeoutMillis: z.number().step(1).min(1).max(2_147_483_647).default(5000),\n    environmentQueryMaxOutputBytes: z.number().step(1).min(1).max(2_147_483_647).default(16384),\n  })"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "active",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "true"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "environmentLifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "environment",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<EnvironmentAttributes> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listeners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'productAnalytics')\n    ctx.effect(() => async () => {\n      this.active = false\n      for (const listener of this.listeners) listener()\n      this.environmentLifetime.abort()\n      await this.environment\n    })\n    ctx.on('loader/volatile-update', () => { for (const listener of this.listeners) listener() })\n    ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n    ctx.on('session/event', (session, event) => {\n      if (event.type !== 'compaction/start') return\n      void this.report({ eventName: 'context_compression', timestamp: Date.now(),\n        attributes: { session_id: session.id, trigger_type: event.data.turn === null ? 'manual' : 'auto' } })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enabled",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{ return this.active && this.config.enabled.get() }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "watchPolicy",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "AsyncIterable<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<boolean>",
+              "body": "{\n    let update = Promise.withResolvers<void>()\n    const changed = (): void => { update.resolve() }\n    this.listeners.add(changed)\n    signal.addEventListener('abort', changed, { once: true })\n    try {\n      while (this.active && !signal.aborted) {\n        yield this.enabled()\n        await update.promise\n        update = Promise.withResolvers<void>()\n      }\n    } finally {\n      this.listeners.delete(changed)\n      signal.removeEventListener('abort', changed)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "report",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "event",
+                  "type": "ProductEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (!this.enabled()) return\n    try {\n      this.environment ??= collectEnvironment({\n        timeoutMillis: this.config.environmentQueryTimeoutMillis,\n        maxOutputBytes: this.config.environmentQueryMaxOutputBytes,\n        signal: this.environmentLifetime.signal,\n      })\n      const [environment, identity] = await Promise.all([\n        this.environment, this.ctx.deepseekAccount.getDeviceIdentity().catch(() => undefined),\n      ])\n      if (!this.enabled()) return\n      const { missing_fields: missingFields, ...metadata } = environment\n      const missing = Object.entries(missingFields).sort(([a], [b]) => a.localeCompare(b))\n        .map(([field, reason]) => `${field}=${reason}`).join(',')\n      this.ctx.productTelemetry.emit({\n        ...event, body: event.eventName,\n        attributes: {\n          ...event.attributes,\n          ...metadata,\n          ...missing === '' ? {} : { missing_fields: missing },\n          ...identity?.deviceId === undefined ? {} : { device_id: identity.deviceId },\n          ...identity?.userId === undefined ? {} : { user_id: identity.userId },\n          ...this.config.appVersion === undefined ? {} : { app_version: this.config.appVersion },\n        },\n      })\n    } catch (error) {\n      this.ctx.logger.warn('Product analytics submission failed', error)\n    }\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/product-analytics/tsdown.config.ts",
+      "bytes": 146,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'], { hostPhase: true })"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

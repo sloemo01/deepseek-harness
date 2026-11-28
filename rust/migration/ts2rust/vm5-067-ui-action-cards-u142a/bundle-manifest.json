@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-067-ui-action-cards-u142a",
+  "file_count": 9,
+  "files": [
+    "packages/client/ui-action-cards/src/client/Card.tsx",
+    "packages/client/ui-action-cards/src/client/SettingsRow.tsx",
+    "packages/client/ui-action-cards/src/client/index.ts",
+    "packages/client/ui-action-cards/src/client/locales.ts",
+    "packages/client/ui-action-cards/src/client/mount.ts",
+    "packages/client/ui-action-cards/src/client/registry.ts",
+    "packages/client/ui-action-cards/src/css-modules.d.ts",
+    "packages/client/ui-action-cards/src/index.ts",
+    "packages/client/ui-action-cards/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ],
+  "consumed_skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs"
+  ]
+}

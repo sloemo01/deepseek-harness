@@ -2658,6 +2658,30 @@ impl DocumentCopy {
 }
 
 pub const ROOT_NS: &str = "sidebarDocumentPreview";
+pub const KEYS: &[&str] = &[
+    "autoRefresh",
+    "autoRefresh.disable",
+    "autoRefresh.enable",
+    "changed",
+    "error.notFound",
+    "error.notRegularFile",
+    "error.notText",
+    "error.tooLarge",
+    "error.unavailable",
+    "loadMore",
+    "loading",
+    "openWith",
+    "reload",
+    "reloadNow",
+    "rendererUnavailable",
+    "resourceUnavailable",
+    "retry",
+    "unsupportedFile",
+    "viewer.text",
+    "wrap.aria",
+    "wrap.disable",
+    "wrap.enable",
+];
 pub const CODE_NS: &str = "sidebarCodePreview";
 pub const MARKDOWN_NS: &str = "documentMarkdown";
 pub const EXCEL_NS: &str = "sidebarExcel";

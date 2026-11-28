@@ -1,8 +1,8 @@
 //! Keyboard, focus, scroll and window-chrome helpers shared by migrated components.
 
 use gpui::{
-    AnyElement, App, Div, ElementId, Global, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Window,
+    AnyElement, App, Div, ElementId, Global, InteractiveElement, IntoElement, ListState,
+    MouseButton, ParentElement, ScrollHandle, Stateful, StatefulInteractiveElement, Styled, Window,
     WindowControlArea, div, px, relative,
 };
 
@@ -180,6 +180,53 @@ pub(crate) fn scroll_area_rows(
                 .overflow_y_scroll()
                 .track_scroll(handle),
         )
+        .children(thumb)
+}
+
+/// Vertical variable-height virtualized list region with the same themed
+/// overlay thumb as [`scroll_area`]. The [`ListState`] remains view-owned, so
+/// item measurement and logical scroll anchors survive frames.
+pub fn list_scroll_area(
+    state: &ListState,
+    elevation: Elevation,
+    content: impl IntoElement,
+    cx: &App,
+) -> Div {
+    let theme: &Theme = cx.theme();
+    let viewport = state.viewport_bounds().size.height;
+    let max = state.max_offset_for_scrollbar().height;
+    let thumb: Option<AnyElement> = (max > px(0.5) && viewport > px(0.0)).then(|| {
+        let content_height = viewport + max;
+        let ratio = (viewport / content_height).clamp(0.05, 1.0);
+        let progress = (-state.scroll_px_offset_for_scrollbar().y / max).clamp(0.0, 1.0);
+        let thumb_color = theme.scrollbar_thumb(elevation, false);
+        let thumb_hover = theme.scrollbar_thumb(elevation, true);
+        div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .right_0()
+            .w(px(scrollbar::WIDTH))
+            .child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .w_full()
+                    .h(relative(ratio))
+                    .top(relative(progress * (1.0 - ratio)))
+                    .rounded(px(scrollbar::WIDTH))
+                    .bg(thumb_color)
+                    .hover(move |s| s.bg(thumb_hover)),
+            )
+            .into_any_element()
+    });
+    div()
+        .relative()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .child(div().flex().flex_col().size_full().child(content))
         .children(thumb)
 }
 

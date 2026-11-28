@@ -68,7 +68,9 @@ impl Locale {
     }
 }
 
-/// Global message catalog; lookups fall back to English, then the zh key-set source.
+/// Global message catalog. Lookup follows the TypeScript client contract: the
+/// active locale, then its built-in fallback chain (which terminates at
+/// English), then the shared `common` namespace, then the key itself.
 pub struct Catalog {
     locale: Locale,
     table: HashMap<(&'static str, &'static str, &'static str), &'static str>,
@@ -97,38 +99,98 @@ impl Catalog {
         self.locale = locale;
     }
 
-    pub fn lookup(&self, namespace: &str, key: &str) -> Option<&'static str> {
-        [self.locale, Locale::En, Locale::Zh]
+    fn lookup_in(&self, namespace: &str, key: &str) -> Option<&'static str> {
+        [self.locale, Locale::En]
             .iter()
             .find_map(|l| self.table.get(&(namespace, l.code(), key)).copied())
     }
 
-    /// Translate; a missing key renders as `namespace:key` so gaps stay visible.
+    pub fn lookup(&self, namespace: &str, key: &str) -> Option<&'static str> {
+        self.lookup_in(namespace, key).or_else(|| {
+            (namespace != ns::COMMON)
+                .then(|| self.lookup_in(ns::COMMON, key))
+                .flatten()
+        })
+    }
+
+    /// Translate; exactly like the React locale runtime, a missing key renders
+    /// as the key itself (without its namespace).
     pub fn t(&self, namespace: &str, key: &str) -> SharedString {
         match self.lookup(namespace, key) {
             Some(message) => message.into(),
-            None => format!("{namespace}:{key}").into(),
+            None => key.to_owned().into(),
         }
     }
 
-    /// Translate and substitute `{name}` placeholders.
+    /// Translate and substitute `{name}` placeholders in one left-to-right
+    /// pass. This mirrors `/\{(\w+)\}/g` in the React runtime: names are ASCII
+    /// word characters, unknown placeholders remain verbatim, and substituted
+    /// text is never rescanned for further placeholders.
     pub fn t_with(&self, namespace: &str, key: &str, args: &[(&str, &str)]) -> SharedString {
-        let mut message = self.t(namespace, key).to_string();
-        for (name, value) in args {
-            message = message.replace(&format!("{{{name}}}"), value);
-        }
-        message.into()
+        interpolate(&self.t(namespace, key), args).into()
+    }
+
+    /// Registered runtime namespaces embedded from the client oracle.
+    pub fn namespaces(&self) -> &'static [&'static str] {
+        crate::generated::locales::NAMESPACES
     }
 }
 
-/// `t(namespace, key)` from any GPUI context.
+fn is_word_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || byte == b'_'
+}
+
+fn interpolate(template: &str, args: &[(&str, &str)]) -> String {
+    let bytes = template.as_bytes();
+    let mut out = String::with_capacity(template.len());
+    let mut copied = 0;
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] != b'{' {
+            at += 1;
+            continue;
+        }
+        let mut end = at + 1;
+        while end < bytes.len() && is_word_byte(bytes[end]) {
+            end += 1;
+        }
+        if end == at + 1 || end >= bytes.len() || bytes[end] != b'}' {
+            at += 1;
+            continue;
+        }
+        let name = &template[at + 1..end];
+        out.push_str(&template[copied..at]);
+        match args.iter().find(|(arg, _)| *arg == name) {
+            Some((_, value)) => out.push_str(value),
+            None => out.push_str(&template[at..=end]),
+        }
+        at = end + 1;
+        copied = at;
+    }
+    out.push_str(&template[copied..]);
+    out
+}
+
+/// The explicit plural suffix used by client callers (`n === 1 ? 'one' :
+/// 'other'`). The oracle does not use locale-dependent plural categories.
+pub const fn plural_suffix(count: u64) -> &'static str {
+    if count == 1 { "one" } else { "other" }
+}
+
+/// Translation from any GPUI context.
 pub trait Localize {
     fn t(&self, namespace: &str, key: &str) -> SharedString;
+
+    fn t_with(&self, namespace: &str, key: &str, args: &[(&str, &str)]) -> SharedString;
 }
 
 impl Localize for App {
     fn t(&self, namespace: &str, key: &str) -> SharedString {
         self.global::<Catalog>().t(namespace, key)
+    }
+
+    fn t_with(&self, namespace: &str, key: &str, args: &[(&str, &str)]) -> SharedString {
+        self.global::<Catalog>().t_with(namespace, key, args)
     }
 }
 
@@ -191,10 +253,7 @@ impl PresentationLocalizer for EnglishPresentation {
         MESSAGES
             .iter()
             .find(|&&(n, language, k, _)| n == namespace && language == "en" && k == key)
-            .map_or_else(
-                || format!("{namespace}:{key}").into(),
-                |&(_, _, _, text)| text.into(),
-            )
+            .map_or_else(|| key.to_owned().into(), |&(_, _, _, text)| text.into())
     }
 }
 
@@ -212,8 +271,35 @@ mod tests {
             c.t_with(ns::SIDEBAR, "panels.unpin", &[("name", "X")]),
             "从侧边栏取消固定X"
         );
-        assert_eq!(c.t(ns::SIDEBAR, "missing"), "sidebar:missing");
+        assert_eq!(c.t(ns::SIDEBAR, "missing"), "missing");
+        assert_eq!(c.t(ns::CONVERSATION, "copy"), "复制");
         assert_eq!(Locale::from_tag("pt_BR.UTF-8"), Some(Locale::Pt));
+        assert_eq!(c.namespaces().len(), 66);
+        assert!(c.namespaces().contains(&"chat"));
+        assert!(c.namespaces().contains(&"settings.models"));
+    }
+
+    #[test]
+    fn interpolates_like_the_react_locale_runtime() {
+        let c = Catalog::new(Locale::En);
+        assert_eq!(
+            c.t_with(
+                ns::CONVERSATION,
+                "attachment.dropDesc",
+                &[("count", "4"), ("size", "10 MB")],
+            ),
+            "Image limit: up to 4 images, 10 MB each"
+        );
+        assert_eq!(
+            interpolate(
+                "{a} {missing} {not-word} {}",
+                &[("a", "{b}"), ("b", "wrong")]
+            ),
+            "{b} {missing} {not-word} {}"
+        );
+        assert_eq!(plural_suffix(1), "one");
+        assert_eq!(plural_suffix(0), "other");
+        assert_eq!(plural_suffix(2), "other");
     }
 
     #[test]

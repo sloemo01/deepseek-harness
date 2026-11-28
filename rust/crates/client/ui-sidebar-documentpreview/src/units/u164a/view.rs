@@ -18,9 +18,11 @@ use crate::units::u164a::failure::{EmptyFailureRecourse, empty_failure_recourse,
 use crate::units::u164a::locales::{
     CODE_NS, DocumentCopy, EXCEL_NS, HTML_NS, IMAGE_NS, MARKDOWN_NS, OFFICE_NS, PDF_NS, ROOT_NS,
 };
-use crate::units::u164a::model::{ExcelLimits, RemoteFailure, TabId};
+use crate::units::u164a::model::{ExcelLimits, TabId};
+use crate::units::u164a::office::OfficeView;
 use crate::units::u164a::registry::{DocumentLoadMode, DocumentPreviewDefinition};
-use crate::units::u164a::store::{OfficeView, TextTabState, ZoomPreference};
+use crate::units::u164a::store::{RemoteFailure, TextTabState};
+use crate::units::u164a::zoom::ZoomPreference;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DocumentPreviewEvent {
@@ -847,13 +849,13 @@ impl DocumentPreview {
         let copy = self.copy(OFFICE_NS);
         let content = match view {
             Some(OfficeView {
-                failure: Some((_, message)),
+                failure: Some(failure),
                 ..
-            }) => message.clone().into(),
+            }) => failure.message.clone().into(),
             Some(OfficeView {
                 file: Some(file), ..
             }) => {
-                let probe = probe_pdf(&file.bytes.data);
+                let probe = probe_pdf(&file.file.data);
                 if probe.pages > 0 {
                     let page = probe.pages.to_string();
                     copy.t_with("pageImage", &[("page", page.as_str())])

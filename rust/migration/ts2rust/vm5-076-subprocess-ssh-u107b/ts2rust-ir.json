@@ -1,0 +1,897 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:07:09.312Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/ssh/subprocess-ssh/src/index.ts",
+      "bytes": 17489,
+      "lines": 346,
+      "imports": [
+        {
+          "module": "node:stream",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Duplex",
+                "local": "Duplex"
+              },
+              {
+                "imported": "PassThrough",
+                "local": "PassThrough"
+              },
+              {
+                "imported": "Readable",
+                "local": "Readable"
+              },
+              {
+                "imported": "Writable",
+                "local": "Writable"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:net",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Socket",
+                "local": "Socket"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubprocessRuntime",
+                "local": "SubprocessRuntime"
+              },
+              {
+                "imported": "SubprocessExecutableNotFoundError",
+                "local": "SubprocessExecutableNotFoundError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubprocessCollectedOutputs",
+                "local": "SubprocessCollectedOutputs"
+              },
+              {
+                "imported": "SubprocessHandle",
+                "local": "SubprocessHandle"
+              },
+              {
+                "imported": "SubprocessOutcome",
+                "local": "SubprocessOutcome"
+              },
+              {
+                "imported": "SubprocessOutputMode",
+                "local": "SubprocessOutputMode"
+              },
+              {
+                "imported": "SubprocessSpawnSpec",
+                "local": "SubprocessSpawnSpec"
+              },
+              {
+                "imported": "SubprocessTerminalHandle",
+                "local": "SubprocessTerminalHandle"
+              },
+              {
+                "imported": "SubprocessTerminalEnvironment",
+                "local": "SubprocessTerminalEnvironment"
+              },
+              {
+                "imported": "SubprocessTerminalSignal",
+                "local": "SubprocessTerminalSignal"
+              },
+              {
+                "imported": "SubprocessTerminalSpawnSpec",
+                "local": "SubprocessTerminalSpawnSpec"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess-local/output",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OutputCollector",
+                "local": "OutputCollector"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SshConnection",
+                "local": "SshConnection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh/schemas",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "doneSchema",
+                "local": "doneSchema"
+              },
+              {
+                "imported": "foregroundSchema",
+                "local": "foregroundSchema"
+              },
+              {
+                "imported": "terminalActivitySchema",
+                "local": "terminalActivitySchema"
+              },
+              {
+                "imported": "outputSnapshotFrameLimit",
+                "local": "outputSnapshotFrameLimit"
+              },
+              {
+                "imported": "outputSnapshotSchema",
+                "local": "outputSnapshotSchema"
+              },
+              {
+                "imported": "preparedSchema",
+                "local": "preparedSchema"
+              },
+              {
+                "imported": "remotePath",
+                "local": "remotePath"
+              },
+              {
+                "imported": "streamEndpointSchema",
+                "local": "streamEndpointSchema"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh/schemas",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SshProcessId",
+                "local": "SshProcessId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh/protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SshRpcPeer",
+                "local": "SshRpcPeer"
+              },
+              {
+                "imported": "RemoteOperationError",
+                "local": "RemoteOperationError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SshSubprocessRuntime"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "environment",
+          "exported": false,
+          "modifiers": [],
+          "text": "function environment(env?: NodeJS.ProcessEnv): Record<string, string | null> | undefined {\n  return env === undefined ? undefined : Object.fromEntries(Object.entries(env).map(([key, value]) => [key, value ?? null]))\n}",
+          "params": [
+            {
+              "name": "env",
+              "type": "NodeJS.ProcessEnv",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, string | null> | undefined",
+          "body": "{\n  return env === undefined ? undefined : Object.fromEntries(Object.entries(env).map(([key, value]) => [key, value ?? null]))\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "RemoteCleanupError",
+          "exported": false,
+          "modifiers": [],
+          "text": "class RemoteCleanupError extends AggregateError {}",
+          "heritage": [
+            "extends AggregateError"
+          ],
+          "members": []
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "RemoteProcess",
+          "exported": false,
+          "modifiers": [],
+          "text": "class RemoteProcess implements SubprocessHandle {\n  readonly stdin: Writable | undefined\n  readonly stdout: Readable | undefined\n  readonly stderr: Readable | undefined\n  readonly control: Duplex | undefined\n  readonly collected: SubprocessCollectedOutputs\n  readonly done: Promise<SubprocessOutcome>\n  readonly streamsClosed: Promise<void>\n  private readonly inbound = new PassThrough()\n  private readonly out = new PassThrough()\n  private readonly err = new PassThrough()\n  private readonly toControl = new PassThrough()\n  private readonly fromControl = new PassThrough()\n  private readonly controller = new AbortController()\n  private readonly started: Promise<void>\n  private id: SshProcessId | undefined\n  private sockets: Socket[] = []\n  private quiescent = false\n  private committed = false\n  private termination: Promise<void> | undefined\n  private readonly detachAbort: () => void\n  private spills: { stdout?: string | undefined; stderr?: string | undefined } = {}\n  private readonly updateCollection: Partial<Record<'stdout' | 'stderr', (snapshot: { tail: string; totalBytes: number }, final: boolean) => void>> = {}\n\n  constructor(private readonly ssh: SshConnection, private readonly spec: SubprocessSpawnSpec) {\n    this.stdin = spec.stdio.stdin === 'pipe' ? this.inbound : undefined\n    this.stdout = spec.stdio.stdout === 'pipe' ? this.out : undefined\n    this.stderr = spec.stdio.stderr === 'pipe' ? this.err : undefined\n    const requestedControl = (spec.stdio as typeof spec.stdio & { control?: 'pipe' }).control\n    this.control = requestedControl === undefined ? undefined : Duplex.from({ writable: this.toControl, readable: this.fromControl })\n    for (const stream of [this.inbound, this.out, this.err, this.toControl, this.fromControl, this.control]) stream?.on('error', () => {})\n    const collect = (name: 'stdout' | 'stderr', stream: PassThrough, mode: SubprocessOutputMode) => {\n      if (mode === 'pipe') return undefined\n      if (mode === 'inherit') { stream.pipe(name === 'stdout' ? process.stdout : process.stderr, { end: false }); return undefined }\n      let collector = new OutputCollector(mode.maxBytes, name, undefined)\n      let base = 0\n      let total = 0\n      let finalized = false\n      this.updateCollection[name] = (snapshot, final): void => {\n        const bytes = Buffer.from(snapshot.tail, 'base64')\n        if (bytes.length > mode.maxBytes || snapshot.totalBytes < bytes.length) throw new Error('SSH helper returned invalid collected output coordinates')\n        if (finalized) return\n        if (snapshot.totalBytes < total) throw new Error('SSH helper rewound collected output')\n        finalized = final\n        collector = new OutputCollector(mode.maxBytes, name, undefined)\n        collector.push(bytes)\n        base = snapshot.totalBytes - bytes.length\n        total = snapshot.totalBytes\n      }\n      return {\n        readFrom: (offset: number) => {\n          const snapshot = collector.readFrom(offset - base)\n          return {\n            ...snapshot, nextOffset: snapshot.nextOffset + base,\n            ...(this.spills[name] === undefined ? {} : { spillPath: this.spills[name] }),\n          }\n        },\n      }\n    }\n    const stdout = collect('stdout', this.out, spec.stdio.stdout)\n    const stderr = collect('stderr', this.err, spec.stdio.stderr)\n    this.collected = { ...(stdout === undefined ? {} : { stdout }), ...(stderr === undefined ? {} : { stderr }) }\n    const onAbort = (): void => { this.terminate() }\n    spec.signal?.addEventListener('abort', onAbort, { once: true })\n    this.detachAbort = () => { spec.signal?.removeEventListener('abort', onAbort) }\n    this.started = this.start()\n    this.streamsClosed = this.started.then(async () => {\n      await Promise.all(this.sockets.map(socket => socket.closed ? Promise.resolve() : new Promise<void>((resolve) => {\n        socket.once('close', () => { resolve() })\n      })))\n    }, () => {})\n    this.done = this.started.then(async () => {\n      const result = await ssh.request('process.done', { id: this.id }, doneSchema, undefined, true)\n      await this.drainOutput()\n      this.spills = result.spills\n      for (const name of ['stdout', 'stderr'] as const) {\n        const snapshot = result.collected[name]\n        const finish = this.updateCollection[name]\n        if ((snapshot === undefined) !== (finish === undefined)) throw new Error('SSH helper returned mismatched output collection modes')\n        if (snapshot !== undefined) finish?.(snapshot, true)\n      }\n      return { exitCode: result.outcome.exitCode, signal: result.outcome.signal as NodeJS.Signals | null }\n    }).catch((error: unknown) => {\n      this.terminate()\n      for (const socket of this.sockets) socket.destroy()\n      for (const stream of [this.inbound, this.out, this.err, this.toControl, this.fromControl]) {\n        stream.destroy(error instanceof Error ? error : new Error(String(error)))\n      }\n      throw error\n    })\n    void this.done.catch(() => {})\n  }\n\n  private async start(): Promise<void> {\n    this.spec.signal?.throwIfAborted()\n    const prepared = await this.ssh.request(\n      'process.prepare', { ...this.spec, signal: undefined, env: environment(this.spec.env) }, preparedSchema, this.controller.signal,\n    )\n    this.id = prepared.id\n    try {\n      const sockets = await Promise.all(Object.entries(prepared.streams).map(async ([name, path]) =>\n        [name, await this.ssh.connectStream(path, this.controller.signal)] as const))\n      this.sockets = sockets.map(([, socket]) => socket)\n      for (const [name, socket] of sockets) {\n        if (name === 'stdout' || name === 'stderr') {\n          const mode = this.spec.stdio[name]\n          if (typeof mode === 'object') {\n            new SshRpcPeer(socket, socket, outputSnapshotFrameLimit(mode.maxBytes), 1, (method, raw) => Promise.resolve().then(() => {\n              if (method !== 'snapshot') throw new Error('Unexpected SSH output-stream operation')\n              this.updateCollection[name]?.(outputSnapshotSchema.parse(raw), false)\n              return null\n            }))\n          } else {\n            socket.end()\n            const output = name === 'stdout' ? this.out : this.err\n            const closeSocket = (): void => { socket.destroy() }\n            output.once('close', closeSocket)\n            socket.once('close', () => { output.off('close', closeSocket) })\n            if (output.destroyed) closeSocket()\n            else socket.pipe(output)\n          }\n        }\n        if (name === 'stdin') this.inbound.pipe(socket)\n        if (name === 'control') { this.toControl.pipe(socket); socket.pipe(this.fromControl) }\n      }\n      this.controller.signal.throwIfAborted()\n      await this.ssh.request('process.start', { id: this.id }, z.object({}).strict(), this.controller.signal)\n      this.committed = true\n    } catch (error) {\n      this.terminate()\n      await this.termination?.catch(() => {})\n      for (const socket of this.sockets) socket.destroy()\n      throw error\n    }\n  }\n\n  terminate(): void {\n    if (this.quiescent || this.termination !== undefined) return\n    if (!this.committed) this.controller.abort(new Error('SSH process terminated before launch acknowledgement'))\n    if (this.id !== undefined) {\n      this.termination = this.ssh.request('process.terminate', { id: this.id }, z.null()).then(() => {\n        this.quiescent = true\n        this.detachAbort()\n      }).catch((error: unknown) => {\n        // A connection unable to confirm termination must release its helper lease.\n        void this.ssh.dispose().catch(() => {})\n        throw error\n      })\n      void this.termination.catch(() => {})\n    }\n  }\n\n  closeStreams(): void {\n    for (const socket of this.sockets) socket.destroy()\n    for (const stream of [this.inbound, this.out, this.err, this.toControl, this.fromControl, this.control]) stream?.destroy()\n  }\n\n  async waitForExit(signal?: AbortSignal): Promise<boolean> {\n    if (this.quiescent) return true\n    if (signal?.aborted) return false\n    if (signal === undefined) return this.observeExit()\n    const cancelled = Promise.withResolvers<boolean>()\n    const abort = (): void => { cancelled.resolve(false) }\n    signal.addEventListener('abort', abort, { once: true })\n    try { return await Promise.race([this.observeExit(signal), cancelled.promise]) }\n    finally { signal.removeEventListener('abort', abort) }\n  }\n\n  private async observeExit(signal?: AbortSignal): Promise<boolean> {\n    try { await this.started } catch {\n      // Startup errors remain on done; a prepared process must first finish termination.\n      if (this.termination !== undefined) await this.termination\n      this.quiescent = true\n      this.detachAbort()\n      return true\n    }\n    if (this.termination !== undefined) { await this.termination; return true }\n    const result = await this.ssh.request('process.wait', { id: this.id }, z.boolean(), signal, true)\n    if (result) { this.quiescent = true; this.detachAbort() }\n    return result\n  }\n\n  private async drainOutput(): Promise<void> {\n    const disposers: Array<() => void> = []\n    const outputs = (['stdout', 'stderr'] as const).map((name) => {\n      if (typeof this.spec.stdio[name] === 'object') return Promise.resolve()\n      const stream = name === 'stdout' ? this.out : this.err\n      if (stream.readableEnded || stream.destroyed) return Promise.resolve()\n      return new Promise<void>((resolve) => {\n        const done = (): void => { resolve() }\n        for (const event of ['end', 'close', 'error']) stream.once(event, done)\n        disposers.push(() => { for (const event of ['end', 'close', 'error']) stream.off(event, done) })\n      })\n    })\n    let timer: NodeJS.Timeout | undefined\n    try {\n      await Promise.race([\n        Promise.all(outputs),\n        new Promise<void>((resolve) => { timer = setTimeout(resolve, this.spec.graceMs) }),\n      ])\n    } finally {\n      clearTimeout(timer)\n      for (const dispose of disposers) dispose()\n    }\n  }\n}",
+          "heritage": [
+            "implements SubprocessHandle"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stdin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Writable | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stdout",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readable | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stderr",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readable | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "control",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Duplex | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "collected",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SubprocessCollectedOutputs",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "done",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<SubprocessOutcome>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "streamsClosed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inbound",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new PassThrough()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "out",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new PassThrough()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "err",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new PassThrough()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "toControl",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new PassThrough()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "fromControl",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new PassThrough()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "controller",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "started",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "id",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SshProcessId | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "sockets",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Socket[]",
+              "optional": false,
+              "readonly": false,
+              "initializer": "[]"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "quiescent",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "committed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "termination",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "detachAbort",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "spills",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "{ stdout?: string | undefined; stderr?: string | undefined }",
+              "optional": false,
+              "readonly": false,
+              "initializer": "{}"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "updateCollection",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Partial<Record<'stdout' | 'stderr', (snapshot: { tail: string; totalBytes: number }, final: boolean) => void>>",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{}"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ssh",
+                  "type": "SshConnection",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "spec",
+                  "type": "SubprocessSpawnSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.stdin = spec.stdio.stdin === 'pipe' ? this.inbound : undefined\n    this.stdout = spec.stdio.stdout === 'pipe' ? this.out : undefined\n    this.stderr = spec.stdio.stderr === 'pipe' ? this.err : undefined\n    const requestedControl = (spec.stdio as typeof spec.stdio & { control?: 'pipe' }).control\n    this.control = requestedControl === undefined ? undefined : Duplex.from({ writable: this.toControl, readable: this.fromControl })\n    for (const stream of [this.inbound, this.out, this.err, this.toControl, this.fromControl, this.control]) stream?.on('error', () => {})\n    const collect = (name: 'stdout' | 'stderr', stream: PassThrough, mode: SubprocessOutputMode) => {\n      if (mode === 'pipe') return undefined\n      if (mode === 'inherit') { stream.pipe(name === 'stdout' ? process.stdout : process.stderr, { end: false }); return undefined }\n      let collector = new OutputCollector(mode.maxBytes, name, undefined)\n      let base = 0\n      let total = 0\n      let finalized = false\n      this.updateCollection[name] = (snapshot, final): void => {\n        const bytes = Buffer.from(snapshot.tail, 'base64')\n        if (bytes.length > mode.maxBytes || snapshot.totalBytes < bytes.length) throw new Error('SSH helper returned invalid collected output coordinates')\n        if (finalized) return\n        if (snapshot.totalBytes < total) throw new Error('SSH helper rewound collected output')\n        finalized = final\n        collector = new OutputCollector(mode.maxBytes, name, undefined)\n        collector.push(bytes)\n        base = snapshot.totalBytes - bytes.length\n        total = snapshot.totalBytes\n      }\n      return {\n        readFrom: (offset: number) => {\n          const snapshot = collector.readFrom(offset - base)\n          return {\n            ...snapshot, nextOffset: snapshot.nextOffset + base,\n            ...(this.spills[name] === undefined ? {} : { spillPath: this.spills[name] }),\n          }\n        },\n      }\n    }\n    const stdout = collect('stdout', this.out, spec.stdio.stdout)\n    const stderr = collect('stderr', this.err, spec.stdio.stderr)\n    this.collected = { ...(stdout === undefined ? {} : { stdout }), ...(stderr === undefined ? {} : { stderr }) }\n    const onAbort = (): void => { this.terminate() }\n    spec.signal?.addEventListener('abort', onAbort, { once: true })\n    this.detachAbort = () => { spec.signal?.removeEventListener('abort', onAbort) }\n    this.started = this.start()\n    this.streamsClosed = this.started.then(async () => {\n      await Promise.all(this.sockets.map(socket => socket.closed ? Promise.resolve() : new Promise<void>((resolve) => {\n        socket.once('close', () => { resolve() })\n      })))\n    }, () => {})\n    this.done = this.started.then(async () => {\n      const result = await ssh.request('process.done', { id: this.id }, doneSchema, undefined, true)\n      await this.drainOutput()\n      this.spills = result.spills\n      for (const name of ['stdout', 'stderr'] as const) {\n        const snapshot = result.collected[name]\n        const finish = this.updateCollection[name]\n        if ((snapshot === undefined) !== (finish === undefined)) throw new Error('SSH helper returned mismatched output collection modes')\n        if (snapshot !== undefined) finish?.(snapshot, true)\n      }\n      return { exitCode: result.outcome.exitCode, signal: result.outcome.signal as NodeJS.Signals | null }\n    }).catch((error: unknown) => {\n      this.terminate()\n      for (const socket of this.sockets) socket.destroy()\n      for (const stream of [this.inbound, this.out, this.err, this.toControl, this.fromControl]) {\n        stream.destroy(error instanceof Error ? error : new Error(String(error)))\n      }\n      throw error\n    })\n    void this.done.catch(() => {})\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.spec.signal?.throwIfAborted()\n    const prepared = await this.ssh.request(\n      'process.prepare', { ...this.spec, signal: undefined, env: environment(this.spec.env) }, preparedSchema, this.controller.signal,\n    )\n    this.id = prepared.id\n    try {\n      const sockets = await Promise.all(Object.entries(prepared.streams).map(async ([name, path]) =>\n        [name, await this.ssh.connectStream(path, this.controller.signal)] as const))\n      this.sockets = sockets.map(([, socket]) => socket)\n      for (const [name, socket] of sockets) {\n        if (name === 'stdout' || name === 'stderr') {\n          const mode = this.spec.stdio[name]\n          if (typeof mode === 'object') {\n            new SshRpcPeer(socket, socket, outputSnapshotFrameLimit(mode.maxBytes), 1, (method, raw) => Promise.resolve().then(() => {\n              if (method !== 'snapshot') throw new Error('Unexpected SSH output-stream operation')\n              this.updateCollection[name]?.(outputSnapshotSchema.parse(raw), false)\n              return null\n            }))\n          } else {\n            socket.end()\n            const output = name === 'stdout' ? this.out : this.err\n            const closeSocket = (): void => { socket.destroy() }\n            output.once('close', closeSocket)\n            socket.once('close', () => { output.off('close', closeSocket) })\n            if (output.destroyed) closeSocket()\n            else socket.pipe(output)\n          }\n        }\n        if (name === 'stdin') this.inbound.pipe(socket)\n        if (name === 'control') { this.toControl.pipe(socket); socket.pipe(this.fromControl) }\n      }\n      this.controller.signal.throwIfAborted()\n      await this.ssh.request('process.start', { id: this.id }, z.object({}).strict(), this.controller.signal)\n      this.committed = true\n    } catch (error) {\n      this.terminate()\n      await this.termination?.catch(() => {})\n      for (const socket of this.sockets) socket.destroy()\n      throw error\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "terminate",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.quiescent || this.termination !== undefined) return\n    if (!this.committed) this.controller.abort(new Error('SSH process terminated before launch acknowledgement'))\n    if (this.id !== undefined) {\n      this.termination = this.ssh.request('process.terminate', { id: this.id }, z.null()).then(() => {\n        this.quiescent = true\n        this.detachAbort()\n      }).catch((error: unknown) => {\n        // A connection unable to confirm termination must release its helper lease.\n        void this.ssh.dispose().catch(() => {})\n        throw error\n      })\n      void this.termination.catch(() => {})\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "closeStreams",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const socket of this.sockets) socket.destroy()\n    for (const stream of [this.inbound, this.out, this.err, this.toControl, this.fromControl, this.control]) stream?.destroy()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "waitForExit",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    if (this.quiescent) return true\n    if (signal?.aborted) return false\n    if (signal === undefined) return this.observeExit()\n    const cancelled = Promise.withResolvers<boolean>()\n    const abort = (): void => { cancelled.resolve(false) }\n    signal.addEventListener('abort', abort, { once: true })\n    try { return await Promise.race([this.observeExit(signal), cancelled.promise]) }\n    finally { signal.removeEventListener('abort', abort) }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeExit",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    try { await this.started } catch {\n      // Startup errors remain on done; a prepared process must first finish termination.\n      if (this.termination !== undefined) await this.termination\n      this.quiescent = true\n      this.detachAbort()\n      return true\n    }\n    if (this.termination !== undefined) { await this.termination; return true }\n    const result = await this.ssh.request('process.wait', { id: this.id }, z.boolean(), signal, true)\n    if (result) { this.quiescent = true; this.detachAbort() }\n    return result\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "drainOutput",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const disposers: Array<() => void> = []\n    const outputs = (['stdout', 'stderr'] as const).map((name) => {\n      if (typeof this.spec.stdio[name] === 'object') return Promise.resolve()\n      const stream = name === 'stdout' ? this.out : this.err\n      if (stream.readableEnded || stream.destroyed) return Promise.resolve()\n      return new Promise<void>((resolve) => {\n        const done = (): void => { resolve() }\n        for (const event of ['end', 'close', 'error']) stream.once(event, done)\n        disposers.push(() => { for (const event of ['end', 'close', 'error']) stream.off(event, done) })\n      })\n    })\n    let timer: NodeJS.Timeout | undefined\n    try {\n      await Promise.race([\n        Promise.all(outputs),\n        new Promise<void>((resolve) => { timer = setTimeout(resolve, this.spec.graceMs) }),\n      ])\n    } finally {\n      clearTimeout(timer)\n      for (const dispose of disposers) dispose()\n    }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SshSubprocessRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SshSubprocessRuntime extends SubprocessRuntime {\n  static inject = ['ssh']\n  private readonly live = new Set<RemoteProcess>()\n  private readonly terminals = new Set<SubprocessTerminalHandle>()\n  private readonly terminalAllocations = new Set<Promise<SubprocessTerminalHandle>>()\n  private readonly lifetime = new AbortController()\n\n  constructor(ctx: Context) {\n    super(ctx)\n    ctx.effect(() => async () => {\n      this.lifetime.abort(new Error('SSH subprocess provider disposed'))\n      for (const handle of this.live) handle.terminate()\n      const results = await Promise.allSettled([\n        ...[...this.live].map(async (handle) => {\n          try { await handle.waitForExit() } finally { handle.closeStreams() }\n        }),\n        ...[...this.terminalAllocations].map(allocation => allocation.catch((error: unknown) => {\n          if (error instanceof RemoteCleanupError) throw error\n        })),\n        ...[...this.terminals].map(handle => handle.terminate()),\n      ])\n      const errors = results.flatMap(result => result.status === 'rejected' ? [result.reason as unknown] : [])\n      if (errors.length > 0) throw new AggregateError(errors, 'SSH process cleanup could not be confirmed')\n    })\n  }\n\n  override async resolveExecutable(command: string, env?: Readonly<Record<string, string>>, signal?: AbortSignal): Promise<string> {\n    try {\n      return await this.ctx.ssh.request('executable', { command, env }, remotePath, signal)\n    } catch (error) {\n      if (error instanceof RemoteOperationError && error.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {\n        throw new SubprocessExecutableNotFoundError(error.message, { cause: error })\n      }\n      throw error\n    }\n  }\n\n  override terminalEnvironment(signal?: AbortSignal): Promise<SubprocessTerminalEnvironment> {\n    return this.ctx.ssh.request('terminal.environment', {}, z.object({\n      platform: z.enum(['posix', 'windows']), defaultShell: z.string().optional(),\n    }).strict().transform(value => ({ platform: value.platform,\n      ...(value.defaultShell === undefined ? {} : { defaultShell: value.defaultShell }),\n    })), signal)\n  }\n\n  override spawn(spec: SubprocessSpawnSpec): SubprocessHandle {\n    this.lifetime.signal.throwIfAborted()\n    spec.signal?.throwIfAborted()\n    const handle = new RemoteProcess(this.ctx.ssh, spec)\n    this.live.add(handle)\n    void handle.done.then(() => handle.waitForExit()).then(() => handle.streamsClosed)\n      .then(() => { this.live.delete(handle) }).catch(() => {})\n    return handle\n  }\n\n  override async spawnTerminal(spec: SubprocessTerminalSpawnSpec): Promise<SubprocessTerminalHandle> {\n    this.lifetime.signal.throwIfAborted()\n    const signal = spec.signal === undefined ? this.lifetime.signal : AbortSignal.any([spec.signal, this.lifetime.signal])\n    signal.throwIfAborted()\n    const allocation = this.createTerminal(spec, signal)\n    this.terminalAllocations.add(allocation)\n    try { return await allocation } finally { this.terminalAllocations.delete(allocation) }\n  }\n\n  private async createTerminal(spec: SubprocessTerminalSpawnSpec, signal: AbortSignal): Promise<SubprocessTerminalHandle> {\n    const ssh = this.ctx.ssh\n    const prepared = await ssh.request('process.prepare', {\n      argv: spec.argv, cwd: spec.cwd, env: environment(spec.env), graceMs: spec.graceMs,\n      terminal: { rows: spec.rows, cols: spec.cols, terminalType: spec.terminalType, shellActivity: spec.shellActivity },\n    }, preparedSchema, signal)\n    const id = prepared.id\n    let socket: Socket | undefined\n    try {\n      signal.throwIfAborted()\n      socket = await ssh.connectStream(streamEndpointSchema.parse(prepared.streams.terminal), signal)\n      signal.throwIfAborted()\n      socket.end()\n      const output = new PassThrough()\n      socket.pipe(output)\n      const started = await ssh.request('process.start', { id }, z.object({ pid: z.number().int().positive() }).strict(), signal)\n      signal.throwIfAborted()\n      const done = ssh.request('process.done', { id }, doneSchema, undefined, true).then(result => ({ exitCode: result.outcome.exitCode, signal: result.outcome.signal as NodeJS.Signals | null }))\n      void done.catch(() => {})\n      let closing: Promise<void> | undefined\n      const abort = (): void => { void handle.terminate().catch(() => { void ssh.dispose().catch(() => {}) }) }\n      const handle: SubprocessTerminalHandle = {\n        pid: started.pid, output, done,\n        resize: async (cols, rows) => { await ssh.request('terminal.resize', { id, cols, rows }, z.null()) },\n        write: async (data) => { await ssh.request('terminal.write', { id, value: data }, z.null()) },\n        inspectForeground: async () => await ssh.request('terminal.inspect', { id }, foregroundSchema) ?? undefined,\n        inspectActivity: () => ssh.request('terminal.activity', { id }, terminalActivitySchema),\n        signalForeground: (signal: SubprocessTerminalSignal) => ssh.request('terminal.signal', { id, value: signal }, z.number().int().positive()),\n        terminate: () => {\n          closing ??= ssh.request('process.terminate', { id }, z.null(), undefined, true).then(() => {\n            socket?.destroy()\n            output.destroy()\n            signal.removeEventListener('abort', abort)\n            this.terminals.delete(handle)\n          }).catch((error: unknown) => { closing = undefined; throw error })\n          return closing\n        },\n      }\n      signal.addEventListener('abort', abort, { once: true })\n      this.terminals.add(handle)\n      return handle\n    } catch (error) {\n      socket?.destroy()\n      try { await ssh.request('process.terminate', { id }, z.null()) } catch (cleanupError) {\n        void ssh.dispose().catch(() => {})\n        throw new RemoteCleanupError([error, cleanupError], 'SSH terminal allocation failed and remote cleanup is unknown')\n      }\n      throw error\n    }\n  }\n}",
+          "heritage": [
+            "extends SubprocessRuntime"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['ssh']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "live",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<RemoteProcess>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "terminals",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<SubprocessTerminalHandle>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "terminalAllocations",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<Promise<SubprocessTerminalHandle>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx)\n    ctx.effect(() => async () => {\n      this.lifetime.abort(new Error('SSH subprocess provider disposed'))\n      for (const handle of this.live) handle.terminate()\n      const results = await Promise.allSettled([\n        ...[...this.live].map(async (handle) => {\n          try { await handle.waitForExit() } finally { handle.closeStreams() }\n        }),\n        ...[...this.terminalAllocations].map(allocation => allocation.catch((error: unknown) => {\n          if (error instanceof RemoteCleanupError) throw error\n        })),\n        ...[...this.terminals].map(handle => handle.terminate()),\n      ])\n      const errors = results.flatMap(result => result.status === 'rejected' ? [result.reason as unknown] : [])\n      if (errors.length > 0) throw new AggregateError(errors, 'SSH process cleanup could not be confirmed')\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveExecutable",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "command",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "env",
+                  "type": "Readonly<Record<string, string>>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string>",
+              "body": "{\n    try {\n      return await this.ctx.ssh.request('executable', { command, env }, remotePath, signal)\n    } catch (error) {\n      if (error instanceof RemoteOperationError && error.code === 'SUBPROCESS_EXECUTABLE_NOT_FOUND') {\n        throw new SubprocessExecutableNotFoundError(error.message, { cause: error })\n      }\n      throw error\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "terminalEnvironment",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "Promise<SubprocessTerminalEnvironment>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SubprocessTerminalEnvironment>",
+              "body": "{\n    return this.ctx.ssh.request('terminal.environment', {}, z.object({\n      platform: z.enum(['posix', 'windows']), defaultShell: z.string().optional(),\n    }).strict().transform(value => ({ platform: value.platform,\n      ...(value.defaultShell === undefined ? {} : { defaultShell: value.defaultShell }),\n    })), signal)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "spawn",
+              "modifiers": [
+                "OverrideKeyword"
+              ],
+              "type": "SubprocessHandle",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "SubprocessSpawnSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SubprocessHandle",
+              "body": "{\n    this.lifetime.signal.throwIfAborted()\n    spec.signal?.throwIfAborted()\n    const handle = new RemoteProcess(this.ctx.ssh, spec)\n    this.live.add(handle)\n    void handle.done.then(() => handle.waitForExit()).then(() => handle.streamsClosed)\n      .then(() => { this.live.delete(handle) }).catch(() => {})\n    return handle\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "spawnTerminal",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SubprocessTerminalHandle>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "SubprocessTerminalSpawnSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SubprocessTerminalHandle>",
+              "body": "{\n    this.lifetime.signal.throwIfAborted()\n    const signal = spec.signal === undefined ? this.lifetime.signal : AbortSignal.any([spec.signal, this.lifetime.signal])\n    signal.throwIfAborted()\n    const allocation = this.createTerminal(spec, signal)\n    this.terminalAllocations.add(allocation)\n    try { return await allocation } finally { this.terminalAllocations.delete(allocation) }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "createTerminal",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SubprocessTerminalHandle>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "SubprocessTerminalSpawnSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SubprocessTerminalHandle>",
+              "body": "{\n    const ssh = this.ctx.ssh\n    const prepared = await ssh.request('process.prepare', {\n      argv: spec.argv, cwd: spec.cwd, env: environment(spec.env), graceMs: spec.graceMs,\n      terminal: { rows: spec.rows, cols: spec.cols, terminalType: spec.terminalType, shellActivity: spec.shellActivity },\n    }, preparedSchema, signal)\n    const id = prepared.id\n    let socket: Socket | undefined\n    try {\n      signal.throwIfAborted()\n      socket = await ssh.connectStream(streamEndpointSchema.parse(prepared.streams.terminal), signal)\n      signal.throwIfAborted()\n      socket.end()\n      const output = new PassThrough()\n      socket.pipe(output)\n      const started = await ssh.request('process.start', { id }, z.object({ pid: z.number().int().positive() }).strict(), signal)\n      signal.throwIfAborted()\n      const done = ssh.request('process.done', { id }, doneSchema, undefined, true).then(result => ({ exitCode: result.outcome.exitCode, signal: result.outcome.signal as NodeJS.Signals | null }))\n      void done.catch(() => {})\n      let closing: Promise<void> | undefined\n      const abort = (): void => { void handle.terminate().catch(() => { void ssh.dispose().catch(() => {}) }) }\n      const handle: SubprocessTerminalHandle = {\n        pid: started.pid, output, done,\n        resize: async (cols, rows) => { await ssh.request('terminal.resize', { id, cols, rows }, z.null()) },\n        write: async (data) => { await ssh.request('terminal.write', { id, value: data }, z.null()) },\n        inspectForeground: async () => await ssh.request('terminal.inspect', { id }, foregroundSchema) ?? undefined,\n        inspectActivity: () => ssh.request('terminal.activity', { id }, terminalActivitySchema),\n        signalForeground: (signal: SubprocessTerminalSignal) => ssh.request('terminal.signal', { id, value: signal }, z.number().int().positive()),\n        terminate: () => {\n          closing ??= ssh.request('process.terminate', { id }, z.null(), undefined, true).then(() => {\n            socket?.destroy()\n            output.destroy()\n            signal.removeEventListener('abort', abort)\n            this.terminals.delete(handle)\n          }).catch((error: unknown) => { closing = undefined; throw error })\n          return closing\n        },\n      }\n      signal.addEventListener('abort', abort, { once: true })\n      this.terminals.add(handle)\n      return handle\n    } catch (error) {\n      socket?.destroy()\n      try { await ssh.request('process.terminate', { id }, z.null()) } catch (cleanupError) {\n        void ssh.dispose().catch(() => {})\n        throw new RemoteCleanupError([error, cleanupError], 'SSH terminal allocation failed and remote cleanup is unknown')\n      }\n      throw error\n    }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SshSubprocessRuntime"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

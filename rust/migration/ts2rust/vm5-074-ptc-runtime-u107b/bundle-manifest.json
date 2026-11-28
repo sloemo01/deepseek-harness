@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-074-ptc-runtime-u107b",
+  "file_count": 4,
+  "files": [
+    "packages/ptc-runtime/ptc-runtime/src/image.ts",
+    "packages/ptc-runtime/ptc-runtime/src/index.ts",
+    "packages/ptc-runtime/ptc-runtime/src/inspectable-value.ts",
+    "packages/ptc-runtime/ptc-runtime/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-071-product-analytics-u143a",
+  "file_count": 6,
+  "files": [
+    "packages/client/product-analytics/src/client/index.ts",
+    "packages/client/product-analytics/src/environment-query.ts",
+    "packages/client/product-analytics/src/environment.ts",
+    "packages/client/product-analytics/src/events.ts",
+    "packages/client/product-analytics/src/index.ts",
+    "packages/client/product-analytics/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

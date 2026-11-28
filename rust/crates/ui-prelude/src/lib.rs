@@ -35,7 +35,7 @@ pub use gpui::{div, prelude::*, px, rgb, size};
 pub use assets::DshAssets;
 pub use components::{FocusRing, InputModality, WindowDragRegion};
 pub use icons::{FishLogo, Icon, IconWeight, icon};
-pub use locale::{Catalog, Locale, Localize};
+pub use locale::{Catalog, Locale, Localize, plural_suffix};
 pub use theme::{ActiveTheme, Appearance, Elevation, Palette, Platform, Theme, ThemePreference};
 
 /// Install every foundation global (theme, locale catalog, input modality) and

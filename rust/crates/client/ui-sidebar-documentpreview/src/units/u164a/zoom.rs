@@ -17,6 +17,12 @@ pub enum ZoomPreference {
 pub const FIT_WIDTH: ZoomPreference = ZoomPreference::FitWidth;
 pub const DEFAULT_ZOOM: ZoomPreference = FIT_WIDTH;
 
+impl Default for ZoomPreference {
+    fn default() -> Self {
+        DEFAULT_ZOOM
+    }
+}
+
 /// Zoom state isolated by owning tab record.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(crate = "dsh_prelude::serde")]
