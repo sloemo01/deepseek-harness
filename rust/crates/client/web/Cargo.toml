@@ -68,6 +68,7 @@ web-sys = { workspace = true, features = [
     "ProgressEvent",
     "RequestCredentials",
     "RequestInit",
+    "RequestRedirect",
     "Response",
     "WebSocket",
     "Window",
