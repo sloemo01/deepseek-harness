@@ -8,6 +8,7 @@
 //! outside this unit's ownership boundary.
 
 pub mod config;
+mod fuzzysort;
 pub mod projection;
 pub mod resolver;
 pub mod search;

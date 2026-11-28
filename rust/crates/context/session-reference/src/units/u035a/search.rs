@@ -52,15 +52,31 @@ fn word_char(char: char) -> bool {
 fn unspaced(char: char) -> bool {
     matches!(
         char,
-        '\u{4e00}'..='\u{9fff}'
-            | '\u{3040}'..='\u{30ff}'
-            | '\u{ac00}'..='\u{d7af}'
+        '\u{2e80}'..='\u{2eff}'
+            | '\u{2f00}'..='\u{2fdf}'
+            | '\u{3005}'..='\u{3007}'
+            | '\u{3041}'..='\u{309f}'
+            | '\u{30a0}'..='\u{30ff}'
+            | '\u{31f0}'..='\u{31ff}'
             | '\u{3400}'..='\u{4dbf}'
+            | '\u{4e00}'..='\u{9fff}'
+            | '\u{f900}'..='\u{faff}'
+            | '\u{1100}'..='\u{11ff}'
+            | '\u{3130}'..='\u{318f}'
+            | '\u{a960}'..='\u{a97c}'
+            | '\u{ac00}'..='\u{d7a3}'
+            | '\u{d7b0}'..='\u{d7c6}'
+            | '\u{20000}'..='\u{2a6df}'
+            | '\u{2a700}'..='\u{2b73f}'
+            | '\u{2b740}'..='\u{2b81f}'
+            | '\u{2b820}'..='\u{2ceaf}'
+            | '\u{2ceb0}'..='\u{2ee5f}'
+            | '\u{30000}'..='\u{323af}'
     )
 }
 
-fn word_start(_text: &str, byte_index: usize, char: char, previous: Option<char>) -> bool {
-    if byte_index == 0 {
+fn word_start(utf16_index: usize, char: char, previous: Option<char>) -> bool {
+    if utf16_index == 0 {
         return true;
     }
     let Some(previous) = previous else {
@@ -104,6 +120,8 @@ fn prepare_keys(keys: SearchKeys) -> PreparedKeys {
     }
 }
 
+/// Whether every character of `term` occurs in `text` in order; a cheap exact
+/// prefilter before fuzzysort, as in the oracle.
 fn in_order(term: &str, text: &str) -> bool {
     let mut search_from = 0usize;
     for char in term.chars() {
@@ -116,45 +134,48 @@ fn in_order(term: &str, text: &str) -> bool {
     true
 }
 
-/// Whether `term` occurs in order from a word start and every alignment step
-/// is in `text`. This intentionally mirrors the acceptance shape of the
-/// fuzzysort-backed oracle; its exact floating-point subscore is approximated
-/// by compactness and is only relevant inside the lowest fuzzy tier.
-fn fuzzy_word_start_match(term: &str, name: &PreparedName) -> Option<f64> {
-    if !in_order(term, &name.folded) {
+fn lowercase_char(char: char) -> String {
+    char.to_lowercase().collect()
+}
+
+/// Return fuzzysort's best word-start subsequence score for one stripped
+/// term and name. Indexes inside fuzzysort are UTF-16 positions, exactly as
+/// they are in the JavaScript implementation.
+fn fuzzy_word_start_match(term: &str, folded_term: &str, name: &PreparedName) -> Option<f64> {
+    if !in_order(folded_term, &name.folded) {
         return None;
     }
-    let mut best: Option<f64> = None;
+    let Some(first_char) = term.chars().next() else {
+        return None;
+    };
+    let first = lowercase_char(first_char);
+    let mut starts = Vec::new();
+    let mut utf16_index = 0usize;
     let mut previous = None;
     for (byte_index, char) in name.stripped.char_indices() {
-        if !word_start(&name.stripped, byte_index, char, previous) {
-            previous = Some(char);
+        if word_start(utf16_index, char, previous) {
+            starts.push((byte_index, utf16_index, char));
+        }
+        utf16_index += char.len_utf16();
+        previous = Some(char);
+    }
+
+    let mut best: Option<f64> = None;
+    for (byte_index, start_utf16, start_char) in starts.iter().copied() {
+        if lowercase_char(start_char) != first {
             continue;
         }
-        let tail = &name.stripped[byte_index..].to_lowercase();
-        let mut term_chars = term.chars().peekable();
-        let mut positions = Vec::new();
-        let mut search_from = 0usize;
-        while let Some(term_char) = term_chars.next() {
-            let lowered = term_char.to_lowercase().next().unwrap_or(term_char);
-            let Some(relative) = tail[search_from..].find(lowered) else {
-                break;
-            };
-            let at = search_from + relative;
-            positions.push(at);
-            search_from = at + lowered.len_utf8();
-        }
-        if term_chars.peek().is_none()
-            && positions.len() == term.chars().count()
-            && !positions.is_empty()
+        let tail = &name.stripped[byte_index..];
+        let Some(result) = super::fuzzysort::fuzzysort_single_no_space(term, tail) else {
+            continue;
+        };
+        let first_utf16 = start_utf16 + result.indexes[0];
+        if starts
+            .iter()
+            .any(|(_, position, _)| *position == first_utf16)
         {
-            let span = positions.last().copied().unwrap_or(0) + 1 - positions[0];
-            let compactness = term.chars().count() as f64 / span.max(1) as f64;
-            let start_bonus = if positions[0] == 0 { 0.2 } else { 0.0 };
-            let score = 0.3 + 0.5 * compactness + start_bonus;
-            best = Some(best.map_or(score, |old: f64| old.max(score)));
+            best = Some(best.map_or(result.score, |old: f64| old.max(result.score)));
         }
-        previous = Some(char);
     }
     best
 }
@@ -171,7 +192,7 @@ fn term_score(term: &str, folded_term: &str, keys: &PreparedKeys) -> Option<f64>
             } else {
                 take(3.0);
             }
-        } else if let Some(score) = fuzzy_word_start_match(term, name) {
+        } else if let Some(score) = fuzzy_word_start_match(term, folded_term, name) {
             take(2.0 + score.min(0.99));
         }
     }
