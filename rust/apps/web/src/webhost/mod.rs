@@ -37,9 +37,10 @@ pub use assets::{
     APPLE_TOUCH_ICON_FILE, BootConfigInjectionHook, ConsumedManifestIcon, FAVICON_DARK_FILE,
     FAVICON_LIGHT_FILE, WEB_ASSET_MANIFEST_FILE, WebAssetError, WebAssetManifest, WebAssets,
     WebIconPurpose, WebManifestIcon, boot_config_injection, boot_config_injection_hook,
-    host_boot_config, load_web_assets, oracle_web_asset_manifest, parse_icon_sizes,
-    parse_web_asset_manifest, prepend_boot_config_injection, register_boot_config_injection,
-    validate_fixed_favicons, validate_index_asset_links,
+    dynamic_boot_config_injection_hook, host_boot_config, load_web_assets,
+    oracle_web_asset_manifest, parse_icon_sizes, parse_web_asset_manifest,
+    prepend_boot_config_injection, register_boot_config_injection,
+    register_dynamic_boot_config_injection, validate_fixed_favicons, validate_index_asset_links,
 };
 pub use security::{
     WEB_SHELL_CSP, WEB_SHELL_SECURITY_HEADERS, WebSecurityHeaders, inline_style_boot_error,
@@ -168,6 +169,7 @@ pub struct WebHostState {
     gateway: Option<Arc<TypertGatewayRuntime>>,
     assets: Option<Arc<AssetService>>,
     _static_seat: tokio::sync::Mutex<Option<RegistrationGuard>>,
+    _boot_config_seat: Option<RegistrationGuard>,
 }
 
 impl WebHostState {
@@ -210,7 +212,9 @@ impl WebHostState {
         let webserver = WebServer::new(config.webserver_config())?;
         let mut static_seat = None;
         let mut assets = None;
+        let mut boot_config_seat = None;
         if let Some(dist_index) = config.dist_index.clone() {
+            boot_config_seat = Some(assets::register_dynamic_boot_config_injection(&webserver));
             let installed = AssetService::install(webserver.clone(), dist_index)
                 .map_err(WebHostError::StaticRegistration)?;
             assets = Some(installed.service);
@@ -224,6 +228,7 @@ impl WebHostState {
             gateway,
             assets: assets.clone(),
             _static_seat: tokio::sync::Mutex::new(static_seat),
+            _boot_config_seat: boot_config_seat,
         });
         Ok((state, assets))
     }
