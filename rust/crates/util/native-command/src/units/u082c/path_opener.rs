@@ -487,8 +487,108 @@ fn normalize_windows_absolute(path: &str) -> String {
     output
 }
 
+fn remove_last_url_path_segment(output: &mut String) {
+    while output.ends_with('/') && !output.is_empty() {
+        output.pop();
+    }
+    if let Some(position) = output.rfind('/') {
+        output.truncate(position);
+    } else {
+        output.clear();
+    }
+}
+
+fn move_first_url_path_segment(input: &mut String, output: &mut String) {
+    let length = if input == "/" {
+        1
+    } else if input.starts_with('/') {
+        input[1..]
+            .find('/')
+            .map(|position| position + 1)
+            .unwrap_or(input.len())
+    } else {
+        input.find('/').unwrap_or(input.len())
+    };
+    output.push_str(&input[..length]);
+    input.drain(..length);
+}
+
+/// Apply the URL dot-segment removal algorithm without collapsing duplicate
+/// ordinary separators.
+fn remove_url_dot_segments(path: &str) -> String {
+    let mut input = path.to_string();
+    let mut output = String::new();
+    while !input.is_empty() {
+        if input.starts_with("../") {
+            input.drain(..3);
+        } else if input.starts_with("./") {
+            input.drain(..2);
+        } else if input.starts_with("/./") {
+            input.replace_range(..3, "/");
+        } else if input == "/." {
+            input.replace_range(.., "/");
+        } else if input.starts_with("/../") {
+            input.replace_range(..4, "/");
+            remove_last_url_path_segment(&mut output);
+        } else if input == "/.." {
+            input.replace_range(.., "/");
+            remove_last_url_path_segment(&mut output);
+        } else if input == "." || input == ".." {
+            input.clear();
+        } else {
+            move_first_url_path_segment(&mut input, &mut output);
+        }
+    }
+    output
+}
+
+fn finish_explorer_href(href: String) -> String {
+    href.replace(',', "%2C").replace('=', "%3D")
+}
+
+fn invalid_unc_path(path: &str, detail: &str) -> NativeCommandError {
+    NativeCommandError::invalid(format!(
+        "The argument 'path' must be a valid Windows file path: {detail}. Received {path}"
+    ))
+}
+
+/// Convert a backslash-introduced UNC path. Node does not resolve this form
+/// before URL conversion; the URL parser owns dot-segment removal, while the
+/// Windows conversion owns backslash replacement and host extraction.
+fn raw_unc_explorer_target(windows_path: &str) -> Result<String, NativeCommandError> {
+    let extended_unc = windows_path.starts_with("\\\\?\\UNC\\");
+    let prefix_length = if extended_unc { 8 } else { 2 };
+    let Some(hostname_end) = windows_path[prefix_length..]
+        .find('\\')
+        .map(|position| position + prefix_length)
+    else {
+        return Err(invalid_unc_path(windows_path, "Missing UNC resource path"));
+    };
+    if hostname_end == 2 {
+        return Err(invalid_unc_path(windows_path, "Empty UNC servername"));
+    }
+    let hostname = &windows_path[prefix_length..hostname_end];
+    let resource = windows_path[hostname_end..].replace('\\', "/");
+    let resource = remove_url_dot_segments(&resource);
+    if hostname == "?" {
+        // The device-prefix parser uses `?` as a sentinel rather than a real
+        // file-URL host. Its resource is then interpreted as a local drive path.
+        let local = resource.strip_prefix('/').unwrap_or(&resource);
+        let encoded = percent_encode_windows_url_path(local);
+        return Ok(finish_explorer_href(format!("file:///{encoded}")));
+    }
+    let encoded_host = encode_url_host(hostname);
+    let encoded_resource = percent_encode_windows_url_path(&resource);
+    Ok(finish_explorer_href(format!(
+        "file://{encoded_host}{encoded_resource}"
+    )))
+}
+
 /// Encode one Windows path as the target Explorer can receive intact.
-pub(crate) fn explorer_target(windows_path: &str) -> String {
+pub(crate) fn explorer_target(windows_path: &str) -> Result<String, NativeCommandError> {
+    if windows_path.starts_with("\\\\") {
+        return raw_unc_explorer_target(windows_path);
+    }
     let normalized = normalize_windows_absolute(windows_path);
     let href = if let Some(unc) = normalized.strip_prefix("//") {
         let (host, rest) = unc.split_once('/').unwrap_or((unc, ""));
@@ -508,7 +608,7 @@ pub(crate) fn explorer_target(windows_path: &str) -> String {
         }
         format!("file:///{encoded_path}")
     };
-    href.replace(',', "%2C").replace('=', "%3D")
+    Ok(finish_explorer_href(href))
 }
 
 /// Hand one target to Explorer, accepting its delegated-handoff exit code.
@@ -538,7 +638,8 @@ async fn open_windows_path(
     signal: &NativeCommandSignal,
     run: &dyn NativeCommandRunner,
 ) -> Result<(), NativeCommandError> {
-    run_explorer(&[explorer_target(path)], signal, run).await
+    let target = explorer_target(path)?;
+    run_explorer(&[target], signal, run).await
 }
 
 pub(crate) fn trim_trailing_crlf(text: &str) -> &str {
@@ -737,7 +838,7 @@ pub async fn reveal_native_path(
                 windows_path = translated.to_string();
             }
             run_explorer(
-                &["/select,".to_string(), explorer_target(&windows_path)],
+                &["/select,".to_string(), explorer_target(&windows_path)?],
                 signal,
                 run,
             )
@@ -762,6 +863,180 @@ pub async fn reveal_native_path(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::collections::VecDeque;
+    use std::future::Future;
+    use std::sync::Mutex;
+
+    use dsh_prelude::async_trait;
+
+    use super::super::runner::CommandOutput;
+
+    struct ScriptedRunner {
+        calls: Mutex<Vec<(String, Vec<String>, WindowVisibility)>>,
+        outputs: Mutex<VecDeque<Result<CommandOutput, NativeCommandError>>>,
+    }
+
+    impl ScriptedRunner {
+        fn new(outputs: Vec<Result<CommandOutput, NativeCommandError>>) -> Self {
+            Self {
+                calls: Mutex::new(Vec::new()),
+                outputs: Mutex::new(outputs.into()),
+            }
+        }
+
+        fn success(stdout: &str) -> Result<CommandOutput, NativeCommandError> {
+            Ok(CommandOutput {
+                stdout: stdout.to_string(),
+                stderr: String::new(),
+            })
+        }
+
+        fn calls(&self) -> Vec<(String, Vec<String>, WindowVisibility)> {
+            self.calls.lock().unwrap().clone()
+        }
+    }
+
+    #[async_trait]
+    impl NativeCommandRunner for ScriptedRunner {
+        async fn run(
+            &self,
+            command: &str,
+            args: &[String],
+            _signal: &NativeCommandSignal,
+            window: WindowVisibility,
+        ) -> Result<CommandOutput, NativeCommandError> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push((command.to_string(), args.to_vec(), window));
+            self.outputs
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| Self::success(""))
+        }
+    }
+
+    fn block_on_test(future: impl Future<Output = ()>) {
+        dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(future);
+    }
+
+    fn internals_for(
+        platform: &str,
+        runner: Arc<ScriptedRunner>,
+        env: ProcessEnv,
+        os_release: &str,
+    ) -> PathOpenerInternals {
+        PathOpenerInternals {
+            platform: Some(platform.to_string()),
+            os_release: Some(os_release.to_string()),
+            env: Some(env),
+            run: Some(runner),
+        }
+    }
+
+    #[test]
+    fn dispatches_mac_text_and_windows_explorer_commands() {
+        block_on_test(async {
+            let runner = Arc::new(ScriptedRunner::new(vec![ScriptedRunner::success("")]));
+            let internals = internals_for("darwin", runner.clone(), ProcessEnv::new(), "Darwin");
+            open_native_text_file(
+                "/Users/test/settings.yaml",
+                &NativeCommandSignal::new(),
+                &internals,
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                runner.calls(),
+                vec![(
+                    "open".to_string(),
+                    vec!["-t".to_string(), "/Users/test/settings.yaml".to_string()],
+                    WindowVisibility::Hidden
+                )]
+            );
+
+            let runner = Arc::new(ScriptedRunner::new(vec![ScriptedRunner::success("")]));
+            let internals = internals_for("win32", runner.clone(), ProcessEnv::new(), "Windows");
+            open_native_text_file(
+                "C:\\work\\settings.yaml",
+                &NativeCommandSignal::new(),
+                &internals,
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                runner.calls(),
+                vec![(
+                    "explorer.exe".to_string(),
+                    vec!["file:///C:/work/settings.yaml".to_string()],
+                    WindowVisibility::Visible
+                )]
+            );
+        });
+    }
+
+    #[test]
+    fn translates_wsl_paths_before_windows_handoff() {
+        block_on_test(async {
+            let runner = Arc::new(ScriptedRunner::new(vec![
+                ScriptedRunner::success("C:\\workspace\\page.html\r\n"),
+                ScriptedRunner::success(""),
+            ]));
+            let env = [("WSL_DISTRO_NAME".to_string(), "Ubuntu".to_string())]
+                .into_iter()
+                .collect();
+            let internals = internals_for("linux", runner.clone(), env, "generic");
+            open_native_path(
+                "/home/test/page.html",
+                &NativeCommandSignal::new(),
+                &internals,
+            )
+            .await
+            .unwrap();
+            assert_eq!(
+                runner.calls(),
+                vec![
+                    (
+                        "wslpath".to_string(),
+                        vec!["-w".to_string(), "/home/test/page.html".to_string()],
+                        WindowVisibility::Hidden
+                    ),
+                    (
+                        "explorer.exe".to_string(),
+                        vec!["file:///C:/workspace/page.html".to_string()],
+                        WindowVisibility::Visible
+                    )
+                ]
+            );
+        });
+    }
+
+    #[test]
+    fn accepts_explorer_delegate_exit_one() {
+        block_on_test(async {
+            let failure = NativeCommandError {
+                message: "delegated".to_string(),
+                code: Some(NativeCommandErrorCode::Exit(1)),
+                stdout: String::new(),
+                stderr: String::new(),
+            };
+            let runner = Arc::new(ScriptedRunner::new(vec![Err(failure)]));
+            let internals = internals_for("win32", runner, ProcessEnv::new(), "Windows");
+            open_native_path(
+                "C:\\work\\settings.yaml",
+                &NativeCommandSignal::new(),
+                &internals,
+            )
+            .await
+            .unwrap();
+        });
+    }
 
     #[test]
     fn encodes_explorer_targets() {
@@ -798,8 +1073,19 @@ mod tests {
             ),
             ("\\\\SERVER\\share\\a.txt", "file://server/share/a.txt"),
             ("\\\\[::1]\\share\\x.txt", "file://[::1]/share/x.txt"),
+            ("\\\\server\\share\\\\a.txt", "file://server/share//a.txt"),
+            (
+                "\\\\server\\share\\a\\..\\x.txt",
+                "file://server/share/x.txt",
+            ),
+            ("\\\\server\\share\\..\\x.txt", "file://server/x.txt"),
+            ("\\\\server\\share\\.\\x.txt", "file://server/share/x.txt"),
+            (
+                "\\\\?\\unc\\server\\share\\a.txt",
+                "file:///unc/server/share/a.txt",
+            ),
         ] {
-            assert_eq!(explorer_target(path), target, "{path}");
+            assert_eq!(explorer_target(path).unwrap(), target, "{path}");
         }
     }
 
