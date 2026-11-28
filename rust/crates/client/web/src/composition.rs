@@ -869,6 +869,16 @@ pub fn validate_static_manifest(manifest: &BrowserStaticManifest) -> Result<(), 
     Ok(())
 }
 
+/// Validate, install, and activate the complete static browser shell. Boot
+/// diagnostics remain available on the returned registry after success.
+pub fn activate_static_browser_shell() -> Result<BrowserModuleRegistry, String> {
+    let manifest = static_browser_manifest();
+    validate_static_manifest(&manifest)?;
+    let mut registry = install_static_browser_shell(&manifest)?;
+    registry.activate_all()?;
+    Ok(registry)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

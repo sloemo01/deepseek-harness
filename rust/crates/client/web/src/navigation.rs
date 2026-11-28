@@ -7,6 +7,8 @@
 //! renderers.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::future::Future;
+use std::pin::Pin;
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 
@@ -303,6 +305,195 @@ pub enum NavigationEffect {
         session_id: SessionId,
         title: String,
     },
+}
+
+/// Future type used by WASM navigation adapters. It intentionally does not
+/// require `Send`; browser hosts commonly execute plugin work on one thread.
+pub type NavigationFuture<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+
+fn unsupported_navigation_operation(name: &'static str) -> String {
+    format!("navigation backend does not implement {name}")
+}
+
+/// Backend capability seam consumed by [`execute_navigation_effect`]. API
+/// object-layer adapters implement the operations they support; unsupported
+/// operations fail loudly rather than silently dropping user actions.
+pub trait BrowserNavigationBackend {
+    fn search_sessions(
+        &self,
+        _query: String,
+        _generation: u64,
+    ) -> NavigationFuture<'_, Result<Vec<SessionSearchHit>, String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("session search")) })
+    }
+
+    fn open_session(&self, _session_id: SessionId) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("open session")) })
+    }
+
+    fn fork_session(
+        &self,
+        _session_id: SessionId,
+        _at_seq: Option<i64>,
+        _increase_title: bool,
+    ) -> NavigationFuture<'_, Result<SessionId, String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("fork session")) })
+    }
+
+    fn open_path(
+        &self,
+        _session_id: SessionId,
+        _path: String,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("open path")) })
+    }
+
+    fn new_session(
+        &self,
+        _workspace_id: Option<WorkspaceId>,
+    ) -> NavigationFuture<'_, Result<SessionId, String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("new session")) })
+    }
+
+    fn delete_workspace(
+        &self,
+        _workspace_id: WorkspaceId,
+        _member_session_ids: Vec<SessionId>,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("delete workspace")) })
+    }
+
+    fn reorder_workspace(
+        &self,
+        _workspace_id: WorkspaceId,
+        _before_workspace_id: Option<WorkspaceId>,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("reorder workspace")) })
+    }
+
+    fn reorder_session(
+        &self,
+        _session_id: SessionId,
+        _before_session_id: Option<SessionId>,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("reorder session")) })
+    }
+
+    fn rename_workspace(
+        &self,
+        _workspace_id: WorkspaceId,
+        _title: String,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("rename workspace")) })
+    }
+
+    fn rename_session(
+        &self,
+        _session_id: SessionId,
+        _title: String,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("rename session")) })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum NavigationEffectOutcome {
+    Completed,
+    SearchResults {
+        generation: u64,
+        hits: Vec<SessionSearchHit>,
+    },
+    SessionCreated {
+        session_id: SessionId,
+    },
+    SessionForked {
+        session_id: SessionId,
+    },
+}
+
+/// Execute one controller effect against the object-layer backend. Search and
+/// cancellation keep generation identity at the effect boundary so callers can
+/// feed [`NavigationController::apply_search_results`] without reconstructing
+/// race metadata.
+pub async fn execute_navigation_effect<B>(
+    backend: &B,
+    effect: &NavigationEffect,
+) -> Result<NavigationEffectOutcome, String>
+where
+    B: BrowserNavigationBackend + ?Sized,
+{
+    match effect {
+        NavigationEffect::OpenSession { session_id } => {
+            backend.open_session(session_id.clone()).await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::ForkSession {
+            session_id,
+            at_seq,
+            increase_title,
+        } => backend
+            .fork_session(session_id.clone(), *at_seq, *increase_title)
+            .await
+            .map(|session_id| NavigationEffectOutcome::SessionForked { session_id }),
+        NavigationEffect::OpenPath { session_id, path } => {
+            backend.open_path(session_id.clone(), path.clone()).await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::NewSession { workspace_id } => backend
+            .new_session(workspace_id.clone())
+            .await
+            .map(|session_id| NavigationEffectOutcome::SessionCreated { session_id }),
+        NavigationEffect::SearchSessions { query, generation } => backend
+            .search_sessions(query.clone(), *generation)
+            .await
+            .map(|hits| NavigationEffectOutcome::SearchResults {
+                generation: *generation,
+                hits,
+            }),
+        NavigationEffect::CancelSearch { .. } => Ok(NavigationEffectOutcome::Completed),
+        NavigationEffect::DeleteWorkspace {
+            workspace_id,
+            member_session_ids,
+        } => {
+            backend
+                .delete_workspace(workspace_id.clone(), member_session_ids.clone())
+                .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::ReorderWorkspace {
+            workspace_id,
+            before_workspace_id,
+        } => {
+            backend
+                .reorder_workspace(workspace_id.clone(), before_workspace_id.clone())
+                .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::ReorderSession {
+            session_id,
+            before_session_id,
+        } => {
+            backend
+                .reorder_session(session_id.clone(), before_session_id.clone())
+                .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::RenameWorkspace {
+            workspace_id,
+            title,
+        } => {
+            backend
+                .rename_workspace(workspace_id.clone(), title.clone())
+                .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::RenameSession { session_id, title } => {
+            backend
+                .rename_session(session_id.clone(), title.clone())
+                .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1128,6 +1319,43 @@ mod tests {
                 session_id: "s".into(),
                 path: "/tmp/s".into()
             }]
+        );
+    }
+
+    struct ForkBackend;
+
+    impl BrowserNavigationBackend for ForkBackend {
+        fn fork_session(
+            &self,
+            session_id: SessionId,
+            at_seq: Option<i64>,
+            increase_title: bool,
+        ) -> NavigationFuture<'_, Result<SessionId, String>> {
+            Box::pin(async move {
+                assert_eq!(session_id, "s");
+                assert_eq!(at_seq, Some(4));
+                assert!(increase_title);
+                Ok("forked".to_owned())
+            })
+        }
+    }
+
+    #[test]
+    fn effect_executor_preserves_fork_outcome_identity() {
+        let outcome = dsh_prelude::futures::executor::block_on(execute_navigation_effect(
+            &ForkBackend,
+            &NavigationEffect::ForkSession {
+                session_id: "s".into(),
+                at_seq: Some(4),
+                increase_title: true,
+            },
+        ))
+        .unwrap();
+        assert_eq!(
+            outcome,
+            NavigationEffectOutcome::SessionForked {
+                session_id: "forked".into()
+            }
         );
     }
 }
