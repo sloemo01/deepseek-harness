@@ -11,25 +11,32 @@ use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
     register_central_definitions,
 };
+use dsh_client_ui_chat::units::u115a::transcript::{Row, render_row, rows};
+use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
-use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
+use dsh_client_ui_sidebar_right::units::u161a::{SidebarRightController, SidebarRightView};
+use dsh_client_ui_workspace::units::u163a::{
+    WorkspaceBrowser, WorkspaceBrowserEvent, WorkspaceBrowserSnapshot,
+};
+use dsh_ui_prelude::components::{icon_button, list_scroll_area, truncated};
+use dsh_ui_prelude::composer::{ComposerInput, ComposerInputEvent, Draft};
 use dsh_ui_prelude::gpui::{
-    self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
-    ListAlignment, ListState, MouseButton, ScrollHandle, SharedString, Subscription, Window,
-    actions, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
+    self, App, Application, Context, Entity, FocusHandle, Focusable, FontWeight, KeyBinding,
+    KeyDownEvent, ListAlignment, ListState, MouseButton, ScrollHandle, SharedString, Subscription,
+    Window, actions, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
 use dsh_ui_prelude::metrics::{composer as cm, conversation as conv, radius, sidebar as sb};
-use dsh_ui_prelude::theme::TextToken;
+use dsh_ui_prelude::serde_json::json;
 use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
 use dsh_ui_prelude::{
-    ActiveTheme, Appearance, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale,
-    Localize, Platform, Theme, WindowDragRegion, icon,
+    ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
+    Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
-use resilience::{BoundedResidentHistory, ResidencyLimits, append_limited};
+use resilience::ResidencyLimits;
 
 actions!(
     dsh,
@@ -44,44 +51,41 @@ actions!(
     ]
 );
 
-#[derive(Clone)]
-struct Message {
-    from_user: bool,
-    body: SharedString,
+fn row_resident_bytes(row: &Row) -> usize {
+    let text_bytes = match row {
+        Row::User { text, .. }
+        | Row::Assistant { text, .. }
+        | Row::Reasoning { text, .. }
+        | Row::Notice { text, .. }
+        | Row::Error { text, .. } => text.len(),
+        Row::Process { title, running, .. } => {
+            title.len() + running.as_ref().map_or(0, String::len)
+        }
+    };
+    std::mem::size_of::<Row>() + text_bytes
 }
 
 struct HarnessShell {
     sidebar_open: bool,
     sidebar_width: f32,
     last_viewport: f32,
-    composer_focus: FocusHandle,
+    composer: Entity<ComposerInput>,
+    workspace_browser: Entity<WorkspaceBrowser>,
+    right_sidebar: Entity<SidebarRightView>,
+    workspace_snapshot: WorkspaceBrowserSnapshot,
+    workspace_dirty: bool,
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
-    draft: String,
-    title: Option<SharedString>,
-    history: BoundedResidentHistory<Message>,
+    conversation: ConversationAssembler,
+    next_event_seq: u64,
+    session_title: Option<SharedString>,
     transcript_list: ListState,
+    transcript_limits: ResidencyLimits,
     sidebar_scroll: ScrollHandle,
-    /// Central workflow/subagent Conversation Definition effects, kept alive
-    /// for the shell's lifetime exactly as Cordis effects own the oracle
-    /// plugin registrations.
     _central_effects: CentralWorkflowEffects,
-    /// Definition-driven engine folding this session's events into keyed
-    /// Conversation nodes. Fed through [`HarnessShell::apply_session_events`]
-    /// by the backend-connection lane.
     central_engine: CentralConversationEngine,
-    /// Live workflow-run panel entities keyed by Conversation node key, so
-    /// disclosure state survives re-renders exactly as keyed React elements
-    /// preserve it.
-    workflow_panels: HashMap<String, gpui::Entity<WorkflowRunPanel>>,
-    /// Session identity of the shell's foreground conversation. The
-    /// backend-connection lane owns real session identity; until it binds,
-    /// the shell-local conversation uses this placeholder and never persists
-    /// navigation or projection state under it.
+    workflow_panels: HashMap<String, Entity<WorkflowRunPanel>>,
     session_id: SessionId,
-    /// Navigation intents produced by subagent surfaces. The
-    /// workspace/session-owner lane drains this mailbox when it binds; the
-    /// shell records rather than drops them so no user gesture is lost.
     pending_navigations: Rc<RefCell<Vec<SubagentAddress>>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -93,8 +97,53 @@ impl HarnessShell {
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
             cx.notify();
         });
-        let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
+        let composer = cx.new(|cx| {
+            ComposerInput::new(
+                Draft::new(""),
+                cx.t(ns::CONVERSATION, "placeholder.hero"),
+                cx,
+            )
+        });
+        let composer_focus = composer.read(cx).focus_handle(cx);
         window.focus(&composer_focus);
+        let composer_events = cx.subscribe(&composer, |this, input, event, cx| {
+            if matches!(event, ComposerInputEvent::Submit { .. }) {
+                this.submit_composer(cx);
+                input.update(cx, |input, cx| {
+                    input.set_draft(Draft::new(""), cx);
+                    input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.default"), cx);
+                });
+            }
+        });
+        let workspace_snapshot = WorkspaceBrowserSnapshot {
+            empty: true,
+            ..WorkspaceBrowserSnapshot::default()
+        };
+        let workspace_browser =
+            cx.new(|cx| WorkspaceBrowser::new(workspace_snapshot.clone(), false, window, cx));
+        let mut right_controller = SidebarRightController::new("local-session");
+        right_controller.hide();
+        let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
+        let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
+            match event {
+                WorkspaceBrowserEvent::NewSession => this.reset_session(cx),
+                WorkspaceBrowserEvent::SetGroupExpanded { key, expanded } => {
+                    this.set_workspace_group_expanded(key, *expanded, cx);
+                }
+                WorkspaceBrowserEvent::OpenSession(session) => {
+                    this.select_workspace_session(session, cx);
+                }
+                WorkspaceBrowserEvent::SearchChanged(query) => {
+                    this.workspace_snapshot.searching = false;
+                    this.publish_workspace_snapshot(cx);
+                    let _ = query;
+                }
+                WorkspaceBrowserEvent::ArchivedSessionRequested(_)
+                | WorkspaceBrowserEvent::AddWorkspace
+                | WorkspaceBrowserEvent::ClearSearch => {}
+            }
+            cx.notify();
+        });
         let registry = DefinitionRegistry::new();
         let central_effects = register_central_definitions(&registry)
             .expect("central workflow definitions register once");
@@ -103,28 +152,31 @@ impl HarnessShell {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
-            composer_focus,
+            composer,
+            workspace_browser,
+            right_sidebar,
+            workspace_snapshot,
+            workspace_dirty: false,
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
-            draft: String::new(),
-            title: None,
-            history: BoundedResidentHistory::new(ResidencyLimits::default()),
+            conversation: ConversationAssembler::new(),
+            next_event_seq: 1,
+            session_title: None,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
+            transcript_limits: ResidencyLimits::default(),
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
             workflow_panels: HashMap::new(),
             session_id: SessionId("local".to_owned()),
             pending_navigations: Rc::new(RefCell::new(Vec::new())),
-            _subscriptions: vec![appearance],
+            _subscriptions: vec![appearance, composer_events, workspace_events],
         }
     }
 
     /// Fold durable session events into the central Conversation engine and
-    /// synchronize the keyed node surfaces. This is the ingestion seam the
-    /// backend-connection lane feeds with real session events; events must
-    /// form one contiguous window in ascending sequence order, matching the
-    /// oracle assembler contract.
+    /// synchronize keyed workflow surfaces. Remote session wiring uses this
+    /// seam for a contiguous event window.
     pub fn apply_session_events(
         &mut self,
         events: Vec<CentralEvent>,
@@ -132,18 +184,13 @@ impl HarnessShell {
         cx: &mut Context<Self>,
     ) {
         if let Err(error) = self.central_engine.replace_window(events) {
-            // The oracle propagates definition failures loudly; the shell
-            // surfaces them instead of swallowing them into a blank view.
             eprintln!("dsh-gpui: conversation engine rejected window: {error}");
         }
         self.sync_workflow_panels(window, cx);
         cx.notify();
     }
 
-    /// Append one contiguous live tail event, the streaming counterpart of
-    /// [`HarnessShell::apply_session_events`].
-    // Consumed by the backend-connection lane's live event stream; the seam
-    // predates its consumer by design in this lane.
+    /// Append one contiguous live tail event to the central engine.
     #[allow(dead_code)]
     pub fn append_session_event(
         &mut self,
@@ -163,9 +210,6 @@ impl HarnessShell {
         }
     }
 
-    /// Create or update one keyed workflow-run panel entity per materialized
-    /// node and retire entities whose nodes vanished. Entity identity follows
-    /// the node key exactly as the React keyed renderer's identity does.
     fn sync_workflow_panels(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let nodes = self.central_engine.view_nodes("chat");
         let mut live = std::collections::HashSet::new();
@@ -197,10 +241,8 @@ impl HarnessShell {
         self.workflow_panels.retain(|key, _| live.contains(key));
     }
 
-    /// Drain recorded subagent-navigation intents. The workspace lane owns
-    /// the real `openSession` behavior; until it binds, the shell exposes the
-    /// intents rather than dropping user gestures.
-    // Consumed by the workspace/session-owner lane when it binds.
+    /// Drain recorded subagent-navigation intents for the workspace/session
+    /// owner once real session navigation is bound.
     #[allow(dead_code)]
     pub fn take_pending_navigations(&self) -> Vec<SubagentAddress> {
         std::mem::take(&mut *self.pending_navigations.borrow_mut())
@@ -220,97 +262,87 @@ impl HarnessShell {
         }
     }
 
-    fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
-        self.history.clear();
-        self.title = None;
-        self.draft.clear();
+    fn reset_session(&mut self, cx: &mut Context<Self>) {
+        self.conversation = ConversationAssembler::new();
+        self.next_event_seq = 1;
+        self.session_title = None;
         self.transcript_list.reset(0);
-        // A new foreground conversation starts an empty event window; keyed
-        // node entities retire with it exactly as the oracle renderer unmounts
-        // the previous session's nodes.
         if let Err(error) = self.central_engine.replace_window(Vec::new()) {
             eprintln!("dsh-gpui: conversation engine reset failed: {error}");
         }
         self.workflow_panels.clear();
-        window.focus(&self.composer_focus);
+        self.composer.update(cx, |input, cx| {
+            input.set_draft(Draft::new(""), cx);
+            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
+        });
+    }
+
+    fn publish_workspace_snapshot(&mut self, cx: &mut Context<Self>) {
+        self.workspace_dirty = true;
+        cx.notify();
+    }
+
+    fn set_workspace_group_expanded(&mut self, key: &str, expanded: bool, cx: &mut Context<Self>) {
+        for group in &mut self.workspace_snapshot.groups {
+            if group.key == key {
+                group.expanded = expanded;
+            }
+        }
+        self.publish_workspace_snapshot(cx);
+    }
+
+    fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.workspace_snapshot.selected_session = Some(session.to_owned());
+        self.publish_workspace_snapshot(cx);
+    }
+
+    fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
+        self.reset_session(cx);
+        let focus = self.composer.read(cx).focus_handle(cx);
+        window.focus(&focus);
+        cx.notify();
+    }
+
+    fn submit_composer(&mut self, cx: &mut Context<Self>) {
+        let body = self.composer.read(cx).draft().text().trim().to_owned();
+        if body.is_empty() {
+            return;
+        }
+        let seq = self.next_event_seq;
+        self.next_event_seq += 1;
+        let time = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as i64)
+            .unwrap_or(0);
+        let data = json!({
+            "id": format!("local-{seq}"),
+            "content": [{ "type": "text", "text": body.clone() }],
+            "source": { "kind": "user" }
+        });
+        self.conversation.apply(&Event {
+            kind: "user/message".into(),
+            seq,
+            time,
+            data: data.clone(),
+        });
+        if let Err(error) =
+            self.central_engine
+                .append(CentralEvent::durable("user/message", seq, time, data))
+        {
+            eprintln!("dsh-gpui: conversation engine rejected event: {error}");
+        }
+        if self.session_title.is_none() {
+            self.session_title = Some(body.into());
+        }
         cx.notify();
     }
 
     fn send(&mut self, _: &SendMessage, _: &mut Window, cx: &mut Context<Self>) {
-        let body = self.draft.trim().to_string();
-        if body.is_empty() {
-            return;
-        }
-        let bytes = body.len() + std::mem::size_of::<Message>();
-        let body: SharedString = body.into();
-        if self.title.is_none() {
-            self.title = Some(body.clone());
-        }
-        let evicted_before = self.history.evicted();
-        self.history.push(
-            Message {
-                from_user: true,
-                body,
-            },
-            bytes,
-        );
-        let evicted = self.history.evicted();
-        if evicted != evicted_before {
-            eprintln!(
-                "dsh-gpui: transcript window holds {} messages/{} bytes after evicting {} messages/{} bytes",
-                self.history.len(),
-                self.history.resident_bytes(),
-                evicted.items,
-                evicted.bytes
-            );
-        }
-        self.transcript_list.reset(self.history.len());
-        self.draft.clear();
-        cx.notify();
-    }
-
-    fn composer_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        let ks = &event.keystroke;
-        if ks.modifiers.platform || ks.modifiers.control {
-            return;
-        }
-        match ks.key.as_str() {
-            "enter" if ks.modifiers.shift => {
-                append_limited(
-                    &mut self.draft,
-                    "\n",
-                    self.history
-                        .max_item_bytes()
-                        .saturating_sub(std::mem::size_of::<Message>()),
-                );
-            }
-            "enter" => return self.send(&SendMessage, window, cx),
-            "backspace" => {
-                self.draft.pop();
-            }
-            "tab" | "escape" => return,
-            _ => match &ks.key_char {
-                Some(ch) => {
-                    append_limited(
-                        &mut self.draft,
-                        ch,
-                        self.history
-                            .max_item_bytes()
-                            .saturating_sub(std::mem::size_of::<Message>()),
-                    );
-                }
-                None => return,
-            },
-        }
-        cx.stop_propagation();
-        cx.notify();
-    }
-
-    fn text(token: TextToken) -> gpui::Div {
-        div()
-            .text_size(px(token.size))
-            .line_height(px(token.line_height))
-            .font_weight(token.weight)
+        self.submit_composer(cx);
+        self.composer.update(cx, |input, cx| {
+            input.set_draft(Draft::new(""), cx);
+            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.default"), cx);
+        });
     }
 
     fn sidebar_toggle(&self, wide: bool, cx: &mut Context<Self>) -> impl IntoElement {
@@ -524,21 +556,31 @@ impl HarnessShell {
                         .mb(px(6.0))
                         .child(self.new_session_button(true, cx)),
                 )
-                .child(scroll_area(
-                    "sidebar-scroll",
-                    &self.sidebar_scroll,
-                    Elevation::L2,
-                    div().flex().flex_col().px(px(sb::PAINT_INSET)).child(
-                        div()
-                            .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
-                            .pt(px(12.0))
-                            .text_size(px(12.0))
-                            .line_height(px(20.0))
-                            .text_color(p.alias_label_tertiary)
-                            .child(truncated(navigation)),
-                    ),
-                    cx,
-                ))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_h_0()
+                        .px(px(sb::PAINT_INSET))
+                        .child(
+                            div()
+                                .px(px(sb::ROW_PADDING - sb::PAINT_INSET))
+                                .pt(px(12.0))
+                                .text_size(px(12.0))
+                                .line_height(px(20.0))
+                                .text_color(p.alias_label_tertiary)
+                                .child(truncated(navigation)),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .flex_1()
+                                .min_h_0()
+                                .child(self.workspace_browser.clone()),
+                        ),
+                )
         } else {
             div()
                 .flex()
@@ -565,7 +607,7 @@ impl HarnessShell {
         &self,
         hero: bool,
         column: f32,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let theme = cx.theme();
@@ -573,41 +615,7 @@ impl HarnessShell {
         let token = theme.typography.composer();
         let family = theme.typography.text_family.clone();
         let shadow = theme.elevation_soft(p.alias_border_l2);
-        let focused = self.composer_focus.is_focused(window);
-        let placeholder = cx.t(
-            ns::CONVERSATION,
-            if hero {
-                "placeholder.hero"
-            } else {
-                "placeholder.default"
-            },
-        );
-        let empty = self.draft.is_empty();
-        let caret = || {
-            div()
-                .flex_none()
-                .w(px(1.5))
-                .h(px(token.size + 4.0))
-                .bg(p.alias_state_business_primary)
-        };
-        let lines: Vec<_> = self
-            .draft
-            .split('\n')
-            .map(|l| SharedString::from(l.to_string()))
-            .collect();
-        let last = lines.len().saturating_sub(1);
-        let text = div()
-            .flex()
-            .flex_col()
-            .text_color(p.alias_label_primary)
-            .children(lines.into_iter().enumerate().map(|(i, line)| {
-                div()
-                    .flex()
-                    .items_center()
-                    .min_h(px(token.line_height))
-                    .child(line)
-                    .when(focused && i == last, |row| row.child(caret()))
-            }));
+        let empty = self.composer.read(cx).draft().text().is_empty();
         let input = div()
             .relative()
             .min_h(px(if hero {
@@ -621,17 +629,8 @@ impl HarnessShell {
             .pr(px(cm::INPUT_PADDING.1))
             .pl(px(cm::INPUT_PADDING.3))
             .font_family(family)
-            .child(text)
-            .when(empty, |el| {
-                el.child(
-                    truncated(placeholder)
-                        .absolute()
-                        .top(px(cm::INPUT_PADDING.0))
-                        .left(px(cm::INPUT_PADDING.3 + if focused { 2.0 } else { 0.0 }))
-                        .right(px(cm::INPUT_PADDING.1))
-                        .text_color(p.alias_label_caption),
-                )
-            });
+            .text_color(p.alias_label_primary)
+            .child(self.composer.clone());
         let round = |id: &'static str, glyph: &'static str, bg, fg| {
             div()
                 .id(id)
@@ -666,12 +665,11 @@ impl HarnessShell {
             .shadow(shadow)
             .text_size(px(token.size))
             .line_height(px(token.line_height))
-            .track_focus(&self.composer_focus)
-            .on_key_down(cx.listener(Self::composer_key))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, _, window, cx| {
-                    window.focus(&this.composer_focus);
+                cx.listener(move |this, _, window, cx| {
+                    let focus = this.composer.read(cx).focus_handle(cx);
+                    window.focus(&focus);
                     cx.notify();
                 }),
             )
@@ -706,15 +704,22 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
+        let snapshot = self.conversation.snapshot();
         let workflow_nodes = self.central_engine.view_nodes("chat");
-        let blank = self.history.is_empty() && workflow_nodes.is_empty();
+        let blank =
+            snapshot.nodes.is_empty() && snapshot.streaming.is_none() && workflow_nodes.is_empty();
+        let chat_language = cx
+            .try_global::<Catalog>()
+            .map_or(Locale::En, |catalog| catalog.locale())
+            .code();
+        let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
         } else {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
         let title: SharedString = self
-            .title
+            .session_title
             .clone()
             .unwrap_or_else(|| cx.t(ns::SIDEBAR, "session.new.label"));
         let header = div()
@@ -746,8 +751,22 @@ impl HarnessShell {
                         ),
                 )
             })
+            .child(div().flex_1())
+            .when(!right_expanded, |h| {
+                h.child(
+                    icon_button("expand-right-sidebar", "panel-left-outline", 16.0, cx).on_click(
+                        cx.listener(|this, _, _, cx| {
+                            this.right_sidebar.update(cx, |view, cx| {
+                                view.controller.toggle_expanded();
+                                cx.notify();
+                            });
+                            cx.notify();
+                        }),
+                    ),
+                )
+            })
             .when(platform.has_custom_titlebar(), |h| {
-                h.child(div().flex_1()).child(windows_caption_controls(cx))
+                h.child(windows_caption_controls(cx))
             });
         let body = if blank {
             div()
@@ -807,47 +826,37 @@ impl HarnessShell {
                 .into_any_element()
         } else {
             let width = conv::chat_content_width(column);
-            let base = typography.markdown_base();
-            let rows: Vec<Message> = self.history.iter().cloned().collect();
-            let message_count = rows.len();
-            // Keyed Conversation nodes render in anchor order after the bounded
-            // message rows until full sequence interleaving is wired. Sharing
-            // the virtual list keeps large transcripts bounded instead of
-            // rematerializing every message row.
+            let mut transcript_rows = Vec::new();
+            let mut resident_bytes = 0usize;
+            for row in rows(&snapshot, chat_language).into_iter().rev() {
+                let row_bytes = row_resident_bytes(&row);
+                if transcript_rows.len() >= self.transcript_limits.max_items
+                    || resident_bytes + row_bytes > self.transcript_limits.max_bytes
+                {
+                    break;
+                }
+                resident_bytes += row_bytes;
+                transcript_rows.push(row);
+            }
+            transcript_rows.reverse();
             let workflow_rows: Vec<_> = workflow_nodes
                 .iter()
                 .filter_map(|node| self.workflow_panels.get(&node.key).cloned())
                 .collect();
-            let row_count = message_count + workflow_rows.len();
+            let chat_row_count = transcript_rows.len();
+            let row_count = chat_row_count + workflow_rows.len();
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
             }
-            let transcript_rows = gpui::list(self.transcript_list.clone(), move |index, _, _| {
-                let row = if index < message_count {
-                    let message = rows[index].clone();
-                    let row = div().flex().w(px(width)).max_w(relative(1.0));
-                    let text = Self::text(base)
-                        .text_color(p.alias_label_primary)
-                        .child(message.body.clone());
-                    let row = if message.from_user {
-                        row.justify_end().child(
-                            text.max_w(relative(0.8))
-                                .px(px(12.0))
-                                .py(px(8.0))
-                                .rounded(px(radius::MD))
-                                .bg(p.specific_bubble),
-                        )
-                    } else {
-                        row.child(text)
-                    };
-                    row.into_any_element()
+            let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
+                let row = if index < chat_row_count {
+                    render_row(&transcript_rows[index], cx)
                 } else {
-                    let entity = workflow_rows[index - message_count].clone();
                     div()
                         .flex()
-                        .w(px(width))
-                        .max_w(relative(1.0))
-                        .child(entity)
+                        .flex_col()
+                        .w_full()
+                        .child(workflow_rows[index - chat_row_count].clone())
                         .into_any_element()
                 };
                 div()
@@ -856,7 +865,14 @@ impl HarnessShell {
                     .w_full()
                     .pt(px(if index == 0 { 16.0 } else { 8.0 }))
                     .pb(px(if index + 1 == row_count { 16.0 } else { 8.0 }))
-                    .child(row)
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .w(px(width))
+                            .max_w(relative(1.0))
+                            .child(row),
+                    )
                     .into_any_element()
             })
             .w_full()
@@ -869,7 +885,7 @@ impl HarnessShell {
                 .child(list_scroll_area(
                     &self.transcript_list,
                     Elevation::L1,
-                    transcript_rows,
+                    transcript_list,
                     cx,
                 ))
                 .child(
@@ -895,6 +911,14 @@ impl HarnessShell {
 
 impl Render for HarnessShell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.workspace_dirty {
+            self.workspace_dirty = false;
+            let snapshot = self.workspace_snapshot.clone();
+            self.workspace_browser.update(cx, |browser, cx| {
+                browser.replace_snapshot(snapshot, window, cx);
+            });
+        }
+        self.sync_workflow_panels(window, cx);
         let viewport = f32::from(window.viewport_size().width);
         if layout::should_auto_collapse(self.last_viewport, viewport) {
             self.sidebar_open = false;
@@ -912,7 +936,15 @@ impl Render for HarnessShell {
         } else {
             layout::SIDEBAR_COLLAPSED
         };
-        let columns = layout::compute_columns(viewport, requested, 0.0, collapsed, false);
+        let rightbar = {
+            let controller = &self.right_sidebar.read(cx).controller;
+            if controller.is_expanded() {
+                controller.layout.width
+            } else {
+                0.0
+            }
+        };
+        let columns = layout::compute_columns(viewport, requested, rightbar, collapsed, false);
         let theme = cx.theme();
         let p = theme.palette;
         let background = theme.window_background();
@@ -943,6 +975,9 @@ impl Render for HarnessShell {
             root = root.child(self.sidebar(columns.sidebar, false, cx));
         }
         root = root.child(self.conversation(columns.center, window, cx));
+        if columns.rightbar > 0.0 {
+            root = root.child(self.right_sidebar.clone());
+        }
         if drawer && self.sidebar_open {
             let width = layout::SIDEBAR_DEFAULT.min(viewport);
             root = root
@@ -1027,73 +1062,11 @@ fn open_main_window(cx: &mut App) {
     let platform = Platform::current();
     let title = cx.t(ns::COMMON, "brand.localBuild");
     let options = main_window_options(cx, platform, title);
-    let window = cx
-        .open_window(options, |window, cx| {
-            cx.new(|cx| HarnessShell::new(window, cx))
-        })
-        .expect("open main window");
+    cx.open_window(options, |window, cx| {
+        cx.new(|cx| HarnessShell::new(window, cx))
+    })
+    .expect("open main window");
     apply_sidebar_vibrancy_material();
-    // Keyless recorded-session replay seam: `DSH_SESSION_EVENTS_JSONL` names
-    // one committed session JSONL (the snapshots/session format). The shell
-    // folds it through the real central Conversation engine, so workflow-run
-    // surfaces render their exact durable behavior without a backend. This
-    // is the same ingestion path the backend-connection lane feeds live.
-    if let Ok(path) = std::env::var("DSH_SESSION_EVENTS_JSONL") {
-        match load_session_jsonl(&path) {
-            Ok(events) => {
-                let count = events.len();
-                let _ = window.update(cx, |shell, window, cx| {
-                    shell.apply_session_events(events, window, cx);
-                });
-                eprintln!("dsh-gpui: replayed {count} session events from {path}");
-            }
-            Err(error) => {
-                eprintln!("dsh-gpui: failed to load session events from {path}: {error}");
-            }
-        }
-    }
-}
-
-/// Parse one committed session JSONL into central engine events. Lines carry
-/// no explicit sequence column in the durable format; the contiguous line
-/// order is the sequence, and absent times default to zero exactly as an
-/// in-memory replay window supplies them.
-fn load_session_jsonl(path: &str) -> Result<Vec<CentralEvent>, String> {
-    let content = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
-    let mut events = Vec::new();
-    for (index, line) in content.lines().enumerate() {
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
-        }
-        let value: dsh_ui_prelude::serde_json::Value =
-            dsh_ui_prelude::serde_json::from_str(line)
-                .map_err(|error| format!("line {}: {error}", index + 1))?;
-        let Some(type_name) = value.get("type").and_then(|type_| type_.as_str()) else {
-            continue;
-        };
-        // The session header row is file metadata, not a Session event.
-        if type_name == "session" {
-            continue;
-        }
-        let data = value
-            .get("data")
-            .cloned()
-            .unwrap_or(dsh_ui_prelude::serde_json::Value::Null);
-        let time = value
-            .get("time")
-            .and_then(|time| time.as_i64())
-            .unwrap_or(0);
-        let surface_op = value
-            .get("surfaceOp")
-            .and_then(|op| op.as_str())
-            .map(str::to_owned);
-        events.push(
-            CentralEvent::durable(type_name, events.len() as u64 + 1, time, data)
-                .with_surface_op(surface_op),
-        );
-    }
-    Ok(events)
 }
 
 /// Focus or recreate the primary window, never during quit.

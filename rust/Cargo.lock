@@ -1943,6 +1943,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dsh-client-central-workflows"
+version = "0.0.0"
+dependencies = [
+ "dsh-client-ui-deliverables",
+ "dsh-client-ui-workflow-run",
+ "dsh-prelude",
+ "dsh-ui-prelude",
+ "serde",
+]
+
+[[package]]
 name = "dsh-client-config"
 version = "0.0.0"
 dependencies = [
@@ -3853,6 +3864,12 @@ name = "dsh-gpui"
 version = "0.0.0"
 dependencies = [
  "cocoa 0.26.0",
+ "dsh-client-central-workflows",
+ "dsh-client-ui-chat",
+ "dsh-client-ui-conversation",
+ "dsh-client-ui-sidebar-right",
+ "dsh-client-ui-workflow-run",
+ "dsh-client-ui-workspace",
  "dsh-host",
  "dsh-ui-prelude",
  "gpui",

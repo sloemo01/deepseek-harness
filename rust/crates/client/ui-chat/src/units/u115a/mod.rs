@@ -7,14 +7,18 @@
 //! supply persistence, session events, scroll handles, and action dispatch.
 
 pub mod format;
+pub mod l10n;
 pub mod locale;
 mod locale_data;
+pub mod locales;
 pub mod markdown_view;
 pub mod model;
+pub mod process;
 pub mod projection;
 pub mod scroll;
 pub mod settings;
 pub mod store;
+pub mod transcript;
 pub mod view;
 
 pub use format::*;
