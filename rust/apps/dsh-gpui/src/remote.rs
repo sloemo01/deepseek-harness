@@ -17,8 +17,9 @@ use dsh_api_session_controller::units::u003::{
     CancelToken, CommandsNamespace, SessionEventStream, SessionEventStreamFactory,
     SessionJournalChange, SessionNamespace, SessionRemotes, SubagentsNamespace,
 };
-use dsh_api_workspace_controller::units::u005a as workspace_api;
-use dsh_api_workspace_controller::units::u005a::WorkspaceFollowSink;
+use dsh_api_workspace_controller::units::u005a::{
+    self as workspace_api, WorkspaceFollowSink, WorkspaceRemote,
+};
 use futures::{SinkExt, StreamExt};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -60,6 +61,27 @@ impl HostUnaryClient {
 
     pub fn cookie(&self) -> &str {
         &self.cookie
+    }
+
+    async fn unary<Request, Response>(
+        &self,
+        endpoint: &str,
+        argument_name: &str,
+        request: &Request,
+    ) -> RemoteResult<Response>
+    where
+        Request: Serialize + Sync,
+        Response: DeserializeOwned,
+    {
+        self.unary_args(endpoint, json!({ argument_name: request }))
+            .await
+    }
+
+    async fn unary_empty<Response>(&self, endpoint: &str) -> RemoteResult<Response>
+    where
+        Response: DeserializeOwned,
+    {
+        self.unary_args(endpoint, json!({})).await
     }
 
     async fn unary_args<Response>(&self, endpoint: &str, args: Value) -> RemoteResult<Response>
@@ -120,29 +142,6 @@ impl HostUnaryClient {
                 format!("Host unary {endpoint} returned an invalid result"),
             )),
         }
-    }
-
-    async fn unary<Request, Response>(
-        &self,
-        endpoint: &str,
-        argument_name: &str,
-        request: &Request,
-    ) -> RemoteResult<Response>
-    where
-        Request: Serialize + Sync,
-        Response: DeserializeOwned,
-    {
-        let request = serde_json::to_value(request)
-            .map_err(|error| failure("gateway/result-invalid", error.to_string()))?;
-        self.unary_args(endpoint, json!({ argument_name: request }))
-            .await
-    }
-
-    async fn unary_noargs<Response>(&self, endpoint: &str) -> RemoteResult<Response>
-    where
-        Response: DeserializeOwned,
-    {
-        self.unary_args(endpoint, json!({})).await
     }
 }
 
@@ -370,14 +369,14 @@ fn workspace_failure(error: RemoteFailure) -> workspace_api::RemoteFailure {
     }
 }
 
-fn workspace_result<T>(result: RemoteResult<T>) -> workspace_api::RemoteResult<T> {
+fn workspace_result<T>(result: Result<T, RemoteFailure>) -> workspace_api::RemoteResult<T> {
     match result {
         Ok(value) => workspace_api::RemoteResult::Ok(value),
         Err(error) => workspace_api::RemoteResult::Err(workspace_failure(error)),
     }
 }
 
-fn workspace_internal(message: impl Into<String>) -> workspace_api::RemoteFailure {
+fn workspace_transport_failure(message: impl Into<String>) -> workspace_api::RemoteFailure {
     workspace_api::RemoteFailure {
         code: "gateway/internal".into(),
         message: message.into(),
@@ -385,399 +384,275 @@ fn workspace_internal(message: impl Into<String>) -> workspace_api::RemoteFailur
     }
 }
 
-/// Generated `workspace` Remote namespace backed by the authenticated Host unary transport.
-pub struct NativeWorkspaceNamespace {
+/// Generated `workspace` Remote namespace implementation over the same
+/// authenticated unary transport as the Session namespaces.
+pub struct NativeWorkspaceRemote {
     client: HostUnaryClient,
 }
 
-impl NativeWorkspaceNamespace {
+impl NativeWorkspaceRemote {
     pub fn new(client: HostUnaryClient) -> Self {
         Self { client }
     }
 
-    pub fn client(&self) -> HostUnaryClient {
-        self.client.clone()
+    async fn call<Request, Response>(
+        &self,
+        endpoint: &str,
+        request: &Request,
+    ) -> workspace_api::RemoteResult<Response>
+    where
+        Request: Serialize + Sync,
+        Response: DeserializeOwned,
+    {
+        workspace_result(self.client.unary(endpoint, "request", request).await)
     }
 }
 
 #[async_trait]
-impl workspace_api::WorkspaceRemote for NativeWorkspaceNamespace {
+impl WorkspaceRemote for NativeWorkspaceRemote {
     async fn create(
         &self,
         input: workspace_api::WorkspaceCreateRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceCreateValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/create", "request", &input)
-                .await,
-        )
+        self.call("workspace/create", &input).await
     }
 
     async fn initialize_default(
         &self,
         signal: Option<workspace_api::CancellationToken>,
     ) -> workspace_api::RemoteResult<Option<workspace_api::WorkspaceValue>> {
-        if signal.is_some_and(|signal| signal.is_cancelled()) {
-            return workspace_api::RemoteResult::Err(workspace_api::RemoteFailure {
-                code: "gateway/cancelled".into(),
-                message: "workspace initialization was cancelled".into(),
-                details: json!({}),
-            });
+        if signal.as_ref().is_some_and(|signal| signal.is_cancelled()) {
+            return workspace_api::RemoteResult::Err(workspace_transport_failure(
+                "workspace/initializeDefault was cancelled",
+            ));
         }
-        workspace_result(
-            self.client
-                .unary_noargs("workspace/initializeDefault")
-                .await,
-        )
+        workspace_result(self.client.unary_empty("workspace/initializeDefault").await)
     }
 
     async fn rename(
         &self,
         input: workspace_api::WorkspaceRenameRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/rename", "request", &input)
-                .await,
-        )
+        self.call("workspace/rename", &input).await
     }
 
     async fn delete(
         &self,
         input: workspace_api::WorkspaceDeleteRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceDeleteValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/delete", "request", &input)
-                .await,
-        )
+        self.call("workspace/delete", &input).await
     }
 
     async fn insert_before(
         &self,
         input: workspace_api::WorkspaceInsertBeforeRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceOrderValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/insertBefore", "request", &input)
-                .await,
-        )
+        self.call("workspace/insertBefore", &input).await
     }
 
     async fn insert_session_before(
         &self,
         input: workspace_api::WorkspaceInsertSessionBeforeRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/insertSessionBefore", "request", &input)
-                .await,
-        )
+        self.call("workspace/insertSessionBefore", &input).await
     }
 
     async fn archive_session(
         &self,
         input: workspace_api::WorkspaceArchiveSessionRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceArchiveValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/archiveSession", "request", &input)
-                .await,
-        )
+        self.call("workspace/archiveSession", &input).await
     }
 
     async fn unarchive_session(
         &self,
         input: workspace_api::WorkspaceUnarchiveSessionRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspaceArchiveValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/unarchiveSession", "request", &input)
-                .await,
-        )
+        self.call("workspace/unarchiveSession", &input).await
     }
 
     async fn pin_session(
         &self,
         input: workspace_api::WorkspacePinSessionRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspacePinValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/pinSession", "request", &input)
-                .await,
-        )
+        self.call("workspace/pinSession", &input).await
     }
 
     async fn unpin_session(
         &self,
         input: workspace_api::WorkspaceUnpinSessionRequest,
     ) -> workspace_api::RemoteResult<workspace_api::WorkspacePinValue> {
-        workspace_result(
-            self.client
-                .unary("workspace/unpinSession", "request", &input)
-                .await,
-        )
+        self.call("workspace/unpinSession", &input).await
     }
 }
 
-/// Generated `directoryPicker` namespace face used by the native add-workspace flow.
-#[derive(Clone)]
-pub struct NativeDirectoryPickerNamespace {
-    client: HostUnaryClient,
-}
-
-impl NativeDirectoryPickerNamespace {
-    pub fn new(client: HostUnaryClient) -> Self {
-        Self { client }
-    }
-
-    pub async fn pick(&self) -> RemoteResult<Option<String>> {
-        self.client.unary_noargs("directoryPicker/pick").await
-    }
-
-    pub async fn list(&self, path: Option<&str>) -> RemoteResult<workspace_api::DirectoryListing> {
-        let args = match path {
-            Some(path) => json!({ "path": path }),
-            None => json!({}),
-        };
-        self.client.unary_args("directoryPicker/list", args).await
-    }
-
-    pub async fn create_directory(&self, path: &str, name: &str) -> RemoteResult<String> {
-        self.client
-            .unary_args(
-                "directoryPicker/createDirectory",
-                json!({ "path": path, "name": name }),
-            )
-            .await
-    }
-}
-
-fn websocket_url(base_url: &str) -> String {
-    let mut url = format!("{}/api/remote.mux", base_url.trim_end_matches('/'));
-    if let Some(rest) = url.strip_prefix("https://") {
-        url = format!("wss://{rest}");
-    } else if let Some(rest) = url.strip_prefix("http://") {
-        url = format!("ws://{rest}");
-    }
-    url
-}
-
-fn accept_workspace_frame(
-    model: &workspace_api::ClientWorkspaceModel,
-    frame: workspace_api::WorkspaceFollowFrame,
-    baseline_seen: bool,
-) -> Result<bool, workspace_api::RemoteFailure> {
-    use workspace_api::WorkspaceFollowFrame as Frame;
-    match frame {
-        Frame::Baseline { value } => {
-            if baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted more than one opening snapshot",
-                ));
-            }
-            model.replace_baseline(*value);
-            Ok(true)
-        }
-        Frame::Replace { value } => {
-            if !baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted an update before its opening snapshot",
-                ));
-            }
-            model.replace_baseline(*value);
-            Ok(true)
-        }
-        Frame::Upsert { workspace } => {
-            if !baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted an update before its opening snapshot",
-                ));
-            }
-            model.upsert_view(*workspace);
-            Ok(true)
-        }
-        Frame::Remove { workspace_id } => {
-            if !baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted an update before its opening snapshot",
-                ));
-            }
-            model.remove_view(&workspace_id);
-            Ok(true)
-        }
-        Frame::Order { workspace_ids } => {
-            if !baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted an update before its opening snapshot",
-                ));
-            }
-            model.replace_order(workspace_ids);
-            Ok(true)
-        }
-        Frame::Archived {
-            archived_session_ids,
-        } => {
-            if !baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted an update before its opening snapshot",
-                ));
-            }
-            model.replace_archived(archived_session_ids);
-            Ok(true)
-        }
-        Frame::Pinned { pinned_session_ids } => {
-            if !baseline_seen {
-                return Err(workspace_internal(
-                    "Workspace state stream emitted an update before its opening snapshot",
-                ));
-            }
-            model.replace_pinned(pinned_session_ids);
-            Ok(true)
-        }
-    }
-}
-
-async fn workspace_follow_generation(
-    client: HostUnaryClient,
-    model: Arc<workspace_api::ClientWorkspaceModel>,
-    mut stop: watch::Receiver<bool>,
-) -> Result<(), workspace_api::RemoteFailure> {
-    let request = tokio_tungstenite::tungstenite::http::Request::builder()
-        .uri(websocket_url(client.base_url()))
-        .header("cookie", client.cookie())
-        .header("origin", client.base_url())
-        .body(())
-        .map_err(|error| workspace_internal(format!("Host transport failed: {error}")))?;
-    let (socket, _) = tokio_tungstenite::connect_async(request)
-        .await
-        .map_err(|error| workspace_internal(format!("Host transport failed: {error}")))?;
-    let (mut writer, mut reader) = socket.split();
-    let stream_id = uuid::Uuid::new_v4().to_string();
-    let open = json!({
-        "type": "open",
-        "streamId": stream_id,
-        "endpoint": "workspace/follow",
-        "payload": { "args": {} },
-    });
-    writer
-        .send(Message::Text(open.to_string().into()))
-        .await
-        .map_err(|error| workspace_internal(format!("Host transport failed: {error}")))?;
-    let mut baseline_seen = false;
-    while let Some(message) = reader.next().await {
-        if *stop.borrow() {
-            return Ok(());
-        }
-        let message = message
-            .map_err(|error| workspace_internal(format!("Host transport failed: {error}")))?;
-        let Message::Text(text) = message else {
-            if matches!(message, Message::Close(_)) {
-                break;
-            }
-            continue;
-        };
-        let frame: Value = serde_json::from_str(&text)
-            .map_err(|error| workspace_internal(format!("Host transport failed: {error}")))?;
-        match frame.get("type").and_then(Value::as_str) {
-            Some("item") => {
-                let value = frame.get("value").cloned().unwrap_or(Value::Null);
-                let follow_frame: workspace_api::WorkspaceFollowFrame =
-                    serde_json::from_value(value).map_err(|error| {
-                        workspace_internal(format!("gateway/result-invalid: {error}"))
-                    })?;
-                match accept_workspace_frame(&model, follow_frame, baseline_seen) {
-                    Ok(accepted) => baseline_seen = accepted,
-                    Err(error) => return Err(error),
-                }
-            }
-            Some("error") => {
-                let error = frame.get("error").cloned().unwrap_or(Value::Null);
-                let remote: workspace_api::RemoteFailure = serde_json::from_value(error)
-                    .unwrap_or_else(|_| workspace_internal("Workspace state stream failed"));
-                return Err(remote);
-            }
-            Some("end") => break,
-            _ => {}
-        }
-    }
-    Err(workspace_internal(
-        "Workspace state stream ended without a terminal result",
-    ))
-}
-
-/// Owned Workspace follow stream. Carrier loss reconnects a new generation;
-/// protocol/business failures are terminal and remain in the model snapshot.
-pub struct NativeWorkspaceFollow {
+/// Owns one reconnecting `workspace/follow` stream generation chain. Dropping
+/// the control aborts the carrier and therefore the client-state subscription.
+pub struct NativeWorkspaceFollowControl {
     stop: watch::Sender<bool>,
     task: tokio::task::JoinHandle<()>,
 }
 
-impl NativeWorkspaceFollow {
+impl NativeWorkspaceFollowControl {
     pub fn start(client: HostUnaryClient, model: Arc<workspace_api::ClientWorkspaceModel>) -> Self {
-        let (stop, _) = watch::channel(false);
-        let stop_task = stop.clone();
+        let (stop, stop_rx) = watch::channel(false);
         let task = tokio::spawn(async move {
+            let mut carrier_failures = 0u32;
             loop {
-                if *stop_task.borrow() {
+                if *stop_rx.borrow() {
                     break;
                 }
-                let result = workspace_follow_generation(
-                    client.clone(),
-                    model.clone(),
-                    stop_task.subscribe(),
-                )
-                .await;
-                if *stop_task.borrow() {
-                    break;
-                }
-                match result {
-                    Ok(()) => break,
-                    Err(error) if error.code == "gateway/internal" => {
+                match workspace_follow_generation(client.clone(), model.clone()).await {
+                    WorkspaceFollowOutcome::Retry(error) => {
+                        carrier_failures += 1;
+                        if carrier_failures >= 3 {
+                            model.handle_stream_failure(error);
+                            break;
+                        }
                         model.handle_carrier_failure();
                         tokio::time::sleep(std::time::Duration::from_millis(250)).await;
                     }
-                    Err(error) => {
+                    WorkspaceFollowOutcome::Terminal(error) => {
                         model.handle_stream_failure(error);
                         break;
                     }
+                    WorkspaceFollowOutcome::Stopped => break,
                 }
             }
         });
         Self { stop, task }
     }
+}
 
-    pub async fn dispose(self) {
+impl Drop for NativeWorkspaceFollowControl {
+    fn drop(&mut self) {
         self.stop.send_replace(true);
         self.task.abort();
     }
 }
 
-/// Complete native Remote faces for one authenticated Host generation.
-pub struct NativeRemoteBundle {
-    pub sessions: SessionRemotes,
-    pub workspace: Arc<NativeWorkspaceNamespace>,
-    pub directory_picker: NativeDirectoryPickerNamespace,
+enum WorkspaceFollowOutcome {
+    Retry(workspace_api::RemoteFailure),
+    Terminal(workspace_api::RemoteFailure),
+    Stopped,
 }
 
-pub fn native_remote_bundle(
-    base_url: impl Into<String>,
-    cookie: impl Into<String>,
-) -> NativeRemoteBundle {
-    let client = HostUnaryClient::new(base_url, cookie);
-    NativeRemoteBundle {
-        sessions: SessionRemotes {
-            session: Arc::new(NativeSessionNamespace::new(client.clone())),
-            subagents: Arc::new(NativeSubagentsNamespace {
-                client: client.clone(),
-            }),
-            commands: Arc::new(NativeCommandsNamespace {
-                client: client.clone(),
-            }),
-            event_streams: Arc::new(NativeSessionEventStreamFactory::new(client.clone())),
-        },
-        workspace: Arc::new(NativeWorkspaceNamespace::new(client.clone())),
-        directory_picker: NativeDirectoryPickerNamespace::new(client),
+fn workspace_frame_failure(error: impl std::fmt::Display) -> workspace_api::RemoteFailure {
+    workspace_transport_failure(format!("Host transport failed: {error}"))
+}
+
+async fn workspace_follow_generation(
+    client: HostUnaryClient,
+    model: Arc<workspace_api::ClientWorkspaceModel>,
+) -> WorkspaceFollowOutcome {
+    let result: Result<bool, workspace_api::RemoteFailure> = async {
+        let mut url = format!("{}/api/remote.mux", client.base_url().trim_end_matches('/'));
+        if let Some(rest) = url.strip_prefix("https://") {
+            url = format!("wss://{rest}");
+        } else if let Some(rest) = url.strip_prefix("http://") {
+            url = format!("ws://{rest}");
+        }
+        let request = tokio_tungstenite::tungstenite::http::Request::builder()
+            .uri(url)
+            .header("cookie", client.cookie())
+            .header("origin", client.base_url())
+            .body(())
+            .map_err(workspace_frame_failure)?;
+        let (socket, _) = tokio_tungstenite::connect_async(request)
+            .await
+            .map_err(workspace_frame_failure)?;
+        let (mut writer, mut reader) = socket.split();
+        let stream_id = uuid::Uuid::new_v4().to_string();
+        let open = json!({
+            "type": "open",
+            "streamId": stream_id,
+            "endpoint": "workspace/follow",
+            "payload": { "args": {} },
+        });
+        writer
+            .send(Message::Text(open.to_string().into()))
+            .await
+            .map_err(workspace_frame_failure)?;
+        let mut accepted = false;
+        while let Some(message) = reader.next().await {
+            let message = message.map_err(workspace_frame_failure)?;
+            let Message::Text(text) = message else {
+                if matches!(message, Message::Close(_)) {
+                    break;
+                }
+                continue;
+            };
+            let frame: Value = serde_json::from_str(&text).map_err(workspace_frame_failure)?;
+            match frame.get("type").and_then(Value::as_str) {
+                Some("item") => {
+                    let value = frame.get("value").cloned().unwrap_or(Value::Null);
+                    let follow_frame: workspace_api::WorkspaceFollowFrame =
+                        serde_json::from_value(value).map_err(|error| {
+                            workspace_transport_failure(format!("gateway/result-invalid: {error}"))
+                        })?;
+                    match follow_frame {
+                        workspace_api::WorkspaceFollowFrame::Baseline { value } => {
+                            if accepted {
+                                return Err(workspace_transport_failure(
+                                    "Workspace state stream emitted more than one opening snapshot",
+                                ));
+                            }
+                            accepted = true;
+                            model.replace_baseline(*value);
+                        }
+                        workspace_api::WorkspaceFollowFrame::Replace { value } => {
+                            model.replace_baseline(*value);
+                        }
+                        workspace_api::WorkspaceFollowFrame::Upsert { workspace } => {
+                            model.upsert_view(*workspace);
+                        }
+                        workspace_api::WorkspaceFollowFrame::Remove { workspace_id } => {
+                            model.remove_view(&workspace_id);
+                        }
+                        workspace_api::WorkspaceFollowFrame::Order { workspace_ids } => {
+                            model.replace_order(workspace_ids);
+                        }
+                        workspace_api::WorkspaceFollowFrame::Archived {
+                            archived_session_ids,
+                        } => {
+                            model.replace_archived(archived_session_ids);
+                        }
+                        workspace_api::WorkspaceFollowFrame::Pinned { pinned_session_ids } => {
+                            model.replace_pinned(pinned_session_ids);
+                        }
+                    }
+                }
+                Some("error") => {
+                    let error = frame.get("error").cloned().unwrap_or(Value::Null);
+                    return Err(
+                        match serde_json::from_value::<workspace_api::RemoteFailure>(error) {
+                            Ok(error) => error,
+                            Err(_) => workspace_transport_failure("Remote workspace stream failed"),
+                        },
+                    );
+                }
+                Some("end") => {
+                    return Err(workspace_transport_failure(
+                        "Workspace state stream ended without a terminal result",
+                    ));
+                }
+                _ => {}
+            }
+        }
+        Ok(accepted)
+    }
+    .await;
+    match result {
+        Ok(_) => WorkspaceFollowOutcome::Retry(workspace_transport_failure(
+            "workspace/follow carrier disconnected",
+        )),
+        Err(error) if error.message.contains("more than one opening snapshot") => {
+            WorkspaceFollowOutcome::Terminal(error)
+        }
+        Err(error) if error.code == "gateway/result-invalid" => {
+            WorkspaceFollowOutcome::Terminal(error)
+        }
+        Err(error) => WorkspaceFollowOutcome::Retry(error),
     }
 }
 

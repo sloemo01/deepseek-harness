@@ -17,6 +17,7 @@ dsh-client-ui-workflow-run = { path = "../../crates/client/ui-workflow-run" }
 dsh-client-ui-chat = { path = "../../crates/client/ui-chat" }
 dsh-client-ui-conversation = { path = "../../crates/client/ui-conversation" }
 dsh-client-ui-workspace = { path = "../../crates/client/ui-workspace" }
+dsh-client-ui-directory-picker-native = { path = "../../crates/client/ui-directory-picker-native" }
 dsh-client-ui-sidebar-right = { path = "../../crates/client/ui-sidebar-right" }
 dsh-client-ui-sidebar = { path = "../../crates/client/ui-sidebar" }
 dsh-client-ui-entry-customization = { path = "../../crates/client/ui-entry-customization" }
