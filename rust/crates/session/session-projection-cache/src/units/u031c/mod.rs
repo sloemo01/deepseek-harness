@@ -200,13 +200,20 @@ impl SessionProjectionCache {
     }
 
     /// Open the durable per-record cache under one JSON storage root.
-    pub fn open(
+    pub async fn open(
         root: impl Into<PathBuf>,
         projections: Arc<dyn ProjectionRegistryPort>,
         sessions: Arc<dyn SessionStorePort>,
         config: Config,
     ) -> Result<Arc<Self>, ProjectionCacheError> {
-        let store = ProjectionCacheStore::open(root)?;
+        let root = root.into();
+        let store = tokio::task::spawn_blocking(move || ProjectionCacheStore::open(root))
+            .await
+            .map_err(|error| ProjectionCacheError::Io {
+                operation: "open",
+                path: PathBuf::new(),
+                message: format!("storage initialization task failed: {error}"),
+            })??;
         Self::with_store(store, projections, sessions, config)
     }
 

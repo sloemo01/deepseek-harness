@@ -184,7 +184,7 @@ impl SessionStorePort for TestSessions {
     }
 }
 
-fn harness(root: &TempRoot) -> (Arc<SessionProjectionCache>, Arc<AtomicUsize>) {
+async fn harness(root: &TempRoot) -> (Arc<SessionProjectionCache>, Arc<AtomicUsize>) {
     let flushes = Arc::new(AtomicUsize::new(0));
     let cache = SessionProjectionCache::open(
         &root.0,
@@ -194,6 +194,7 @@ fn harness(root: &TempRoot) -> (Arc<SessionProjectionCache>, Arc<AtomicUsize>) {
         }),
         Config::new(2, 100).unwrap(),
     )
+    .await
     .unwrap();
     (cache, flushes)
 }
@@ -292,7 +293,7 @@ fn negative_zero_is_not_lossless_checkpoint_json() {
 #[dsh_prelude::tokio::test]
 async fn cached_snapshot_uses_lowest_served_watermark_and_key_selection() {
     let root = TempRoot::new("watermark");
-    let (cache, _) = harness(&root);
+    let (cache, _) = harness(&root).await;
     let identity = current_identity(0);
     cache
         .put_checkpoint(
@@ -329,7 +330,7 @@ async fn cached_snapshot_uses_lowest_served_watermark_and_key_selection() {
 #[dsh_prelude::tokio::test]
 async fn predecessor_title_is_listing_only_and_never_serves_current_rows() {
     let root = TempRoot::new("predecessor");
-    let (cache, _) = harness(&root);
+    let (cache, _) = harness(&root).await;
     let mut identity = current_identity(0);
     identity.format_version = Some(u64::from(SESSION_FORMAT_VERSION) - 1);
     cache
@@ -355,7 +356,7 @@ async fn predecessor_title_is_listing_only_and_never_serves_current_rows() {
 #[dsh_prelude::tokio::test]
 async fn write_flushes_log_before_landing_a_current_durable_record() {
     let root = TempRoot::new("write");
-    let (cache, flushes) = harness(&root);
+    let (cache, flushes) = harness(&root).await;
     let session = live("written");
     cache.write(&session).await.unwrap();
     assert_eq!(flushes.load(AtomicOrdering::SeqCst), 1);
@@ -383,7 +384,7 @@ async fn write_flushes_log_before_landing_a_current_durable_record() {
 #[dsh_prelude::tokio::test]
 async fn count_trigger_uses_write_behind_and_event_path_is_fail_soft() {
     let root = TempRoot::new("count");
-    let (cache, _) = harness(&root);
+    let (cache, _) = harness(&root).await;
     let session = live("counted");
     cache.session_event(session.clone(), &event("test/mark", 0));
     tokio::time::sleep(Duration::from_millis(20)).await;
@@ -402,7 +403,7 @@ async fn count_trigger_uses_write_behind_and_event_path_is_fail_soft() {
 #[dsh_prelude::tokio::test]
 async fn cold_snapshot_returns_cut_and_writes_back_refreshed_checkpoint() {
     let root = TempRoot::new("cold");
-    let (cache, _) = harness(&root);
+    let (cache, _) = harness(&root).await;
     let meta = header("cold-read", 0);
     let snapshot = cache
         .cold_snapshot(&meta, SessionLogOffset::ZERO, &[event("test/mark", 0)])

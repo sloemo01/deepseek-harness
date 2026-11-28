@@ -114,7 +114,16 @@ impl ProjectionCacheStore {
         self.assert_readable()?;
         let path = self.record_path(key);
         let text = serialize_record_document(&record)?;
-        write_atomic(&path, &text).map_err(|error| io_error("write", &path, error))?;
+        let write_path = path.clone();
+        tokio::task::spawn_blocking(move || {
+            write_atomic(&write_path, &text).map_err(|error| io_error("write", &write_path, error))
+        })
+        .await
+        .map_err(|error| ProjectionCacheError::Io {
+            operation: "write",
+            path: path.clone(),
+            message: format!("durable write task failed: {error}"),
+        })??;
 
         self.records
             .write()
