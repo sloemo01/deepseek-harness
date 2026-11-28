@@ -3549,6 +3549,8 @@ name = "dsh-host-directory-picker-auto"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "libc",
+ "tokio",
 ]
 
 [[package]]
