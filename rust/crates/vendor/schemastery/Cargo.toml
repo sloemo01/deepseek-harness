@@ -7,3 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-vendor-cosmokit = { path = "../cosmokit" }
+regex = "1"

@@ -129,7 +129,7 @@ pub fn volatile_entries(value: &VolatileNode<Value>) -> Vec<VolatileEntry<Value>
 }
 
 /// Commit an already validated immutable snapshot from another reference.
-pub fn update_volatile(target: &Volatile<Value>, source: &Volatile<Value>) {
+pub fn update_volatile<T: Clone>(target: &Volatile<T>, source: &Volatile<T>) {
     target.write(source.get());
 }
 
