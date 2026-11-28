@@ -1,37 +1,11 @@
-//! Minimal native visual foundation used by this migration unit.
+//! Native visual foundation re-exported from `dsh-ui-prelude`.
 //!
-//! It is a scoped copy of the asset-independent parts of `dsh-ui-prelude`.
-//! The shared crate currently embeds TypeScript oracle assets through paths absent
-//! from sparse Rust-only migration worktrees, so depending on it makes every UI
-//! lane uncompilable before integration. API shape and token/artwork bytes are kept
-//! identical; the integrator can replace this module with `dsh-ui-prelude` once the
-//! shared asset pipeline is available.
+//! `dsh-ui-prelude` is the single owner of the generated catalogs, tokens, and
+//! icon artwork, plus the theme/metric/locale behavior built over them. This
+//! facade keeps the migration-unit import path
+//! (`crate::units::u167a::foundation::…`) stable without carrying a copy; the
+//! GPUI re-exports below mirror exactly what the unit code imports.
 
-pub mod generated {
-    pub mod icons;
-    pub mod locales;
-    pub mod tokens;
-}
-
-pub mod assets;
-pub mod components;
-pub mod icons;
-pub mod locale;
-pub mod metrics;
-pub mod scroll;
-pub mod theme;
-
-pub use gpui;
-pub use gpui::{div, prelude::*, px, rgb, size};
-
-pub use assets::DshAssets;
-pub use components::{FocusRing, InputModality, WindowDragRegion};
-pub use icons::{FishLogo, Icon, IconWeight, icon};
-pub use locale::{Catalog, Locale, Localize};
-pub use theme::{ActiveTheme, Appearance, Elevation, Palette, Platform, Theme, ThemePreference};
-
-pub fn init(cx: &mut gpui::App, system: Appearance, locale: Locale) {
-    Theme::init(cx, system);
-    Catalog::init(cx, locale);
-    InputModality::init(cx);
-}
+pub use dsh_ui_prelude::gpui;
+pub use dsh_ui_prelude::gpui::{div, prelude::*, px, rgb, size};
+pub use dsh_ui_prelude::*;

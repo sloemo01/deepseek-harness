@@ -13,3 +13,4 @@ dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-client-ui-conversation = { path = "../ui-conversation" }
 dsh-util-values = { path = "../../util/values" }
+dsh-util-workspace-path = { path = "../../util/workspace-path" }

@@ -3,7 +3,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use super::{outcome::OpenInAppOutcome, store::SnapshotStore};
+use dsh_client_store::cell::SnapshotStore;
+
+use super::outcome::OpenInAppOutcome;
 
 /// One announced gesture; `seq` keys the banner so a repeat restarts it.
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -19,7 +19,8 @@ use crate::units::u115a::settings::{
 };
 
 mod locale_rows;
-mod workspace_path;
+
+use dsh_util_workspace_path as workspace_path;
 /// Exact service injection list exported by `apply.ts`.
 pub const INJECT: [&str; 12] = [
     "slots",

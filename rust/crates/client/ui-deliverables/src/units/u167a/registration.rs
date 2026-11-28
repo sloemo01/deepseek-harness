@@ -120,8 +120,8 @@ pub fn reset_connection(
     diffs.reset();
 }
 
-/// Initialize this unit's scoped theme/locale foundation in applications that
-/// do not yet have the shared `dsh-ui-prelude` asset pipeline.
+/// Initialize the shared theme/locale foundation (`dsh-ui-prelude`) for
+/// applications composing this unit.
 pub fn init_foundation(cx: &mut App, appearance: super::foundation::Appearance, locale: Locale) {
     super::foundation::init(cx, appearance, locale);
 }

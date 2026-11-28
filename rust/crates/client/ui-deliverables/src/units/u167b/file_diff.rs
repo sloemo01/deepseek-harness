@@ -109,14 +109,14 @@ mod tests {
     #[test]
     fn overlong_comparisons_truncate_at_the_cap() {
         let big: Vec<String> = (0..6000).map(|n| format!("+line{n}")).collect();
-        let hunk = WorkspaceDiffHunk {
+        let big_hunk = WorkspaceDiffHunk {
             old_start: 1,
             old_lines: 0,
             new_start: 1,
             new_lines: 6000,
             lines: big,
         };
-        let (kept, truncated) = rendered_hunks(&[hunk]);
+        let (kept, truncated) = rendered_hunks(&[big_hunk]);
         assert!(truncated);
         let total: usize = kept.iter().map(|h| h.lines.len()).sum();
         assert_eq!(total, MAX_RENDERED_LINES);
