@@ -16,7 +16,9 @@ pub struct RecentSessionViews {
 }
 
 impl RecentSessionViews {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Record the Session the main view shows now. The previously shown Session
     /// leads the candidate order unless it is still current.
@@ -32,8 +34,12 @@ impl RecentSessionViews {
         self.current = session_id;
     }
 
-    pub fn current(&self) -> Option<&SessionId> { self.current.as_ref() }
-    pub fn order(&self) -> &[SessionId] { &self.order }
+    pub fn current(&self) -> Option<&SessionId> {
+        self.current.as_ref()
+    }
+    pub fn order(&self) -> &[SessionId] {
+        &self.order
+    }
 
     /// The candidates to keep, in order: every eligible Session needing
     /// attention plus the first `limit` others. `None` means the synced Host
@@ -45,14 +51,25 @@ impl RecentSessionViews {
         statuses: &SessionStatuses,
         limit: Option<usize>,
     ) -> Vec<SessionId> {
-        let eligible: Vec<_> = self.order.iter()
+        let eligible: Vec<_> = self
+            .order
+            .iter()
             .filter(|id| Some(*id) != self.current.as_ref())
             .filter(|id| is_eligible(id, list, workspaces))
             .cloned()
             .collect();
-        let counted: Vec<_> = eligible.iter()
-            .filter(|id| !needs_attention(id, list, statuses)
-                && list.by_id.get(*id).and_then(|s| s.retained_by.get("mainView")).copied().unwrap_or(0) == 0)
+        let counted: Vec<_> = eligible
+            .iter()
+            .filter(|id| {
+                !needs_attention(id, list, statuses)
+                    && list
+                        .by_id
+                        .get(*id)
+                        .and_then(|s| s.retained_by.get("mainView"))
+                        .copied()
+                        .unwrap_or(0)
+                        == 0
+            })
             .cloned()
             .collect();
         let counted_ids: HashSet<_> = counted.iter().collect();
@@ -62,7 +79,10 @@ impl RecentSessionViews {
         ranked.extend(counted.iter().filter(|id| !pinned.contains(*id)).cloned());
         let keep_count = limit.unwrap_or(usize::MAX);
         let kept: HashSet<_> = ranked.into_iter().take(keep_count).collect();
-        eligible.into_iter().filter(|id| kept.contains(id) || !counted_ids.contains(id)).collect()
+        eligible
+            .into_iter()
+            .filter(|id| kept.contains(id) || !counted_ids.contains(id))
+            .collect()
     }
 
     /// Drop candidates not present in `selected`; retention backends call this
@@ -74,17 +94,29 @@ impl RecentSessionViews {
 }
 
 /// Whether a left Session may be kept: it is listed, not blank, and not archived.
-pub fn is_eligible(session_id: &str, list: &SessionListState, workspaces: &WorkspaceSnapshot) -> bool {
+pub fn is_eligible(
+    session_id: &str,
+    list: &SessionListState,
+    workspaces: &WorkspaceSnapshot,
+) -> bool {
     list.by_id.get(session_id).is_some_and(|row| !row.blank)
-        && !workspaces.archived_session_ids.iter().any(|id| id == session_id)
+        && !workspaces
+            .archived_session_ids
+            .iter()
+            .any(|id| id == session_id)
 }
 
 /// Whether the user is likely to return: it runs, awaits the user, or has an unread completion.
-pub fn needs_attention(session_id: &str, list: &SessionListState, statuses: &SessionStatuses) -> bool {
+pub fn needs_attention(
+    session_id: &str,
+    list: &SessionListState,
+    statuses: &SessionStatuses,
+) -> bool {
     let summary_running = list.by_id.get(session_id).is_some_and(|s| s.running);
     let status = statuses.get(session_id);
     summary_running
-        || status.is_some_and(|s| s.running || s.pending_interaction.is_some() || s.completion_unread)
+        || status
+            .is_some_and(|s| s.running || s.pending_interaction.is_some() || s.completion_unread)
 }
 
 #[cfg(test)]
@@ -101,13 +133,34 @@ mod tests {
         views.show(None);
         let mut list = SessionListState::default();
         for id in ["a", "b", "c"] {
-            list.by_id.insert(id.into(), SessionSummary { id: id.into(), ..Default::default() });
+            list.by_id.insert(
+                id.into(),
+                SessionSummary {
+                    id: id.into(),
+                    ..Default::default()
+                },
+            );
         }
         list.by_id.get_mut("a").unwrap().running = true;
-        let workspaces = WorkspaceSnapshot { pinned_session_ids: vec!["b".into()], ..Default::default() };
-        assert_eq!(views.selected(&list, &workspaces, &SessionStatuses::new(), Some(1)), vec!["b", "a"]);
+        let workspaces = WorkspaceSnapshot {
+            pinned_session_ids: vec!["b".into()],
+            ..Default::default()
+        };
+        assert_eq!(
+            views.selected(&list, &workspaces, &SessionStatuses::new(), Some(1)),
+            vec!["b", "a"]
+        );
         let mut statuses = SessionStatuses::new();
-        statuses.insert("c".into(), SessionStatus { completion_unread: true, ..Default::default() });
-        assert_eq!(views.selected(&list, &workspaces, &statuses, Some(1)), vec!["c", "b", "a"]);
+        statuses.insert(
+            "c".into(),
+            SessionStatus {
+                completion_unread: true,
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            views.selected(&list, &workspaces, &statuses, Some(1)),
+            vec!["c", "b", "a"]
+        );
     }
 }

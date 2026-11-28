@@ -62,16 +62,36 @@ pub struct WorkspaceViewStore {
 }
 
 impl WorkspaceViewStore {
-    pub fn new() -> Self { Self::default() }
-    pub fn from_state(state: WorkspaceViewState) -> Self { Self { state } }
-    pub fn state(&self) -> &WorkspaceViewState { &self.state }
-    pub fn into_state(self) -> WorkspaceViewState { self.state }
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn from_state(state: WorkspaceViewState) -> Self {
+        Self { state }
+    }
+    pub fn state(&self) -> &WorkspaceViewState {
+        &self.state
+    }
+    pub fn into_state(self) -> WorkspaceViewState {
+        self.state
+    }
 
-    pub fn set_group_by(&mut self, mode: SessionGroupBy) { self.state.group_by = mode; }
+    pub fn set_group_by(&mut self, mode: SessionGroupBy) {
+        self.state.group_by = mode;
+    }
 
-    pub fn set_order_by(&mut self, mode: SessionOrderBy, initial_orders: &HashMap<String, Vec<String>>) {
-        if mode == self.state.order_by { return; }
-        self.state.session_order_by_account = if mode == SessionOrderBy::Manual { initial_orders.clone() } else { HashMap::new() };
+    pub fn set_order_by(
+        &mut self,
+        mode: SessionOrderBy,
+        initial_orders: &HashMap<String, Vec<String>>,
+    ) {
+        if mode == self.state.order_by {
+            return;
+        }
+        self.state.session_order_by_account = if mode == SessionOrderBy::Manual {
+            initial_orders.clone()
+        } else {
+            HashMap::new()
+        };
         self.state.order_by = mode;
     }
 
@@ -83,14 +103,22 @@ impl WorkspaceViewStore {
     /// `sessionUpdatedAtByAccount` migration residue is intentionally absent
     /// from the Rust representation, matching the TypeScript delete.
     pub fn retain_account_keys(&mut self, workspace_keys: &[String]) {
-        self.state.group_expansion.retain(|key, _| workspace_keys.iter().any(|k| k == key));
-        self.state.session_order_by_account.retain(|key, _| workspace_keys.iter().any(|k| k == key));
+        self.state
+            .group_expansion
+            .retain(|key, _| workspace_keys.iter().any(|k| k == key));
+        self.state
+            .session_order_by_account
+            .retain(|key, _| workspace_keys.iter().any(|k| k == key));
     }
 
     pub fn sync_session_orders(&mut self, orders: &HashMap<String, Vec<String>>) {
-        if self.state.order_by != SessionOrderBy::Manual { return; }
+        if self.state.order_by != SessionOrderBy::Manual {
+            return;
+        }
         for (account, order) in orders {
-            self.state.session_order_by_account.insert(account.clone(), order.clone());
+            self.state
+                .session_order_by_account
+                .insert(account.clone(), order.clone());
         }
     }
 
@@ -104,20 +132,34 @@ impl WorkspaceViewStore {
             self.state.session_order_by_account = initial_orders.clone();
         } else {
             for (account, order) in initial_orders {
-                self.state.session_order_by_account.insert(account.clone(), order.clone());
+                self.state
+                    .session_order_by_account
+                    .insert(account.clone(), order.clone());
             }
         }
         self.state.order_by = SessionOrderBy::Manual;
-        self.state.session_order_by_account.insert(account_key.into(), order);
+        self.state
+            .session_order_by_account
+            .insert(account_key.into(), order);
     }
 
     /// Lead a newly pinned Session in the selected accounts after reconciling
     /// every account against the memberships current at completion.
-    pub fn pin_session_order(&mut self, session_id: &str, account_keys: &[String], source: &SessionOrderSource) {
+    pub fn pin_session_order(
+        &mut self,
+        session_id: &str,
+        account_keys: &[String],
+        source: &SessionOrderSource,
+    ) {
         let mut next = HashMap::new();
         for (key, members) in &source.members {
             let saved = self.state.session_order_by_account.get(key).cloned();
-            let mut order = reconcile_manual_order(members, saved.as_deref(), &source.summaries, Some(&source.row_state));
+            let mut order = reconcile_manual_order(
+                members,
+                saved.as_deref(),
+                &source.summaries,
+                Some(&source.row_state),
+            );
             if account_keys.iter().any(|account| account == key) {
                 order.retain(|id| id != session_id);
                 order.insert(0, session_id.to_owned());
@@ -127,7 +169,9 @@ impl WorkspaceViewStore {
         self.state.session_order_by_account = next;
     }
 
-    pub fn set_archived_filter(&mut self, filter: ArchivedFilter) { self.state.archived_filter = filter; }
+    pub fn set_archived_filter(&mut self, filter: ArchivedFilter) {
+        self.state.archived_filter = filter;
+    }
 }
 
 /// Every account's complete membership: each Workspace, Ungrouped, and the flat list.
@@ -140,17 +184,39 @@ pub fn pin_order_source(
     let mut members = HashMap::new();
     for workspace in workspaces {
         accounted.extend(workspace.session_ids.iter().cloned());
-        members.insert(workspace.workspace_id.clone(), workspace.session_ids.clone());
+        members.insert(
+            workspace.workspace_id.clone(),
+            workspace.session_ids.clone(),
+        );
     }
-    members.insert(crate::units::u163a::tree::UNGROUPED_KEY.into(), list.ids.iter()
-        .filter(|id| list.by_id.contains_key(*id) && !accounted.contains(*id)).cloned().collect());
-    members.insert(FLAT_SESSION_ORDER_KEY.into(), crate::units::u163a::tree::session_member_ids(list));
-    SessionOrderSource { members, summaries: list.by_id.clone(), row_state }
+    members.insert(
+        crate::units::u163a::tree::UNGROUPED_KEY.into(),
+        list.ids
+            .iter()
+            .filter(|id| list.by_id.contains_key(*id) && !accounted.contains(*id))
+            .cloned()
+            .collect(),
+    );
+    members.insert(
+        FLAT_SESSION_ORDER_KEY.into(),
+        crate::units::u163a::tree::session_member_ids(list),
+    );
+    SessionOrderSource {
+        members,
+        summaries: list.by_id.clone(),
+        row_state,
+    }
 }
 
 /// The accounts a pinned Session leads: its group (or Ungrouped) and the flat list.
-pub fn pin_order_accounts(workspaces: &[crate::units::u163a::model::WorkspaceView], session_id: &str) -> Vec<String> {
-    vec![crate::units::u163a::tree::owning_group_key(workspaces, session_id), FLAT_SESSION_ORDER_KEY.into()]
+pub fn pin_order_accounts(
+    workspaces: &[crate::units::u163a::model::WorkspaceView],
+    session_id: &str,
+) -> Vec<String> {
+    vec![
+        crate::units::u163a::tree::owning_group_key(workspaces, session_id),
+        FLAT_SESSION_ORDER_KEY.into(),
+    ]
 }
 
 #[cfg(test)]
@@ -164,8 +230,22 @@ mod tests {
         store.set_order_by(SessionOrderBy::Manual, &initial);
         assert_eq!(store.state().session_order_by_account, initial);
         let summaries = HashMap::from([
-            ("a".to_string(), SessionSummary { id: "a".into(), updated_at: 1, ..Default::default() }),
-            ("b".to_string(), SessionSummary { id: "b".into(), updated_at: 2, ..Default::default() }),
+            (
+                "a".to_string(),
+                SessionSummary {
+                    id: "a".into(),
+                    updated_at: 1,
+                    ..Default::default()
+                },
+            ),
+            (
+                "b".to_string(),
+                SessionSummary {
+                    id: "b".into(),
+                    updated_at: 2,
+                    ..Default::default()
+                },
+            ),
         ]);
         let source = SessionOrderSource {
             members: HashMap::from([("w".to_string(), vec!["a".to_string(), "b".to_string()])]),

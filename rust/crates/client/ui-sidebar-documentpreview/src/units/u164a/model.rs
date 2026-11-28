@@ -20,7 +20,11 @@ pub struct RemoteFailure {
 
 impl RemoteFailure {
     pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { code: code.into(), message: message.into(), details: dsh_prelude::serde_json::json!({}) }
+        Self {
+            code: code.into(),
+            message: message.into(),
+            details: dsh_prelude::serde_json::json!({}),
+        }
     }
 }
 
@@ -57,7 +61,12 @@ pub struct OfficeLimits {
 
 impl Default for OfficeLimits {
     fn default() -> Self {
-        Self { max_cached_entries: 8, max_cached_bytes: 64 * 1024 * 1024, max_pending: 8, max_readers: 32 }
+        Self {
+            max_cached_entries: 8,
+            max_cached_bytes: 64 * 1024 * 1024,
+            max_pending: 8,
+            max_readers: 32,
+        }
     }
 }
 
@@ -71,7 +80,11 @@ pub struct ExcelLimits {
 
 impl Default for ExcelLimits {
     fn default() -> Self {
-        Self { max_bytes: 16 * 1024 * 1024, max_cells: 250_000, timeout_ms: 15_000 }
+        Self {
+            max_bytes: 16 * 1024 * 1024,
+            max_cells: 250_000,
+            timeout_ms: 15_000,
+        }
     }
 }
 

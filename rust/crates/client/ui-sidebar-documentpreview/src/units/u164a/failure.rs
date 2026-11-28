@@ -3,9 +3,13 @@
 use crate::units::u164a::model::RemoteFailure;
 
 pub fn human_bytes(bytes: u64) -> String {
-    if bytes >= 1024 * 1024 { format!("{} MB", (bytes as f64 / (1024.0 * 1024.0)).round() as u64) }
-    else if bytes >= 1024 { format!("{} KB", (bytes as f64 / 1024.0).round() as u64) }
-    else { format!("{bytes} B") }
+    if bytes >= 1024 * 1024 {
+        format!("{} MB", (bytes as f64 / (1024.0 * 1024.0)).round() as u64)
+    } else if bytes >= 1024 {
+        format!("{} KB", (bytes as f64 / 1024.0).round() as u64)
+    } else {
+        format!("{bytes} B")
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -18,7 +22,9 @@ pub enum EmptyFailureRecourse {
 pub fn empty_failure_recourse(failure: &RemoteFailure) -> EmptyFailureRecourse {
     match failure.code.as_str() {
         "workspace-file/not-text" | "workspace-file/too-large" => EmptyFailureRecourse::Open,
-        "workspace-file/not-found" | "workspace-file/not-regular-file" => EmptyFailureRecourse::None,
+        "workspace-file/not-found" | "workspace-file/not-regular-file" => {
+            EmptyFailureRecourse::None
+        }
         _ => EmptyFailureRecourse::Retry,
     }
 }

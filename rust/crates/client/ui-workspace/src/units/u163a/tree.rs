@@ -9,8 +9,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::units::u163a::model::{
-    ContentSearchPage, PendingInteractionKind, SessionId, SessionListState,
-    SessionStatuses, SessionSummary, WorkspaceId, WorkspaceView,
+    ContentSearchPage, PendingInteractionKind, SessionId, SessionListState, SessionStatuses,
+    SessionSummary, WorkspaceId, WorkspaceView,
 };
 use crate::units::u163a::text_search::{SearchKeys, TextSearchIndex};
 
@@ -42,7 +42,17 @@ pub struct SessionNode {
     pub cwd: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash, dsh_prelude::serde::Deserialize, dsh_prelude::serde::Serialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    Eq,
+    PartialEq,
+    Hash,
+    dsh_prelude::serde::Deserialize,
+    dsh_prelude::serde::Serialize,
+)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "lowercase")]
 pub enum SessionOrderBy {
     Manual,
@@ -90,7 +100,17 @@ pub struct TreeView {
     pub ungrouped_order: Option<Vec<String>>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash, dsh_prelude::serde::Deserialize, dsh_prelude::serde::Serialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    Eq,
+    PartialEq,
+    Hash,
+    dsh_prelude::serde::Deserialize,
+    dsh_prelude::serde::Serialize,
+)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "lowercase")]
 pub enum ArchivedFilter {
     #[default]
@@ -115,19 +135,30 @@ fn parse_created_at(value: &str) -> Option<i64> {
 }
 
 pub fn workspace_label(cwd: Option<&str>) -> String {
-    let Some(cwd) = cwd.filter(|cwd| !cwd.is_empty()) else { return String::new(); };
+    let Some(cwd) = cwd.filter(|cwd| !cwd.is_empty()) else {
+        return String::new();
+    };
     let trimmed = cwd.trim_end_matches(['/', '\\']);
     let base = trimmed.rsplit(['/', '\\']).next().unwrap_or(trimmed);
-    if base.is_empty() { cwd.to_owned() } else { base.to_owned() }
+    if base.is_empty() {
+        cwd.to_owned()
+    } else {
+        base.to_owned()
+    }
 }
 
 pub fn order_by_recency(
     session_ids: &[SessionId],
     summaries: &HashMap<SessionId, SessionSummary>,
 ) -> Vec<SessionId> {
-    let mut rows: Vec<_> = session_ids.iter().filter_map(|id| {
-        summaries.get(id).map(|summary| (id.clone(), summary.updated_at))
-    }).collect();
+    let mut rows: Vec<_> = session_ids
+        .iter()
+        .filter_map(|id| {
+            summaries
+                .get(id)
+                .map(|summary| (id.clone(), summary.updated_at))
+        })
+        .collect();
     rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     rows.into_iter().map(|(id, _)| id).collect()
 }
@@ -138,35 +169,54 @@ pub fn reconcile_manual_order(
     summaries: &HashMap<SessionId, SessionSummary>,
     row_state: Option<&SessionRowState>,
 ) -> Vec<SessionId> {
-    let members: HashMap<&str, &SessionId> = member_ids.iter().map(|id| (id.as_str(), id)).collect();
+    let members: HashMap<&str, &SessionId> =
+        member_ids.iter().map(|id| (id.as_str(), id)).collect();
     let mut included = HashSet::new();
     let mut ordered = Vec::new();
     for key in saved_order.unwrap_or(&[]) {
-        let Some(id) = members.get(key.as_str()) else { continue; };
+        let Some(id) = members.get(key.as_str()) else {
+            continue;
+        };
         if included.insert(key.as_str()) {
             ordered.push((*id).clone());
         }
     }
     let archived: HashSet<&str> = row_state.map_or_else(HashSet::new, |state| {
-        state.archived_session_ids.iter().map(String::as_str).collect()
+        state
+            .archived_session_ids
+            .iter()
+            .map(String::as_str)
+            .collect()
     });
     let mut pins = Vec::new();
     if let Some(state) = row_state {
         for session_id in &state.pinned_session_ids {
-            let Some(id) = members.get(session_id.as_str()) else { continue; };
-            if included.contains(id.as_str()) || archived.contains(id.as_str()) || !summaries.contains_key(*id) { continue; }
+            let Some(id) = members.get(session_id.as_str()) else {
+                continue;
+            };
+            if included.contains(id.as_str())
+                || archived.contains(id.as_str())
+                || !summaries.contains_key(*id)
+            {
+                continue;
+            }
             included.insert(id.as_str());
             pins.push((*id).clone());
         }
     }
-    let remaining: Vec<SessionId> = members.values()
+    let remaining: Vec<SessionId> = members
+        .values()
         .filter(|id| !included.contains(id.as_str()))
         .map(|id| (*id).clone())
         .collect();
     let mut ordinary = Vec::new();
     let mut archives = Vec::new();
     for id in order_by_recency(&remaining, summaries) {
-        if archived.contains(id.as_str()) { archives.push(id); } else { ordinary.push(id); }
+        if archived.contains(id.as_str()) {
+            archives.push(id);
+        } else {
+            ordinary.push(id);
+        }
     }
     pins.extend(ordered);
     pins.extend(ordinary);
@@ -175,7 +225,9 @@ pub fn reconcile_manual_order(
 }
 
 pub fn pin_current_blank(order: &[SessionId], current_blank: Option<&SessionId>) -> Vec<SessionId> {
-    let Some(current) = current_blank else { return order.to_vec(); };
+    let Some(current) = current_blank else {
+        return order.to_vec();
+    };
     let mut out = vec![current.clone()];
     out.extend(order.iter().filter(|id| *id != current).cloned());
     out
@@ -187,8 +239,12 @@ fn session_visible(
     archived: &HashSet<&str>,
     filter: ArchivedFilter,
 ) -> bool {
-    if session.origin == "subagent" { return false; }
-    if session.blank && Some(&session.id) != current { return false; }
+    if session.origin == "subagent" {
+        return false;
+    }
+    if session.blank && Some(&session.id) != current {
+        return false;
+    }
     let is_archived = archived.contains(session.id.as_str());
     match filter {
         ArchivedFilter::Default => !is_archived,
@@ -206,9 +262,13 @@ fn section_members(
     let mut leading = Vec::new();
     let mut rest = Vec::new();
     for member in members {
-        if member.blank { placeholders.push(member.clone()); }
-        else if !archived.contains(member.id.as_str()) && pinned.contains(member.id.as_str()) { leading.push(member.clone()); }
-        else { rest.push(member.clone()); }
+        if member.blank {
+            placeholders.push(member.clone());
+        } else if !archived.contains(member.id.as_str()) && pinned.contains(member.id.as_str()) {
+            leading.push(member.clone());
+        } else {
+            rest.push(member.clone());
+        }
     }
     placeholders.extend(leading);
     placeholders.extend(rest);
@@ -216,7 +276,11 @@ fn section_members(
 }
 
 fn session_title(session: &SessionSummary) -> String {
-    if session.blank { String::new() } else { session.title.as_deref().unwrap_or("").trim().to_owned() }
+    if session.blank {
+        String::new()
+    } else {
+        session.title.as_deref().unwrap_or("").trim().to_owned()
+    }
 }
 
 fn archived_set(ids: &[SessionId]) -> HashSet<&str> {
@@ -228,13 +292,17 @@ fn ordered_ungrouped(
     stored: Option<&[String]>,
     summaries: &HashMap<SessionId, SessionSummary>,
 ) -> Vec<SessionSummary> {
-    let by_id: HashMap<&str, &SessionSummary> = members.iter().map(|s| (s.id.as_str(), s)).collect();
+    let by_id: HashMap<&str, &SessionSummary> =
+        members.iter().map(|s| (s.id.as_str(), s)).collect();
     let ids: Vec<SessionId> = members.iter().map(|s| s.id.clone()).collect();
     let ordered = match stored {
         None => order_by_recency(&ids, summaries),
         Some(stored) => reconcile_manual_order(&ids, Some(stored), summaries, None),
     };
-    ordered.into_iter().filter_map(|id| by_id.get(id.as_str()).map(|s| (*s).clone())).collect()
+    ordered
+        .into_iter()
+        .filter_map(|id| by_id.get(id.as_str()).map(|s| (*s).clone()))
+        .collect()
 }
 
 #[derive(Clone, Debug)]
@@ -260,12 +328,18 @@ fn group_by_workspace(
     for workspace in workspaces {
         let mut members = Vec::new();
         for id in &workspace.session_ids {
-            let Some(summary) = list.by_id.get(id) else { continue; };
+            let Some(summary) = list.by_id.get(id) else {
+                continue;
+            };
             accounted.insert(id.as_str());
-            if !session_visible(summary, current, archived, filter) { continue; }
+            if !session_visible(summary, current, archived, filter) {
+                continue;
+            }
             members.push(summary.clone());
         }
-        if filter == ArchivedFilter::Only && members.is_empty() { continue; }
+        if filter == ArchivedFilter::Only && members.is_empty() {
+            continue;
+        }
         groups.push(Group {
             key: workspace.workspace_id.clone(),
             workspace_id: Some(workspace.workspace_id.clone()),
@@ -275,27 +349,49 @@ fn group_by_workspace(
             sessions: members,
         });
     }
-    let mut stray: Vec<_> = list.ids.iter().filter_map(|id| list.by_id.get(id))
-        .filter(|summary| !accounted.contains(summary.id.as_str()) && session_visible(summary, current, archived, filter))
+    let mut stray: Vec<_> = list
+        .ids
+        .iter()
+        .filter_map(|id| list.by_id.get(id))
+        .filter(|summary| {
+            !accounted.contains(summary.id.as_str())
+                && session_visible(summary, current, archived, filter)
+        })
         .cloned()
         .collect();
     if !stray.is_empty() {
         stray = ordered_ungrouped(&stray, ungrouped_order, &list.by_id);
         groups.push(Group {
-            key: UNGROUPED_KEY.into(), workspace_id: None, cwd: None, created_at: None,
-            label: String::new(), sessions: stray,
+            key: UNGROUPED_KEY.into(),
+            workspace_id: None,
+            cwd: None,
+            created_at: None,
+            label: String::new(),
+            sessions: stray,
         });
     }
     groups
 }
 
-fn running_child_count(list: &SessionListState, parent_id: &str, statuses: &SessionStatuses) -> usize {
-    list.projections_by_session.get(parent_id).map_or(0, |projection| {
-        projection.subagent_catalog.iter().filter(|child| {
-            statuses.get(&child.id).map(|s| s.running)
-                .unwrap_or_else(|| list.by_id.get(&child.id).is_some_and(|s| s.running))
-        }).count()
-    })
+fn running_child_count(
+    list: &SessionListState,
+    parent_id: &str,
+    statuses: &SessionStatuses,
+) -> usize {
+    list.projections_by_session
+        .get(parent_id)
+        .map_or(0, |projection| {
+            projection
+                .subagent_catalog
+                .iter()
+                .filter(|child| {
+                    statuses
+                        .get(&child.id)
+                        .map(|s| s.running)
+                        .unwrap_or_else(|| list.by_id.get(&child.id).is_some_and(|s| s.running))
+                })
+                .count()
+        })
 }
 
 fn session_node(
@@ -334,26 +430,37 @@ pub fn derive_groups(
     let expanded: HashSet<&str> = view.expanded_groups.iter().map(String::as_str).collect();
     let current = list.main_session_id();
     let current_group = current.map(|id| owning_group_key(workspaces, id));
-    group_by_workspace(list, workspaces, &archived, row_state.archived_filter, view.ungrouped_order.as_deref())
-        .into_iter()
-        .map(|group| {
-            let is_expanded = expanded.contains(group.key.as_str());
-            let sessions = if is_expanded {
-                section_members(&group.sessions, &pinned, &archived)
-                    .iter().map(|session| session_node(session, list, statuses, &pinned, &archived)).collect()
-            } else { Vec::new() };
-            GroupNode {
-                session_count: group.sessions.len(),
-                contains_current: Some(&group.key) == current_group.as_ref(),
-                key: group.key,
-                workspace_id: group.workspace_id,
-                cwd: group.cwd,
-                created_at: group.created_at,
-                label: group.label,
-                expanded: is_expanded,
-                sessions,
-            }
-        }).collect()
+    group_by_workspace(
+        list,
+        workspaces,
+        &archived,
+        row_state.archived_filter,
+        view.ungrouped_order.as_deref(),
+    )
+    .into_iter()
+    .map(|group| {
+        let is_expanded = expanded.contains(group.key.as_str());
+        let sessions = if is_expanded {
+            section_members(&group.sessions, &pinned, &archived)
+                .iter()
+                .map(|session| session_node(session, list, statuses, &pinned, &archived))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        GroupNode {
+            session_count: group.sessions.len(),
+            contains_current: Some(&group.key) == current_group.as_ref(),
+            key: group.key,
+            workspace_id: group.workspace_id,
+            cwd: group.cwd,
+            created_at: group.created_at,
+            label: group.label,
+            expanded: is_expanded,
+            sessions,
+        }
+    })
+    .collect()
 }
 
 pub fn session_member_ids(list: &SessionListState) -> Vec<SessionId> {
@@ -367,9 +474,15 @@ pub fn visible_session_ids(
 ) -> Vec<SessionId> {
     let archived = archived_set(archived_session_ids);
     let current = list.main_session_id();
-    list.ids.iter().filter(|id| {
-        list.by_id.get(*id).is_some_and(|summary| session_visible(summary, current, &archived, filter))
-    }).cloned().collect()
+    list.ids
+        .iter()
+        .filter(|id| {
+            list.by_id
+                .get(*id)
+                .is_some_and(|summary| session_visible(summary, current, &archived, filter))
+        })
+        .cloned()
+        .collect()
 }
 
 pub fn derive_flat(
@@ -381,21 +494,33 @@ pub fn derive_flat(
     let archived = archived_set(&row_state.archived_session_ids);
     let pinned = archived_set(&row_state.pinned_session_ids);
     let current = list.main_session_id();
-    let members: Vec<_> = session_ids.iter().filter_map(|id| list.by_id.get(id))
+    let members: Vec<_> = session_ids
+        .iter()
+        .filter_map(|id| list.by_id.get(id))
         .filter(|session| session_visible(session, current, &archived, row_state.archived_filter))
-        .cloned().collect();
+        .cloned()
+        .collect();
     section_members(&members, &pinned, &archived)
-        .iter().map(|session| session_node(session, list, statuses, &pinned, &archived)).collect()
+        .iter()
+        .map(|session| session_node(session, list, statuses, &pinned, &archived))
+        .collect()
 }
 
-fn workspace_labels<'a>(workspaces: &'a [WorkspaceView]) -> impl Fn(&SessionSummary) -> String + 'a {
+fn workspace_labels<'a>(
+    workspaces: &'a [WorkspaceView],
+) -> impl Fn(&SessionSummary) -> String + 'a {
     let mut by_session: HashMap<&str, &str> = HashMap::new();
     for workspace in workspaces {
         for session_id in &workspace.session_ids {
             by_session.entry(session_id).or_insert(&workspace.title);
         }
     }
-    move |summary| by_session.get(summary.id.as_str()).map_or_else(|| workspace_label(summary.cwd.as_deref()), |s| (*s).to_owned())
+    move |summary| {
+        by_session.get(summary.id.as_str()).map_or_else(
+            || workspace_label(summary.cwd.as_deref()),
+            |s| (*s).to_owned(),
+        )
+    }
 }
 
 pub fn session_search_index(
@@ -407,11 +532,20 @@ pub fn session_search_index(
     let archived = archived_set(archived_session_ids);
     let current = list.main_session_id();
     let label_of = workspace_labels(workspaces);
-    let visible: Vec<_> = list.ids.iter().filter_map(|id| list.by_id.get(id))
+    let visible: Vec<_> = list
+        .ids
+        .iter()
+        .filter_map(|id| list.by_id.get(id))
         .filter(|summary| !summary.blank && session_visible(summary, current, &archived, filter))
-        .cloned().collect();
-    let ordered = order_by_recency(&visible.iter().map(|s| s.id.clone()).collect::<Vec<_>>(), &list.by_id)
-        .into_iter().filter_map(|id| list.by_id.get(&id).cloned()).collect::<Vec<_>>();
+        .cloned()
+        .collect();
+    let ordered = order_by_recency(
+        &visible.iter().map(|s| s.id.clone()).collect::<Vec<_>>(),
+        &list.by_id,
+    )
+    .into_iter()
+    .filter_map(|id| list.by_id.get(&id).cloned())
+    .collect::<Vec<_>>();
     TextSearchIndex::new(ordered, move |summary| SearchKeys {
         fuzzy: vec![session_title(summary), label_of(summary)],
         substring: vec![summary.id.clone()],
@@ -429,50 +563,72 @@ pub fn derive_search_results(
     limit: usize,
     index: &TextSearchIndex<SessionSummary>,
 ) -> SearchResultSet {
-    if query.trim().is_empty() { return SearchResultSet::default(); }
+    if query.trim().is_empty() {
+        return SearchResultSet::default();
+    }
     let archived = archived_set(archived_session_ids);
     let pinned = HashSet::new();
     let current = list.main_session_id();
     let label_of = workspace_labels(workspaces);
     let mut content_by_session = HashMap::new();
     for item in &content.items {
-        content_by_session.entry(item.session_id.clone()).or_insert(item);
+        content_by_session
+            .entry(item.session_id.clone())
+            .or_insert(item);
     }
     let mut ordered = Vec::new();
     let mut included = HashSet::new();
     for summary in index.search(query) {
-        if included.insert(summary.id.clone()) { ordered.push(summary); }
+        if included.insert(summary.id.clone()) {
+            ordered.push(summary);
+        }
     }
     for item in &content.items {
         if let Some(summary) = list.by_id.get(&item.session_id) {
-            if !summary.blank && session_visible(summary, current, &archived, filter) && included.insert(summary.id.clone()) {
+            if !summary.blank
+                && session_visible(summary, current, &archived, filter)
+                && included.insert(summary.id.clone())
+            {
                 ordered.push(summary.clone());
             }
         }
     }
     let has_more = content.has_more || ordered.len() > limit;
-    let items = ordered.into_iter().take(limit).map(|summary| {
-        let node = session_node(&summary, list, statuses, &pinned, &archived);
-        SearchResultNode {
-            id: summary.id.clone(),
-            title: session_title(&summary),
-            workspace: label_of(&summary),
-            pending_interaction: node.pending_interaction,
-            running: node.running,
-            running_subagent_count: node.running_subagent_count,
-            completed: node.completed,
-            failed: node.failed,
-            archived: node.archived,
-            snippet: content_by_session.get(&summary.id).map(|item| item.snippet.clone()),
-        }
-    }).collect();
+    let items = ordered
+        .into_iter()
+        .take(limit)
+        .map(|summary| {
+            let node = session_node(&summary, list, statuses, &pinned, &archived);
+            SearchResultNode {
+                id: summary.id.clone(),
+                title: session_title(&summary),
+                workspace: label_of(&summary),
+                pending_interaction: node.pending_interaction,
+                running: node.running,
+                running_subagent_count: node.running_subagent_count,
+                completed: node.completed,
+                failed: node.failed,
+                archived: node.archived,
+                snippet: content_by_session
+                    .get(&summary.id)
+                    .map(|item| item.snippet.clone()),
+            }
+        })
+        .collect();
     SearchResultSet { items, has_more }
 }
 
 fn folder_path(path: &str) -> String {
-    let windows = (path.len() >= 3 && path.as_bytes()[1] == b':' && matches!(path.as_bytes()[2], b'/' | b'\\') && path.as_bytes()[0].is_ascii_alphabetic())
+    let windows = (path.len() >= 3
+        && path.as_bytes()[1] == b':'
+        && matches!(path.as_bytes()[2], b'/' | b'\\')
+        && path.as_bytes()[0].is_ascii_alphabetic())
         || path.starts_with("\\\\");
-    let normalized = if windows { path.replace('\\', "/") } else { path.to_owned() };
+    let normalized = if windows {
+        path.replace('\\', "/")
+    } else {
+        path.to_owned()
+    };
     normalized.trim_end_matches('/').to_owned()
 }
 
@@ -482,7 +638,8 @@ pub fn owning_parent_folder(path: &str, parents: &[String]) -> Option<String> {
     let mut length = -1isize;
     for parent in parents {
         let root = folder_path(parent);
-        if root.len() as isize > length && child != root && child.starts_with(&(root.clone() + "/")) {
+        if root.len() as isize > length && child != root && child.starts_with(&(root.clone() + "/"))
+        {
             owner = Some(parent.clone());
             length = root.len() as isize;
         }
@@ -496,17 +653,40 @@ mod tests {
     use crate::units::u163a::model::SessionProjectionValues;
 
     fn summary(id: &str, updated: u64) -> SessionSummary {
-        SessionSummary { id: id.into(), title: Some(format!("Title {id}")), updated_at: updated, ..Default::default() }
+        SessionSummary {
+            id: id.into(),
+            title: Some(format!("Title {id}")),
+            updated_at: updated,
+            ..Default::default()
+        }
     }
 
     #[test]
     fn manual_order_reconciles_pins_membership_and_archives() {
         let members = vec!["a".into(), "b".into(), "c".into(), "d".into()];
-        let summaries: HashMap<_, _> = [("a", summary("a", 1)), ("b", summary("b", 4)), ("c", summary("c", 3)), ("d", summary("d", 2))]
-            .into_iter().map(|(id, s)| (id.to_string(), s)).collect();
-        let row = SessionRowState { pinned_session_ids: vec!["d".into()], archived_session_ids: vec!["c".into()], ..Default::default() };
-        assert_eq!(reconcile_manual_order(&members, Some(&["x".into(), "a".into()]), &summaries, Some(&row)),
-            vec!["d", "a", "b", "c"]);
+        let summaries: HashMap<_, _> = [
+            ("a", summary("a", 1)),
+            ("b", summary("b", 4)),
+            ("c", summary("c", 3)),
+            ("d", summary("d", 2)),
+        ]
+        .into_iter()
+        .map(|(id, s)| (id.to_string(), s))
+        .collect();
+        let row = SessionRowState {
+            pinned_session_ids: vec!["d".into()],
+            archived_session_ids: vec!["c".into()],
+            ..Default::default()
+        };
+        assert_eq!(
+            reconcile_manual_order(
+                &members,
+                Some(&["x".into(), "a".into()]),
+                &summaries,
+                Some(&row)
+            ),
+            vec!["d", "a", "b", "c"]
+        );
     }
 
     #[test]
@@ -515,14 +695,42 @@ mod tests {
         for id in ["main", "blank", "child", "old"] {
             let mut s = summary(id, 1);
             s.blank = id == "blank";
-            s.origin = if id == "child" { "subagent".into() } else { String::new() };
-            if id == "main" { s.retained_by.insert("mainView".into(), 1); }
+            s.origin = if id == "child" {
+                "subagent".into()
+            } else {
+                String::new()
+            };
+            if id == "main" {
+                s.retained_by.insert("mainView".into(), 1);
+            }
             list.ids.push(id.into());
             list.by_id.insert(id.into(), s);
         }
-        list.projections_by_session.insert("main".into(), SessionProjectionValues { subagent_catalog: vec![crate::units::u163a::model::SubagentCatalogEntry { id: "child".into() }] });
-        let workspace = WorkspaceView { workspace_id: "w".into(), path: "/repo".into(), title: "repo".into(), created_at: "2026-01-01T00:00:00Z".into(), session_ids: list.ids.clone() };
-        let groups = derive_groups(&list, &[workspace], &SessionRowState::default(), &SessionStatuses::new(), &TreeView { expanded_groups: vec!["w".into()], ..Default::default() });
+        list.projections_by_session.insert(
+            "main".into(),
+            SessionProjectionValues {
+                subagent_catalog: vec![crate::units::u163a::model::SubagentCatalogEntry {
+                    id: "child".into(),
+                }],
+            },
+        );
+        let workspace = WorkspaceView {
+            workspace_id: "w".into(),
+            path: "/repo".into(),
+            title: "repo".into(),
+            created_at: "2026-01-01T00:00:00Z".into(),
+            session_ids: list.ids.clone(),
+        };
+        let groups = derive_groups(
+            &list,
+            &[workspace],
+            &SessionRowState::default(),
+            &SessionStatuses::new(),
+            &TreeView {
+                expanded_groups: vec!["w".into()],
+                ..Default::default()
+            },
+        );
         let ids: Vec<_> = groups[0].sessions.iter().map(|s| s.id.as_str()).collect();
         assert_eq!(ids, vec!["main", "old"]);
         assert!(groups[0].contains_current);
@@ -531,7 +739,13 @@ mod tests {
     #[test]
     fn owning_parent_uses_nearest_platform_aware_prefix() {
         let parents = vec!["/a".into(), "/a/b".into(), "/x".into()];
-        assert_eq!(owning_parent_folder("/a/b/c", &parents).as_deref(), Some("/a/b"));
-        assert_eq!(owning_parent_folder(r"C:\a\b", &["C:\\a".into()]).as_deref(), Some("C:\\a"));
+        assert_eq!(
+            owning_parent_folder("/a/b/c", &parents).as_deref(),
+            Some("/a/b")
+        );
+        assert_eq!(
+            owning_parent_folder(r"C:\a\b", &["C:\\a".into()]).as_deref(),
+            Some("C:\\a")
+        );
     }
 }

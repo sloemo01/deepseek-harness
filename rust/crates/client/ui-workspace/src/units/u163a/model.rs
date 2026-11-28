@@ -74,7 +74,10 @@ pub struct SessionListState {
 
 impl SessionListState {
     pub fn main_session_id(&self) -> Option<&SessionId> {
-        self.by_id.values().find(|s| s.main_view_retained()).map(|s| &s.id)
+        self.by_id
+            .values()
+            .find(|s| s.main_view_retained())
+            .map(|s| &s.id)
     }
 }
 

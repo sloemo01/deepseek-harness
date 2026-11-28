@@ -22,7 +22,11 @@ fn path_parts(path: &str) -> Vec<String> {
 
 fn suffix(parts: &[String], count: usize) -> String {
     let take = 2 * count - 1;
-    parts.iter().skip(parts.len().saturating_sub(take)).cloned().collect()
+    parts
+        .iter()
+        .skip(parts.len().saturating_sub(take))
+        .cloned()
+        .collect()
 }
 
 /// Map every Workspace whose display title another listed Workspace shares to
@@ -30,15 +34,25 @@ fn suffix(parts: &[String], count: usize) -> String {
 pub fn distinguishing_path_suffixes<Id: Clone + Eq + Hash>(
     workspaces: &[(Id, String, String)],
 ) -> HashMap<Id, String> {
-    let rows: Vec<_> = workspaces.iter().map(|(id, title, path)| (id, title, path, path_parts(path))).collect();
+    let rows: Vec<_> = workspaces
+        .iter()
+        .map(|(id, title, path)| (id, title, path, path_parts(path)))
+        .collect();
     let mut out = HashMap::new();
     for (id, title, _, parts) in &rows {
-        let peers: Vec<_> = rows.iter().filter(|(other_id, other_title, _, _)| *other_id != *id && *other_title == *title).collect();
-        if peers.is_empty() { continue; }
+        let peers: Vec<_> = rows
+            .iter()
+            .filter(|(other_id, other_title, _, _)| *other_id != *id && *other_title == *title)
+            .collect();
+        if peers.is_empty() {
+            continue;
+        }
         let mut count = 1;
         while 2 * count - 1 < parts.len()
             && (suffix(parts, count).is_empty()
-                || peers.iter().any(|(_, _, _, peer_parts)| suffix(peer_parts, count) == suffix(parts, count)))
+                || peers
+                    .iter()
+                    .any(|(_, _, _, peer_parts)| suffix(peer_parts, count) == suffix(parts, count)))
         {
             count += 1;
         }

@@ -18,9 +18,19 @@ pub struct SearchKeys {
 
 fn stroked(c: char) -> char {
     match c {
-        'ø' => 'o', 'Ø' => 'O', 'ł' => 'l', 'Ł' => 'L',
-        'đ' => 'd', 'Đ' => 'D', 'ð' => 'd', 'Ð' => 'D',
-        'ı' => 'i', 'ħ' => 'h', 'Ħ' => 'H', 'ŧ' => 't', 'Ŧ' => 'T',
+        'ø' => 'o',
+        'Ø' => 'O',
+        'ł' => 'l',
+        'Ł' => 'L',
+        'đ' => 'd',
+        'Đ' => 'D',
+        'ð' => 'd',
+        'Ð' => 'D',
+        'ı' => 'i',
+        'ħ' => 'h',
+        'Ħ' => 'H',
+        'ŧ' => 't',
+        'Ŧ' => 'T',
         other => other,
     }
 }
@@ -49,7 +59,9 @@ pub fn fold(value: &str) -> String {
     strip(value).to_lowercase()
 }
 
-fn is_word_char(c: char) -> bool { c.is_alphanumeric() }
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric()
+}
 fn unspaced(c: char) -> bool {
     matches!(c,
         '\u{4e00}'..='\u{9fff}' | '\u{3400}'..='\u{4dbf}' |
@@ -60,16 +72,24 @@ fn unspaced(c: char) -> bool {
 /// after a separator, at a lower-to-upper camel hump, or every character in
 /// scripts written without spaces.
 pub fn word_start(text: &str, index: usize) -> bool {
-    if index == 0 { return true; }
-    let Some(char) = text.get(index..).and_then(|s| s.chars().next()) else { return false; };
-    let Some(previous) = text.get(..index).and_then(|s| s.chars().next_back()) else { return false; };
+    if index == 0 {
+        return true;
+    }
+    let Some(char) = text.get(index..).and_then(|s| s.chars().next()) else {
+        return false;
+    };
+    let Some(previous) = text.get(..index).and_then(|s| s.chars().next_back()) else {
+        return false;
+    };
     !is_word_char(previous) || unspaced(char) || (char.is_uppercase() && previous.is_lowercase())
 }
 
 fn in_order(term: &str, text: &str) -> bool {
     let mut at = 0;
     for ch in term.chars() {
-        let Some(pos) = text.get(at..).and_then(|tail| tail.find(ch)) else { return false; };
+        let Some(pos) = text.get(at..).and_then(|tail| tail.find(ch)) else {
+            return false;
+        };
         at += pos + ch.len_utf8();
     }
     true
@@ -82,11 +102,15 @@ fn subsequence_score(term: &str, name: &str) -> Option<f32> {
     let stripped = strip(name);
     let folded_name = folded_term.as_str();
     let folded_target = strip(name).to_lowercase();
-    if folded_term.is_empty() || !in_order(&folded_term, &folded_target) { return None; }
+    if folded_term.is_empty() || !in_order(&folded_term, &folded_target) {
+        return None;
+    }
     let first = folded_term.chars().next()?;
     let mut best: Option<f32> = None;
     for (start, ch) in stripped.char_indices() {
-        if ch.to_lowercase().next() != Some(first) || !word_start(&stripped, start) { continue; }
+        if ch.to_lowercase().next() != Some(first) || !word_start(&stripped, start) {
+            continue;
+        }
         let tail = &stripped[start..];
         let mut positions = Vec::with_capacity(folded_term.chars().count());
         let mut at = 0;
@@ -97,11 +121,17 @@ fn subsequence_score(term: &str, name: &str) -> Option<f32> {
                     positions.push(at + pos);
                     at += pos + needle.len_utf8();
                 }
-                None => { ok = false; break; }
+                None => {
+                    ok = false;
+                    break;
+                }
             }
         }
-        if !ok { continue; }
-        let span = positions.last().copied().unwrap_or(0) + first.len_utf8() - positions.first().copied().unwrap_or(0);
+        if !ok {
+            continue;
+        }
+        let span = positions.last().copied().unwrap_or(0) + first.len_utf8()
+            - positions.first().copied().unwrap_or(0);
         let len = tail.chars().count().max(1) as f32;
         let density = folded_term.chars().count() as f32 / span.max(1) as f32;
         let brevity = folded_term.chars().count() as f32 / len;
@@ -126,15 +156,30 @@ pub struct TextSearchIndex<T> {
 
 impl<T: Clone> TextSearchIndex<T> {
     pub fn new(items: Vec<T>, keys: impl Fn(&T) -> SearchKeys) -> Self {
-        let keys = items.iter().map(|item| {
-            let keys = keys(item);
-            PreparedKeys {
-                fuzzy: keys.fuzzy.into_iter().filter(|v| !v.is_empty())
-                    .map(|v| { let stripped = strip(&v); let folded = stripped.to_lowercase(); (stripped, folded) })
-                    .collect(),
-                substring: keys.substring.into_iter().filter(|v| !v.is_empty()).map(|v| fold(&v)).collect(),
-            }
-        }).collect();
+        let keys = items
+            .iter()
+            .map(|item| {
+                let keys = keys(item);
+                PreparedKeys {
+                    fuzzy: keys
+                        .fuzzy
+                        .into_iter()
+                        .filter(|v| !v.is_empty())
+                        .map(|v| {
+                            let stripped = strip(&v);
+                            let folded = stripped.to_lowercase();
+                            (stripped, folded)
+                        })
+                        .collect(),
+                    substring: keys
+                        .substring
+                        .into_iter()
+                        .filter(|v| !v.is_empty())
+                        .map(|v| fold(&v))
+                        .collect(),
+                }
+            })
+            .collect();
         Self { items, keys }
     }
 
@@ -143,11 +188,14 @@ impl<T: Clone> TextSearchIndex<T> {
     }
 
     pub fn search(&self, query: &str) -> Vec<T> {
-        let terms: Vec<(String, String)> = query.split_whitespace()
+        let terms: Vec<(String, String)> = query
+            .split_whitespace()
             .map(|term| (strip(term), fold(term)))
             .filter(|(_, folded)| !folded.is_empty())
             .collect();
-        if terms.is_empty() { return self.items.clone(); }
+        if terms.is_empty() {
+            return self.items.clone();
+        }
         let mut ranked: Vec<(usize, f32)> = Vec::new();
         'items: for (index, keys) in self.keys.iter().enumerate() {
             let mut total = 0.0;
@@ -159,7 +207,9 @@ impl<T: Clone> TextSearchIndex<T> {
                     } else if name_folded.contains(folded) {
                         best = Some(best.map_or(FUZZY_SUBSTRING, |old| old.max(FUZZY_SUBSTRING)));
                     } else if let Some(score) = subsequence_score(stripped, name_folded) {
-                        best = Some(best.map_or(FUZZY_SUBSEQUENCE + score, |old| old.max(FUZZY_SUBSEQUENCE + score)));
+                        best = Some(best.map_or(FUZZY_SUBSEQUENCE + score, |old| {
+                            old.max(FUZZY_SUBSEQUENCE + score)
+                        }));
                     }
                 }
                 for text in &keys.substring {
@@ -167,13 +217,18 @@ impl<T: Clone> TextSearchIndex<T> {
                         best = Some(best.map_or(SUBSTRING, |old| old.max(SUBSTRING)));
                     }
                 }
-                let Some(hit) = best else { continue 'items; };
+                let Some(hit) = best else {
+                    continue 'items;
+                };
                 total += hit;
             }
             ranked.push((index, total));
         }
         ranked.sort_by(|left, right| right.1.total_cmp(&left.1).then(left.0.cmp(&right.0)));
-        ranked.into_iter().map(|(index, _)| self.items[index].clone()).collect()
+        ranked
+            .into_iter()
+            .map(|(index, _)| self.items[index].clone())
+            .collect()
     }
 }
 
@@ -183,9 +238,13 @@ mod tests {
 
     #[test]
     fn fuzzy_terms_match_word_starts_not_noise() {
-        let index = TextSearchIndex::new(vec!["compact", "Refactor build", "Copy transcript"], |s: &&str| SearchKeys {
-            fuzzy: vec![(*s).into()], substring: vec![]
-        });
+        let index = TextSearchIndex::new(
+            vec!["compact", "Refactor build", "Copy transcript"],
+            |s: &&str| SearchKeys {
+                fuzzy: vec![(*s).into()],
+                substring: vec![],
+            },
+        );
         assert_eq!(index.search("cpt"), vec!["compact", "Copy transcript"]);
         assert!(index.search("fab").is_empty());
         assert_eq!(index.search("comp")[0], "compact");

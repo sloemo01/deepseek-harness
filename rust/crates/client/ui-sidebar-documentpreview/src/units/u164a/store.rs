@@ -69,32 +69,55 @@ impl TextState {
         self.by_tab.entry(tab.to_owned()).or_default()
     }
 
-    pub fn toggled_auto_refresh(&mut self, tab: &str) { let state = self.bucket(tab); state.auto_refresh = !state.auto_refresh; }
-    pub fn resource_changed(&mut self, tab: &str) { self.bucket(tab).resources_dirty = true; }
+    pub fn toggled_auto_refresh(&mut self, tab: &str) {
+        let state = self.bucket(tab);
+        state.auto_refresh = !state.auto_refresh;
+    }
+    pub fn resource_changed(&mut self, tab: &str) {
+        self.bucket(tab).resources_dirty = true;
+    }
 
     pub fn selected(&mut self, tab: &str, renderer: Option<String>) {
         self.bucket(tab).renderer_id = renderer;
     }
 
-    pub fn loading(&mut self, tab: &str, mode: Option<DocumentLoadMode>, observed_version: Option<String>, content_renderer_id: Option<String>) {
+    pub fn loading(
+        &mut self,
+        tab: &str,
+        mode: Option<DocumentLoadMode>,
+        observed_version: Option<String>,
+        content_renderer_id: Option<String>,
+    ) {
         let state = self.bucket(tab);
-        if state.version.is_none() && !state.loading { state.observed_version = observed_version; }
+        if state.version.is_none() && !state.loading {
+            state.observed_version = observed_version;
+        }
         state.content_renderer_id = content_renderer_id;
         state.loading = true;
         state.failure = None;
-        if let Some(mode) = mode { state.mode = Some(mode); }
+        if let Some(mode) = mode {
+            state.mode = Some(mode);
+        }
     }
 
     pub fn rendered(&mut self, tab: &str, revision: u64, version: String) {
-        let Some(state) = self.by_tab.get_mut(tab) else { return; };
-        if state.mode != Some(DocumentLoadMode::Renderer) || state.load_revision != revision { return; }
+        let Some(state) = self.by_tab.get_mut(tab) else {
+            return;
+        };
+        if state.mode != Some(DocumentLoadMode::Renderer) || state.load_revision != revision {
+            return;
+        }
         state.version = Some(version);
         state.loading = false;
     }
 
     pub fn renderer_failed(&mut self, tab: &str, revision: u64) {
-        let Some(state) = self.by_tab.get_mut(tab) else { return; };
-        if state.mode != Some(DocumentLoadMode::Renderer) || state.load_revision != revision { return; }
+        let Some(state) = self.by_tab.get_mut(tab) else {
+            return;
+        };
+        if state.mode != Some(DocumentLoadMode::Renderer) || state.load_revision != revision {
+            return;
+        }
         state.loading = false;
     }
 
@@ -111,11 +134,21 @@ impl TextState {
     /// one so a body never displays two source versions at once.
     pub fn page(&mut self, tab: &str, page: WorkspaceFileText) {
         let state = self.bucket(tab);
-        if state.version.as_deref().is_some_and(|version| version != page.version) {
+        if state
+            .version
+            .as_deref()
+            .is_some_and(|version| version != page.version)
+        {
             state.pages.clear();
         }
         state.version = Some(page.version);
-        state.pages.insert(page.offset, TextPage { text: page.text, lines: page.lines });
+        state.pages.insert(
+            page.offset,
+            TextPage {
+                text: page.text,
+                lines: page.lines,
+            },
+        );
         state.eof = page.eof;
         state.loading = false;
         state.failure = None;
@@ -141,10 +174,19 @@ impl TextState {
         state.failure = None;
     }
 
-    pub fn scrolled(&mut self, tab: &str, scroll_top: f32) { self.bucket(tab).scroll_top = scroll_top; }
-    pub fn toggled_wrap(&mut self, tab: &str) { let state = self.bucket(tab); state.wrap = !state.wrap; }
-    pub fn navigated(&mut self, tab: &str, revision: u64) { self.bucket(tab).revision = Some(revision); }
-    pub fn forget(&mut self, tab: &str) { self.by_tab.remove(tab); }
+    pub fn scrolled(&mut self, tab: &str, scroll_top: f32) {
+        self.bucket(tab).scroll_top = scroll_top;
+    }
+    pub fn toggled_wrap(&mut self, tab: &str) {
+        let state = self.bucket(tab);
+        state.wrap = !state.wrap;
+    }
+    pub fn navigated(&mut self, tab: &str, revision: u64) {
+        self.bucket(tab).revision = Some(revision);
+    }
+    pub fn forget(&mut self, tab: &str) {
+        self.by_tab.remove(tab);
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -154,7 +196,9 @@ pub enum ZoomPreference {
 }
 
 impl Default for ZoomPreference {
-    fn default() -> Self { Self::FitWidth }
+    fn default() -> Self {
+        Self::FitWidth
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -163,9 +207,15 @@ pub struct ZoomState {
 }
 
 impl ZoomState {
-    pub fn zoom(&mut self, tab: &str, preference: ZoomPreference) { self.by_tab.insert(tab.into(), preference); }
-    pub fn forget(&mut self, tab: &str) { self.by_tab.remove(tab); }
-    pub fn get(&self, tab: &str) -> ZoomPreference { self.by_tab.get(tab).copied().unwrap_or_default() }
+    pub fn zoom(&mut self, tab: &str, preference: ZoomPreference) {
+        self.by_tab.insert(tab.into(), preference);
+    }
+    pub fn forget(&mut self, tab: &str) {
+        self.by_tab.remove(tab);
+    }
+    pub fn get(&self, tab: &str) -> ZoomPreference {
+        self.by_tab.get(tab).copied().unwrap_or_default()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -182,15 +232,43 @@ pub struct OfficeState {
 
 impl OfficeState {
     pub fn loading(&mut self, tab: &str, revision: u64) {
-        self.by_tab.insert(tab.into(), OfficeView { revision, file: None, failure: None });
+        self.by_tab.insert(
+            tab.into(),
+            OfficeView {
+                revision,
+                file: None,
+                failure: None,
+            },
+        );
     }
-    pub fn complete(&mut self, tab: &str, revision: u64, file: crate::units::u164a::model::OfficeFileBytes) {
-        self.by_tab.insert(tab.into(), OfficeView { revision, file: Some(file), failure: None });
+    pub fn complete(
+        &mut self,
+        tab: &str,
+        revision: u64,
+        file: crate::units::u164a::model::OfficeFileBytes,
+    ) {
+        self.by_tab.insert(
+            tab.into(),
+            OfficeView {
+                revision,
+                file: Some(file),
+                failure: None,
+            },
+        );
     }
     pub fn failed(&mut self, tab: &str, revision: u64, code: String, message: String) {
-        self.by_tab.insert(tab.into(), OfficeView { revision, file: None, failure: Some((code, message)) });
+        self.by_tab.insert(
+            tab.into(),
+            OfficeView {
+                revision,
+                file: None,
+                failure: Some((code, message)),
+            },
+        );
     }
-    pub fn forget(&mut self, tab: &str) { self.by_tab.remove(tab); }
+    pub fn forget(&mut self, tab: &str) {
+        self.by_tab.remove(tab);
+    }
 }
 
 #[cfg(test)]
@@ -198,7 +276,13 @@ mod tests {
     use super::*;
 
     fn page(version: &str, offset: usize) -> WorkspaceFileText {
-        WorkspaceFileText { offset, text: "x".into(), lines: 1, eof: false, version: version.into() }
+        WorkspaceFileText {
+            offset,
+            text: "x".into(),
+            lines: 1,
+            eof: false,
+            version: version.into(),
+        }
     }
 
     #[test]
@@ -219,7 +303,12 @@ mod tests {
     #[test]
     fn renderer_completion_must_match_revision() {
         let mut state = TextState::default();
-        state.loading("tab", Some(DocumentLoadMode::Renderer), None, Some("office".into()));
+        state.loading(
+            "tab",
+            Some(DocumentLoadMode::Renderer),
+            None,
+            Some("office".into()),
+        );
         state.rendered("tab", 1, "v".into());
         assert!(state.by_tab["tab"].loading);
         state.rendered("tab", 0, "v".into());

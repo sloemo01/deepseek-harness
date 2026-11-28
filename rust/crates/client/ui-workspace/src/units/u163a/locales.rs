@@ -1,7 +1,7 @@
 //! Generated verbatim from `packages/client/ui-workspace/src/client/locales.ts`.
 //! Active-language lookup, English fallback, and `{name}` interpolation.
 
-use dsh_ui_prelude::{gpui::SharedString, Locale};
+use dsh_ui_prelude::{Locale, gpui::SharedString};
 
 pub const NS: &str = "workspace";
 
@@ -19,7 +19,10 @@ fn table(locale: Locale) -> &'static [(&'static str, &'static str)] {
 }
 
 const ZH: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "无法创建默认工作区，请通过“选择工作区”选择文件夹"),
+    (
+        "defaultWorkspace.failed",
+        "无法创建默认工作区，请通过“选择工作区”选择文件夹",
+    ),
     ("draft.workspaceRequired", "请先选择工作区"),
     ("draft.initializationFailed", "暂时无法填入草稿，请稍后重试"),
     ("group.ungrouped", "未分组"),
@@ -30,7 +33,10 @@ const ZH: &[(&str, &str)] = &[
     ("shortcut.closePanel", "请先关闭打开的面板，返回会话"),
     ("shortcut.archivedReading", "已归档的会话没有未读提醒"),
     ("shortcut.toggleRead", "切换已读/未读"),
-    ("shortcut.readingUnavailable", "当前无法修改阅读状态，请刷新页面以重新连接"),
+    (
+        "shortcut.readingUnavailable",
+        "当前无法修改阅读状态，请刷新页面以重新连接",
+    ),
     ("shortcut.noPicker", "目录选择器不可用"),
     ("shortcut.directoryBusy", "正在选择或添加工作区"),
     ("shortcut.noCompletedTurn", "当前会话没有已结束的轮次"),
@@ -76,7 +82,10 @@ const ZH: &[(&str, &str)] = &[
     ("field.workspaceName", "工作区名称"),
     ("field.sessionName", "会话名称"),
     ("delete.workspace", "删除工作区"),
-    ("delete.desc", "将把“{name}”从工作区列表中移除。文件夹与会话记录会保留，其会话将显示在“未分组”下。"),
+    (
+        "delete.desc",
+        "将把“{name}”从工作区列表中移除。文件夹与会话记录会保留，其会话将显示在“未分组”下。",
+    ),
     ("delete.pending", "正在删除工作区…"),
     ("menu.fork", "分叉会话"),
     ("menu.archiveSession", "归档会话"),
@@ -88,15 +97,27 @@ const ZH: &[(&str, &str)] = &[
     ("toast.sessionIdCopyFailed", "复制失败，请重试"),
     ("row.archived", "已归档"),
     ("row.pinned", "已置顶"),
-    ("toast.archivedNotOpenable", "已归档对话暂时无法查看，请取消归档后查看"),
+    (
+        "toast.archivedNotOpenable",
+        "已归档对话暂时无法查看，请取消归档后查看",
+    ),
     ("toast.archived", "会话已归档，可"),
     ("toast.stoppedAndArchived", "已停止并归档，可"),
     ("archive.confirm.title", "停止并归档此会话？"),
-    ("archive.confirm.desc", "“{title}”仍有正在进行的工作。归档会先停止这些工作；之后可在侧栏筛选“全部对话（显示已归档）”中恢复会话，被停止的工作不会自动继续。"),
+    (
+        "archive.confirm.desc",
+        "“{title}”仍有正在进行的工作。归档会先停止这些工作；之后可在侧栏筛选“全部对话（显示已归档）”中恢复会话，被停止的工作不会自动继续。",
+    ),
     ("archive.confirm.activity", "将被停止的工作"),
     ("archive.confirm.turn", "进行中的回合"),
-    ("archive.confirm.subagents.one", "{n} 个运行中的子智能体：{names}"),
-    ("archive.confirm.subagents.other", "{n} 个运行中的子智能体：{names}"),
+    (
+        "archive.confirm.subagents.one",
+        "{n} 个运行中的子智能体：{names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n} 个运行中的子智能体：{names}",
+    ),
     ("archive.confirm.jobs.one", "{n} 个后台任务：{names}"),
     ("archive.confirm.jobs.other", "{n} 个后台任务：{names}"),
     ("archive.confirm.schedules.one", "{n} 条定时提醒：{names}"),
@@ -112,7 +133,10 @@ const ZH: &[(&str, &str)] = &[
     ("toast.pinFailed", "置顶失败，请稍后重试"),
     ("toast.unpinFailed", "取消置顶失败，请稍后重试"),
     ("toast.createFailed", "新建会话失败：{message}"),
-    ("toast.forkRequiresOpen", "请先打开原会话完成迁移，再创建分支"),
+    (
+        "toast.forkRequiresOpen",
+        "请先打开原会话完成迁移，再创建分支",
+    ),
     ("toast.openForkSource", "打开原会话"),
     ("sessions.count.one", "{n} 个会话"),
     ("sessions.count.other", "{n} 个会话"),
@@ -152,22 +176,43 @@ const ZH: &[(&str, &str)] = &[
 ];
 
 const EN: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "Unable to create default workspace. Use Choose workspace to select a folder."),
+    (
+        "defaultWorkspace.failed",
+        "Unable to create default workspace. Use Choose workspace to select a folder.",
+    ),
     ("draft.workspaceRequired", "Choose a workspace first."),
-    ("draft.initializationFailed", "Could not fill the draft. Please try again shortly."),
+    (
+        "draft.initializationFailed",
+        "Could not fill the draft. Please try again shortly.",
+    ),
     ("group.ungrouped", "Ungrouped"),
     ("session.new", "New Session"),
     ("session.untitled", "Untitled"),
     ("shortcut.noSession", "Select a session first"),
     ("shortcut.closeDialog", "Close the open dialog first"),
-    ("shortcut.closePanel", "Close the open panel to return to the session"),
-    ("shortcut.archivedReading", "Archived sessions have no unread reminders"),
+    (
+        "shortcut.closePanel",
+        "Close the open panel to return to the session",
+    ),
+    (
+        "shortcut.archivedReading",
+        "Archived sessions have no unread reminders",
+    ),
     ("shortcut.toggleRead", "Toggle read/unread"),
-    ("shortcut.readingUnavailable", "Reading state is unavailable. Reload the page to reconnect."),
+    (
+        "shortcut.readingUnavailable",
+        "Reading state is unavailable. Reload the page to reconnect.",
+    ),
     ("shortcut.noPicker", "Directory picker unavailable"),
     ("shortcut.directoryBusy", "Selecting or adding a workspace"),
-    ("shortcut.noCompletedTurn", "This session has no completed turn"),
-    ("shortcut.forkFailed", "Could not fork the session. Try again."),
+    (
+        "shortcut.noCompletedTurn",
+        "This session has no completed turn",
+    ),
+    (
+        "shortcut.forkFailed",
+        "Could not fork the session. Try again.",
+    ),
     ("section.workspaces", "Workspaces"),
     ("section.sessions", "Sessions"),
     ("viewOptions.label", "View options"),
@@ -180,7 +225,10 @@ const EN: &[(&str, &str)] = &[
     ("orderBy.updated", "Last updated"),
     ("filterBy.label", "Filter sessions"),
     ("viewOptions.hideArchived", "Hide archived"),
-    ("viewOptions.showArchived", "All conversations (show archived)"),
+    (
+        "viewOptions.showArchived",
+        "All conversations (show archived)",
+    ),
     ("viewOptions.onlyArchived", "Archived only"),
     ("sessions.expand", "Show {n} more sessions"),
     ("sessions.collapse", "Show less"),
@@ -195,12 +243,18 @@ const EN: &[(&str, &str)] = &[
     ("search.results.aria", "Search results"),
     ("search.pending", "Searching session history…"),
     ("search.noMatches", "No matching sessions"),
-    ("search.hasMore", "Showing the first {n} results. Narrow your search."),
+    (
+        "search.hasMore",
+        "Showing the first {n} results. Narrow your search.",
+    ),
     ("menu.addWorkspace", "Add workspace…"),
     ("picker.loading", "Loading workspaces…"),
     ("picker.search", "Search workspaces"),
     ("picker.noResults", "No matching workspaces"),
-    ("conflict.named", "A workspace named “{name}” already exists."),
+    (
+        "conflict.named",
+        "A workspace named “{name}” already exists.",
+    ),
     ("folderError.title", "Couldn’t open folder"),
     ("folderError.retry", "Choose again"),
     ("rename", "Rename"),
@@ -209,7 +263,10 @@ const EN: &[(&str, &str)] = &[
     ("field.workspaceName", "Workspace name"),
     ("field.sessionName", "Session name"),
     ("delete.workspace", "Delete workspace"),
-    ("delete.desc", "This removes “{name}” from the workspace list. The folder and session logs will be kept. Its sessions will appear under Ungrouped."),
+    (
+        "delete.desc",
+        "This removes “{name}” from the workspace list. The folder and session logs will be kept. Its sessions will appear under Ungrouped.",
+    ),
     ("delete.pending", "Deleting workspace…"),
     ("menu.fork", "Fork session"),
     ("menu.archiveSession", "Archive session"),
@@ -221,21 +278,48 @@ const EN: &[(&str, &str)] = &[
     ("toast.sessionIdCopyFailed", "Copy failed. Try again."),
     ("row.archived", "Archived"),
     ("row.pinned", "Pinned"),
-    ("toast.archivedNotOpenable", "Archived sessions cannot be opened. Unarchive it to view."),
+    (
+        "toast.archivedNotOpenable",
+        "Archived sessions cannot be opened. Unarchive it to view.",
+    ),
     ("toast.archived", "Session archived. You can "),
-    ("toast.stoppedAndArchived", "Session stopped and archived. You can "),
+    (
+        "toast.stoppedAndArchived",
+        "Session stopped and archived. You can ",
+    ),
     ("archive.confirm.title", "Stop and archive this session?"),
-    ("archive.confirm.desc", "“{title}” still has work in progress. Archiving stops it first; you can restore the session later from the “All conversations (show archived)” filter in the sidebar, and the stopped work will not resume on its own."),
+    (
+        "archive.confirm.desc",
+        "“{title}” still has work in progress. Archiving stops it first; you can restore the session later from the “All conversations (show archived)” filter in the sidebar, and the stopped work will not resume on its own.",
+    ),
     ("archive.confirm.activity", "Work that will be stopped"),
     ("archive.confirm.turn", "The turn in progress"),
-    ("archive.confirm.subagents.one", "{n} running subagent: {names}"),
-    ("archive.confirm.subagents.other", "{n} running subagents: {names}"),
+    (
+        "archive.confirm.subagents.one",
+        "{n} running subagent: {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n} running subagents: {names}",
+    ),
     ("archive.confirm.jobs.one", "{n} background job: {names}"),
     ("archive.confirm.jobs.other", "{n} background jobs: {names}"),
-    ("archive.confirm.schedules.one", "{n} scheduled reminder: {names}"),
-    ("archive.confirm.schedules.other", "{n} scheduled reminders: {names}"),
-    ("archive.confirm.other.one", "{n} other item of work ({kind})"),
-    ("archive.confirm.other.other", "{n} other items of work ({kind})"),
+    (
+        "archive.confirm.schedules.one",
+        "{n} scheduled reminder: {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "{n} scheduled reminders: {names}",
+    ),
+    (
+        "archive.confirm.other.one",
+        "{n} other item of work ({kind})",
+    ),
+    (
+        "archive.confirm.other.other",
+        "{n} other items of work ({kind})",
+    ),
     ("archive.confirm.listSeparator", ", "),
     ("archive.confirm.action", "Stop and archive"),
     ("archive.confirm.pending", "Stopping and archiving…"),
@@ -245,7 +329,10 @@ const EN: &[(&str, &str)] = &[
     ("toast.pinFailed", "Pin failed. Try again later."),
     ("toast.unpinFailed", "Unpin failed. Try again later."),
     ("toast.createFailed", "New session failed: {message}"),
-    ("toast.forkRequiresOpen", "Open the original session to complete migration before creating a branch."),
+    (
+        "toast.forkRequiresOpen",
+        "Open the original session to complete migration before creating a branch.",
+    ),
     ("toast.openForkSource", "Open original session"),
     ("sessions.count.one", "{n} session"),
     ("sessions.count.other", "{n} sessions"),
@@ -271,7 +358,10 @@ const EN: &[(&str, &str)] = &[
     ("status.failed", "Run failed"),
     ("menu.markRead", "Mark as read"),
     ("menu.markUnread", "Mark as unread"),
-    ("toast.readingFailed", "Could not confirm reading state. Try again."),
+    (
+        "toast.readingFailed",
+        "Could not confirm reading state. Try again.",
+    ),
     ("hover.created", "Created {time}"),
     ("hover.copied", "Copied"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -285,22 +375,52 @@ const EN: &[(&str, &str)] = &[
 ];
 
 const JA: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。"),
-    ("draft.workspaceRequired", "先にワークスペースを選択してください。"),
-    ("draft.initializationFailed", "下書きを埋め込めませんでした。しばらくしてからもう一度お試しください。"),
+    (
+        "defaultWorkspace.failed",
+        "デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。",
+    ),
+    (
+        "draft.workspaceRequired",
+        "先にワークスペースを選択してください。",
+    ),
+    (
+        "draft.initializationFailed",
+        "下書きを埋め込めませんでした。しばらくしてからもう一度お試しください。",
+    ),
     ("group.ungrouped", "グループなし"),
     ("session.new", "新しいセッション"),
     ("session.untitled", "無題"),
     ("shortcut.noSession", "先にセッションを選択してください"),
-    ("shortcut.closeDialog", "先に開いているダイアログを閉じてください"),
-    ("shortcut.closePanel", "開いているパネルを閉じてセッションに戻ってください"),
-    ("shortcut.archivedReading", "アーカイブ済みのセッションには未読の通知がありません"),
+    (
+        "shortcut.closeDialog",
+        "先に開いているダイアログを閉じてください",
+    ),
+    (
+        "shortcut.closePanel",
+        "開いているパネルを閉じてセッションに戻ってください",
+    ),
+    (
+        "shortcut.archivedReading",
+        "アーカイブ済みのセッションには未読の通知がありません",
+    ),
     ("shortcut.toggleRead", "既読・未読を切り替え"),
-    ("shortcut.readingUnavailable", "現在、既読状態を変更できません。ページを再読み込みして接続し直してください。"),
+    (
+        "shortcut.readingUnavailable",
+        "現在、既読状態を変更できません。ページを再読み込みして接続し直してください。",
+    ),
     ("shortcut.noPicker", "ディレクトリピッカーを利用できません"),
-    ("shortcut.directoryBusy", "ワークスペースを選択または追加しています"),
-    ("shortcut.noCompletedTurn", "このセッションには完了したターンがありません"),
-    ("shortcut.forkFailed", "セッションをフォークできませんでした。もう一度お試しください。"),
+    (
+        "shortcut.directoryBusy",
+        "ワークスペースを選択または追加しています",
+    ),
+    (
+        "shortcut.noCompletedTurn",
+        "このセッションには完了したターンがありません",
+    ),
+    (
+        "shortcut.forkFailed",
+        "セッションをフォークできませんでした。もう一度お試しください。",
+    ),
     ("section.workspaces", "ワークスペース"),
     ("section.sessions", "セッション"),
     ("viewOptions.label", "表示オプション"),
@@ -313,12 +433,18 @@ const JA: &[(&str, &str)] = &[
     ("orderBy.updated", "最終更新"),
     ("filterBy.label", "セッションを絞り込む"),
     ("viewOptions.hideArchived", "アーカイブを非表示"),
-    ("viewOptions.showArchived", "すべての会話（アーカイブを表示）"),
+    (
+        "viewOptions.showArchived",
+        "すべての会話（アーカイブを表示）",
+    ),
     ("viewOptions.onlyArchived", "アーカイブのみ"),
     ("sessions.expand", "さらに{n}件のセッションを表示"),
     ("sessions.collapse", "折りたたむ"),
     ("empty.none", "セッションはまだありません"),
-    ("empty.noneArchived", "アーカイブされたセッションはまだありません"),
+    (
+        "empty.noneArchived",
+        "アーカイブされたセッションはまだありません",
+    ),
     ("empty.viewOthers", "他のセッションを表示"),
     ("empty.noMatches", "一致なし"),
     ("workspace.add", "ワークスペースを追加"),
@@ -328,12 +454,18 @@ const JA: &[(&str, &str)] = &[
     ("search.results.aria", "検索結果"),
     ("search.pending", "セッション履歴を検索中…"),
     ("search.noMatches", "一致するセッションはありません"),
-    ("search.hasMore", "最初の{n}件の結果を表示しています。検索を絞り込んでください。"),
+    (
+        "search.hasMore",
+        "最初の{n}件の結果を表示しています。検索を絞り込んでください。",
+    ),
     ("menu.addWorkspace", "ワークスペースを追加…"),
     ("picker.loading", "ワークスペースを読み込み中…"),
     ("picker.search", "ワークスペースを検索"),
     ("picker.noResults", "一致するワークスペースがありません"),
-    ("conflict.named", "「{name}」という名前のワークスペースは既に存在します。"),
+    (
+        "conflict.named",
+        "「{name}」という名前のワークスペースは既に存在します。",
+    ),
     ("folderError.title", "フォルダーを開けませんでした"),
     ("folderError.retry", "選び直す"),
     ("rename", "名前を変更"),
@@ -342,7 +474,10 @@ const JA: &[(&str, &str)] = &[
     ("field.workspaceName", "ワークスペース名"),
     ("field.sessionName", "セッション名"),
     ("delete.workspace", "ワークスペースを削除"),
-    ("delete.desc", "「{name}」をワークスペース一覧から削除します。フォルダとセッションログは保持されます。このワークスペースのセッションは「未分類」に表示されます。"),
+    (
+        "delete.desc",
+        "「{name}」をワークスペース一覧から削除します。フォルダとセッションログは保持されます。このワークスペースのセッションは「未分類」に表示されます。",
+    ),
     ("delete.pending", "ワークスペースを削除中…"),
     ("menu.fork", "セッションをフォーク"),
     ("menu.archiveSession", "セッションをアーカイブ"),
@@ -351,34 +486,82 @@ const JA: &[(&str, &str)] = &[
     ("menu.unpinSession", "セッションのピン留めを解除"),
     ("menu.sessionId", "セッションIDをコピー"),
     ("toast.sessionIdCopied", "セッションIDをコピーしました"),
-    ("toast.sessionIdCopyFailed", "コピーに失敗しました。もう一度お試しください。"),
+    (
+        "toast.sessionIdCopyFailed",
+        "コピーに失敗しました。もう一度お試しください。",
+    ),
     ("row.archived", "アーカイブ済み"),
     ("row.pinned", "ピン留め済み"),
-    ("toast.archivedNotOpenable", "アーカイブ済みセッションは開けません。アーカイブを解除して表示してください。"),
+    (
+        "toast.archivedNotOpenable",
+        "アーカイブ済みセッションは開けません。アーカイブを解除して表示してください。",
+    ),
     ("toast.archived", "セッションをアーカイブしました。"),
-    ("toast.stoppedAndArchived", "セッションを停止してアーカイブしました。"),
-    ("archive.confirm.title", "このセッションを停止してアーカイブしますか？"),
-    ("archive.confirm.desc", "「{title}」には進行中の作業があります。アーカイブするとまず停止されます。セッションは後からサイドバーの「すべての会話（アーカイブを表示）」フィルターで復元できますが、停止された作業は自動的に再開されません。"),
+    (
+        "toast.stoppedAndArchived",
+        "セッションを停止してアーカイブしました。",
+    ),
+    (
+        "archive.confirm.title",
+        "このセッションを停止してアーカイブしますか？",
+    ),
+    (
+        "archive.confirm.desc",
+        "「{title}」には進行中の作業があります。アーカイブするとまず停止されます。セッションは後からサイドバーの「すべての会話（アーカイブを表示）」フィルターで復元できますが、停止された作業は自動的に再開されません。",
+    ),
     ("archive.confirm.activity", "停止される作業"),
     ("archive.confirm.turn", "進行中のターン"),
-    ("archive.confirm.subagents.one", "実行中のサブエージェント {n} 件: {names}"),
-    ("archive.confirm.subagents.other", "実行中のサブエージェント {n} 件: {names}"),
-    ("archive.confirm.jobs.one", "バックグラウンドジョブ {n} 件: {names}"),
-    ("archive.confirm.jobs.other", "バックグラウンドジョブ {n} 件: {names}"),
-    ("archive.confirm.schedules.one", "スケジュールされたリマインダー {n} 件: {names}"),
-    ("archive.confirm.schedules.other", "スケジュールされたリマインダー {n} 件: {names}"),
+    (
+        "archive.confirm.subagents.one",
+        "実行中のサブエージェント {n} 件: {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "実行中のサブエージェント {n} 件: {names}",
+    ),
+    (
+        "archive.confirm.jobs.one",
+        "バックグラウンドジョブ {n} 件: {names}",
+    ),
+    (
+        "archive.confirm.jobs.other",
+        "バックグラウンドジョブ {n} 件: {names}",
+    ),
+    (
+        "archive.confirm.schedules.one",
+        "スケジュールされたリマインダー {n} 件: {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "スケジュールされたリマインダー {n} 件: {names}",
+    ),
     ("archive.confirm.other.one", "その他の作業 {n} 件（{kind}）"),
-    ("archive.confirm.other.other", "その他の作業 {n} 件（{kind}）"),
+    (
+        "archive.confirm.other.other",
+        "その他の作業 {n} 件（{kind}）",
+    ),
     ("archive.confirm.listSeparator", "、"),
     ("archive.confirm.action", "停止してアーカイブ"),
     ("archive.confirm.pending", "停止してアーカイブ中…"),
     ("toast.archivedUndo", "元に戻す"),
     ("toast.archivedOr", " または "),
     ("toast.archivedFilter", "アーカイブ済みセッションを絞り込む"),
-    ("toast.pinFailed", "ピン留めに失敗しました。後でもう一度お試しください。"),
-    ("toast.unpinFailed", "ピン留めの解除に失敗しました。後でもう一度お試しください。"),
-    ("toast.createFailed", "新しいセッションの作成に失敗しました: {message}"),
-    ("toast.forkRequiresOpen", "ブランチを作成する前に、移行を完了するため元のセッションを開いてください。"),
+    (
+        "toast.pinFailed",
+        "ピン留めに失敗しました。後でもう一度お試しください。",
+    ),
+    (
+        "toast.unpinFailed",
+        "ピン留めの解除に失敗しました。後でもう一度お試しください。",
+    ),
+    (
+        "toast.createFailed",
+        "新しいセッションの作成に失敗しました: {message}",
+    ),
+    (
+        "toast.forkRequiresOpen",
+        "ブランチを作成する前に、移行を完了するため元のセッションを開いてください。",
+    ),
     ("toast.openForkSource", "元のセッションを開く"),
     ("sessions.count.one", "セッション {n} 件"),
     ("sessions.count.other", "セッション {n} 件"),
@@ -391,8 +574,14 @@ const JA: &[(&str, &str)] = &[
     ("actions.newSession", "新しいセッション"),
     ("actions.newSession.aria", "{name} で新しいセッション"),
     ("status.running", "実行中"),
-    ("status.subagentsRunning.one", "サブエージェント {n} 件が実行中"),
-    ("status.subagentsRunning.other", "サブエージェント {n} 件が実行中"),
+    (
+        "status.subagentsRunning.one",
+        "サブエージェント {n} 件が実行中",
+    ),
+    (
+        "status.subagentsRunning.other",
+        "サブエージェント {n} 件が実行中",
+    ),
     ("status.idle", "待機中"),
     ("status.waitingApproval", "承認待ち"),
     ("status.planReview", "計画のレビュー待ち"),
@@ -404,7 +593,10 @@ const JA: &[(&str, &str)] = &[
     ("status.failed", "実行エラー"),
     ("menu.markRead", "既読にする"),
     ("menu.markUnread", "未読にする"),
-    ("toast.readingFailed", "既読状態を確認できませんでした。再試行してください。"),
+    (
+        "toast.readingFailed",
+        "既読状態を確認できませんでした。再試行してください。",
+    ),
     ("hover.created", "作成日時 {time}"),
     ("hover.copied", "コピーしました"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -418,22 +610,52 @@ const JA: &[(&str, &str)] = &[
 ];
 
 const ES: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta."),
-    ("draft.workspaceRequired", "Elija un espacio de trabajo primero."),
-    ("draft.initializationFailed", "No se pudo completar el borrador. Inténtelo de nuevo en breve."),
+    (
+        "defaultWorkspace.failed",
+        "No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.",
+    ),
+    (
+        "draft.workspaceRequired",
+        "Elija un espacio de trabajo primero.",
+    ),
+    (
+        "draft.initializationFailed",
+        "No se pudo completar el borrador. Inténtelo de nuevo en breve.",
+    ),
     ("group.ungrouped", "Desagrupados"),
     ("session.new", "Nueva sesión"),
     ("session.untitled", "Sin título"),
     ("shortcut.noSession", "Seleccione una sesión primero"),
-    ("shortcut.closeDialog", "Cierre primero el cuadro de diálogo abierto"),
-    ("shortcut.closePanel", "Cierre el panel abierto para volver a la sesión"),
-    ("shortcut.archivedReading", "Las sesiones archivadas no tienen avisos de no leído"),
+    (
+        "shortcut.closeDialog",
+        "Cierre primero el cuadro de diálogo abierto",
+    ),
+    (
+        "shortcut.closePanel",
+        "Cierre el panel abierto para volver a la sesión",
+    ),
+    (
+        "shortcut.archivedReading",
+        "Las sesiones archivadas no tienen avisos de no leído",
+    ),
     ("shortcut.toggleRead", "Alternar leído/no leído"),
-    ("shortcut.readingUnavailable", "El estado de lectura no está disponible. Recarga la página para volver a conectarte."),
+    (
+        "shortcut.readingUnavailable",
+        "El estado de lectura no está disponible. Recarga la página para volver a conectarte.",
+    ),
     ("shortcut.noPicker", "Selector de directorio no disponible"),
-    ("shortcut.directoryBusy", "Seleccionar o agregar un espacio de trabajo"),
-    ("shortcut.noCompletedTurn", "Esta sesión no tiene turno completo"),
-    ("shortcut.forkFailed", "No se pudo bifurcar la sesión. Intentar otra vez."),
+    (
+        "shortcut.directoryBusy",
+        "Seleccionar o agregar un espacio de trabajo",
+    ),
+    (
+        "shortcut.noCompletedTurn",
+        "Esta sesión no tiene turno completo",
+    ),
+    (
+        "shortcut.forkFailed",
+        "No se pudo bifurcar la sesión. Intentar otra vez.",
+    ),
     ("section.workspaces", "Espacios de trabajo"),
     ("section.sessions", "Sesiones"),
     ("viewOptions.label", "Ver opciones"),
@@ -446,7 +668,10 @@ const ES: &[(&str, &str)] = &[
     ("orderBy.updated", "Última actualización"),
     ("filterBy.label", "Filtrar sesiones"),
     ("viewOptions.hideArchived", "Ocultar archivado"),
-    ("viewOptions.showArchived", "Todas las conversaciones (mostrar archivadas)"),
+    (
+        "viewOptions.showArchived",
+        "Todas las conversaciones (mostrar archivadas)",
+    ),
     ("viewOptions.onlyArchived", "Sólo archivado"),
     ("sessions.expand", "Mostrar {n} más sesiones"),
     ("sessions.collapse", "Mostrar menos"),
@@ -461,21 +686,33 @@ const ES: &[(&str, &str)] = &[
     ("search.results.aria", "Resultados de la búsqueda"),
     ("search.pending", "Buscando el historial de sesiones…"),
     ("search.noMatches", "No hay sesiones coincidentes"),
-    ("search.hasMore", "Mostrando los primeros resultados de {n}. Limita tu búsqueda."),
+    (
+        "search.hasMore",
+        "Mostrando los primeros resultados de {n}. Limita tu búsqueda.",
+    ),
     ("menu.addWorkspace", "Agregar espacio de trabajo…"),
     ("picker.loading", "Cargando espacios de trabajo…"),
     ("picker.search", "Buscar espacios de trabajo"),
     ("picker.noResults", "No se encontraron espacios de trabajo"),
-    ("conflict.named", "Ya existe un espacio de trabajo denominado \"{name}\"."),
+    (
+        "conflict.named",
+        "Ya existe un espacio de trabajo denominado \"{name}\".",
+    ),
     ("folderError.title", "No se pudo abrir la carpeta"),
     ("folderError.retry", "Elige de nuevo"),
     ("rename", "Cambiar nombre"),
-    ("rename.workspace.title", "Cambiar nombre del espacio de trabajo"),
+    (
+        "rename.workspace.title",
+        "Cambiar nombre del espacio de trabajo",
+    ),
     ("rename.session.title", "Cambiar nombre de sesión"),
     ("field.workspaceName", "Nombre del espacio de trabajo"),
     ("field.sessionName", "Nombre de la sesión"),
     ("delete.workspace", "Eliminar espacio de trabajo"),
-    ("delete.desc", "Esto elimina \"{name}\" de la lista de espacios de trabajo. Se conservarán los registros de carpetas y sesiones. Sus sesiones aparecerán en Desagrupadas."),
+    (
+        "delete.desc",
+        "Esto elimina \"{name}\" de la lista de espacios de trabajo. Se conservarán los registros de carpetas y sesiones. Sus sesiones aparecerán en Desagrupadas.",
+    ),
     ("delete.pending", "Eliminando espacio de trabajo…"),
     ("menu.fork", "Crear una bifurcación de la sesión"),
     ("menu.archiveSession", "Sesión de archivo"),
@@ -484,38 +721,86 @@ const ES: &[(&str, &str)] = &[
     ("menu.unpinSession", "Desfijar sesión"),
     ("menu.sessionId", "Copiar ID de sesión"),
     ("toast.sessionIdCopied", "ID de sesión copiada"),
-    ("toast.sessionIdCopyFailed", "La copia falló. Intentar otra vez."),
+    (
+        "toast.sessionIdCopyFailed",
+        "La copia falló. Intentar otra vez.",
+    ),
     ("row.archived", "Archivado"),
     ("row.pinned", "Fijado"),
-    ("toast.archivedNotOpenable", "Las sesiones archivadas no se pueden abrir. Desarchivarlo para verlo."),
+    (
+        "toast.archivedNotOpenable",
+        "Las sesiones archivadas no se pueden abrir. Desarchivarlo para verlo.",
+    ),
     ("toast.archived", "Sesión archivada. tu puedes "),
-    ("toast.stoppedAndArchived", "Sesión detenida y archivada. tu puedes "),
+    (
+        "toast.stoppedAndArchived",
+        "Sesión detenida y archivada. tu puedes ",
+    ),
     ("archive.confirm.title", "¿Detener y archivar esta sesión?"),
-    ("archive.confirm.desc", "“{title}” todavía tiene trabajo en progreso. Archivarlo lo detiene primero; puedes restaurar la sesión más tarde desde el filtro “Todas las conversaciones (mostrar archivadas)” en la barra lateral, y el trabajo detenido no se reanudará por sí solo."),
+    (
+        "archive.confirm.desc",
+        "“{title}” todavía tiene trabajo en progreso. Archivarlo lo detiene primero; puedes restaurar la sesión más tarde desde el filtro “Todas las conversaciones (mostrar archivadas)” en la barra lateral, y el trabajo detenido no se reanudará por sí solo.",
+    ),
     ("archive.confirm.activity", "Trabajo que será detenido"),
     ("archive.confirm.turn", "El turno en curso"),
-    ("archive.confirm.subagents.one", "{n} ejecutando subagente: {names}"),
-    ("archive.confirm.subagents.other", "{n} ejecutando subagentes: {names}"),
-    ("archive.confirm.jobs.one", "Trabajo en segundo plano {n}: {names}"),
-    ("archive.confirm.jobs.other", "Trabajos en segundo plano {n}: {names}"),
-    ("archive.confirm.schedules.one", "Recordatorio programado {n}: {names}"),
-    ("archive.confirm.schedules.other", "{n} recordatorios programados: {names}"),
-    ("archive.confirm.other.one", "{n} otro elemento de trabajo ({kind})"),
-    ("archive.confirm.other.other", "{n} otros elementos de trabajo ({kind})"),
+    (
+        "archive.confirm.subagents.one",
+        "{n} ejecutando subagente: {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n} ejecutando subagentes: {names}",
+    ),
+    (
+        "archive.confirm.jobs.one",
+        "Trabajo en segundo plano {n}: {names}",
+    ),
+    (
+        "archive.confirm.jobs.other",
+        "Trabajos en segundo plano {n}: {names}",
+    ),
+    (
+        "archive.confirm.schedules.one",
+        "Recordatorio programado {n}: {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "{n} recordatorios programados: {names}",
+    ),
+    (
+        "archive.confirm.other.one",
+        "{n} otro elemento de trabajo ({kind})",
+    ),
+    (
+        "archive.confirm.other.other",
+        "{n} otros elementos de trabajo ({kind})",
+    ),
     ("archive.confirm.listSeparator", ", "),
     ("archive.confirm.action", "Detener y archivar"),
     ("archive.confirm.pending", "Deteniendo y archivando…"),
     ("toast.archivedUndo", "deshacer"),
     ("toast.archivedOr", " o "),
     ("toast.archivedFilter", "filtrar sesiones archivadas"),
-    ("toast.pinFailed", "No se pudo fijar. Inténtalo de nuevo más tarde."),
-    ("toast.unpinFailed", "No se pudo desfijar. Inténtalo de nuevo más tarde."),
+    (
+        "toast.pinFailed",
+        "No se pudo fijar. Inténtalo de nuevo más tarde.",
+    ),
+    (
+        "toast.unpinFailed",
+        "No se pudo desfijar. Inténtalo de nuevo más tarde.",
+    ),
     ("toast.createFailed", "Nueva sesión falló: {message}"),
-    ("toast.forkRequiresOpen", "Abra la sesión original para completar la migración antes de crear una rama."),
+    (
+        "toast.forkRequiresOpen",
+        "Abra la sesión original para completar la migración antes de crear una rama.",
+    ),
     ("toast.openForkSource", "Abrir sesión original"),
     ("sessions.count.one", "Sesión {n}"),
     ("sessions.count.other", "Sesiones {n}"),
-    ("actions.workspace.aria", "Acciones del espacio de trabajo para {name}"),
+    (
+        "actions.workspace.aria",
+        "Acciones del espacio de trabajo para {name}",
+    ),
     ("actions.session.aria", "Acciones de sesión para {name}"),
     ("actions.archive", "Archivo"),
     ("actions.unarchive", "Desarchivar"),
@@ -525,7 +810,10 @@ const ES: &[(&str, &str)] = &[
     ("actions.newSession.aria", "Nueva sesión en {name}"),
     ("status.running", "corriendo"),
     ("status.subagentsRunning.one", "Subagente {n} ejecutándose"),
-    ("status.subagentsRunning.other", "Subagentes {n} ejecutándose"),
+    (
+        "status.subagentsRunning.other",
+        "Subagentes {n} ejecutándose",
+    ),
     ("status.idle", "inactivo"),
     ("status.waitingApproval", "Esperando aprobación"),
     ("status.planReview", "Plan pendiente de revisión"),
@@ -537,7 +825,10 @@ const ES: &[(&str, &str)] = &[
     ("status.failed", "La ejecución ha fallado"),
     ("menu.markRead", "Marcar como leído"),
     ("menu.markUnread", "Marcar como no leído"),
-    ("toast.readingFailed", "No se pudo confirmar el estado de lectura. Inténtalo de nuevo."),
+    (
+        "toast.readingFailed",
+        "No se pudo confirmar el estado de lectura. Inténtalo de nuevo.",
+    ),
     ("hover.created", "Creado {time}"),
     ("hover.copied", "Copiado"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -551,40 +842,79 @@ const ES: &[(&str, &str)] = &[
 ];
 
 const FR: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier."),
-    ("draft.workspaceRequired", "Choisissez d'abord un espace de travail."),
-    ("draft.initializationFailed", "Impossible de remplir le projet. Veuillez réessayer sous peu."),
+    (
+        "defaultWorkspace.failed",
+        "Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.",
+    ),
+    (
+        "draft.workspaceRequired",
+        "Choisissez d'abord un espace de travail.",
+    ),
+    (
+        "draft.initializationFailed",
+        "Impossible de remplir le projet. Veuillez réessayer sous peu.",
+    ),
     ("group.ungrouped", "Non groupé"),
     ("session.new", "Nouvelle séance"),
     ("session.untitled", "Sans titre"),
     ("shortcut.noSession", "Sélectionnez d'abord une session"),
-    ("shortcut.closeDialog", "Fermez d'abord la boîte de dialogue ouverte"),
-    ("shortcut.closePanel", "Fermez le panneau ouvert pour revenir à la session"),
-    ("shortcut.archivedReading", "Les sessions archivées n'ont pas de rappel non lu"),
+    (
+        "shortcut.closeDialog",
+        "Fermez d'abord la boîte de dialogue ouverte",
+    ),
+    (
+        "shortcut.closePanel",
+        "Fermez le panneau ouvert pour revenir à la session",
+    ),
+    (
+        "shortcut.archivedReading",
+        "Les sessions archivées n'ont pas de rappel non lu",
+    ),
     ("shortcut.toggleRead", "Basculer lu/non lu"),
-    ("shortcut.readingUnavailable", "Le statut de lecture est indisponible. Rechargez la page pour vous reconnecter."),
+    (
+        "shortcut.readingUnavailable",
+        "Le statut de lecture est indisponible. Rechargez la page pour vous reconnecter.",
+    ),
     ("shortcut.noPicker", "Sélecteur de répertoire indisponible"),
-    ("shortcut.directoryBusy", "Sélection ou ajout d'un espace de travail"),
-    ("shortcut.noCompletedTurn", "Cette session n'a pas de tour terminé"),
-    ("shortcut.forkFailed", "Impossible de bifurquer la session. Essayer à nouveau."),
+    (
+        "shortcut.directoryBusy",
+        "Sélection ou ajout d'un espace de travail",
+    ),
+    (
+        "shortcut.noCompletedTurn",
+        "Cette session n'a pas de tour terminé",
+    ),
+    (
+        "shortcut.forkFailed",
+        "Impossible de bifurquer la session. Essayer à nouveau.",
+    ),
     ("section.workspaces", "Espaces de travail"),
     ("section.sessions", "Séances"),
     ("viewOptions.label", "Afficher les options"),
     ("groupBy.label", "Regrouper par"),
     ("groupBy.workspace", "Espace de travail"),
-    ("groupBy.workspaceTree", "Arborescence de l'espace de travail"),
+    (
+        "groupBy.workspaceTree",
+        "Arborescence de l'espace de travail",
+    ),
     ("groupBy.flat", "Dans une liste"),
     ("orderBy.label", "Commander par"),
     ("orderBy.manual", "Manuel"),
     ("orderBy.updated", "Dernière mise à jour"),
     ("filterBy.label", "Filtrer les sessions"),
     ("viewOptions.hideArchived", "Masquer les archives"),
-    ("viewOptions.showArchived", "Toutes les conversations (afficher les archives)"),
+    (
+        "viewOptions.showArchived",
+        "Toutes les conversations (afficher les archives)",
+    ),
     ("viewOptions.onlyArchived", "Archivé uniquement"),
     ("sessions.expand", "Afficher {n} plus de sessions"),
     ("sessions.collapse", "Afficher moins"),
     ("empty.none", "Aucune séance pour l'instant"),
-    ("empty.noneArchived", "Aucune session archivée pour l'instant"),
+    (
+        "empty.noneArchived",
+        "Aucune session archivée pour l'instant",
+    ),
     ("empty.viewOthers", "Voir les autres séances"),
     ("empty.noMatches", "Aucune correspondance"),
     ("workspace.add", "Ajouter un espace de travail"),
@@ -592,14 +922,23 @@ const FR: &[(&str, &str)] = &[
     ("search.placeholder", "Rechercher des noms de sessions"),
     ("search.clear", "Effacer la recherche"),
     ("search.results.aria", "Résultats de la recherche"),
-    ("search.pending", "Recherche dans l'historique des sessions…"),
+    (
+        "search.pending",
+        "Recherche dans l'historique des sessions…",
+    ),
     ("search.noMatches", "Aucune session correspondante"),
-    ("search.hasMore", "Affichage des premiers résultats {n}. Affinez votre recherche."),
+    (
+        "search.hasMore",
+        "Affichage des premiers résultats {n}. Affinez votre recherche.",
+    ),
     ("menu.addWorkspace", "Ajouter un espace de travail…"),
     ("picker.loading", "Chargement des espaces de travail…"),
     ("picker.search", "Rechercher des espaces de travail"),
     ("picker.noResults", "Aucun espace de travail correspondant"),
-    ("conflict.named", "Un espace de travail nommé « {name} » existe déjà."),
+    (
+        "conflict.named",
+        "Un espace de travail nommé « {name} » existe déjà.",
+    ),
     ("folderError.title", "Impossible d'ouvrir le dossier"),
     ("folderError.retry", "Choisir à nouveau"),
     ("rename", "Renommer"),
@@ -608,7 +947,10 @@ const FR: &[(&str, &str)] = &[
     ("field.workspaceName", "Nom de l'espace de travail"),
     ("field.sessionName", "Nom de la séance"),
     ("delete.workspace", "Supprimer l'espace de travail"),
-    ("delete.desc", "Cela supprime « {name} » de la liste des espaces de travail. Les journaux de dossiers et de sessions seront conservés. Ses sessions apparaîtront sous Non groupées."),
+    (
+        "delete.desc",
+        "Cela supprime « {name} » de la liste des espaces de travail. Les journaux de dossiers et de sessions seront conservés. Ses sessions apparaîtront sous Non groupées.",
+    ),
     ("delete.pending", "Suppression de l'espace de travail…"),
     ("menu.fork", "Créer une branche de la session"),
     ("menu.archiveSession", "Séance d'archivage"),
@@ -617,38 +959,92 @@ const FR: &[(&str, &str)] = &[
     ("menu.unpinSession", "Désépingler la session"),
     ("menu.sessionId", "Copier l'ID de session"),
     ("toast.sessionIdCopied", "ID de session copié"),
-    ("toast.sessionIdCopyFailed", "La copie a échoué. Essayer à nouveau."),
+    (
+        "toast.sessionIdCopyFailed",
+        "La copie a échoué. Essayer à nouveau.",
+    ),
     ("row.archived", "Archivé"),
     ("row.pinned", "Épinglé"),
-    ("toast.archivedNotOpenable", "Les sessions archivées ne peuvent pas être ouvertes. Désarchivez-le pour le visualiser."),
+    (
+        "toast.archivedNotOpenable",
+        "Les sessions archivées ne peuvent pas être ouvertes. Désarchivez-le pour le visualiser.",
+    ),
     ("toast.archived", "Séance archivée. Vous pouvez "),
-    ("toast.stoppedAndArchived", "Session arrêtée et archivée. Vous pouvez "),
-    ("archive.confirm.title", "Arrêter et archiver cette session ?"),
-    ("archive.confirm.desc", "« {title} » a encore des travaux en cours. L'archivage l'arrête en premier ; vous pouvez restaurer la session plus tard à partir du filtre « Toutes les conversations (afficher les archives) » dans la barre latérale, et le travail arrêté ne reprendra pas de lui-même."),
+    (
+        "toast.stoppedAndArchived",
+        "Session arrêtée et archivée. Vous pouvez ",
+    ),
+    (
+        "archive.confirm.title",
+        "Arrêter et archiver cette session ?",
+    ),
+    (
+        "archive.confirm.desc",
+        "« {title} » a encore des travaux en cours. L'archivage l'arrête en premier ; vous pouvez restaurer la session plus tard à partir du filtre « Toutes les conversations (afficher les archives) » dans la barre latérale, et le travail arrêté ne reprendra pas de lui-même.",
+    ),
     ("archive.confirm.activity", "Travaux qui seront arrêtés"),
     ("archive.confirm.turn", "Le tour en cours"),
-    ("archive.confirm.subagents.one", "Sous-agent en cours d'exécution {n} : {names}"),
-    ("archive.confirm.subagents.other", "{n} exécutant des sous-agents : {names}"),
-    ("archive.confirm.jobs.one", "Travail en arrière-plan {n} : {names}"),
-    ("archive.confirm.jobs.other", "Travaux en arrière-plan {n} : {names}"),
-    ("archive.confirm.schedules.one", "Rappel programmé {n} : {names}"),
-    ("archive.confirm.schedules.other", "Rappels programmés {n} : {names}"),
-    ("archive.confirm.other.one", "{n} autre élément de travail ({kind})"),
-    ("archive.confirm.other.other", "{n} autres éléments de travail ({kind})"),
+    (
+        "archive.confirm.subagents.one",
+        "Sous-agent en cours d'exécution {n} : {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n} exécutant des sous-agents : {names}",
+    ),
+    (
+        "archive.confirm.jobs.one",
+        "Travail en arrière-plan {n} : {names}",
+    ),
+    (
+        "archive.confirm.jobs.other",
+        "Travaux en arrière-plan {n} : {names}",
+    ),
+    (
+        "archive.confirm.schedules.one",
+        "Rappel programmé {n} : {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "Rappels programmés {n} : {names}",
+    ),
+    (
+        "archive.confirm.other.one",
+        "{n} autre élément de travail ({kind})",
+    ),
+    (
+        "archive.confirm.other.other",
+        "{n} autres éléments de travail ({kind})",
+    ),
     ("archive.confirm.listSeparator", ", "),
     ("archive.confirm.action", "Arrêter et archiver"),
     ("archive.confirm.pending", "Arrêt et archivage…"),
     ("toast.archivedUndo", "annuler"),
     ("toast.archivedOr", " ou "),
     ("toast.archivedFilter", "filtrer les sessions archivées"),
-    ("toast.pinFailed", "L’épinglage a échoué. Réessayez plus tard."),
-    ("toast.unpinFailed", "Impossible de désépingler. Réessayez plus tard."),
-    ("toast.createFailed", "Échec de la nouvelle session : {message}"),
-    ("toast.forkRequiresOpen", "Ouvrez la session d'origine pour terminer la migration avant de créer une branche."),
+    (
+        "toast.pinFailed",
+        "L’épinglage a échoué. Réessayez plus tard.",
+    ),
+    (
+        "toast.unpinFailed",
+        "Impossible de désépingler. Réessayez plus tard.",
+    ),
+    (
+        "toast.createFailed",
+        "Échec de la nouvelle session : {message}",
+    ),
+    (
+        "toast.forkRequiresOpen",
+        "Ouvrez la session d'origine pour terminer la migration avant de créer une branche.",
+    ),
     ("toast.openForkSource", "Ouvrir la session originale"),
     ("sessions.count.one", "Séance {n}"),
     ("sessions.count.other", "Séances {n}"),
-    ("actions.workspace.aria", "Actions de l'espace de travail pour {name}"),
+    (
+        "actions.workspace.aria",
+        "Actions de l'espace de travail pour {name}",
+    ),
     ("actions.session.aria", "Actions de session pour {name}"),
     ("actions.archive", "Archiver"),
     ("actions.unarchive", "Désarchiver"),
@@ -657,8 +1053,14 @@ const FR: &[(&str, &str)] = &[
     ("actions.newSession", "Nouvelle séance"),
     ("actions.newSession.aria", "Nouvelle séance dans {name}"),
     ("status.running", "Courir"),
-    ("status.subagentsRunning.one", "Sous-agent {n} en cours d'exécution"),
-    ("status.subagentsRunning.other", "Sous-agents {n} en cours d'exécution"),
+    (
+        "status.subagentsRunning.one",
+        "Sous-agent {n} en cours d'exécution",
+    ),
+    (
+        "status.subagentsRunning.other",
+        "Sous-agents {n} en cours d'exécution",
+    ),
     ("status.idle", "Inactif"),
     ("status.waitingApproval", "En attente d'approbation"),
     ("status.planReview", "Plan en attente d'examen"),
@@ -670,7 +1072,10 @@ const FR: &[(&str, &str)] = &[
     ("status.failed", "Échec de l’exécution"),
     ("menu.markRead", "Marquer comme lu"),
     ("menu.markUnread", "Marquer comme non lu"),
-    ("toast.readingFailed", "Impossible de confirmer le statut de lecture. Réessayez."),
+    (
+        "toast.readingFailed",
+        "Impossible de confirmer le statut de lecture. Réessayez.",
+    ),
     ("hover.created", "Créé {time}"),
     ("hover.copied", "Copié"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -684,22 +1089,52 @@ const FR: &[(&str, &str)] = &[
 ];
 
 const DE: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen."),
-    ("draft.workspaceRequired", "Wählen Sie zunächst einen Arbeitsbereich."),
-    ("draft.initializationFailed", "Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal."),
+    (
+        "defaultWorkspace.failed",
+        "Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.",
+    ),
+    (
+        "draft.workspaceRequired",
+        "Wählen Sie zunächst einen Arbeitsbereich.",
+    ),
+    (
+        "draft.initializationFailed",
+        "Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal.",
+    ),
     ("group.ungrouped", "Nicht gruppiert"),
     ("session.new", "Neue Sitzung"),
     ("session.untitled", "Ohne Titel"),
     ("shortcut.noSession", "Wählen Sie zunächst eine Sitzung aus"),
-    ("shortcut.closeDialog", "Schließen Sie zuerst den geöffneten Dialog"),
-    ("shortcut.closePanel", "Schließen Sie das geöffnete Panel, um zur Sitzung zurückzukehren"),
-    ("shortcut.archivedReading", "Archivierte Sitzungen haben keine Ungelesen-Hinweise"),
+    (
+        "shortcut.closeDialog",
+        "Schließen Sie zuerst den geöffneten Dialog",
+    ),
+    (
+        "shortcut.closePanel",
+        "Schließen Sie das geöffnete Panel, um zur Sitzung zurückzukehren",
+    ),
+    (
+        "shortcut.archivedReading",
+        "Archivierte Sitzungen haben keine Ungelesen-Hinweise",
+    ),
     ("shortcut.toggleRead", "Gelesen/ungelesen umschalten"),
-    ("shortcut.readingUnavailable", "Der Lesestatus ist nicht verfügbar. Lade die Seite neu, um die Verbindung wiederherzustellen."),
+    (
+        "shortcut.readingUnavailable",
+        "Der Lesestatus ist nicht verfügbar. Lade die Seite neu, um die Verbindung wiederherzustellen.",
+    ),
     ("shortcut.noPicker", "Verzeichnisauswahl nicht verfügbar"),
-    ("shortcut.directoryBusy", "Auswählen oder Hinzufügen eines Arbeitsbereichs"),
-    ("shortcut.noCompletedTurn", "Diese Sitzung hat keine abgeschlossene Runde"),
-    ("shortcut.forkFailed", "Die Sitzung konnte nicht aufgeteilt werden. Versuchen Sie es erneut."),
+    (
+        "shortcut.directoryBusy",
+        "Auswählen oder Hinzufügen eines Arbeitsbereichs",
+    ),
+    (
+        "shortcut.noCompletedTurn",
+        "Diese Sitzung hat keine abgeschlossene Runde",
+    ),
+    (
+        "shortcut.forkFailed",
+        "Die Sitzung konnte nicht aufgeteilt werden. Versuchen Sie es erneut.",
+    ),
     ("section.workspaces", "Arbeitsbereiche"),
     ("section.sessions", "Sitzungen"),
     ("viewOptions.label", "Optionen anzeigen"),
@@ -712,7 +1147,10 @@ const DE: &[(&str, &str)] = &[
     ("orderBy.updated", "Zuletzt aktualisiert"),
     ("filterBy.label", "Sitzungen filtern"),
     ("viewOptions.hideArchived", "Archiviert ausblenden"),
-    ("viewOptions.showArchived", "Alle Gespräche (archiviert anzeigen)"),
+    (
+        "viewOptions.showArchived",
+        "Alle Gespräche (archiviert anzeigen)",
+    ),
     ("viewOptions.onlyArchived", "Nur archiviert"),
     ("sessions.expand", "Weitere Sitzungen anzeigen {n}"),
     ("sessions.collapse", "Weniger anzeigen"),
@@ -727,13 +1165,22 @@ const DE: &[(&str, &str)] = &[
     ("search.results.aria", "Suchergebnisse"),
     ("search.pending", "Sitzungsverlauf wird durchsucht…"),
     ("search.noMatches", "Keine passenden Sitzungen"),
-    ("search.hasMore", "Zeigt die ersten {n}-Ergebnisse. Grenzen Sie Ihre Suche ein."),
+    (
+        "search.hasMore",
+        "Zeigt die ersten {n}-Ergebnisse. Grenzen Sie Ihre Suche ein.",
+    ),
     ("menu.addWorkspace", "Arbeitsbereich hinzufügen…"),
     ("picker.loading", "Arbeitsbereiche werden geladen…"),
     ("picker.search", "Arbeitsbereiche suchen"),
     ("picker.noResults", "Keine passenden Arbeitsbereiche"),
-    ("conflict.named", "Ein Arbeitsbereich mit dem Namen „{name}“ ist bereits vorhanden."),
-    ("folderError.title", "Der Ordner konnte nicht geöffnet werden"),
+    (
+        "conflict.named",
+        "Ein Arbeitsbereich mit dem Namen „{name}“ ist bereits vorhanden.",
+    ),
+    (
+        "folderError.title",
+        "Der Ordner konnte nicht geöffnet werden",
+    ),
     ("folderError.retry", "Wählen Sie erneut"),
     ("rename", "Umbenennen"),
     ("rename.workspace.title", "Arbeitsbereich umbenennen"),
@@ -741,7 +1188,10 @@ const DE: &[(&str, &str)] = &[
     ("field.workspaceName", "Name des Arbeitsbereichs"),
     ("field.sessionName", "Sitzungsname"),
     ("delete.workspace", "Arbeitsbereich löschen"),
-    ("delete.desc", "Dadurch wird „{name}“ aus der Arbeitsbereichsliste entfernt. Die Ordner- und Sitzungsprotokolle werden aufbewahrt. Seine Sitzungen werden unter „Nicht gruppiert“ angezeigt."),
+    (
+        "delete.desc",
+        "Dadurch wird „{name}“ aus der Arbeitsbereichsliste entfernt. Die Ordner- und Sitzungsprotokolle werden aufbewahrt. Seine Sitzungen werden unter „Nicht gruppiert“ angezeigt.",
+    ),
     ("delete.pending", "Arbeitsbereich wird gelöscht…"),
     ("menu.fork", "Sitzung abzweigen"),
     ("menu.archiveSession", "Archivsitzung"),
@@ -750,38 +1200,89 @@ const DE: &[(&str, &str)] = &[
     ("menu.unpinSession", "Sitzung lösen"),
     ("menu.sessionId", "Sitzungs-ID kopieren"),
     ("toast.sessionIdCopied", "Sitzungs-ID kopiert"),
-    ("toast.sessionIdCopyFailed", "Der Kopiervorgang ist fehlgeschlagen. Versuchen Sie es erneut."),
+    (
+        "toast.sessionIdCopyFailed",
+        "Der Kopiervorgang ist fehlgeschlagen. Versuchen Sie es erneut.",
+    ),
     ("row.archived", "Archiviert"),
     ("row.pinned", "Angepinnt"),
-    ("toast.archivedNotOpenable", "Archivierte Sitzungen können nicht geöffnet werden. Entpacken Sie es zur Ansicht."),
+    (
+        "toast.archivedNotOpenable",
+        "Archivierte Sitzungen können nicht geöffnet werden. Entpacken Sie es zur Ansicht.",
+    ),
     ("toast.archived", "Sitzung archiviert. Du kannst "),
-    ("toast.stoppedAndArchived", "Sitzung gestoppt und archiviert. Du kannst "),
-    ("archive.confirm.title", "Diese Sitzung stoppen und archivieren?"),
-    ("archive.confirm.desc", "„{title}“ ist noch in Arbeit. Die Archivierung stoppt es zunächst; Sie können die Sitzung später über den Filter „Alle Konversationen (archivierte anzeigen)“ in der Seitenleiste wiederherstellen, und die angehaltene Arbeit wird nicht von alleine fortgesetzt."),
+    (
+        "toast.stoppedAndArchived",
+        "Sitzung gestoppt und archiviert. Du kannst ",
+    ),
+    (
+        "archive.confirm.title",
+        "Diese Sitzung stoppen und archivieren?",
+    ),
+    (
+        "archive.confirm.desc",
+        "„{title}“ ist noch in Arbeit. Die Archivierung stoppt es zunächst; Sie können die Sitzung später über den Filter „Alle Konversationen (archivierte anzeigen)“ in der Seitenleiste wiederherstellen, und die angehaltene Arbeit wird nicht von alleine fortgesetzt.",
+    ),
     ("archive.confirm.activity", "Arbeiten, die gestoppt werden"),
     ("archive.confirm.turn", "Die laufende Runde"),
-    ("archive.confirm.subagents.one", "{n}, laufender Subagent: {names}"),
-    ("archive.confirm.subagents.other", "{n}, auf dem Subagenten ausgeführt werden: {names}"),
+    (
+        "archive.confirm.subagents.one",
+        "{n}, laufender Subagent: {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n}, auf dem Subagenten ausgeführt werden: {names}",
+    ),
     ("archive.confirm.jobs.one", "{n} Hintergrundjob: {names}"),
     ("archive.confirm.jobs.other", "{n} Hintergrundjobs: {names}"),
-    ("archive.confirm.schedules.one", "{n} geplante Erinnerung: {names}"),
-    ("archive.confirm.schedules.other", "{n} geplante Erinnerungen: {names}"),
-    ("archive.confirm.other.one", "{n} sonstiger Arbeitsgegenstand ({kind})"),
-    ("archive.confirm.other.other", "{n} sonstige Arbeiten ({kind})"),
+    (
+        "archive.confirm.schedules.one",
+        "{n} geplante Erinnerung: {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "{n} geplante Erinnerungen: {names}",
+    ),
+    (
+        "archive.confirm.other.one",
+        "{n} sonstiger Arbeitsgegenstand ({kind})",
+    ),
+    (
+        "archive.confirm.other.other",
+        "{n} sonstige Arbeiten ({kind})",
+    ),
     ("archive.confirm.listSeparator", ", "),
     ("archive.confirm.action", "Stoppen und archivieren"),
     ("archive.confirm.pending", "Stoppen und archivieren…"),
     ("toast.archivedUndo", "rückgängig machen"),
     ("toast.archivedOr", " oder "),
     ("toast.archivedFilter", "Archivierte Sitzungen filtern"),
-    ("toast.pinFailed", "Anheften fehlgeschlagen. Versuchen Sie es später erneut."),
-    ("toast.unpinFailed", "Lösen fehlgeschlagen. Versuchen Sie es später erneut."),
-    ("toast.createFailed", "Neue Sitzung fehlgeschlagen: {message}"),
-    ("toast.forkRequiresOpen", "Öffnen Sie die ursprüngliche Sitzung, um die Migration abzuschließen, bevor Sie einen Zweig erstellen."),
-    ("toast.openForkSource", "Öffnen Sie die ursprüngliche Sitzung"),
+    (
+        "toast.pinFailed",
+        "Anheften fehlgeschlagen. Versuchen Sie es später erneut.",
+    ),
+    (
+        "toast.unpinFailed",
+        "Lösen fehlgeschlagen. Versuchen Sie es später erneut.",
+    ),
+    (
+        "toast.createFailed",
+        "Neue Sitzung fehlgeschlagen: {message}",
+    ),
+    (
+        "toast.forkRequiresOpen",
+        "Öffnen Sie die ursprüngliche Sitzung, um die Migration abzuschließen, bevor Sie einen Zweig erstellen.",
+    ),
+    (
+        "toast.openForkSource",
+        "Öffnen Sie die ursprüngliche Sitzung",
+    ),
     ("sessions.count.one", "{n}-Sitzung"),
     ("sessions.count.other", "{n}-Sitzungen"),
-    ("actions.workspace.aria", "Arbeitsbereichsaktionen für {name}"),
+    (
+        "actions.workspace.aria",
+        "Arbeitsbereichsaktionen für {name}",
+    ),
     ("actions.session.aria", "Sitzungsaktionen für {name}"),
     ("actions.archive", "Archiv"),
     ("actions.unarchive", "Dearchivieren"),
@@ -803,7 +1304,10 @@ const DE: &[(&str, &str)] = &[
     ("status.failed", "Ausführung fehlgeschlagen"),
     ("menu.markRead", "Als gelesen markieren"),
     ("menu.markUnread", "Als ungelesen markieren"),
-    ("toast.readingFailed", "Der Lesestatus konnte nicht bestätigt werden. Versuche es erneut."),
+    (
+        "toast.readingFailed",
+        "Der Lesestatus konnte nicht bestätigt werden. Versuche es erneut.",
+    ),
     ("hover.created", "Erstellt {time}"),
     ("hover.copied", "Kopiert"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -817,22 +1321,49 @@ const DE: &[(&str, &str)] = &[
 ];
 
 const RU: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "Невозможно создать рабочую область по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку."),
+    (
+        "defaultWorkspace.failed",
+        "Невозможно создать рабочую область по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.",
+    ),
     ("draft.workspaceRequired", "Сначала выберите рабочее место."),
-    ("draft.initializationFailed", "Не удалось заполнить черновик. Пожалуйста, повторите попытку в ближайшее время."),
+    (
+        "draft.initializationFailed",
+        "Не удалось заполнить черновик. Пожалуйста, повторите попытку в ближайшее время.",
+    ),
     ("group.ungrouped", "Разгруппировано"),
     ("session.new", "Новая сессия"),
     ("session.untitled", "Без названия"),
     ("shortcut.noSession", "Сначала выберите сеанс"),
-    ("shortcut.closeDialog", "Сначала закройте открытое диалоговое окно"),
-    ("shortcut.closePanel", "Закройте открытую панель, чтобы вернуться к сеансу"),
-    ("shortcut.archivedReading", "У архивных сеансов нет напоминаний о непрочитанном"),
+    (
+        "shortcut.closeDialog",
+        "Сначала закройте открытое диалоговое окно",
+    ),
+    (
+        "shortcut.closePanel",
+        "Закройте открытую панель, чтобы вернуться к сеансу",
+    ),
+    (
+        "shortcut.archivedReading",
+        "У архивных сеансов нет напоминаний о непрочитанном",
+    ),
     ("shortcut.toggleRead", "Переключить прочитано/не прочитано"),
-    ("shortcut.readingUnavailable", "Статус прочтения недоступен. Перезагрузите страницу для повторного подключения."),
+    (
+        "shortcut.readingUnavailable",
+        "Статус прочтения недоступен. Перезагрузите страницу для повторного подключения.",
+    ),
     ("shortcut.noPicker", "Выбор каталога недоступен."),
-    ("shortcut.directoryBusy", "Выбор или добавление рабочего пространства"),
-    ("shortcut.noCompletedTurn", "В этой сессии нет завершенных ходов"),
-    ("shortcut.forkFailed", "Не удалось разветвить сеанс. Попробуйте еще раз."),
+    (
+        "shortcut.directoryBusy",
+        "Выбор или добавление рабочего пространства",
+    ),
+    (
+        "shortcut.noCompletedTurn",
+        "В этой сессии нет завершенных ходов",
+    ),
+    (
+        "shortcut.forkFailed",
+        "Не удалось разветвить сеанс. Попробуйте еще раз.",
+    ),
     ("section.workspaces", "Рабочие пространства"),
     ("section.sessions", "Сессии"),
     ("viewOptions.label", "Посмотреть варианты"),
@@ -845,7 +1376,10 @@ const RU: &[(&str, &str)] = &[
     ("orderBy.updated", "Последнее обновление"),
     ("filterBy.label", "Фильтровать сеансы"),
     ("viewOptions.hideArchived", "Скрыть в архиве"),
-    ("viewOptions.showArchived", "Все разговоры (показать в архиве)"),
+    (
+        "viewOptions.showArchived",
+        "Все разговоры (показать в архиве)",
+    ),
     ("viewOptions.onlyArchived", "Только в архиве"),
     ("sessions.expand", "Показать больше сеансов {n}"),
     ("sessions.collapse", "Показать меньше"),
@@ -860,12 +1394,18 @@ const RU: &[(&str, &str)] = &[
     ("search.results.aria", "Результаты поиска"),
     ("search.pending", "Поиск истории сеансов…"),
     ("search.noMatches", "Нет подходящих сеансов"),
-    ("search.hasMore", "Показаны первые результаты {n}. Сузьте область поиска."),
+    (
+        "search.hasMore",
+        "Показаны первые результаты {n}. Сузьте область поиска.",
+    ),
     ("menu.addWorkspace", "Добавить рабочее пространство…"),
     ("picker.loading", "Загрузка рабочих областей…"),
     ("picker.search", "Поиск рабочих областей"),
     ("picker.noResults", "Подходящие рабочие области не найдены"),
-    ("conflict.named", "Рабочая область с именем «{name}» уже существует."),
+    (
+        "conflict.named",
+        "Рабочая область с именем «{name}» уже существует.",
+    ),
     ("folderError.title", "Не удалось открыть папку"),
     ("folderError.retry", "Выбрать еще раз"),
     ("rename", "Переименовать"),
@@ -874,7 +1414,10 @@ const RU: &[(&str, &str)] = &[
     ("field.workspaceName", "Имя рабочей области"),
     ("field.sessionName", "Имя сеанса"),
     ("delete.workspace", "Удалить рабочую область"),
-    ("delete.desc", "Это удалит «{name}» из списка рабочей области. Журналы папок и сеансов будут сохранены. Его сеансы появятся в разделе «Разгруппировано»."),
+    (
+        "delete.desc",
+        "Это удалит «{name}» из списка рабочей области. Журналы папок и сеансов будут сохранены. Его сеансы появятся в разделе «Разгруппировано».",
+    ),
     ("delete.pending", "Удаление рабочей области…"),
     ("menu.fork", "Создать ответвление сеанса"),
     ("menu.archiveSession", "Архив сеанса"),
@@ -883,23 +1426,56 @@ const RU: &[(&str, &str)] = &[
     ("menu.unpinSession", "Открепить сеанс"),
     ("menu.sessionId", "Копировать идентификатор сеанса"),
     ("toast.sessionIdCopied", "Идентификатор сеанса скопирован."),
-    ("toast.sessionIdCopyFailed", "Копировать не удалось. Попробуйте еще раз."),
+    (
+        "toast.sessionIdCopyFailed",
+        "Копировать не удалось. Попробуйте еще раз.",
+    ),
     ("row.archived", "В архиве"),
     ("row.pinned", "Закреплено"),
-    ("toast.archivedNotOpenable", "Архивированные сеансы невозможно открыть. Разархивируйте его для просмотра."),
+    (
+        "toast.archivedNotOpenable",
+        "Архивированные сеансы невозможно открыть. Разархивируйте его для просмотра.",
+    ),
     ("toast.archived", "Сессия заархивирована. Вы можете "),
-    ("toast.stoppedAndArchived", "Сеанс остановлен и заархивирован. Вы можете "),
-    ("archive.confirm.title", "Остановить и заархивировать этот сеанс?"),
-    ("archive.confirm.desc", "Над «{title}» все еще ведется работа. Архивирование останавливает его первым; восстановить сессию можно позже из фильтра «Все разговоры (показать в архиве)» в боковой панели, при этом остановленная работа не возобновится сама по себе."),
-    ("archive.confirm.activity", "Работа, которая будет остановлена"),
+    (
+        "toast.stoppedAndArchived",
+        "Сеанс остановлен и заархивирован. Вы можете ",
+    ),
+    (
+        "archive.confirm.title",
+        "Остановить и заархивировать этот сеанс?",
+    ),
+    (
+        "archive.confirm.desc",
+        "Над «{title}» все еще ведется работа. Архивирование останавливает его первым; восстановить сессию можно позже из фильтра «Все разговоры (показать в архиве)» в боковой панели, при этом остановленная работа не возобновится сама по себе.",
+    ),
+    (
+        "archive.confirm.activity",
+        "Работа, которая будет остановлена",
+    ),
     ("archive.confirm.turn", "Текущий ход"),
-    ("archive.confirm.subagents.one", "{n} работающий субагент: {names}"),
-    ("archive.confirm.subagents.other", "{n} работающие субагенты: {names}"),
+    (
+        "archive.confirm.subagents.one",
+        "{n} работающий субагент: {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n} работающие субагенты: {names}",
+    ),
     ("archive.confirm.jobs.one", "{n} фоновое задание: {names}"),
     ("archive.confirm.jobs.other", "{n} фоновые задания: {names}"),
-    ("archive.confirm.schedules.one", "Запланированное напоминание {n}: {names}"),
-    ("archive.confirm.schedules.other", "Запланированные напоминания {n}: {names}"),
-    ("archive.confirm.other.one", "{n} другой элемент работы ({kind})"),
+    (
+        "archive.confirm.schedules.one",
+        "Запланированное напоминание {n}: {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "Запланированные напоминания {n}: {names}",
+    ),
+    (
+        "archive.confirm.other.one",
+        "{n} другой элемент работы ({kind})",
+    ),
     ("archive.confirm.other.other", "{n} прочие работы ({kind})"),
     ("archive.confirm.listSeparator", ", "),
     ("archive.confirm.action", "Остановить и заархивировать"),
@@ -907,14 +1483,29 @@ const RU: &[(&str, &str)] = &[
     ("toast.archivedUndo", "отменить"),
     ("toast.archivedOr", " или "),
     ("toast.archivedFilter", "фильтровать архивированные сеансы"),
-    ("toast.pinFailed", "Не удалось закрепить. Повторите попытку позже."),
-    ("toast.unpinFailed", "Не удалось открепить. Повторите попытку позже."),
-    ("toast.createFailed", "Не удалось создать новый сеанс: {message}."),
-    ("toast.forkRequiresOpen", "Откройте исходный сеанс, чтобы завершить миграцию, прежде чем создавать ветку."),
+    (
+        "toast.pinFailed",
+        "Не удалось закрепить. Повторите попытку позже.",
+    ),
+    (
+        "toast.unpinFailed",
+        "Не удалось открепить. Повторите попытку позже.",
+    ),
+    (
+        "toast.createFailed",
+        "Не удалось создать новый сеанс: {message}.",
+    ),
+    (
+        "toast.forkRequiresOpen",
+        "Откройте исходный сеанс, чтобы завершить миграцию, прежде чем создавать ветку.",
+    ),
     ("toast.openForkSource", "Открыть исходный сеанс"),
     ("sessions.count.one", "Сеанс {n}"),
     ("sessions.count.other", "Сессии {n}"),
-    ("actions.workspace.aria", "Действия рабочей области для {name}"),
+    (
+        "actions.workspace.aria",
+        "Действия рабочей области для {name}",
+    ),
     ("actions.session.aria", "Действия сеанса для {name}"),
     ("actions.archive", "Архив"),
     ("actions.unarchive", "Разархивировать"),
@@ -936,7 +1527,10 @@ const RU: &[(&str, &str)] = &[
     ("status.failed", "Ошибка выполнения"),
     ("menu.markRead", "Отметить как прочитанное"),
     ("menu.markUnread", "Отметить как непрочитанное"),
-    ("toast.readingFailed", "Не удалось подтвердить статус прочтения. Повторите попытку."),
+    (
+        "toast.readingFailed",
+        "Не удалось подтвердить статус прочтения. Повторите попытку.",
+    ),
     ("hover.created", "Создано {time}"),
     ("hover.copied", "Скопировано"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -950,22 +1544,52 @@ const RU: &[(&str, &str)] = &[
 ];
 
 const PT: &[(&str, &str)] = &[
-    ("defaultWorkspace.failed", "Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta."),
-    ("draft.workspaceRequired", "Escolha um espaço de trabalho primeiro."),
-    ("draft.initializationFailed", "Não foi possível preencher o rascunho. Por favor, tente novamente em breve."),
+    (
+        "defaultWorkspace.failed",
+        "Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta.",
+    ),
+    (
+        "draft.workspaceRequired",
+        "Escolha um espaço de trabalho primeiro.",
+    ),
+    (
+        "draft.initializationFailed",
+        "Não foi possível preencher o rascunho. Por favor, tente novamente em breve.",
+    ),
     ("group.ungrouped", "Desagrupado"),
     ("session.new", "Nova sessão"),
     ("session.untitled", "Sem título"),
     ("shortcut.noSession", "Selecione uma sessão primeiro"),
-    ("shortcut.closeDialog", "Feche primeiro a caixa de diálogo aberta"),
-    ("shortcut.closePanel", "Feche o painel aberto para voltar à sessão"),
-    ("shortcut.archivedReading", "Sessões arquivadas não têm avisos de não lido"),
+    (
+        "shortcut.closeDialog",
+        "Feche primeiro a caixa de diálogo aberta",
+    ),
+    (
+        "shortcut.closePanel",
+        "Feche o painel aberto para voltar à sessão",
+    ),
+    (
+        "shortcut.archivedReading",
+        "Sessões arquivadas não têm avisos de não lido",
+    ),
     ("shortcut.toggleRead", "Alternar lido/não lido"),
-    ("shortcut.readingUnavailable", "O estado de leitura está indisponível. Recarregue a página para voltar a conectar."),
+    (
+        "shortcut.readingUnavailable",
+        "O estado de leitura está indisponível. Recarregue a página para voltar a conectar.",
+    ),
     ("shortcut.noPicker", "Seletor de diretório indisponível"),
-    ("shortcut.directoryBusy", "Selecionando ou adicionando um espaço de trabalho"),
-    ("shortcut.noCompletedTurn", "Esta sessão não tem turno concluído"),
-    ("shortcut.forkFailed", "Não foi possível bifurcar a sessão. Tente novamente."),
+    (
+        "shortcut.directoryBusy",
+        "Selecionando ou adicionando um espaço de trabalho",
+    ),
+    (
+        "shortcut.noCompletedTurn",
+        "Esta sessão não tem turno concluído",
+    ),
+    (
+        "shortcut.forkFailed",
+        "Não foi possível bifurcar a sessão. Tente novamente.",
+    ),
     ("section.workspaces", "Espaços de trabalho"),
     ("section.sessions", "Sessões"),
     ("viewOptions.label", "Ver opções"),
@@ -978,7 +1602,10 @@ const PT: &[(&str, &str)] = &[
     ("orderBy.updated", "Última atualização"),
     ("filterBy.label", "Filtrar sessões"),
     ("viewOptions.hideArchived", "Ocultar arquivado"),
-    ("viewOptions.showArchived", "Todas as conversas (mostrar arquivadas)"),
+    (
+        "viewOptions.showArchived",
+        "Todas as conversas (mostrar arquivadas)",
+    ),
     ("viewOptions.onlyArchived", "Somente arquivado"),
     ("sessions.expand", "Mostrar mais {n} sessões"),
     ("sessions.collapse", "Mostrar menos"),
@@ -993,12 +1620,21 @@ const PT: &[(&str, &str)] = &[
     ("search.results.aria", "Resultados da pesquisa"),
     ("search.pending", "Pesquisando histórico da sessão…"),
     ("search.noMatches", "Nenhuma sessão correspondente"),
-    ("search.hasMore", "Mostrando os primeiros {n} resultados. Restrinja sua pesquisa."),
+    (
+        "search.hasMore",
+        "Mostrando os primeiros {n} resultados. Restrinja sua pesquisa.",
+    ),
     ("menu.addWorkspace", "Adicionar espaço de trabalho…"),
     ("picker.loading", "Carregando áreas de trabalho…"),
     ("picker.search", "Buscar espaços de trabalho"),
-    ("picker.noResults", "Nenhum espaço de trabalho correspondente"),
-    ("conflict.named", "Já existe um espaço de trabalho chamado “{name}”."),
+    (
+        "picker.noResults",
+        "Nenhum espaço de trabalho correspondente",
+    ),
+    (
+        "conflict.named",
+        "Já existe um espaço de trabalho chamado “{name}”.",
+    ),
     ("folderError.title", "Não foi possível abrir a pasta"),
     ("folderError.retry", "Escolha novamente"),
     ("rename", "Renomear"),
@@ -1007,7 +1643,10 @@ const PT: &[(&str, &str)] = &[
     ("field.workspaceName", "Nome do espaço de trabalho"),
     ("field.sessionName", "Nome da sessão"),
     ("delete.workspace", "Excluir espaço de trabalho"),
-    ("delete.desc", "Isso remove “{name}” da lista de espaços de trabalho. A pasta e os logs de sessão serão mantidos. Suas sessões aparecerão em Desagrupado."),
+    (
+        "delete.desc",
+        "Isso remove “{name}” da lista de espaços de trabalho. A pasta e os logs de sessão serão mantidos. Suas sessões aparecerão em Desagrupado.",
+    ),
     ("delete.pending", "Excluindo espaço de trabalho…"),
     ("menu.fork", "Bifurcar sessão"),
     ("menu.archiveSession", "Sessão de arquivamento"),
@@ -1016,38 +1655,86 @@ const PT: &[(&str, &str)] = &[
     ("menu.unpinSession", "Desafixar sessão"),
     ("menu.sessionId", "Copiar ID da sessão"),
     ("toast.sessionIdCopied", "ID da sessão copiado"),
-    ("toast.sessionIdCopyFailed", "Falha na cópia. Tente novamente."),
+    (
+        "toast.sessionIdCopyFailed",
+        "Falha na cópia. Tente novamente.",
+    ),
     ("row.archived", "Arquivado"),
     ("row.pinned", "Fixado"),
-    ("toast.archivedNotOpenable", "As sessões arquivadas não podem ser abertas. Desarquive-o para visualizar."),
+    (
+        "toast.archivedNotOpenable",
+        "As sessões arquivadas não podem ser abertas. Desarquive-o para visualizar.",
+    ),
     ("toast.archived", "Sessão arquivada. Você pode "),
-    ("toast.stoppedAndArchived", "Sessão interrompida e arquivada. Você pode "),
+    (
+        "toast.stoppedAndArchived",
+        "Sessão interrompida e arquivada. Você pode ",
+    ),
     ("archive.confirm.title", "Parar e arquivar esta sessão?"),
-    ("archive.confirm.desc", "“{title}” ainda tem trabalho em andamento. O arquivamento interrompe primeiro; você pode restaurar a sessão posteriormente a partir do filtro “Todas as conversas (mostrar arquivadas)” na barra lateral, e o trabalho interrompido não será retomado por conta própria."),
+    (
+        "archive.confirm.desc",
+        "“{title}” ainda tem trabalho em andamento. O arquivamento interrompe primeiro; você pode restaurar a sessão posteriormente a partir do filtro “Todas as conversas (mostrar arquivadas)” na barra lateral, e o trabalho interrompido não será retomado por conta própria.",
+    ),
     ("archive.confirm.activity", "Obra que será interrompida"),
     ("archive.confirm.turn", "O turno em andamento"),
-    ("archive.confirm.subagents.one", "{n} subagente em execução: {names}"),
-    ("archive.confirm.subagents.other", "{n} executando subagentes: {names}"),
-    ("archive.confirm.jobs.one", "{n} trabalho em segundo plano: {names}"),
-    ("archive.confirm.jobs.other", "{n} trabalhos em segundo plano: {names}"),
-    ("archive.confirm.schedules.one", "{n} lembrete programado: {names}"),
-    ("archive.confirm.schedules.other", "{n} lembretes programados: {names}"),
-    ("archive.confirm.other.one", "{n} outro item de trabalho ({kind})"),
-    ("archive.confirm.other.other", "{n} outros itens de trabalho ({kind})"),
+    (
+        "archive.confirm.subagents.one",
+        "{n} subagente em execução: {names}",
+    ),
+    (
+        "archive.confirm.subagents.other",
+        "{n} executando subagentes: {names}",
+    ),
+    (
+        "archive.confirm.jobs.one",
+        "{n} trabalho em segundo plano: {names}",
+    ),
+    (
+        "archive.confirm.jobs.other",
+        "{n} trabalhos em segundo plano: {names}",
+    ),
+    (
+        "archive.confirm.schedules.one",
+        "{n} lembrete programado: {names}",
+    ),
+    (
+        "archive.confirm.schedules.other",
+        "{n} lembretes programados: {names}",
+    ),
+    (
+        "archive.confirm.other.one",
+        "{n} outro item de trabalho ({kind})",
+    ),
+    (
+        "archive.confirm.other.other",
+        "{n} outros itens de trabalho ({kind})",
+    ),
     ("archive.confirm.listSeparator", ", "),
     ("archive.confirm.action", "Pare e arquive"),
     ("archive.confirm.pending", "Parando e arquivando…"),
     ("toast.archivedUndo", "desfazer"),
     ("toast.archivedOr", " ou "),
     ("toast.archivedFilter", "filtrar sessões arquivadas"),
-    ("toast.pinFailed", "Não foi possível fixar. Tente novamente mais tarde."),
-    ("toast.unpinFailed", "Não foi possível desafixar. Tente novamente mais tarde."),
+    (
+        "toast.pinFailed",
+        "Não foi possível fixar. Tente novamente mais tarde.",
+    ),
+    (
+        "toast.unpinFailed",
+        "Não foi possível desafixar. Tente novamente mais tarde.",
+    ),
     ("toast.createFailed", "Falha na nova sessão: {message}"),
-    ("toast.forkRequiresOpen", "Abra a sessão original para concluir a migração antes de criar uma ramificação."),
+    (
+        "toast.forkRequiresOpen",
+        "Abra a sessão original para concluir a migração antes de criar uma ramificação.",
+    ),
     ("toast.openForkSource", "Abrir sessão original"),
     ("sessions.count.one", "{n} sessão"),
     ("sessions.count.other", "{n} sessões"),
-    ("actions.workspace.aria", "Ações do espaço de trabalho para {name}"),
+    (
+        "actions.workspace.aria",
+        "Ações do espaço de trabalho para {name}",
+    ),
     ("actions.session.aria", "Ações de sessão para {name}"),
     ("actions.archive", "Arquivo"),
     ("actions.unarchive", "Desarquivar"),
@@ -1057,7 +1744,10 @@ const PT: &[(&str, &str)] = &[
     ("actions.newSession.aria", "Nova sessão em {name}"),
     ("status.running", "Correndo"),
     ("status.subagentsRunning.one", "{n} subagente em execução"),
-    ("status.subagentsRunning.other", "{n} subagentes em execução"),
+    (
+        "status.subagentsRunning.other",
+        "{n} subagentes em execução",
+    ),
     ("status.idle", "Inativo"),
     ("status.waitingApproval", "Aguardando aprovação"),
     ("status.planReview", "Plano aguardando revisão"),
@@ -1069,7 +1759,10 @@ const PT: &[(&str, &str)] = &[
     ("status.failed", "Falha na execução"),
     ("menu.markRead", "Marcar como lido"),
     ("menu.markUnread", "Marcar como não lido"),
-    ("toast.readingFailed", "Não foi possível confirmar o estado de leitura. Tente novamente."),
+    (
+        "toast.readingFailed",
+        "Não foi possível confirmar o estado de leitura. Tente novamente.",
+    ),
     ("hover.created", "Criado {time}"),
     ("hover.copied", "Copiado"),
     ("date.ymd", "{y}-{m}-{d}"),
@@ -1082,7 +1775,6 @@ const PT: &[(&str, &str)] = &[
     ("time.ago", "{t} atrás"),
 ];
 
-
 /// One-pass `{name}` replacement. Unknown placeholders stay verbatim and text
 /// introduced by a substitution is never re-scanned.
 pub fn interpolate(template: &str, params: &[(&str, &str)]) -> String {
@@ -1091,17 +1783,22 @@ pub fn interpolate(template: &str, params: &[(&str, &str)]) -> String {
     while let Some(open) = rest.find('{') {
         out.push_str(&rest[..open]);
         let after = &rest[open + 1..];
-        let len = after.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(after.len());
+        let len = after
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+            .unwrap_or(after.len());
         if len > 0 && after[len..].starts_with('}') {
             let name = &after[..len];
             if let Some((_, value)) = params.iter().find(|(key, _)| *key == name) {
                 out.push_str(value);
             } else {
-                out.push('{'); out.push_str(name); out.push('}');
+                out.push('{');
+                out.push_str(name);
+                out.push('}');
             }
             rest = &after[len + 1..];
         } else {
-            out.push('{'); rest = after;
+            out.push('{');
+            rest = after;
         }
     }
     out.push_str(rest);
@@ -1110,14 +1807,24 @@ pub fn interpolate(template: &str, params: &[(&str, &str)]) -> String {
 
 /// The browser's `ctx.locale.bind('workspace')` equivalent.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct WorkspaceCopy { locale: Locale }
+pub struct WorkspaceCopy {
+    locale: Locale,
+}
 
 impl WorkspaceCopy {
-    pub const fn new(locale: Locale) -> Self { Self { locale } }
+    pub const fn new(locale: Locale) -> Self {
+        Self { locale }
+    }
 
     pub fn template(self, key: &str) -> Option<&'static str> {
-        table(self.locale).iter().find_map(|(k, v)| (*k == key).then_some(*v))
-            .or_else(|| table(Locale::En).iter().find_map(|(k, v)| (*k == key).then_some(*v)))
+        table(self.locale)
+            .iter()
+            .find_map(|(k, v)| (*k == key).then_some(*v))
+            .or_else(|| {
+                table(Locale::En)
+                    .iter()
+                    .find_map(|(k, v)| (*k == key).then_some(*v))
+            })
     }
 
     pub fn t(self, key: &str) -> SharedString {
@@ -1137,10 +1844,11 @@ impl WorkspaceCopy {
         all.extend_from_slice(params);
         self.t_with(&key, &all)
     }
-
 }
 
-pub fn workspace_copy(locale: Locale) -> WorkspaceCopy { WorkspaceCopy::new(locale) }
+pub fn workspace_copy(locale: Locale) -> WorkspaceCopy {
+    WorkspaceCopy::new(locale)
+}
 
 /// Relative-time labels exactly keyed by the TypeScript dictionaries.
 pub fn relative_time(copy: WorkspaceCopy, milliseconds_delta: u64) -> SharedString {
@@ -1149,7 +1857,9 @@ pub fn relative_time(copy: WorkspaceCopy, milliseconds_delta: u64) -> SharedStri
         copy.t_with(key, &[("n", n_text.as_str())]).to_string()
     }
     let minutes = milliseconds_delta / 60_000;
-    if minutes < 1 { return copy.t("time.now"); }
+    if minutes < 1 {
+        return copy.t("time.now");
+    }
     let (key, n) = if minutes < 60 {
         ("time.minutes", minutes)
     } else if minutes / 60 < 24 {
@@ -1172,14 +1882,23 @@ mod tests {
     fn complete_and_fallbacks() {
         for locale in Locale::ALL {
             for (key, _) in EN {
-                assert!(table(locale).iter().any(|(k, _)| *k == *key), "{locale:?} missing {key}");
+                assert!(
+                    table(locale).iter().any(|(k, _)| *k == *key),
+                    "{locale:?} missing {key}"
+                );
             }
         }
-        assert_eq!(WorkspaceCopy::new(Locale::En).t("session.new"), "New Session");
+        assert_eq!(
+            WorkspaceCopy::new(Locale::En).t("session.new"),
+            "New Session"
+        );
         assert_eq!(WorkspaceCopy::new(Locale::Zh).t("session.new"), "新会话");
     }
     #[test]
     fn interpolation_is_single_pass() {
-        assert_eq!(interpolate("{a} {missing}", &[("a","{missing}")]), "{missing} {missing}");
+        assert_eq!(
+            interpolate("{a} {missing}", &[("a", "{missing}")]),
+            "{missing} {missing}"
+        );
     }
 }

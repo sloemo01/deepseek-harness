@@ -7,8 +7,8 @@
 
 use std::collections::HashMap;
 
-use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::async_trait;
+use dsh_prelude::serde::{Deserialize, Serialize};
 
 use crate::units::u163a::model::{
     SessionId, SessionListState, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
@@ -71,9 +71,19 @@ pub enum WorkspaceNavigationError {
 impl std::fmt::Display for WorkspaceNavigationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::UnknownWorkspace(id) => write!(f, "uiWorkspace.connectWorkspace: unknown workspace {id}"),
-            Self::SessionCreate(failure) => write!(f, "session create refused: {}: {}", failure.code, failure.message),
-            Self::DirectoryBrowse(failure) => write!(f, "directory browse failed: {}: {}", failure.code, failure.message),
+            Self::UnknownWorkspace(id) => {
+                write!(f, "uiWorkspace.connectWorkspace: unknown workspace {id}")
+            }
+            Self::SessionCreate(failure) => write!(
+                f,
+                "session create refused: {}: {}",
+                failure.code, failure.message
+            ),
+            Self::DirectoryBrowse(failure) => write!(
+                f,
+                "directory browse failed: {}: {}",
+                failure.code, failure.message
+            ),
             Self::Operation(message) => f.write_str(message),
         }
     }
@@ -81,10 +91,13 @@ impl std::fmt::Display for WorkspaceNavigationError {
 
 impl std::error::Error for WorkspaceNavigationError {}
 
-
 #[async_trait]
 pub trait WorkspaceBackend: Send + Sync {
-    async fn archive_session(&self, session_id: &str, stop_activity: bool) -> Result<(), WorkspaceNavigationError>;
+    async fn archive_session(
+        &self,
+        session_id: &str,
+        stop_activity: bool,
+    ) -> Result<(), WorkspaceNavigationError>;
     async fn unarchive_session(&self, session_id: &str) -> Result<(), WorkspaceNavigationError>;
     async fn pin_session(&self, session_id: &str) -> Result<(), WorkspaceNavigationError>;
     async fn unpin_session(&self, session_id: &str) -> Result<(), WorkspaceNavigationError>;
@@ -93,9 +106,17 @@ pub trait WorkspaceBackend: Send + Sync {
 
 #[async_trait]
 pub trait SessionBackend: Send + Sync {
-    async fn create(&self, request: CreateSessionRequest) -> Result<SessionId, WorkspaceNavigationError>;
+    async fn create(
+        &self,
+        request: CreateSessionRequest,
+    ) -> Result<SessionId, WorkspaceNavigationError>;
     async fn refresh_projections(&self, session_id: &str) -> Result<(), WorkspaceNavigationError>;
-    async fn fork(&self, session_id: &str, increase_title: bool, allow_migration: Option<bool>) -> Result<SessionId, WorkspaceNavigationError>;
+    async fn fork(
+        &self,
+        session_id: &str,
+        increase_title: bool,
+        allow_migration: Option<bool>,
+    ) -> Result<SessionId, WorkspaceNavigationError>;
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -116,7 +137,11 @@ pub struct DirectoryListing {
 pub trait DirectoryBackend: Send + Sync {
     async fn pick(&self) -> Result<Option<String>, WorkspaceNavigationError>;
     async fn list(&self, path: Option<&str>) -> Result<DirectoryListing, WorkspaceNavigationError>;
-    async fn create_directory(&self, path: &str, name: &str) -> Result<String, WorkspaceNavigationError>;
+    async fn create_directory(
+        &self,
+        path: &str,
+        name: &str,
+    ) -> Result<String, WorkspaceNavigationError>;
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -156,10 +181,18 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
         }
     }
 
-    pub fn selection(&self) -> &MainSelection { &self.selection }
-    pub fn restoration_phase(&self) -> RestorationPhase { self.restoration_phase }
-    pub fn main_reference(&self) -> Option<&SessionReference> { self.main_reference.as_ref() }
-    pub fn recent_views(&self) -> &RecentSessionViews { &self.recent_views }
+    pub fn selection(&self) -> &MainSelection {
+        &self.selection
+    }
+    pub fn restoration_phase(&self) -> RestorationPhase {
+        self.restoration_phase
+    }
+    pub fn main_reference(&self) -> Option<&SessionReference> {
+        self.main_reference.as_ref()
+    }
+    pub fn recent_views(&self) -> &RecentSessionViews {
+        &self.recent_views
+    }
 
     /// Synchronously select a target. Reference acquisition/release is handled
     /// by the integration session controller; this method owns ordering: recent
@@ -174,8 +207,14 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
                 (leaf, Some(address))
             }
         };
-        let reference = SessionReference { session_id: session_id.clone(), subagent_address: explicit_address };
-        self.selection = MainSelection { session_id: Some(session_id.clone()), subagent_address: reference.subagent_address.clone() };
+        let reference = SessionReference {
+            session_id: session_id.clone(),
+            subagent_address: explicit_address,
+        };
+        self.selection = MainSelection {
+            session_id: Some(session_id.clone()),
+            subagent_address: reference.subagent_address.clone(),
+        };
         self.recent_views.show(Some(session_id));
         self.main_reference = Some(reference.clone());
         if panel_reveal {
@@ -199,15 +238,21 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
         archived: &[SessionId],
         agent_preset: Option<&str>,
     ) -> Option<SessionId> {
-        list.ids.iter().find(|id| {
-            let Some(summary) = list.by_id.get(*id) else { return false; };
-            let listed = summary.projection_values.get("agentPreset");
-            summary.blank
-                && summary.cwd.as_deref() == Some(workspace.path.as_str())
-                && workspace.session_ids.iter().any(|member| member == *id)
-                && !archived.iter().any(|archived| archived == *id)
-                && (agent_preset.is_none() || listed.is_none_or(|preset| Some(preset.as_str()) == agent_preset))
-        }).cloned()
+        list.ids
+            .iter()
+            .find(|id| {
+                let Some(summary) = list.by_id.get(*id) else {
+                    return false;
+                };
+                let listed = summary.projection_values.get("agentPreset");
+                summary.blank
+                    && summary.cwd.as_deref() == Some(workspace.path.as_str())
+                    && workspace.session_ids.iter().any(|member| member == *id)
+                    && !archived.iter().any(|archived| archived == *id)
+                    && (agent_preset.is_none()
+                        || listed.is_none_or(|preset| Some(preset.as_str()) == agent_preset))
+            })
+            .cloned()
     }
 
     /// Resolve a blank or create request exactly once for a Workspace/preset.
@@ -220,7 +265,8 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
         archived: &[SessionId],
         agent_preset: Option<String>,
     ) -> CreateSessionRequest {
-        self.connecting_presets.insert(workspace.workspace_id.clone(), agent_preset.clone());
+        self.connecting_presets
+            .insert(workspace.workspace_id.clone(), agent_preset.clone());
         CreateSessionRequest {
             workspace_id: workspace.workspace_id.clone(),
             session_id: Self::reusable_blank(workspace, list, archived, agent_preset.as_deref()),
@@ -228,7 +274,10 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
         }
     }
 
-    pub async fn create_named(&self, request: CreateSessionRequest) -> Result<SessionId, WorkspaceNavigationError> {
+    pub async fn create_named(
+        &self,
+        request: CreateSessionRequest,
+    ) -> Result<SessionId, WorkspaceNavigationError> {
         let named = request.session_id.clone();
         let created = self.sessions.create(request).await?;
         if let Some(named) = named.filter(|named| named != &created) {
@@ -241,14 +290,32 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
 
     /// Reopen a saved blank under its recorded preset, falling back to the Host
     /// default when that preset no longer activates.
-    pub async fn restore_blank(&self, workspace_id: &str, session_id: &str, recorded_preset: Option<String>) -> Result<SessionId, WorkspaceNavigationError> {
+    pub async fn restore_blank(
+        &self,
+        workspace_id: &str,
+        session_id: &str,
+        recorded_preset: Option<String>,
+    ) -> Result<SessionId, WorkspaceNavigationError> {
         self.sessions.refresh_projections(session_id).await?;
-        let request = CreateSessionRequest { workspace_id: workspace_id.into(), session_id: Some(session_id.into()), agent_preset: None };
-        let Some(recorded) = recorded_preset else { return self.create_named(request).await; };
-        match self.create_named(CreateSessionRequest { agent_preset: Some(recorded), ..request.clone() }).await {
+        let request = CreateSessionRequest {
+            workspace_id: workspace_id.into(),
+            session_id: Some(session_id.into()),
+            agent_preset: None,
+        };
+        let Some(recorded) = recorded_preset else {
+            return self.create_named(request).await;
+        };
+        match self
+            .create_named(CreateSessionRequest {
+                agent_preset: Some(recorded),
+                ..request.clone()
+            })
+            .await
+        {
             Ok(id) => Ok(id),
             Err(WorkspaceNavigationError::SessionCreate(ref failure))
-                if failure.code == "agent-preset/not-found" || failure.code == "agent-preset/invalid" =>
+                if failure.code == "agent-preset/not-found"
+                    || failure.code == "agent-preset/invalid" =>
             {
                 self.create_named(request).await
             }
@@ -265,8 +332,17 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
         if let Some(address) = &self.selection.subagent_address {
             return RestorationPlan::RestoreSubagent(address.clone());
         }
-        let summary = self.selection.session_id.as_ref().and_then(|id| sessions.by_id.get(id));
-        let workspace = summary.and_then(|summary| workspaces.items.iter().find(|item| item.session_ids.contains(&summary.id)));
+        let summary = self
+            .selection
+            .session_id
+            .as_ref()
+            .and_then(|id| sessions.by_id.get(id));
+        let workspace = summary.and_then(|summary| {
+            workspaces
+                .items
+                .iter()
+                .find(|item| item.session_ids.contains(&summary.id))
+        });
         if let Some(summary) = summary {
             if !summary.blank || workspace.is_none() {
                 return RestorationPlan::RestoreSession(summary.id.clone());
@@ -276,12 +352,16 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
             (Some(summary), Some(workspace))
                 if summary.cwd.as_deref() == Some(workspace.path.as_str())
                     && !workspaces.archived_session_ids.contains(&summary.id) =>
-                Some((workspace.workspace_id.clone(), summary.id.clone())),
+            {
+                Some((workspace.workspace_id.clone(), summary.id.clone()))
+            }
             _ => None,
         };
-        let target_workspace = workspace.map(|w| w.workspace_id.clone())
+        let target_workspace = workspace
+            .map(|w| w.workspace_id.clone())
             .or_else(|| recent_workspace(&workspaces.items, sessions));
-        let initialize_default = target_workspace.is_none() && workspaces.items.is_empty() && sessions.ids.is_empty();
+        let initialize_default =
+            target_workspace.is_none() && workspaces.items.is_empty() && sessions.ids.is_empty();
         RestorationPlan::ConnectWorkspace {
             blank,
             target_workspace,
@@ -290,18 +370,28 @@ impl<B: SessionBackend> UiWorkspaceNavigator<B> {
     }
 
     pub fn archived_current_cleared(&mut self, workspaces: &WorkspaceSnapshot) -> bool {
-        let Some(current) = self.main_reference.as_ref().map(|r| r.session_id.clone()) else { return false; };
-        if !workspaces.archived_session_ids.contains(&current) { return false; }
+        let Some(current) = self.main_reference.as_ref().map(|r| r.session_id.clone()) else {
+            return false;
+        };
+        if !workspaces.archived_session_ids.contains(&current) {
+            return false;
+        }
         self.clear_main();
         true
     }
 
-    pub fn fork_request(&self, session_id: &str, allow_migration: Option<bool>) -> (String, bool, Option<bool>) {
+    pub fn fork_request(
+        &self,
+        session_id: &str,
+        allow_migration: Option<bool>,
+    ) -> (String, bool, Option<bool>) {
         (session_id.to_owned(), true, allow_migration)
     }
 
     pub fn draft_requires_workspace(options: Option<&StartSessionOptions>) -> bool {
-        let Some(options) = options else { return false; };
+        let Some(options) = options else {
+            return false;
+        };
         options.prompt.is_some()
             || matches!(options.when_draft_exists.as_deref(), Some("replace"))
             || (options.when_draft_exists.is_none() && options.clear_previous_draft == Some(true))
@@ -339,16 +429,22 @@ pub enum RestorationPlan {
 
 /// Stable tie-breaking follows Host Workspace order; a Workspace without known
 /// Sessions ranks by its creation timestamp.
-pub fn recent_workspace(workspaces: &[WorkspaceView], sessions: &SessionListState) -> Option<WorkspaceId> {
+pub fn recent_workspace(
+    workspaces: &[WorkspaceView],
+    sessions: &SessionListState,
+) -> Option<WorkspaceId> {
     let mut selected = None;
     let mut selected_time = i64::MIN;
     for workspace in workspaces {
-        let mut latest = workspace.session_ids.iter()
+        let mut latest = workspace
+            .session_ids
+            .iter()
             .filter_map(|id| sessions.by_id.get(id).map(|s| s.updated_at as i64))
             .max();
         if latest.is_none() {
             latest = dsh_prelude::chrono::DateTime::parse_from_rfc3339(&workspace.created_at)
-                .ok().map(|time| time.timestamp_millis());
+                .ok()
+                .map(|time| time.timestamp_millis());
         }
         let latest = latest.unwrap_or(i64::MIN);
         if selected.is_none() || latest > selected_time {
@@ -363,7 +459,9 @@ pub fn recent_workspace(workspaces: &[WorkspaceView], sessions: &SessionListStat
 /// plus message, otherwise the operation error's own message.
 pub fn creation_failure_message(error: &WorkspaceNavigationError) -> String {
     match error {
-        WorkspaceNavigationError::SessionCreate(failure) => format!("{}: {}", failure.code, failure.message),
+        WorkspaceNavigationError::SessionCreate(failure) => {
+            format!("{}: {}", failure.code, failure.message)
+        }
         other => other.to_string(),
     }
 }
@@ -375,19 +473,59 @@ mod tests {
 
     #[test]
     fn reusable_blank_requires_membership_path_archive_and_preset_compatibility() {
-        let workspace = WorkspaceView { workspace_id: "w".into(), path: "/repo".into(), title: "repo".into(), created_at: String::new(), session_ids: vec!["blank".into()] };
+        let workspace = WorkspaceView {
+            workspace_id: "w".into(),
+            path: "/repo".into(),
+            title: "repo".into(),
+            created_at: String::new(),
+            session_ids: vec!["blank".into()],
+        };
         let mut list = SessionListState::default();
         list.ids.push("blank".into());
-        list.by_id.insert("blank".into(), SessionSummary { id: "blank".into(), blank: true, cwd: Some("/repo".into()), ..Default::default() });
-        assert_eq!(UiWorkspaceNavigator::<NoSessions>::reusable_blank(&workspace, &list, &[], None).as_deref(), Some("blank"));
-        assert!(UiWorkspaceNavigator::<NoSessions>::reusable_blank(&workspace, &list, &["blank".into()], None).is_none());
+        list.by_id.insert(
+            "blank".into(),
+            SessionSummary {
+                id: "blank".into(),
+                blank: true,
+                cwd: Some("/repo".into()),
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            UiWorkspaceNavigator::<NoSessions>::reusable_blank(&workspace, &list, &[], None)
+                .as_deref(),
+            Some("blank")
+        );
+        assert!(
+            UiWorkspaceNavigator::<NoSessions>::reusable_blank(
+                &workspace,
+                &list,
+                &["blank".into()],
+                None
+            )
+            .is_none()
+        );
     }
 
     struct NoSessions;
     #[async_trait]
     impl SessionBackend for NoSessions {
-        async fn create(&self, _: CreateSessionRequest) -> Result<SessionId, WorkspaceNavigationError> { unreachable!() }
-        async fn refresh_projections(&self, _: &str) -> Result<(), WorkspaceNavigationError> { unreachable!() }
-        async fn fork(&self, _: &str, _: bool, _: Option<bool>) -> Result<SessionId, WorkspaceNavigationError> { unreachable!() }
+        async fn create(
+            &self,
+            _: CreateSessionRequest,
+        ) -> Result<SessionId, WorkspaceNavigationError> {
+            unreachable!()
+        }
+        async fn refresh_projections(&self, _: &str) -> Result<(), WorkspaceNavigationError> {
+            unreachable!()
+        }
+        async fn fork(
+            &self,
+            _: &str,
+            _: bool,
+            _: Option<bool>,
+        ) -> Result<SessionId, WorkspaceNavigationError> {
+            unreachable!()
+        }
     }
 }
