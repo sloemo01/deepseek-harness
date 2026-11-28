@@ -25,16 +25,28 @@ pub struct CuaDriverMcpConfig {
 
 impl Default for CuaDriverMcpConfig {
     fn default() -> Self {
-        Self { command: "cua-driver".into(), args: vec!["mcp".into()], tool_call_timeout_ms: None, reconnect: None }
+        Self {
+            command: "cua-driver".into(),
+            args: vec!["mcp".into()],
+            tool_call_timeout_ms: None,
+            reconnect: None,
+        }
     }
 }
 
 impl CuaDriverMcpConfig {
     pub fn validate(&self) -> Result<(), String> {
-        if self.command.trim().is_empty() { return Err("command must contain non-whitespace".into()); }
-        if self.tool_call_timeout_ms.is_some_and(|value| value == 0) { return Err("toolCallTimeoutMs must be at least 1".into()); }
+        if self.command.trim().is_empty() {
+            return Err("command must contain non-whitespace".into());
+        }
+        if self.tool_call_timeout_ms.is_some_and(|value| value == 0) {
+            return Err("toolCallTimeoutMs must be at least 1".into());
+        }
         if let Some(reconnect) = &self.reconnect {
-            if reconnect.initial_delay_ms == 0 || reconnect.max_delay_ms == 0 || reconnect.max_attempts == 0 {
+            if reconnect.initial_delay_ms == 0
+                || reconnect.max_delay_ms == 0
+                || reconnect.max_attempts == 0
+            {
                 return Err("reconnect delays and maxAttempts must be at least 1".into());
             }
         }

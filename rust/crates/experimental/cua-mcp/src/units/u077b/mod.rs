@@ -2,7 +2,10 @@
 
 use std::collections::VecDeque;
 
-use dsh_prelude::{serde::{Deserialize, Serialize}, serde_json, thiserror};
+use dsh_prelude::{
+    serde::{Deserialize, Serialize},
+    serde_json, thiserror,
+};
 
 pub const MCP_SERVER_NAME: &str = "dsh_cua";
 pub const PROGRAM_TOOL: &str = "cua_run_code";
@@ -14,7 +17,10 @@ pub const INSTRUCTIONS: &str = "DeepSeek Harness Computer Use: observe and opera
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum ConsentMode { Allow, Elicit }
+pub enum ConsentMode {
+    Allow,
+    Elicit,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AskQuestionItem {
@@ -36,14 +42,19 @@ pub fn approve_all(questions: &[AskQuestionItem]) -> Option<Vec<AskQuestionAnswe
     let mut answers = Vec::with_capacity(questions.len());
     for question in questions {
         let (approve, _) = question.approval_intent.as_ref()?;
-        answers.push(AskQuestionAnswer { id: question.id.clone(), selected: vec![approve.clone()] });
+        answers.push(AskQuestionAnswer {
+            id: question.id.clone(),
+            selected: vec![approve.clone()],
+        });
     }
     Some(answers)
 }
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConsentError {
-    #[error("The connected MCP client does not support elicitation, so nobody can grant this request; start the server with DSH_CUA_CONSENT=allow to grant application and pointer access without a human")]
+    #[error(
+        "The connected MCP client does not support elicitation, so nobody can grant this request; start the server with DSH_CUA_CONSENT=allow to grant application and pointer access without a human"
+    )]
     Unsupported,
     #[error("The MCP client accepted the consent request without one of the offered answers: {0}")]
     InvalidDecision(String),
@@ -54,19 +65,44 @@ pub enum ConsentError {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ElicitAction { Accept, Decline, Cancel }
+pub enum ElicitAction {
+    Accept,
+    Decline,
+    Cancel,
+}
 
 /// Translate one MCP elicitation outcome to a user-questions answer.
-pub fn translate_elicitation(question: &AskQuestionItem, supported: bool, action: ElicitAction, decision: Option<&str>) -> Result<AskQuestionAnswer, ConsentError> {
-    if !supported { return Err(ConsentError::Unsupported); }
+pub fn translate_elicitation(
+    question: &AskQuestionItem,
+    supported: bool,
+    action: ElicitAction,
+    decision: Option<&str>,
+) -> Result<AskQuestionAnswer, ConsentError> {
+    if !supported {
+        return Err(ConsentError::Unsupported);
+    }
     match action {
         ElicitAction::Accept => {
-            let Some(decision) = decision else { return Err(ConsentError::InvalidDecision(serde_json::to_string(&question.options).expect("labels serialize"))); };
-            if !question.options.iter().any(|label| label == decision) { return Err(ConsentError::InvalidDecision(serde_json::to_string(&question.options).expect("labels serialize"))); }
-            Ok(AskQuestionAnswer { id: question.id.clone(), selected: vec![decision.to_owned()] })
+            let Some(decision) = decision else {
+                return Err(ConsentError::InvalidDecision(
+                    serde_json::to_string(&question.options).expect("labels serialize"),
+                ));
+            };
+            if !question.options.iter().any(|label| label == decision) {
+                return Err(ConsentError::InvalidDecision(
+                    serde_json::to_string(&question.options).expect("labels serialize"),
+                ));
+            }
+            Ok(AskQuestionAnswer {
+                id: question.id.clone(),
+                selected: vec![decision.to_owned()],
+            })
         }
         ElicitAction::Decline => match &question.approval_intent {
-            Some((_, reject)) => Ok(AskQuestionAnswer { id: question.id.clone(), selected: vec![reject.clone()] }),
+            Some((_, reject)) => Ok(AskQuestionAnswer {
+                id: question.id.clone(),
+                selected: vec![reject.clone()],
+            }),
             None => Err(ConsentError::Declined),
         },
         ElicitAction::Cancel => Err(ConsentError::Cancelled),
@@ -76,19 +112,37 @@ pub fn translate_elicitation(question: &AskQuestionItem, supported: bool, action
 /// Remove the sandbox escalation fields which no MCP connection may supply.
 pub fn project_program_tool_schema(schema: &serde_json::Value) -> serde_json::Value {
     let mut projected = schema.clone();
-    if let Some(properties) = projected.get_mut("properties").and_then(serde_json::Value::as_object_mut) {
-        for field in ESCALATION_FIELDS { properties.remove(field); }
+    if let Some(properties) = projected
+        .get_mut("properties")
+        .and_then(serde_json::Value::as_object_mut)
+    {
+        for field in ESCALATION_FIELDS {
+            properties.remove(field);
+        }
     }
-    if let Some(required) = projected.get_mut("required").and_then(serde_json::Value::as_array_mut) {
-        required.retain(|field| field.as_str().is_some_and(|field| !ESCALATION_FIELDS.contains(&field)));
+    if let Some(required) = projected
+        .get_mut("required")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        required.retain(|field| {
+            field
+                .as_str()
+                .is_some_and(|field| !ESCALATION_FIELDS.contains(&field))
+        });
     }
     projected
 }
 
 /// Whether an MCP call may reach the program executor.
-pub fn validate_program_arguments(arguments: &serde_json::Map<String, serde_json::Value>) -> Result<(), String> {
+pub fn validate_program_arguments(
+    arguments: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(), String> {
     for field in ESCALATION_FIELDS {
-        if arguments.contains_key(field) { return Err(format!("The MCP computer-use profile does not permit {field}; sandbox escalation is unavailable on this connection")); }
+        if arguments.contains_key(field) {
+            return Err(format!(
+                "The MCP computer-use profile does not permit {field}; sandbox escalation is unavailable on this connection"
+            ));
+        }
     }
     Ok(())
 }
@@ -116,19 +170,25 @@ pub enum McpContent {
 /// Project result content before attachment delivery. Failure rendering drops DSH's
 /// duplicate `Error: ` prefix because `isError` already marks the MCP result.
 pub fn project_tool_content(result: &ToolExecutionProjection) -> Vec<ContentBlockProjection> {
-    result.blocks.iter().map(|block| match block {
-        ContentBlockProjection::Text(text) => {
-            let replacement = result.error_message.as_ref().and_then(|failure| {
-                let prefixed = format!("Error: {failure}");
-                (result.is_error && *text == prefixed).then(|| failure.clone())
-            });
-            ContentBlockProjection::Text(replacement.unwrap_or_else(|| text.clone()))
-        }
-        other => other.clone(),
-    }).collect()
+    result
+        .blocks
+        .iter()
+        .map(|block| match block {
+            ContentBlockProjection::Text(text) => {
+                let replacement = result.error_message.as_ref().and_then(|failure| {
+                    let prefixed = format!("Error: {failure}");
+                    (result.is_error && *text == prefixed).then(|| failure.clone())
+                });
+                ContentBlockProjection::Text(replacement.unwrap_or_else(|| text.clone()))
+            }
+            other => other.clone(),
+        })
+        .collect()
 }
 
-pub fn omitted_content(kind: &str) -> McpContent { McpContent::Text(format!("[{kind} content omitted]")) }
+pub fn omitted_content(kind: &str) -> McpContent {
+    McpContent::Text(format!("[{kind} content omitted]"))
+}
 
 /// Serialize ordinary calls but allow concurrent reset requests to share one release.
 pub struct CuaMcpCallQueue {
@@ -136,19 +196,36 @@ pub struct CuaMcpCallQueue {
     reset_active: bool,
 }
 impl CuaMcpCallQueue {
-    pub fn new() -> Self { Self { tail: VecDeque::new(), reset_active: false } }
+    pub fn new() -> Self {
+        Self {
+            tail: VecDeque::new(),
+            reset_active: false,
+        }
+    }
     pub fn admission_order(&mut self, id: &str, reset: bool) -> usize {
-        if reset && self.reset_active { return self.tail.len(); }
-        if reset { self.reset_active = true; }
+        if reset && self.reset_active {
+            return self.tail.len();
+        }
+        if reset {
+            self.reset_active = true;
+        }
         self.tail.push_back(id.to_owned());
         self.tail.len() - 1
     }
     pub fn finish(&mut self, id: &str) {
-        if self.tail.front().is_some_and(|front| front == id) { self.tail.pop_front(); }
-        if self.tail.is_empty() { self.reset_active = false; }
+        if self.tail.front().is_some_and(|front| front == id) {
+            self.tail.pop_front();
+        }
+        if self.tail.is_empty() {
+            self.reset_active = false;
+        }
     }
 }
-impl Default for CuaMcpCallQueue { fn default() -> Self { Self::new() } }
+impl Default for CuaMcpCallQueue {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 #[cfg(test)]
 mod tests {

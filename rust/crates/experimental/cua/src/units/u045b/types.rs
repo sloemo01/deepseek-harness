@@ -14,19 +14,38 @@ pub type CuaApplicationId = String;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum CuaMouseButton { Left, Right, Middle }
+pub enum CuaMouseButton {
+    Left,
+    Right,
+    Middle,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum CuaInputDirection { Down, Up }
+pub enum CuaInputDirection {
+    Down,
+    Up,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum CuaModifier { Command, Control, Ctrl, Option, Alt, Shift, Win, Fn }
+pub enum CuaModifier {
+    Command,
+    Control,
+    Ctrl,
+    Option,
+    Alt,
+    Shift,
+    Win,
+    Fn,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum CuaPlatform { Darwin, Windows }
+pub enum CuaPlatform {
+    Darwin,
+    Windows,
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct CuaBounds {
@@ -122,7 +141,10 @@ pub struct CuaApplicationGrant {
 /// macOS privileges used by the native provider.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum CuaSystemPermission { Accessibility, ScreenRecording }
+pub enum CuaSystemPermission {
+    Accessibility,
+    ScreenRecording,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CuaPermissionProcess {
@@ -239,34 +261,72 @@ impl CuaConfig {
     /// The schemastery bounds that are externally visible through cordis.yml.
     pub fn validate(&self) -> Result<(), String> {
         fn range(name: &str, value: u32, min: u32, max: u32) -> Result<(), String> {
-            if (min..=max).contains(&value) { Ok(()) } else { Err(format!("{name} must be between {min} and {max}")) }
+            if (min..=max).contains(&value) {
+                Ok(())
+            } else {
+                Err(format!("{name} must be between {min} and {max}"))
+            }
         }
         range("buildTimeoutMs", self.build_timeout_ms, 1, i32::MAX as u32)?;
         range("timeoutMs", self.timeout_ms, 1, i32::MAX as u32)?;
-        range("connectTimeoutMs", self.connect_timeout_ms, 1, i32::MAX as u32)?;
-        range("screenshotTimeoutMs", self.screenshot_timeout_ms, 1, i32::MAX as u32)?;
+        range(
+            "connectTimeoutMs",
+            self.connect_timeout_ms,
+            1,
+            i32::MAX as u32,
+        )?;
+        range(
+            "screenshotTimeoutMs",
+            self.screenshot_timeout_ms,
+            1,
+            i32::MAX as u32,
+        )?;
         range("axTimeoutMs", self.ax_timeout_ms, 1, i32::MAX as u32)?;
         range("maxAppMatches", self.max_app_matches, 1, 1000)?;
-        range("pasteReadTimeoutMs", self.paste_read_timeout_ms, 1, i32::MAX as u32)?;
+        range(
+            "pasteReadTimeoutMs",
+            self.paste_read_timeout_ms,
+            1,
+            i32::MAX as u32,
+        )?;
         range("dragDurationMs", self.drag_duration_ms, 1, 5000)?;
         range("dragSteps", self.drag_steps, 1, 240)?;
         range("graceMs", self.grace_ms, 1, i32::MAX as u32)?;
         range("maxElements", self.max_elements, 1, 10000)?;
         range("maxDepth", self.max_depth, 1, 100)?;
-        if self.max_clipboard_bytes < 1024 { return Err("maxClipboardBytes must be at least 1024".into()); }
-        if self.max_request_bytes < 1024 { return Err("maxRequestBytes must be at least 1024".into()); }
-        if self.max_response_bytes < 1024 { return Err("maxResponseBytes must be at least 1024".into()); }
-        if !(0.0..=1000.0).contains(&self.text_event_interval_ms) { return Err("textEventIntervalMs must be between 0 and 1000".into()); }
-        for app in &self.allowed_apps { validate_application_id(&app.id)?; }
+        if self.max_clipboard_bytes < 1024 {
+            return Err("maxClipboardBytes must be at least 1024".into());
+        }
+        if self.max_request_bytes < 1024 {
+            return Err("maxRequestBytes must be at least 1024".into());
+        }
+        if self.max_response_bytes < 1024 {
+            return Err("maxResponseBytes must be at least 1024".into());
+        }
+        if !(0.0..=1000.0).contains(&self.text_event_interval_ms) {
+            return Err("textEventIntervalMs must be between 0 and 1000".into());
+        }
+        for app in &self.allowed_apps {
+            validate_application_id(&app.id)?;
+        }
         if let Some(target) = self.screenshot_target {
             range("screenshotTarget.longEdge", target.long_edge, 1, 16_384)?;
-            if target.max_bytes < 1024 { return Err("screenshotTarget.maxBytes must be at least 1024".into()); }
+            if target.max_bytes < 1024 {
+                return Err("screenshotTarget.maxBytes must be at least 1024".into());
+            }
         }
         Ok(())
     }
 }
 
 pub fn validate_application_id(id: &str) -> Result<(), String> {
-    if id.len() == 64 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) { Ok(()) }
-    else { Err("Application id must be a lower-case 64 digit hexadecimal digest".into()) }
+    if id.len() == 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        Ok(())
+    } else {
+        Err("Application id must be a lower-case 64 digit hexadecimal digest".into())
+    }
 }

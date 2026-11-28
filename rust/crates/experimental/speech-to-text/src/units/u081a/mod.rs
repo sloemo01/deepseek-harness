@@ -15,7 +15,11 @@ use std::{
     time::Duration,
 };
 
-use dsh_prelude::{async_trait, serde::{Deserialize, Serialize}, thiserror, tokio};
+use dsh_prelude::{
+    async_trait,
+    serde::{Deserialize, Serialize},
+    thiserror, tokio,
+};
 
 /// Configured identity of one transcription provider.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, PartialOrd, Ord)]
@@ -23,11 +27,15 @@ use dsh_prelude::{async_trait, serde::{Deserialize, Serialize}, thiserror, tokio
 pub struct SpeechProviderId(pub String);
 
 impl fmt::Display for SpeechProviderId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
 }
 
 impl From<&str> for SpeechProviderId {
-    fn from(value: &str) -> Self { Self(value.to_owned()) }
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
 }
 
 /// Provider-specific planning estimates, not measured progress or guaranteed resource limits.
@@ -126,10 +134,18 @@ pub enum SpeechPreparationPhase {
         completed_bytes: u64,
         total_bytes: Option<u64>,
     },
-    Checking { started_at: u64 },
-    Loading { started_at: u64 },
-    Waking { started_at: u64 },
-    Cancelling { started_at: u64 },
+    Checking {
+        started_at: u64,
+    },
+    Loading {
+        started_at: u64,
+    },
+    Waking {
+        started_at: u64,
+    },
+    Cancelling {
+        started_at: u64,
+    },
     Failed {
         message: String,
         download: Option<SpeechDownloadFailure>,
@@ -148,19 +164,32 @@ pub struct SpeechPreparationState {
 
 impl SpeechPreparationState {
     pub fn simple(phase: SpeechPreparationPhase) -> Self {
-        Self { phase, step: None, steps: None }
+        Self {
+            phase,
+            step: None,
+            steps: None,
+        }
     }
 
-    pub fn ready() -> Self { Self::simple(SpeechPreparationPhase::Ready) }
-    pub fn unprepared() -> Self { Self::simple(SpeechPreparationPhase::Unprepared) }
+    pub fn ready() -> Self {
+        Self::simple(SpeechPreparationPhase::Ready)
+    }
+    pub fn unprepared() -> Self {
+        Self::simple(SpeechPreparationPhase::Unprepared)
+    }
 
-    pub fn is_ready(&self) -> bool { matches!(self.phase, SpeechPreparationPhase::Ready) }
+    pub fn is_ready(&self) -> bool {
+        matches!(self.phase, SpeechPreparationPhase::Ready)
+    }
     pub fn is_active(&self) -> bool {
-        matches!(self.phase, SpeechPreparationPhase::Downloading { .. }
-            | SpeechPreparationPhase::Checking { .. }
-            | SpeechPreparationPhase::Loading { .. }
-            | SpeechPreparationPhase::Waking { .. }
-            | SpeechPreparationPhase::Cancelling { .. })
+        matches!(
+            self.phase,
+            SpeechPreparationPhase::Downloading { .. }
+                | SpeechPreparationPhase::Checking { .. }
+                | SpeechPreparationPhase::Loading { .. }
+                | SpeechPreparationPhase::Waking { .. }
+                | SpeechPreparationPhase::Cancelling { .. }
+        )
     }
 }
 
@@ -229,7 +258,9 @@ pub struct Transcript {
 #[async_trait]
 pub trait SpeechProvider: Send + Sync {
     fn info(&self) -> &SpeechProviderInfo;
-    fn preparation(&self) -> Option<&dyn SpeechPreparation> { None }
+    fn preparation(&self) -> Option<&dyn SpeechPreparation> {
+        None
+    }
     async fn transcribe(&self, input: SpeechInput) -> Result<Transcript, SpeechError>;
 }
 
@@ -257,7 +288,10 @@ pub enum SpeechError {
     #[error("speech provider is unavailable: {0}")]
     UnavailableProvider(SpeechProviderId),
     #[error("speech provider {provider} does not support language: {language}")]
-    UnsupportedLanguage { provider: SpeechProviderId, language: String },
+    UnsupportedLanguage {
+        provider: SpeechProviderId,
+        language: String,
+    },
     #[error("resolved speech provider is no longer registered")]
     ProviderWithdrawn,
     #[error("speech service disposed")]
@@ -293,22 +327,36 @@ struct SpeechToTextInner {
 
 impl SpeechToTextInner {
     fn notify(&self) {
-        let listeners = self.state.lock().expect("speech registry poisoned").listeners.clone();
-        for (_, listener) in listeners { listener(); }
+        let listeners = self
+            .state
+            .lock()
+            .expect("speech registry poisoned")
+            .listeners
+            .clone();
+        for (_, listener) in listeners {
+            listener();
+        }
     }
 
     fn remove_provider(&self, id: &SpeechProviderId) -> bool {
         let removed = {
             let mut state = self.state.lock().expect("speech registry poisoned");
-            let index = state.providers.iter().position(|(existing, _)| existing == id);
+            let index = state
+                .providers
+                .iter()
+                .position(|(existing, _)| existing == id);
             index.map(|index| {
                 let (_, mut registration) = state.providers.remove(index);
                 registration.cancelled.store(true, Ordering::SeqCst);
-                if let Some(unsubscribe) = registration.unsubscribe_preparation.take() { unsubscribe(); }
+                if let Some(unsubscribe) = registration.unsubscribe_preparation.take() {
+                    unsubscribe();
+                }
                 registration
             })
         };
-        if removed.is_some() { self.notify(); }
+        if removed.is_some() {
+            self.notify();
+        }
         removed.is_some()
     }
 }
@@ -329,7 +377,10 @@ impl SpeechToText {
         Self {
             inner: Arc::new(SpeechToTextInner {
                 state: Mutex::new(RegistryState::default()),
-                selection: Mutex::new(SpeechSelection { provider_id: default_provider, language: language.into() }),
+                selection: Mutex::new(SpeechSelection {
+                    provider_id: default_provider,
+                    language: language.into(),
+                }),
                 next_listener_id: std::sync::atomic::AtomicU64::new(1),
             }),
         }
@@ -338,34 +389,48 @@ impl SpeechToText {
     /// Register one recognizer; duplicate ids fail without replacing the original.
     /// The returned disposer is idempotent and prevents new transcriptions from
     /// being admitted through the old registration.
-    pub fn register(&self, provider: Arc<dyn SpeechProvider>) -> Result<impl Fn() + use<>, SpeechError> {
+    pub fn register(
+        &self,
+        provider: Arc<dyn SpeechProvider>,
+    ) -> Result<impl Fn() + use<>, SpeechError> {
         let id = provider.info().id.clone();
         let weak = Arc::downgrade(&self.inner);
         let unsubscribe_preparation = provider.preparation().map(|preparation| {
             let weak = weak.clone();
             preparation.subscribe(Box::new(move || {
-                if let Some(inner) = weak.upgrade() { inner.notify(); }
+                if let Some(inner) = weak.upgrade() {
+                    inner.notify();
+                }
             }))
         });
         {
             let mut state = self.inner.state.lock().expect("speech registry poisoned");
-            if state.disposed { return Err(SpeechError::Disposed); }
+            if state.disposed {
+                return Err(SpeechError::Disposed);
+            }
             if state.providers.iter().any(|(existing, _)| existing == &id) {
                 return Err(SpeechError::DuplicateProvider(id));
             }
-            state.providers.push((id.clone(), Registration {
-                provider,
-                cancelled: Arc::new(AtomicBool::new(false)),
-                unsubscribe_preparation,
-            }));
+            state.providers.push((
+                id.clone(),
+                Registration {
+                    provider,
+                    cancelled: Arc::new(AtomicBool::new(false)),
+                    unsubscribe_preparation,
+                },
+            ));
         }
         self.inner.notify();
         let inner = Arc::downgrade(&self.inner);
         let remove_id = id;
         let once = Arc::new(AtomicBool::new(false));
         Ok(move || {
-            if once.swap(true, Ordering::SeqCst) { return; }
-            if let Some(inner) = inner.upgrade() { inner.remove_provider(&remove_id); }
+            if once.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            if let Some(inner) = inner.upgrade() {
+                inner.remove_provider(&remove_id);
+            }
         })
     }
 
@@ -377,55 +442,115 @@ impl SpeechToText {
 
     /// Current recognizer roster in registration order.
     pub fn list_providers(&self) -> Vec<SpeechProviderInfo> {
-        self.inner.state.lock().expect("speech registry poisoned")
-            .providers.iter().map(|(_, r)| r.provider.info().clone()).collect()
+        self.inner
+            .state
+            .lock()
+            .expect("speech registry poisoned")
+            .providers
+            .iter()
+            .map(|(_, r)| r.provider.info().clone())
+            .collect()
     }
 
     /// Provider readiness and current user preferences together.
     pub fn snapshot(&self) -> SpeechSnapshot {
-        let providers = self.inner.state.lock().expect("speech registry poisoned")
-            .providers.iter().map(|(_, registration)| SpeechProviderView {
+        let providers = self
+            .inner
+            .state
+            .lock()
+            .expect("speech registry poisoned")
+            .providers
+            .iter()
+            .map(|(_, registration)| SpeechProviderView {
                 info: registration.provider.info().clone(),
-                preparation: registration.provider.preparation()
-                    .map(|p| p.snapshot()).unwrap_or_else(SpeechPreparationState::ready),
-            }).collect();
-        SpeechSnapshot { providers, selection: self.inner.selection.lock().expect("speech selection poisoned").clone() }
+                preparation: registration
+                    .provider
+                    .preparation()
+                    .map(|p| p.snapshot())
+                    .unwrap_or_else(SpeechPreparationState::ready),
+            })
+            .collect();
+        SpeechSnapshot {
+            providers,
+            selection: self
+                .inner
+                .selection
+                .lock()
+                .expect("speech selection poisoned")
+                .clone(),
+        }
     }
 
     /// Subscribe to complete readiness invalidations. The callback is synchronous
     /// and may be coalesced by callers; it is removed when the returned closure runs.
     pub fn subscribe(&self, listener: Arc<dyn Fn() + Send + Sync>) -> impl Fn() + use<> {
         let id = self.inner.next_listener_id.fetch_add(1, Ordering::SeqCst);
-        self.inner.state.lock().expect("speech registry poisoned").listeners.push((id, listener));
+        self.inner
+            .state
+            .lock()
+            .expect("speech registry poisoned")
+            .listeners
+            .push((id, listener));
         let inner = Arc::downgrade(&self.inner);
         let once = Arc::new(AtomicBool::new(false));
         move || {
-            if once.swap(true, Ordering::SeqCst) { return; }
+            if once.swap(true, Ordering::SeqCst) {
+                return;
+            }
             if let Some(inner) = inner.upgrade() {
-                inner.state.lock().expect("speech registry poisoned").listeners.retain(|(existing, _)| *existing != id);
+                inner
+                    .state
+                    .lock()
+                    .expect("speech registry poisoned")
+                    .listeners
+                    .retain(|(existing, _)| *existing != id);
             }
         }
     }
 
     /// Observe complete readiness snapshots. This native facade returns snapshots
     /// collected until `stop`; production streaming RPC uses invalidation callbacks.
-    pub async fn follow(&self, mut stop: tokio::sync::oneshot::Receiver<()>) -> Vec<SpeechSnapshot> {
+    pub async fn follow(
+        &self,
+        mut stop: tokio::sync::oneshot::Receiver<()>,
+    ) -> Vec<SpeechSnapshot> {
         let mut out = vec![self.snapshot()];
         loop {
-            if stop.try_recv().is_ok() { break; }
+            if stop.try_recv().is_ok() {
+                break;
+            }
             tokio::time::sleep(Duration::from_millis(10)).await;
             let next = self.snapshot();
-            if out.last() != Some(&next) { out.push(next); }
+            if out.last() != Some(&next) {
+                out.push(next);
+            }
         }
         out
     }
 
-    fn selected_provider(&self, id: &SpeechProviderId, language: &str) -> Result<Arc<dyn SpeechProvider>, SpeechError> {
+    fn selected_provider(
+        &self,
+        id: &SpeechProviderId,
+        language: &str,
+    ) -> Result<Arc<dyn SpeechProvider>, SpeechError> {
         let state = self.inner.state.lock().expect("speech registry poisoned");
-        let registration = state.providers.iter().find(|(existing, _)| existing == id)
+        let registration = state
+            .providers
+            .iter()
+            .find(|(existing, _)| existing == id)
             .ok_or_else(|| SpeechError::UnavailableProvider(id.clone()))?;
-        if !registration.1.provider.info().languages.iter().any(|supported| supported == language) {
-            return Err(SpeechError::UnsupportedLanguage { provider: id.clone(), language: language.to_owned() });
+        if !registration
+            .1
+            .provider
+            .info()
+            .languages
+            .iter()
+            .any(|supported| supported == language)
+        {
+            return Err(SpeechError::UnsupportedLanguage {
+                provider: id.clone(),
+                language: language.to_owned(),
+            });
         }
         Ok(registration.1.provider.clone())
     }
@@ -433,9 +558,19 @@ impl SpeechToText {
     /// Validate then atomically apply changed selection fields.
     pub fn configure(&self, patch: SpeechSelectionPatch) -> Result<(), SpeechError> {
         {
-            let mut selection = self.inner.selection.lock().expect("speech selection poisoned");
-            let id = patch.provider_id.clone().unwrap_or_else(|| selection.provider_id.clone());
-            let language = patch.language.clone().unwrap_or_else(|| selection.language.clone());
+            let mut selection = self
+                .inner
+                .selection
+                .lock()
+                .expect("speech selection poisoned");
+            let id = patch
+                .provider_id
+                .clone()
+                .unwrap_or_else(|| selection.provider_id.clone());
+            let language = patch
+                .language
+                .clone()
+                .unwrap_or_else(|| selection.language.clone());
             self.selected_provider(&id, &language)?;
             selection.provider_id = id;
             selection.language = language;
@@ -444,48 +579,89 @@ impl SpeechToText {
         Ok(())
     }
 
-    pub fn prepare(&self, id: &SpeechProviderId, options: SpeechPreparationOptions) -> Result<(), SpeechError> {
+    pub fn prepare(
+        &self,
+        id: &SpeechProviderId,
+        options: SpeechPreparationOptions,
+    ) -> Result<(), SpeechError> {
         let provider = self.selected_provider_any_language(id)?;
-        if let Some(preparation) = provider.preparation() { preparation.prepare(options)?; }
+        if let Some(preparation) = provider.preparation() {
+            preparation.prepare(options)?;
+        }
         Ok(())
     }
 
     pub async fn cancel_preparation(&self, id: &SpeechProviderId) -> Result<(), SpeechError> {
         let provider = self.selected_provider_any_language(id)?;
-        if let Some(preparation) = provider.preparation() { preparation.cancel().await?; }
+        if let Some(preparation) = provider.preparation() {
+            preparation.cancel().await?;
+        }
         Ok(())
     }
 
-    fn selected_provider_any_language(&self, id: &SpeechProviderId) -> Result<Arc<dyn SpeechProvider>, SpeechError> {
+    fn selected_provider_any_language(
+        &self,
+        id: &SpeechProviderId,
+    ) -> Result<Arc<dyn SpeechProvider>, SpeechError> {
         let state = self.inner.state.lock().expect("speech registry poisoned");
-        state.providers.iter().find(|(existing, _)| existing == id)
+        state
+            .providers
+            .iter()
+            .find(|(existing, _)| existing == id)
             .map(|(_, registration)| registration.provider.clone())
             .ok_or_else(|| SpeechError::UnavailableProvider(id.clone()))
     }
 
     /// Apply composition defaults and capture the selected provider.
     pub fn resolve(&self, request: SpeechRequest) -> Result<SpeechSpec, SpeechError> {
-        let selection = self.inner.selection.lock().expect("speech selection poisoned").clone();
+        let selection = self
+            .inner
+            .selection
+            .lock()
+            .expect("speech selection poisoned")
+            .clone();
         let id = request.provider_id.unwrap_or(selection.provider_id);
         let language = request.language.unwrap_or(selection.language);
         let provider = self.selected_provider(&id, &language)?;
-        Ok(SpeechSpec { provider, audio: request.audio, language })
+        Ok(SpeechSpec {
+            provider,
+            audio: request.audio,
+            language,
+        })
     }
 
     /// Execute exactly the resolved provider; no fallback sends audio elsewhere.
     pub async fn transcribe(&self, spec: SpeechSpec) -> Result<Transcript, SpeechError> {
         let (provider, cancelled) = {
             let state = self.inner.state.lock().expect("speech registry poisoned");
-            if state.disposed { return Err(SpeechError::Disposed); }
-            state.providers.iter()
+            if state.disposed {
+                return Err(SpeechError::Disposed);
+            }
+            state
+                .providers
+                .iter()
                 .find(|(_, registration)| Arc::ptr_eq(&registration.provider, &spec.provider))
-                .map(|(_, registration)| (registration.provider.clone(), registration.cancelled.clone()))
+                .map(|(_, registration)| {
+                    (
+                        registration.provider.clone(),
+                        registration.cancelled.clone(),
+                    )
+                })
                 .ok_or(SpeechError::ProviderWithdrawn)?
         };
-        if cancelled.load(Ordering::SeqCst) { return Err(SpeechError::Cancelled); }
-        let input = SpeechInput { audio: spec.audio, language: spec.language };
+        if cancelled.load(Ordering::SeqCst) {
+            return Err(SpeechError::Cancelled);
+        }
+        let input = SpeechInput {
+            audio: spec.audio,
+            language: spec.language,
+        };
         let result = provider.transcribe(input).await?;
-        if cancelled.load(Ordering::SeqCst) { Err(SpeechError::Cancelled) } else { Ok(result) }
+        if cancelled.load(Ordering::SeqCst) {
+            Err(SpeechError::Cancelled)
+        } else {
+            Ok(result)
+        }
     }
 
     pub fn dispose(&self) {
@@ -494,7 +670,9 @@ impl SpeechToText {
             state.disposed = true;
             for (_, registration) in &mut state.providers {
                 registration.cancelled.store(true, Ordering::SeqCst);
-                if let Some(unsubscribe) = registration.unsubscribe_preparation.take() { unsubscribe(); }
+                if let Some(unsubscribe) = registration.unsubscribe_preparation.take() {
+                    unsubscribe();
+                }
             }
         }
         self.inner.notify();
@@ -508,17 +686,25 @@ impl SpeechToText {
 /// chunks, consistent RIFF/data lengths, and even PCM byte length.
 pub fn validate_wave(audio: &[u8], max_duration_seconds: f64) -> Result<f64, SpeechError> {
     fn ascii(bytes: &[u8], range: std::ops::Range<usize>) -> bool {
-        bytes.get(range).is_some_and(|s| s == b"RIFF" || s == b"WAVE" || s == b"fmt " || s == b"data")
+        bytes
+            .get(range)
+            .is_some_and(|s| s == b"RIFF" || s == b"WAVE" || s == b"fmt " || s == b"data")
     }
     fn u16le(bytes: &[u8], offset: usize) -> Option<u16> {
-        Some(u16::from_le_bytes(bytes.get(offset..offset + 2)?.try_into().ok()?))
+        Some(u16::from_le_bytes(
+            bytes.get(offset..offset + 2)?.try_into().ok()?,
+        ))
     }
     fn u32le(bytes: &[u8], offset: usize) -> Option<u32> {
-        Some(u32::from_le_bytes(bytes.get(offset..offset + 4)?.try_into().ok()?))
+        Some(u32::from_le_bytes(
+            bytes.get(offset..offset + 4)?.try_into().ok()?,
+        ))
     }
 
     let valid = audio.len() >= 46
-        && ascii(audio, 0..4) && ascii(audio, 8..12) && ascii(audio, 12..16)
+        && ascii(audio, 0..4)
+        && ascii(audio, 8..12)
+        && ascii(audio, 12..16)
         && u32le(audio, 16) == Some(16)
         && u16le(audio, 20) == Some(1)
         && u16le(audio, 22) == Some(1)
@@ -537,7 +723,9 @@ pub fn validate_wave(audio: &[u8], max_duration_seconds: f64) -> Result<f64, Spe
     }
     let seconds = (audio.len() - 44) as f64 / 32_000.0;
     if seconds > max_duration_seconds {
-        return Err(SpeechError::InvalidAudio(format!("Audio exceeds {max_duration_seconds} seconds")));
+        return Err(SpeechError::InvalidAudio(format!(
+            "Audio exceeds {max_duration_seconds} seconds"
+        )));
     }
     Ok(seconds)
 }
@@ -546,7 +734,9 @@ pub fn validate_wave(audio: &[u8], max_duration_seconds: f64) -> Result<f64, Spe
 /// native capture pipelines and tests.
 pub fn canonical_wave(pcm16_le: &[u8]) -> Result<Vec<u8>, SpeechError> {
     if pcm16_le.len() % 2 != 0 {
-        return Err(SpeechError::InvalidAudio("PCM16 data length must be even".into()));
+        return Err(SpeechError::InvalidAudio(
+            "PCM16 data length must be even".into(),
+        ));
     }
     let data_len = pcm16_le.len() as u32;
     let mut out = Vec::with_capacity(44 + pcm16_le.len());
@@ -580,7 +770,10 @@ mod tests {
     #[test]
     fn rejects_inconsistent_lengths_and_long_audio() {
         let mut wave = canonical_wave(&[0, 0]).unwrap();
-        assert_eq!(validate_wave(&wave, 0.0).unwrap_err().to_string(), "invalid audio: Audio exceeds 0 seconds");
+        assert_eq!(
+            validate_wave(&wave, 0.0).unwrap_err().to_string(),
+            "invalid audio: Audio exceeds 0 seconds"
+        );
         wave[4] = 0;
         assert!(validate_wave(&wave, 1.0).is_err());
     }

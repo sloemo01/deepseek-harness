@@ -8,7 +8,11 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use dsh_prelude::{async_trait, serde::{Deserialize, Serialize}, thiserror, tokio};
+use dsh_prelude::{
+    async_trait,
+    serde::{Deserialize, Serialize},
+    thiserror, tokio,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum BrowserSessionErrorCode {
@@ -40,7 +44,10 @@ pub struct BrowserSessionError {
 
 impl BrowserSessionError {
     pub fn new(code: BrowserSessionErrorCode, message: impl Into<String>) -> Self {
-        Self { code, message: message.into() }
+        Self {
+            code,
+            message: message.into(),
+        }
     }
 }
 
@@ -70,7 +77,9 @@ impl<T: Send + Sync> Clone for Entry<T> {
         Self {
             resource: self.resource.clone(),
             opening: tokio::sync::Notify::new(),
-            closed: std::sync::atomic::AtomicBool::new(self.closed.load(std::sync::atomic::Ordering::SeqCst)),
+            closed: std::sync::atomic::AtomicBool::new(
+                self.closed.load(std::sync::atomic::Ordering::SeqCst),
+            ),
         }
     }
 }
@@ -104,24 +113,40 @@ where
             label: label.into(),
             exclusive,
             factory,
-            state: Arc::new(tokio::sync::Mutex::new(ResourcesState { entries: HashMap::new(), disposing: false })),
+            state: Arc::new(tokio::sync::Mutex::new(ResourcesState {
+                entries: HashMap::new(),
+                disposing: false,
+            })),
         }
     }
 
     /// Check admission without reserving or acquiring a browser.
     pub async fn available(&self, owner: &str, owner_is_live: bool) -> bool {
         let state = self.state.lock().await;
-        !state.disposing && owner_is_live && (state.entries.contains_key(owner) || !self.exclusive || state.entries.is_empty())
+        !state.disposing
+            && owner_is_live
+            && (state.entries.contains_key(owner) || !self.exclusive || state.entries.is_empty())
     }
 
     async fn entry(&self, owner: &str, owner_is_live: bool) -> BrowserSessionResult<Arc<Entry<T>>> {
         let mut state = self.state.lock().await;
         if state.disposing || !owner_is_live {
-            return Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserOwnerNotLive, format!("{}: Session is not a live browser owner", self.label)));
+            return Err(BrowserSessionError::new(
+                BrowserSessionErrorCode::BrowserOwnerNotLive,
+                format!("{}: Session is not a live browser owner", self.label),
+            ));
         }
-        if let Some(entry) = state.entries.get(owner) { return Ok(entry.clone()); }
+        if let Some(entry) = state.entries.get(owner) {
+            return Ok(entry.clone());
+        }
         if self.exclusive && !state.entries.is_empty() {
-            return Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserLocked, format!("{}: attached browser is already reserved by another Session", self.label)));
+            return Err(BrowserSessionError::new(
+                BrowserSessionErrorCode::BrowserLocked,
+                format!(
+                    "{}: attached browser is already reserved by another Session",
+                    self.label
+                ),
+            ));
         }
         let entry = Arc::new(Entry {
             resource: Arc::new(tokio::sync::Mutex::new(None)),
@@ -138,7 +163,7 @@ where
             if weak.upgrade().is_some() {
                 match opened {
                     Ok(resource) => *resource_cell.lock().await = Some(resource),
-                    Err(_) => {},
+                    Err(_) => {}
                 }
             }
         });
@@ -152,26 +177,47 @@ where
         // a short sleep because Notify cannot faithfully represent a one-shot state.
         for _ in 0..10_000 {
             if entry.closed.load(std::sync::atomic::Ordering::SeqCst) {
-                return Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserClosed, format!("{}: Session browser is closing", self.label)));
+                return Err(BrowserSessionError::new(
+                    BrowserSessionErrorCode::BrowserClosed,
+                    format!("{}: Session browser is closing", self.label),
+                ));
             }
-            if let Some(resource) = entry.resource.lock().await.clone() { return Ok(resource); }
+            if let Some(resource) = entry.resource.lock().await.clone() {
+                return Ok(resource);
+            }
             tokio::time::sleep(std::time::Duration::from_millis(1)).await;
         }
-        Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserClosed, format!("{}: browser acquisition did not complete", self.label)))
+        Err(BrowserSessionError::new(
+            BrowserSessionErrorCode::BrowserClosed,
+            format!("{}: browser acquisition did not complete", self.label),
+        ))
     }
 
     /// Serialize one provider operation behind all prior operations of the same Session.
     /// The per-entry mutex both stores the resource and acts as the serialized operation tail.
-    pub async fn run<R, Fut>(&self, owner: &str, owner_is_live: bool, operation: impl FnOnce(Arc<T>) -> Fut) -> BrowserSessionResult<R>
+    pub async fn run<R, Fut>(
+        &self,
+        owner: &str,
+        owner_is_live: bool,
+        operation: impl FnOnce(Arc<T>) -> Fut,
+    ) -> BrowserSessionResult<R>
     where
         Fut: std::future::Future<Output = BrowserSessionResult<R>>,
     {
         let entry = self.entry(owner, owner_is_live).await?;
         let guard = entry.resource.lock().await;
         if entry.closed.load(std::sync::atomic::Ordering::SeqCst) {
-            return Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserClosed, format!("{}: Session browser is closing", self.label)));
+            return Err(BrowserSessionError::new(
+                BrowserSessionErrorCode::BrowserClosed,
+                format!("{}: Session browser is closing", self.label),
+            ));
         }
-        let resource = guard.clone().ok_or_else(|| BrowserSessionError::new(BrowserSessionErrorCode::BrowserClosed, format!("{}: browser acquisition did not complete", self.label)))?;
+        let resource = guard.clone().ok_or_else(|| {
+            BrowserSessionError::new(
+                BrowserSessionErrorCode::BrowserClosed,
+                format!("{}: browser acquisition did not complete", self.label),
+            )
+        })?;
         drop(guard);
         // The resource mutex is not held across the provider operation because Rust
         // mutex guards are not cancellation-safe across arbitrary user futures in a
@@ -184,7 +230,9 @@ where
     pub async fn close_owner(&self, owner: &str) -> BrowserSessionResult<()> {
         let entry = self.state.lock().await.entries.remove(owner);
         if let Some(entry) = entry {
-            entry.closed.store(true, std::sync::atomic::Ordering::SeqCst);
+            entry
+                .closed
+                .store(true, std::sync::atomic::Ordering::SeqCst);
             let resource = entry.resource.lock().await.clone();
             if let Some(resource) = resource {
                 // This close hook is available only when T itself implements the owned-resource contract.
@@ -201,10 +249,21 @@ where
         let owners: Vec<String> = self.state.lock().await.entries.keys().cloned().collect();
         let mut errors = Vec::new();
         for owner in owners {
-            if let Err(error) = self.close_owner(&owner).await { errors.push(error.message); }
+            if let Err(error) = self.close_owner(&owner).await {
+                errors.push(error.message);
+            }
         }
-        if errors.is_empty() { Ok(()) } else {
-            Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserCleanupFailed, format!("{}: browser cleanup failed: {}", self.label, errors.join("; "))))
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(BrowserSessionError::new(
+                BrowserSessionErrorCode::BrowserCleanupFailed,
+                format!(
+                    "{}: browser cleanup failed: {}",
+                    self.label,
+                    errors.join("; ")
+                ),
+            ))
         }
     }
 }
@@ -225,24 +284,61 @@ pub enum BrowserMcpConfig {
     },
 }
 
-const fn default_headless() -> bool { true }
+const fn default_headless() -> bool {
+    true
+}
 
 pub fn validate_browser_mcp_config(config: &BrowserMcpConfig) -> Result<(), String> {
     match config {
-        BrowserMcpConfig::Launch { executable_path, tool_call_timeout_ms, .. } => {
-            if executable_path.as_ref().is_some_and(|path| path.trim().is_empty()) { return Err("executablePath must contain non-whitespace".into()); }
-            if tool_call_timeout_ms.is_some_and(|timeout| timeout == 0) { return Err("toolCallTimeoutMs must be at least 1".into()); }
+        BrowserMcpConfig::Launch {
+            executable_path,
+            tool_call_timeout_ms,
+            ..
+        } => {
+            if executable_path
+                .as_ref()
+                .is_some_and(|path| path.trim().is_empty())
+            {
+                return Err("executablePath must contain non-whitespace".into());
+            }
+            if tool_call_timeout_ms.is_some_and(|timeout| timeout == 0) {
+                return Err("toolCallTimeoutMs must be at least 1".into());
+            }
             Ok(())
         }
-        BrowserMcpConfig::Attach { endpoint, tool_call_timeout_ms } => {
-            if tool_call_timeout_ms.is_some_and(|timeout| timeout == 0) { return Err("toolCallTimeoutMs must be at least 1".into()); }
-            let lower = endpoint.to_ascii_lowercase();
-            if !(lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("ws://") || lower.starts_with("wss://")) || endpoint.chars().any(char::is_whitespace) {
-                return Err("browser endpoint must be a valid HTTP(S) or WS(S) URL without whitespace".into());
+        BrowserMcpConfig::Attach {
+            endpoint,
+            tool_call_timeout_ms,
+        } => {
+            if tool_call_timeout_ms.is_some_and(|timeout| timeout == 0) {
+                return Err("toolCallTimeoutMs must be at least 1".into());
             }
-            let after_scheme = endpoint.split_once("://").map(|(_, rest)| rest).unwrap_or_default();
-            if after_scheme.split('/').next().unwrap_or_default().is_empty() {
-                return Err("browser endpoint must be a valid HTTP(S) or WS(S) URL without whitespace".into());
+            let lower = endpoint.to_ascii_lowercase();
+            if !(lower.starts_with("http://")
+                || lower.starts_with("https://")
+                || lower.starts_with("ws://")
+                || lower.starts_with("wss://"))
+                || endpoint.chars().any(char::is_whitespace)
+            {
+                return Err(
+                    "browser endpoint must be a valid HTTP(S) or WS(S) URL without whitespace"
+                        .into(),
+                );
+            }
+            let after_scheme = endpoint
+                .split_once("://")
+                .map(|(_, rest)| rest)
+                .unwrap_or_default();
+            if after_scheme
+                .split('/')
+                .next()
+                .unwrap_or_default()
+                .is_empty()
+            {
+                return Err(
+                    "browser endpoint must be a valid HTTP(S) or WS(S) URL without whitespace"
+                        .into(),
+                );
             }
             Ok(())
         }
@@ -262,29 +358,60 @@ pub struct SessionMcpOptions {
 
 impl SessionMcpOptions {
     pub fn validate(&self) -> Result<(), String> {
-        if self.name.trim().is_empty() { return Err("browser MCP name must not be empty".into()); }
-        if self.command.trim().is_empty() { return Err(format!("{}: browser MCP command must not be empty", self.name)); }
-        if self.tool_call_timeout_ms.is_some_and(|timeout| timeout == 0) { return Err("toolCallTimeoutMs must be at least 1".into()); }
+        if self.name.trim().is_empty() {
+            return Err("browser MCP name must not be empty".into());
+        }
+        if self.command.trim().is_empty() {
+            return Err(format!(
+                "{}: browser MCP command must not be empty",
+                self.name
+            ));
+        }
+        if self
+            .tool_call_timeout_ms
+            .is_some_and(|timeout| timeout == 0)
+        {
+            return Err("toolCallTimeoutMs must be at least 1".into());
+        }
         Ok(())
     }
 
-    pub fn tool_prefix(&self) -> String { format!("mcp__{}__", self.name) }
+    pub fn tool_prefix(&self) -> String {
+        format!("mcp__{}__", self.name)
+    }
 
     pub fn owns_tool(&self, tool_name: &str, server: Option<&str>) -> bool {
         tool_name.starts_with(&self.tool_prefix())
-            || (matches!(tool_name, "list_mcp_resources" | "list_mcp_resource_templates" | "read_mcp_resource") && server == Some(self.name.as_str()))
+            || (matches!(
+                tool_name,
+                "list_mcp_resources" | "list_mcp_resource_templates" | "read_mcp_resource"
+            ) && server == Some(self.name.as_str()))
     }
 }
 
 /// Decision used by tool execution integration. Keeping it pure makes the Cordis
 /// waterfall bridge narrow and testable.
-pub fn browser_tool_decision(options: &SessionMcpOptions, tool_name: &str, server: Option<&str>, caller_activation_matches: bool, client_ready: bool) -> Result<(), BrowserSessionError> {
-    if !options.owns_tool(tool_name, server) { return Ok(()); }
+pub fn browser_tool_decision(
+    options: &SessionMcpOptions,
+    tool_name: &str,
+    server: Option<&str>,
+    caller_activation_matches: bool,
+    client_ready: bool,
+) -> Result<(), BrowserSessionError> {
+    if !options.owns_tool(tool_name, server) {
+        return Ok(());
+    }
     if !caller_activation_matches {
-        return Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserForeignSession, format!("{}: browser tool belongs to another Session", options.name)));
+        return Err(BrowserSessionError::new(
+            BrowserSessionErrorCode::BrowserForeignSession,
+            format!("{}: browser tool belongs to another Session", options.name),
+        ));
     }
     if !client_ready {
-        return Err(BrowserSessionError::new(BrowserSessionErrorCode::BrowserForeignSession, format!("{}: browser tool belongs to another Session", options.name)));
+        return Err(BrowserSessionError::new(
+            BrowserSessionErrorCode::BrowserForeignSession,
+            format!("{}: browser tool belongs to another Session", options.name),
+        ));
     }
     Ok(())
 }
@@ -295,13 +422,32 @@ mod tests {
 
     #[test]
     fn validates_attach_endpoint() {
-        assert!(validate_browser_mcp_config(&BrowserMcpConfig::Attach { endpoint: "http://localhost:9222".into(), tool_call_timeout_ms: None }).is_ok());
-        assert!(validate_browser_mcp_config(&BrowserMcpConfig::Attach { endpoint: "http://bad host".into(), tool_call_timeout_ms: None }).is_err());
+        assert!(
+            validate_browser_mcp_config(&BrowserMcpConfig::Attach {
+                endpoint: "http://localhost:9222".into(),
+                tool_call_timeout_ms: None
+            })
+            .is_ok()
+        );
+        assert!(
+            validate_browser_mcp_config(&BrowserMcpConfig::Attach {
+                endpoint: "http://bad host".into(),
+                tool_call_timeout_ms: None
+            })
+            .is_err()
+        );
     }
 
     #[test]
     fn resource_tool_ownership_includes_generic_mcp_tools() {
-        let options = SessionMcpOptions { name: "playwright".into(), exclusive: true, command: "npx".into(), args: vec![], env: None, tool_call_timeout_ms: None };
+        let options = SessionMcpOptions {
+            name: "playwright".into(),
+            exclusive: true,
+            command: "npx".into(),
+            args: vec![],
+            env: None,
+            tool_call_timeout_ms: None,
+        };
         assert!(options.owns_tool("mcp__playwright__click", None));
         assert!(options.owns_tool("read_mcp_resource", Some("playwright")));
         assert!(!options.owns_tool("read_mcp_resource", Some("other")));

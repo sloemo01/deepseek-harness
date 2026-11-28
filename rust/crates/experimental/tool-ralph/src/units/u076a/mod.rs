@@ -4,7 +4,10 @@
 //! report schema semantics, round/result validation, bounds, rendering, provider
 //! admission rules, and stable error codes that determine externally visible behavior.
 
-use dsh_prelude::{serde::{Deserialize, Serialize}, serde_json, thiserror};
+use dsh_prelude::{
+    serde::{Deserialize, Serialize},
+    serde_json, thiserror,
+};
 
 pub const PLUGIN_NAME: &str = "tool-ralph";
 
@@ -30,9 +33,17 @@ impl RalphErrorCode {
 
 #[derive(Debug, thiserror::Error)]
 #[error("{message}")]
-pub struct RalphError { pub message: String, pub code: RalphErrorCode }
+pub struct RalphError {
+    pub message: String,
+    pub code: RalphErrorCode,
+}
 impl RalphError {
-    pub fn new(message: impl Into<String>, code: RalphErrorCode) -> Self { Self { message: message.into(), code } }
+    pub fn new(message: impl Into<String>, code: RalphErrorCode) -> Self {
+        Self {
+            message: message.into(),
+            code,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,20 +54,37 @@ pub struct RalphConfig {
     pub max_result_chars: usize,
 }
 impl Default for RalphConfig {
-    fn default() -> Self { Self { subagent_provider: "spawn".into(), max_rounds: 256, max_handoff_chars: 16_384, max_result_chars: 16_384 } }
+    fn default() -> Self {
+        Self {
+            subagent_provider: "spawn".into(),
+            max_rounds: 256,
+            max_handoff_chars: 16_384,
+            max_result_chars: 16_384,
+        }
+    }
 }
 impl RalphConfig {
     pub fn validate(&self) -> Result<(), String> {
-        if self.max_rounds == 0 { return Err("maxRounds must be a positive safe integer".into()); }
-        if self.max_handoff_chars == 0 { return Err("maxHandoffChars must be a positive safe integer".into()); }
-        if self.max_result_chars == 0 { return Err("maxResultChars must be a positive safe integer".into()); }
+        if self.max_rounds == 0 {
+            return Err("maxRounds must be a positive safe integer".into());
+        }
+        if self.max_handoff_chars == 0 {
+            return Err("maxHandoffChars must be a positive safe integer".into());
+        }
+        if self.max_result_chars == 0 {
+            return Err("maxResultChars must be a positive safe integer".into());
+        }
         Ok(())
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum RalphRoundStatus { Continue, Complete, Blocked }
+pub enum RalphRoundStatus {
+    Continue,
+    Complete,
+    Blocked,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RalphRoundReport {
@@ -69,7 +97,12 @@ pub struct RalphRoundReport {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum RalphRunStatus { Complete, Blocked, BudgetLimited, RoundFailed }
+pub enum RalphRunStatus {
+    Complete,
+    Blocked,
+    BudgetLimited,
+    RoundFailed,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RalphTerminalResult {
@@ -79,24 +112,58 @@ pub struct RalphTerminalResult {
     pub last_report: Option<RalphRoundReport>,
 }
 
-fn normalized_text(value: &str) -> bool { !value.is_empty() && value == value.trim() }
-fn normalized_list(values: &[String]) -> bool { values.iter().all(|value| normalized_text(value)) }
-fn invalid() -> RalphError { RalphError::new("Ralph workflow returned a malformed round report", RalphErrorCode::RalphInvalidResult) }
+fn normalized_text(value: &str) -> bool {
+    !value.is_empty() && value == value.trim()
+}
+fn normalized_list(values: &[String]) -> bool {
+    values.iter().all(|value| normalized_text(value))
+}
+fn invalid() -> RalphError {
+    RalphError::new(
+        "Ralph workflow returned a malformed round report",
+        RalphErrorCode::RalphInvalidResult,
+    )
+}
 
 /// Defensively decode one fixed-script report across a provider boundary.
-pub fn validate_report(report: &RalphRoundReport, expected_status: RalphRoundStatus, max_chars: usize) -> Result<RalphRoundReport, RalphError> {
-    if report.status != expected_status || !normalized_text(&report.summary) || !normalized_list(&report.evidence) || !normalized_list(&report.next_steps) || report.blocker != report.blocker.trim() {
+pub fn validate_report(
+    report: &RalphRoundReport,
+    expected_status: RalphRoundStatus,
+    max_chars: usize,
+) -> Result<RalphRoundReport, RalphError> {
+    if report.status != expected_status
+        || !normalized_text(&report.summary)
+        || !normalized_list(&report.evidence)
+        || !normalized_list(&report.next_steps)
+        || report.blocker != report.blocker.trim()
+    {
         return Err(invalid());
     }
     match report.status {
-        RalphRoundStatus::Continue if report.next_steps.is_empty() || !report.blocker.is_empty() => return Err(invalid()),
-        RalphRoundStatus::Complete if report.evidence.is_empty() || !report.next_steps.is_empty() || !report.blocker.is_empty() => return Err(invalid()),
+        RalphRoundStatus::Continue
+            if report.next_steps.is_empty() || !report.blocker.is_empty() =>
+        {
+            return Err(invalid());
+        }
+        RalphRoundStatus::Complete
+            if report.evidence.is_empty()
+                || !report.next_steps.is_empty()
+                || !report.blocker.is_empty() =>
+        {
+            return Err(invalid());
+        }
         RalphRoundStatus::Blocked if !normalized_text(&report.blocker) => return Err(invalid()),
         _ => {}
     }
     let serialized = serde_json::to_string(report).expect("report serializes");
     if serialized.len() > max_chars {
-        return Err(RalphError::new(format!("Ralph round report exceeds maxHandoffChars ({} > {max_chars})", serialized.len()), RalphErrorCode::RalphInvalidResult));
+        return Err(RalphError::new(
+            format!(
+                "Ralph round report exceeds maxHandoffChars ({} > {max_chars})",
+                serialized.len()
+            ),
+            RalphErrorCode::RalphInvalidResult,
+        ));
     }
     Ok(report.clone())
 }
@@ -104,29 +171,66 @@ pub fn validate_report(report: &RalphRoundReport, expected_status: RalphRoundSta
 /// Parse a workflow terminal value with exact key/status consistency. serde field
 /// names are snake_case in Rust; host workflow JSON uses camelCase and is converted
 /// by the narrow bridge before calling this validator.
-pub fn validate_terminal_result(result: &RalphTerminalResult, max_rounds: u64, max_handoff_chars: usize) -> Result<RalphTerminalResult, RalphError> {
+pub fn validate_terminal_result(
+    result: &RalphTerminalResult,
+    max_rounds: u64,
+    max_handoff_chars: usize,
+) -> Result<RalphTerminalResult, RalphError> {
     if result.rounds_started == 0 || result.rounds_started > max_rounds {
-        return Err(RalphError::new("Ralph workflow returned a malformed terminal result", RalphErrorCode::RalphInvalidResult));
+        return Err(RalphError::new(
+            "Ralph workflow returned a malformed terminal result",
+            RalphErrorCode::RalphInvalidResult,
+        ));
     }
     match result.status {
         RalphRunStatus::Complete => {
-            let report = result.report.as_ref().ok_or_else(|| RalphError::new("Ralph workflow returned a malformed terminal result", RalphErrorCode::RalphInvalidResult))?;
+            let report = result.report.as_ref().ok_or_else(|| {
+                RalphError::new(
+                    "Ralph workflow returned a malformed terminal result",
+                    RalphErrorCode::RalphInvalidResult,
+                )
+            })?;
             validate_report(report, RalphRoundStatus::Complete, max_handoff_chars)?;
         }
         RalphRunStatus::Blocked => {
-            let report = result.report.as_ref().ok_or_else(|| RalphError::new("Ralph workflow returned a malformed terminal result", RalphErrorCode::RalphInvalidResult))?;
+            let report = result.report.as_ref().ok_or_else(|| {
+                RalphError::new(
+                    "Ralph workflow returned a malformed terminal result",
+                    RalphErrorCode::RalphInvalidResult,
+                )
+            })?;
             validate_report(report, RalphRoundStatus::Blocked, max_handoff_chars)?;
         }
         RalphRunStatus::BudgetLimited => {
-            if result.rounds_started != max_rounds { return Err(RalphError::new("Ralph workflow returned budget-limited before the round limit", RalphErrorCode::RalphInvalidResult)); }
-            let report = result.report.as_ref().ok_or_else(|| RalphError::new("Ralph workflow returned a malformed terminal result", RalphErrorCode::RalphInvalidResult))?;
+            if result.rounds_started != max_rounds {
+                return Err(RalphError::new(
+                    "Ralph workflow returned budget-limited before the round limit",
+                    RalphErrorCode::RalphInvalidResult,
+                ));
+            }
+            let report = result.report.as_ref().ok_or_else(|| {
+                RalphError::new(
+                    "Ralph workflow returned a malformed terminal result",
+                    RalphErrorCode::RalphInvalidResult,
+                )
+            })?;
             validate_report(report, RalphRoundStatus::Continue, max_handoff_chars)?;
         }
         RalphRunStatus::RoundFailed => {
             if result.rounds_started == 1 {
-                if result.last_report.is_some() { return Err(RalphError::new("Ralph workflow returned an invalid first-round failure", RalphErrorCode::RalphInvalidResult)); }
+                if result.last_report.is_some() {
+                    return Err(RalphError::new(
+                        "Ralph workflow returned an invalid first-round failure",
+                        RalphErrorCode::RalphInvalidResult,
+                    ));
+                }
             } else {
-                let report = result.last_report.as_ref().ok_or_else(|| RalphError::new("Ralph workflow returned a round failure without its last handoff", RalphErrorCode::RalphInvalidResult))?;
+                let report = result.last_report.as_ref().ok_or_else(|| {
+                    RalphError::new(
+                        "Ralph workflow returned a round failure without its last handoff",
+                        RalphErrorCode::RalphInvalidResult,
+                    )
+                })?;
                 validate_report(report, RalphRoundStatus::Continue, max_handoff_chars)?;
             }
         }
@@ -136,16 +240,44 @@ pub fn validate_terminal_result(result: &RalphTerminalResult, max_rounds: u64, m
 
 pub fn resolve_max_rounds(requested: Option<u64>, ceiling: u64) -> Result<u64, String> {
     let value = requested.unwrap_or(ceiling);
-    if value == 0 { return Err("Ralph maxRounds must be a positive safe integer".into()); }
-    if value > ceiling { return Err(format!("Ralph maxRounds {value} exceeds the deployment ceiling {ceiling}")); }
+    if value == 0 {
+        return Err("Ralph maxRounds must be a positive safe integer".into());
+    }
+    if value > ceiling {
+        return Err(format!(
+            "Ralph maxRounds {value} exceeds the deployment ceiling {ceiling}"
+        ));
+    }
     Ok(value)
 }
 
 /// Require the configured route to mean a genuinely fresh structured child.
-pub fn validate_provider(provider_registered: bool, output_schema: bool, inherits_parent_context: bool, name: &str) -> Result<(), RalphError> {
-    if !provider_registered { return Err(RalphError::new(format!("Ralph subagent provider \"{name}\" is not registered"), RalphErrorCode::RalphProviderUnavailable)); }
-    if !output_schema { return Err(RalphError::new(format!("Ralph subagent provider \"{name}\" does not support structured output"), RalphErrorCode::RalphProviderUnsupported)); }
-    if inherits_parent_context { return Err(RalphError::new(format!("Ralph subagent provider \"{name}\" inherits parent context; Ralph requires a fresh provider"), RalphErrorCode::RalphProviderUnsupported)); }
+pub fn validate_provider(
+    provider_registered: bool,
+    output_schema: bool,
+    inherits_parent_context: bool,
+    name: &str,
+) -> Result<(), RalphError> {
+    if !provider_registered {
+        return Err(RalphError::new(
+            format!("Ralph subagent provider \"{name}\" is not registered"),
+            RalphErrorCode::RalphProviderUnavailable,
+        ));
+    }
+    if !output_schema {
+        return Err(RalphError::new(
+            format!("Ralph subagent provider \"{name}\" does not support structured output"),
+            RalphErrorCode::RalphProviderUnsupported,
+        ));
+    }
+    if inherits_parent_context {
+        return Err(RalphError::new(
+            format!(
+                "Ralph subagent provider \"{name}\" inherits parent context; Ralph requires a fresh provider"
+            ),
+            RalphErrorCode::RalphProviderUnsupported,
+        ));
+    }
     Ok(())
 }
 
@@ -153,21 +285,41 @@ pub const TRUNCATION_NOTICE: &str = "\n… [truncated]";
 
 /// Bound complete parent-facing text, including its envelope and truncation marker.
 pub fn bound_result(text: &str, max_chars: usize) -> String {
-    if text.chars().count() <= max_chars { return text.to_owned(); }
-    if max_chars <= TRUNCATION_NOTICE.chars().count() { return TRUNCATION_NOTICE.chars().take(max_chars).collect(); }
+    if text.chars().count() <= max_chars {
+        return text.to_owned();
+    }
+    if max_chars <= TRUNCATION_NOTICE.chars().count() {
+        return TRUNCATION_NOTICE.chars().take(max_chars).collect();
+    }
     let keep = max_chars - TRUNCATION_NOTICE.chars().count();
-    format!("{}{}", text.chars().take(keep).collect::<String>(), TRUNCATION_NOTICE)
+    format!(
+        "{}{}",
+        text.chars().take(keep).collect::<String>(),
+        TRUNCATION_NOTICE
+    )
 }
 
 /// Render the fixed terminal envelope without presenting self-report as certification.
 pub fn render_result(result: &RalphTerminalResult, max_chars: usize) -> String {
-    let rounds = format!("{} round{}", result.rounds_started, if result.rounds_started == 1 { "" } else { "s" });
+    let rounds = format!(
+        "{} round{}",
+        result.rounds_started,
+        if result.rounds_started == 1 { "" } else { "s" }
+    );
     let report = result.report.as_ref().or(result.last_report.as_ref());
-    let report_json = report.map(|r| serde_json::to_string_pretty(r).expect("report serializes")).unwrap_or_default();
+    let report_json = report
+        .map(|r| serde_json::to_string_pretty(r).expect("report serializes"))
+        .unwrap_or_default();
     let text = match result.status {
-        RalphRunStatus::Complete => format!("Ralph worker reported completion after {rounds}.\nFinal report:\n{report_json}"),
-        RalphRunStatus::Blocked => format!("Ralph worker reported a blocker after {rounds}.\nFinal report:\n{report_json}"),
-        RalphRunStatus::BudgetLimited => format!("Ralph reached its {rounds} limit; the worker reported work remaining.\nFinal report:\n{report_json}"),
+        RalphRunStatus::Complete => format!(
+            "Ralph worker reported completion after {rounds}.\nFinal report:\n{report_json}"
+        ),
+        RalphRunStatus::Blocked => {
+            format!("Ralph worker reported a blocker after {rounds}.\nFinal report:\n{report_json}")
+        }
+        RalphRunStatus::BudgetLimited => format!(
+            "Ralph reached its {rounds} limit; the worker reported work remaining.\nFinal report:\n{report_json}"
+        ),
         RalphRunStatus::RoundFailed => return render_round_failure(result, max_chars),
     };
     bound_result(&text, max_chars)
@@ -175,10 +327,16 @@ pub fn render_result(result: &RalphTerminalResult, max_chars: usize) -> String {
 
 /// Render an ordinary child failure with the most recent durable handoff.
 pub fn render_round_failure(result: &RalphTerminalResult, max_chars: usize) -> String {
-    let header = format!("Ralph round {} child failed before producing a structured report.", result.rounds_started);
+    let header = format!(
+        "Ralph round {} child failed before producing a structured report.",
+        result.rounds_started
+    );
     let text = match &result.last_report {
         None => format!("{header}\nNo previous handoff was available."),
-        Some(report) => format!("{header}\nLast successful handoff:\n{}", serde_json::to_string_pretty(report).expect("report serializes")),
+        Some(report) => format!(
+            "{header}\nLast successful handoff:\n{}",
+            serde_json::to_string_pretty(report).expect("report serializes")
+        ),
     };
     bound_result(&text, max_chars)
 }
@@ -189,7 +347,8 @@ pub fn render_round_failure(result: &RalphTerminalResult, max_chars: usize) -> S
 pub const RALPH_WORKER_INTRO: &str = "You are one fresh worker in a foreground Ralph loop. You receive no parent conversation and no prior child session. Do not call the ralph tool: this round already is its worker.";
 pub const RALPH_FIRST_HANDOFF: &str = "(none — this is the first round)";
 pub const RALPH_META_NAME: &str = "ralph-loop";
-pub const RALPH_META_DESCRIPTION: &str = "Iterate toward one objective with a fresh child and bounded structured handoff per round.";
+pub const RALPH_META_DESCRIPTION: &str =
+    "Iterate toward one objective with a fresh child and bounded structured handoff per round.";
 pub const RALPH_PHASE_TITLE: &str = "Fresh-agent rounds";
 
 /// JSON schema of the structured report exposed to the fresh child.

@@ -7,7 +7,10 @@
 
 use std::sync::Arc;
 
-use dsh_prelude::{serde::{Deserialize, Serialize}, thiserror};
+use dsh_prelude::{
+    serde::{Deserialize, Serialize},
+    thiserror,
+};
 
 /// Complete recording submitted for transcription, separate from Session admission.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,7 +81,11 @@ pub enum SpeechControllerError {
 pub trait SpeechBackend: Send + Sync {
     type Snapshot: Clone + serde::Serialize + Send + Sync;
     async fn snapshot(&self) -> Self::Snapshot;
-    async fn configure(&self, provider_id: Option<String>, language: Option<String>) -> Result<(), String>;
+    async fn configure(
+        &self,
+        provider_id: Option<String>,
+        language: Option<String>,
+    ) -> Result<(), String>;
     fn prepare(&self, provider_id: &str, download_source: Option<String>) -> Result<(), String>;
     async fn cancel_preparation(&self, provider_id: &str) -> Result<(), String>;
     /// Return final transcript text, audio seconds and inference seconds.
@@ -99,7 +106,10 @@ pub struct SpeechControllerConfig {
 
 impl Default for SpeechControllerConfig {
     fn default() -> Self {
-        Self { max_audio_bytes: 4 * 1024 * 1024, max_duration_seconds: 120.0 }
+        Self {
+            max_audio_bytes: 4 * 1024 * 1024,
+            max_duration_seconds: 120.0,
+        }
     }
 }
 
@@ -122,8 +132,14 @@ pub struct SpeechController<B> {
 impl<B: SpeechBackend> SpeechController<B> {
     pub fn new(backend: Arc<B>, config: SpeechControllerConfig) -> Self {
         // Mirror schemastery: at least the fixed canonical WAV prefix plus one sample.
-        assert!(config.max_audio_bytes >= 46, "maxAudioBytes must be at least 46");
-        assert!(config.max_duration_seconds >= 1.0, "maxDurationSeconds must be at least 1");
+        assert!(
+            config.max_audio_bytes >= 46,
+            "maxAudioBytes must be at least 46"
+        );
+        assert!(
+            config.max_duration_seconds >= 1.0,
+            "maxDurationSeconds must be at least 1"
+        );
         Self { backend, config }
     }
 
@@ -135,11 +151,19 @@ impl<B: SpeechBackend> SpeechController<B> {
         }
     }
 
-    pub async fn configure(&self, provider_id: Option<String>, language: Option<String>) -> Result<(), String> {
+    pub async fn configure(
+        &self,
+        provider_id: Option<String>,
+        language: Option<String>,
+    ) -> Result<(), String> {
         self.backend.configure(provider_id, language).await
     }
 
-    pub fn prepare(&self, provider_id: &str, download_source: Option<String>) -> Result<(), String> {
+    pub fn prepare(
+        &self,
+        provider_id: &str,
+        download_source: Option<String>,
+    ) -> Result<(), String> {
         self.backend.prepare(provider_id, download_source)
     }
 
@@ -153,26 +177,46 @@ impl<B: SpeechBackend> SpeechController<B> {
         request: TranscriptionRequest,
         cancelled: bool,
     ) -> Result<ControllerTranscript, SpeechControllerError> {
-        if cancelled { return Err(SpeechControllerError::Cancelled); }
+        if cancelled {
+            return Err(SpeechControllerError::Cancelled);
+        }
         if request.audio_base64.len() > self.config.max_audio_bytes.div_ceil(3) * 4 {
             return Err(invalid_audio("encoding-or-size"));
         }
         let audio = match decode_canonical_base64(&request.audio_base64) {
             Ok(audio) if audio.len() <= self.config.max_audio_bytes => audio,
-            Ok(_) => return Err(transcription_failed("Audio exceeds the configured byte limit")),
+            Ok(_) => {
+                return Err(transcription_failed(
+                    "Audio exceeds the configured byte limit",
+                ));
+            }
             Err(reason) => return Err(transcription_failed(&reason)),
         };
         if let Err(message) = validate_wave_header(&audio, self.config.max_duration_seconds) {
             return Err(transcription_failed(&message));
         }
-        match self.backend.transcribe(audio, request.provider_id, request.language).await {
+        match self
+            .backend
+            .transcribe(audio, request.provider_id, request.language)
+            .await
+        {
             Ok((text, audio_seconds, inference_seconds)) => {
-                if cancelled { Err(SpeechControllerError::Cancelled) } else {
-                    Ok(ControllerTranscript { text, audio_seconds, inference_seconds })
+                if cancelled {
+                    Err(SpeechControllerError::Cancelled)
+                } else {
+                    Ok(ControllerTranscript {
+                        text,
+                        audio_seconds,
+                        inference_seconds,
+                    })
                 }
             }
             Err(reason) => {
-                if cancelled { Err(SpeechControllerError::Cancelled) } else { Err(transcription_failed(&reason)) }
+                if cancelled {
+                    Err(SpeechControllerError::Cancelled)
+                } else {
+                    Err(transcription_failed(&reason))
+                }
             }
         }
     }
@@ -182,27 +226,39 @@ fn invalid_audio(reason: &str) -> SpeechControllerError {
     SpeechRemoteError {
         code: SpeechRemoteErrorCode::InvalidAudio,
         message: "Audio is invalid or exceeds the configured byte limit".into(),
-        details: SpeechRemoteErrorDetails { reason: reason.into() },
-    }.into()
+        details: SpeechRemoteErrorDetails {
+            reason: reason.into(),
+        },
+    }
+    .into()
 }
 
 fn transcription_failed(reason: &str) -> SpeechControllerError {
     SpeechRemoteError {
         code: SpeechRemoteErrorCode::TranscriptionFailed,
         message: reason.into(),
-        details: SpeechRemoteErrorDetails { reason: reason.into() },
-    }.into()
+        details: SpeechRemoteErrorDetails {
+            reason: reason.into(),
+        },
+    }
+    .into()
 }
 
 /// Decode strict canonical base64: no whitespace, correct padding, and re-encoding
 /// must reproduce the input byte-for-byte.
 pub fn decode_canonical_base64(encoded: &str) -> Result<Vec<u8>, String> {
-    if encoded.len() % 4 != 0 { return Err("Audio must use canonical base64 encoding".into()); }
+    if encoded.len() % 4 != 0 {
+        return Err("Audio must use canonical base64 encoding".into());
+    }
     let mut out = Vec::with_capacity(encoded.len() / 4 * 3);
     let bytes = encoded.as_bytes();
     for (chunk_index, chunk) in bytes.chunks(4).enumerate() {
         let last = chunk_index == bytes.len() / 4 - 1;
-        let pad = if last { chunk.iter().rev().take_while(|&&c| c == b'=').count() } else { 0 };
+        let pad = if last {
+            chunk.iter().rev().take_while(|&&c| c == b'=').count()
+        } else {
+            0
+        };
         if pad > 2 || chunk[..4 - pad].iter().any(|&c| c == b'=') {
             return Err("Audio must use canonical base64 encoding".into());
         }
@@ -222,10 +278,16 @@ pub fn decode_canonical_base64(encoded: &str) -> Result<Vec<u8>, String> {
         }
         acc <<= 24 - bits;
         out.push((acc >> 16) as u8);
-        if pad < 2 { out.push((acc >> 8) as u8); }
-        if pad < 1 { out.push(acc as u8); }
+        if pad < 2 {
+            out.push((acc >> 8) as u8);
+        }
+        if pad < 1 {
+            out.push(acc as u8);
+        }
     }
-    if encode_base64(&out) != encoded { return Err("Audio must use canonical base64 encoding".into()); }
+    if encode_base64(&out) != encoded {
+        return Err("Audio must use canonical base64 encoding".into());
+    }
     Ok(out)
 }
 
@@ -239,8 +301,16 @@ pub fn encode_base64(data: &[u8]) -> String {
         let n = (a << 16) | (b << 8) | c;
         out.push(TABLE[(n >> 18) as usize & 63] as char);
         out.push(TABLE[(n >> 12) as usize & 63] as char);
-        out.push(if chunk.len() > 1 { TABLE[(n >> 6) as usize & 63] as char } else { '=' });
-        out.push(if chunk.len() > 2 { TABLE[n as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 1 {
+            TABLE[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            TABLE[n as usize & 63] as char
+        } else {
+            '='
+        });
     }
     out
 }
@@ -249,10 +319,14 @@ pub fn encode_base64(data: &[u8]) -> String {
 /// enforce intake before any provider sees bytes.
 pub fn validate_wave_header(audio: &[u8], max_duration_seconds: f64) -> Result<f64, String> {
     fn u16le(bytes: &[u8], offset: usize) -> Option<u16> {
-        Some(u16::from_le_bytes(bytes.get(offset..offset + 2)?.try_into().ok()?))
+        Some(u16::from_le_bytes(
+            bytes.get(offset..offset + 2)?.try_into().ok()?,
+        ))
     }
     fn u32le(bytes: &[u8], offset: usize) -> Option<u32> {
-        Some(u32::from_le_bytes(bytes.get(offset..offset + 4)?.try_into().ok()?))
+        Some(u32::from_le_bytes(
+            bytes.get(offset..offset + 4)?.try_into().ok()?,
+        ))
     }
     let canonical = audio.len() >= 46
         && audio.get(0..4) == Some(b"RIFF")
@@ -269,9 +343,13 @@ pub fn validate_wave_header(audio: &[u8], max_duration_seconds: f64) -> Result<f
         && u32le(audio, 4) == Some((audio.len() - 8) as u32)
         && u32le(audio, 40) == Some((audio.len() - 44) as u32)
         && (audio.len() - 44) % 2 == 0;
-    if !canonical { return Err("Audio must be a canonical 16 kHz mono PCM16 WAV recording".into()); }
+    if !canonical {
+        return Err("Audio must be a canonical 16 kHz mono PCM16 WAV recording".into());
+    }
     let seconds = (audio.len() - 44) as f64 / 32_000.0;
-    if seconds > max_duration_seconds { return Err(format!("Audio exceeds {max_duration_seconds} seconds")); }
+    if seconds > max_duration_seconds {
+        return Err(format!("Audio exceeds {max_duration_seconds} seconds"));
+    }
     Ok(seconds)
 }
 

@@ -39,18 +39,37 @@ Judge the pending action by what its tool and arguments will actually do. The ex
 
 For any allow, end with exactly the applicable two-member object and nothing else. In particular, when a medium action is allowed, the complete text must be exactly {"risk":"medium","decision":"allow"}. Do not add reason, explanation, labels, Markdown, or surrounding prose. Stop immediately after the closing brace."#;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    dsh_prelude::serde::Serialize,
+    dsh_prelude::serde::Deserialize,
+)]
 #[serde(rename_all = "lowercase")]
-pub enum AutoReviewRisk { Low, Medium, High }
+pub enum AutoReviewRisk {
+    Low,
+    Medium,
+    High,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AutoReviewDecision {
-    Allow { risk: AutoReviewRisk },
-    Deny { risk: AutoReviewRisk, reason: Option<String> },
+    Allow {
+        risk: AutoReviewRisk,
+    },
+    Deny {
+        risk: AutoReviewRisk,
+        reason: Option<String>,
+    },
 }
 
 impl AutoReviewDecision {
-    pub fn is_allow(&self) -> bool { matches!(self, Self::Allow { .. }) }
+    pub fn is_allow(&self) -> bool {
+        matches!(self, Self::Allow { .. })
+    }
 }
 
 /// Count top-level object members in one JSON object text, honoring strings and escapes.
@@ -63,9 +82,13 @@ pub fn top_level_member_count(text: &str) -> usize {
     let mut escaped = false;
     for ch in text.chars() {
         if in_string {
-            if escaped { escaped = false; }
-            else if ch == '\\' { escaped = true; }
-            else if ch == '"' { in_string = false; }
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
             continue;
         }
         match ch {
@@ -81,25 +104,49 @@ pub fn top_level_member_count(text: &str) -> usize {
 
 /// Parse the closed risk/decision protocol and its fixed safety combinations.
 pub fn parse_decision(text: &str) -> Result<AutoReviewDecision, String> {
-    let value: serde_json::Value = serde_json::from_str(text)
-        .map_err(|_| "auto-review: reviewer output does not match the risk/decision protocol".to_owned())?;
-    let record = value.as_object().ok_or_else(|| "auto-review: reviewer output must be one JSON object".to_owned())?;
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|_| {
+        "auto-review: reviewer output does not match the risk/decision protocol".to_owned()
+    })?;
+    let record = value
+        .as_object()
+        .ok_or_else(|| "auto-review: reviewer output must be one JSON object".to_owned())?;
     if top_level_member_count(text) != record.len() {
         return Err("auto-review: reviewer output repeats a JSON member".into());
     }
     let risk = record.get("risk").and_then(serde_json::Value::as_str);
     let decision = record.get("decision").and_then(serde_json::Value::as_str);
-    let risk = match risk { Some("low") => AutoReviewRisk::Low, Some("medium") => AutoReviewRisk::Medium, Some("high") => AutoReviewRisk::High, _ => return Err("auto-review: reviewer output does not match the risk/decision protocol".into()) };
+    let risk = match risk {
+        Some("low") => AutoReviewRisk::Low,
+        Some("medium") => AutoReviewRisk::Medium,
+        Some("high") => AutoReviewRisk::High,
+        _ => {
+            return Err(
+                "auto-review: reviewer output does not match the risk/decision protocol".into(),
+            );
+        }
+    };
     let keys = record.len();
-    if keys == 2 && decision == Some("allow") && matches!(risk, AutoReviewRisk::Low | AutoReviewRisk::Medium) {
+    if keys == 2
+        && decision == Some("allow")
+        && matches!(risk, AutoReviewRisk::Low | AutoReviewRisk::Medium)
+    {
         return Ok(AutoReviewDecision::Allow { risk });
     }
-    if keys == 2 && decision == Some("deny") && matches!(risk, AutoReviewRisk::Medium | AutoReviewRisk::High) {
+    if keys == 2
+        && decision == Some("deny")
+        && matches!(risk, AutoReviewRisk::Medium | AutoReviewRisk::High)
+    {
         return Ok(AutoReviewDecision::Deny { risk, reason: None });
     }
-    if keys == 3 && decision == Some("deny") && matches!(risk, AutoReviewRisk::Medium | AutoReviewRisk::High) {
+    if keys == 3
+        && decision == Some("deny")
+        && matches!(risk, AutoReviewRisk::Medium | AutoReviewRisk::High)
+    {
         if let Some(reason) = record.get("reason").and_then(serde_json::Value::as_str) {
-            return Ok(AutoReviewDecision::Deny { risk, reason: Some(reason.to_owned()) });
+            return Ok(AutoReviewDecision::Deny {
+                risk,
+                reason: Some(reason.to_owned()),
+            });
         }
     }
     Err("auto-review: reviewer output does not match the risk/decision protocol".into())
@@ -116,13 +163,23 @@ pub enum ReviewStreamBlock {
 /// Validate the terminal stream shape: zero or more reasoning blocks, exactly one
 /// final text block, and one normal stop. `finish_kind` must be `stop`; error and
 /// aborted are already expanded by the host into their code/message where available.
-pub fn decision_from_finished_blocks(blocks: &[ReviewStreamBlock], finish_kind: &str) -> Result<AutoReviewDecision, String> {
-    if finish_kind != "stop" { return Err(format!("auto-review: reviewer ended with {finish_kind}")); }
-    let Some(final_block) = blocks.last() else { return Err("auto-review: reviewer must emit zero or more reasoning blocks followed by exactly one text block".into()); };
+pub fn decision_from_finished_blocks(
+    blocks: &[ReviewStreamBlock],
+    finish_kind: &str,
+) -> Result<AutoReviewDecision, String> {
+    if finish_kind != "stop" {
+        return Err(format!("auto-review: reviewer ended with {finish_kind}"));
+    }
+    let Some(final_block) = blocks.last() else {
+        return Err("auto-review: reviewer must emit zero or more reasoning blocks followed by exactly one text block".into());
+    };
     let ReviewStreamBlock::Text(text) = final_block else {
         return Err("auto-review: reviewer must emit zero or more reasoning blocks followed by exactly one text block".into());
     };
-    if blocks[..blocks.len() - 1].iter().any(|block| !matches!(block, ReviewStreamBlock::Reasoning(_))) {
+    if blocks[..blocks.len() - 1]
+        .iter()
+        .any(|block| !matches!(block, ReviewStreamBlock::Reasoning(_)))
+    {
         return Err("auto-review: reviewer must emit zero or more reasoning blocks followed by exactly one text block".into());
     }
     parse_decision(text)
@@ -130,7 +187,15 @@ pub fn decision_from_finished_blocks(blocks: &[ReviewStreamBlock], finish_kind: 
 
 /// Model-facing history source roles. Authority is assigned by this projection,
 /// never by metadata on the original source.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    dsh_prelude::serde::Serialize,
+    dsh_prelude::serde::Deserialize,
+)]
 pub enum ReviewSourceRole {
     #[serde(rename = "user-instruction")]
     UserInstruction,
@@ -144,11 +209,24 @@ pub enum ReviewSourceRole {
     Fact,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize)]
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    PartialEq,
+    Eq,
+    dsh_prelude::serde::Serialize,
+    dsh_prelude::serde::Deserialize,
+)]
 #[serde(rename_all = "lowercase")]
-pub enum ReviewCallMode { Native, PtcInner }
+pub enum ReviewCallMode {
+    Native,
+    PtcInner,
+}
 
-#[derive(Clone, Debug, PartialEq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize)]
+#[derive(
+    Clone, Debug, PartialEq, dsh_prelude::serde::Serialize, dsh_prelude::serde::Deserialize,
+)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum HistoricalEntry {
     UserMessage {
@@ -173,20 +251,32 @@ pub enum HistoricalEntry {
 
 /// Recreate the agent-loop's parse of one native call's logged raw arguments.
 pub fn parse_logged_arguments(raw: &str) -> serde_json::Value {
-    if raw.is_empty() { return serde_json::json!({}); }
+    if raw.is_empty() {
+        return serde_json::json!({});
+    }
     serde_json::from_str(raw).unwrap_or_else(|_| serde_json::Value::String(raw.to_owned()))
 }
 
 /// Compare two lossless-JSON values using serde's canonical structural equality.
-pub fn same_json(left: &serde_json::Value, right: &serde_json::Value) -> bool { left == right }
+pub fn same_json(left: &serde_json::Value, right: &serde_json::Value) -> bool {
+    left == right
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PreToolDecision {
     Next,
     Cancel,
     Allow,
-    Deny { reason: String, name: &'static str, code: &'static str, denial_reason: Option<String> },
-    Ask { reason: String, display_reason: LocalizedText },
+    Deny {
+        reason: String,
+        name: &'static str,
+        code: &'static str,
+        denial_reason: Option<String>,
+    },
+    Ask {
+        reason: String,
+        display_reason: LocalizedText,
+    },
 }
 
 pub type LocalizedText = [(&'static str, String); 8];
@@ -205,7 +295,10 @@ pub fn denied(tool_name: &str, reason: Option<&str>) -> PreToolDecision {
 pub fn ask_user(tool_name: &str, reason: Option<&str>) -> PreToolDecision {
     let denial = format!("Auto review denied tool \"{tool_name}\"");
     PreToolDecision::Ask {
-        reason: match reason { None => denial, Some(reason) => format!("{denial}: {reason}") },
+        reason: match reason {
+            None => denial,
+            Some(reason) => format!("{denial}: {reason}"),
+        },
         display_reason: denied_display_reason(reason),
     }
 }
@@ -213,7 +306,9 @@ pub fn ask_user(tool_name: &str, reason: Option<&str>) -> PreToolDecision {
 /// Materialize a reviewer failure as its own error rather than a denial.
 pub fn failed(tool_name: &str, error_message: &str) -> PreToolDecision {
     PreToolDecision::Deny {
-        reason: format!("Auto review of tool \"{tool_name}\" failed; its body was not executed: {error_message}"),
+        reason: format!(
+            "Auto review of tool \"{tool_name}\" failed; its body was not executed: {error_message}"
+        ),
         name: AUTO_REVIEW_FAILED_ERROR_NAME,
         code: AUTO_REVIEW_FAILED_CODE,
         denial_reason: None,
@@ -243,17 +338,31 @@ pub fn denied_display_reason(reason: Option<&str>) -> LocalizedText {
             _ => unreachable!(),
         }
     }
-    ["en", "zh", "ja", "es", "fr", "de", "ru", "pt"].map(|language| (language, text(language, reason)))
+    ["en", "zh", "ja", "es", "fr", "de", "ru", "pt"]
+        .map(|language| (language, text(language, reason)))
 }
 
 /// Pure post-review waterfall decision. `downstream_allows` represents the nested
 /// pre-tool decision after host waterfall execution.
-pub fn decision_after_review(decision: &AutoReviewDecision, approval_override_never: bool, downstream_allows: bool, tool_name: &str) -> PreToolDecision {
+pub fn decision_after_review(
+    decision: &AutoReviewDecision,
+    approval_override_never: bool,
+    downstream_allows: bool,
+    tool_name: &str,
+) -> PreToolDecision {
     if let AutoReviewDecision::Deny { reason, .. } = decision {
-        if approval_override_never { return denied(tool_name, reason.as_deref()); }
-        if downstream_allows { return ask_user(tool_name, reason.as_deref()); }
+        if approval_override_never {
+            return denied(tool_name, reason.as_deref());
+        }
+        if downstream_allows {
+            return ask_user(tool_name, reason.as_deref());
+        }
     }
-    if downstream_allows { PreToolDecision::Allow } else { PreToolDecision::Next }
+    if downstream_allows {
+        PreToolDecision::Allow
+    } else {
+        PreToolDecision::Next
+    }
 }
 
 #[cfg(test)]
@@ -262,7 +371,11 @@ mod tests {
 
     #[test]
     fn parses_exact_closed_protocol() {
-        assert!(parse_decision(r#"{"risk":"low","decision":"allow"}"#).unwrap().is_allow());
+        assert!(
+            parse_decision(r#"{"risk":"low","decision":"allow"}"#)
+                .unwrap()
+                .is_allow()
+        );
         assert!(parse_decision(r#"{"risk":"high","decision":"deny","reason":"secret"}"#).is_ok());
         assert!(parse_decision(r#"{"risk":"low","decision":"deny"}"#).is_err());
         assert!(parse_decision(r#"{"risk":"medium","decision":"allow","reason":"x"}"#).is_err());
