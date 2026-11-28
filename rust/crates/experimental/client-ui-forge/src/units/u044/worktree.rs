@@ -219,3 +219,77 @@ mod tests {
         assert!(worktree_wire_view(&s).is_some());
     }
 }
+
+use crate::units::u044::types::{
+    ForgeWorktreeCreation, ForgeWorktreeFailure, ForgeWorktreeRestoration, ForgeWorktreeWaiting,
+    SessionId,
+};
+use std::collections::HashMap;
+
+/// Live, failed, restoring, and waiting worktree work keyed by Session id.
+#[derive(Default)]
+pub struct WorktreeCreationsState {
+    live: HashMap<SessionId, ForgeWorktreeCreation>,
+    restorations: HashMap<SessionId, ForgeWorktreeRestoration>,
+    failures: HashMap<SessionId, ForgeWorktreeFailure>,
+    waiting: HashMap<SessionId, ForgeWorktreeWaiting>,
+}
+
+impl WorktreeCreationsState {
+    pub fn creation_of(&self, session: &str) -> Option<&ForgeWorktreeCreation> {
+        self.live.get(session)
+    }
+    pub fn restoration_of(&self, session: &str) -> Option<&ForgeWorktreeRestoration> {
+        self.restorations.get(session)
+    }
+    pub fn failure_of(&self, session: &str) -> Option<&ForgeWorktreeFailure> {
+        self.failures.get(session)
+    }
+    pub fn waiting_of(&self, session: &str) -> Option<ForgeWorktreeWaiting> {
+        self.waiting.get(session).copied()
+    }
+    pub fn set_creation(&mut self, session: &str, creation: ForgeWorktreeCreation) {
+        self.live.insert(session.to_string(), creation);
+    }
+    pub fn clear_creation(&mut self, session: &str) {
+        self.live.remove(session);
+    }
+    pub fn set_restoration(&mut self, session: &str, restoration: ForgeWorktreeRestoration) {
+        self.restorations.insert(session.to_string(), restoration);
+    }
+    pub fn clear_restoration(&mut self, session: &str) {
+        self.restorations.remove(session);
+    }
+    pub fn set_failure(&mut self, session: &str, failure: ForgeWorktreeFailure) {
+        self.failures.insert(session.to_string(), failure);
+    }
+    /// A changed or withdrawn request makes the prior failure inapplicable.
+    pub fn forget_failure(&mut self, session: &str) {
+        self.failures.remove(session);
+    }
+    pub fn set_waiting(&mut self, session: &str, waiting: ForgeWorktreeWaiting) {
+        self.waiting.insert(session.to_string(), waiting);
+    }
+    pub fn clear_waiting(&mut self, session: &str) {
+        self.waiting.remove(session);
+    }
+}
+
+/// Convert an arbitrary creation error into the panel failure shape; already-existing worktrees preserve retry semantics.
+pub fn failure_of(
+    message: &str,
+    branch: Option<String>,
+    from: Option<String>,
+    fetch: bool,
+    phase: super::types::WorktreeCreationPhase,
+    exists: bool,
+) -> ForgeWorktreeFailure {
+    ForgeWorktreeFailure {
+        branch,
+        from,
+        fetch,
+        phase,
+        message: message.to_string(),
+        exists,
+    }
+}

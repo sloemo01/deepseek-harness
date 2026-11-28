@@ -1084,7 +1084,9 @@ pub struct ForgeCommitRange {
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum ForgeLocalScope {
     Branch {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         base: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         commits: Option<ForgeCommitRange>,
     },
     Uncommitted,

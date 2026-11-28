@@ -142,24 +142,87 @@ pub fn change_request_glyph(
 /// Decorative outcome glyph of one check.
 pub fn check_glyph(state: CheckState, size: f32, cx: &App) -> impl IntoElement {
     let p = cx.theme().palette;
-    match state {
-        CheckState::Success => icon("check-circle-fill")
+    let color: gpui::Hsla = match state {
+        CheckState::Success => p.alias_state_success_primary,
+        CheckState::Failure => p.alias_state_error_primary,
+        CheckState::Pending => p.alias_state_warn_primary,
+        _ => p.alias_label_tertiary,
+    }
+    .into();
+    if state == CheckState::Success {
+        return icon("check-circle-fill")
             .size(size)
             .color(p.alias_state_success_primary)
-            .into_any_element(),
-        CheckState::Failure => icon("close-circle-fill")
-            .size(size)
-            .color(p.alias_state_error_primary)
-            .into_any_element(),
-        CheckState::Pending => icon("warning-triangle-outline")
-            .size(size)
-            .color(p.alias_label_tertiary)
-            .into_any_element(),
-        _ => icon("check-circle-outline")
-            .size(size)
-            .color(p.alias_label_tertiary)
-            .into_any_element(),
+            .into_any_element();
     }
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            let scale = bounds.size.width / px(16.0);
+            let at = |x: f32, y: f32| bounds.origin + point(px(x) * scale, px(y) * scale);
+            let center = at(8.0, 8.0);
+            let radius = px(7.25) * scale;
+            let mut ring = gpui::PathBuilder::stroke(px(1.3) * scale);
+            ring.move_to(center + point(radius, px(0.0)));
+            ring.arc_to(
+                point(radius, radius),
+                px(0.0),
+                false,
+                true,
+                center - point(radius, px(0.0)),
+            );
+            ring.arc_to(
+                point(radius, radius),
+                px(0.0),
+                false,
+                true,
+                center + point(radius, px(0.0)),
+            );
+            ring.close();
+            if let Ok(path) = ring.build() {
+                window.paint_path(path, color)
+            }
+            match state {
+                CheckState::Failure => {
+                    let mut cross = gpui::PathBuilder::stroke(px(1.5) * scale);
+                    cross.move_to(at(5.9, 5.9));
+                    cross.line_to(at(10.1, 10.1));
+                    cross.move_to(at(10.1, 5.9));
+                    cross.line_to(at(5.9, 10.1));
+                    if let Ok(path) = cross.build() {
+                        window.paint_path(path, color)
+                    }
+                }
+                CheckState::Pending => {
+                    // Right half of the inner circle, exactly the TypeScript path's visual effect.
+                    let inner = px(5.2) * scale;
+                    let mut half = gpui::PathBuilder::fill();
+                    half.move_to(center - point(px(0.0), inner));
+                    half.arc_to(
+                        point(inner, inner),
+                        px(0.0),
+                        false,
+                        true,
+                        center + point(px(0.0), inner),
+                    );
+                    half.close();
+                    if let Ok(path) = half.build() {
+                        window.paint_path(path, color)
+                    }
+                }
+                _ => {
+                    let mut dash = gpui::PathBuilder::stroke(px(1.5) * scale);
+                    dash.move_to(at(5.5, 8.0));
+                    dash.line_to(at(10.5, 8.0));
+                    if let Ok(path) = dash.build() {
+                        window.paint_path(path, color)
+                    }
+                }
+            }
+        },
+    )
+    .size(px(size))
+    .into_any_element()
 }
 
 fn snapshot_title(snapshot: Option<&ChangeRequestSnapshot>, url: &str) -> String {
