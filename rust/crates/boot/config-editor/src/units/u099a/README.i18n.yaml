@@ -3,5 +3,5 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write rust/crates/boot/config-editor/src/units/u099a/README.md
 /profile-configuration-editor:
-  en: 334bc7d1df09203a
-  zh: c9dcc38b1cca946e
+  en: 6f754dac20e049ad
+  zh: a43a7532ad58e031
