@@ -125,6 +125,18 @@ impl TokenUsageProjection {
         }
     }
 
+    /// Prompt-side provider traffic: input plus cache reads/writes, excluding output.
+    pub fn prompt_side_tokens(&self) -> u64 {
+        self.uncached_input_tokens
+            .saturating_add(self.cache_read_tokens)
+            .saturating_add(self.cache_write_tokens)
+    }
+
+    /// Disjoint bucket sum, with reasoning already included in output.
+    pub fn total_tokens(&self) -> u64 {
+        self.prompt_side_tokens().saturating_add(self.output_tokens)
+    }
+
     pub fn add_replacing(&self, previous: Option<&Self>, next: &Self) -> Self {
         let replace = |total: u64, previous: u64, next: u64| total - previous + next;
         Self {
@@ -248,12 +260,25 @@ fn object_keys_allowed(value: &Value, required: &[&str], optional: &[&str]) -> b
             .all(|key| required.contains(&key.as_str()) || optional.contains(&key.as_str()))
 }
 
+fn json_nonnegative_u64(value: &Value) -> Option<u64> {
+    if let Some(number) = value.as_u64() {
+        return Some(number);
+    }
+    let number = value.as_f64()?;
+    (number.is_finite() && number.fract() == 0.0 && number >= 0.0 && number <= u64::MAX as f64)
+        .then_some(number as u64)
+}
+
 fn nonnegative_integer(value: &Value) -> bool {
-    json_safe_u64(value).is_some()
+    json_nonnegative_u64(value).is_some()
 }
 
 fn positive_integer(value: &Value) -> bool {
-    json_safe_u64(value).is_some_and(|number| number > 0)
+    json_nonnegative_u64(value).is_some_and(|number| number > 0)
+}
+
+fn session_seq_integer(value: &Value) -> bool {
+    json_safe_u64(value).is_some()
 }
 
 fn valid_usage_projection_value(value: &Value) -> bool {
@@ -296,8 +321,8 @@ pub fn validate_token_usage_state(value: &Value) -> bool {
 
 fn valid_shadow_claim(value: &Value) -> bool {
     object_keys_exact(value, &["start", "end", "tokens"])
-        && nonnegative_integer(&value["start"])
-        && nonnegative_integer(&value["end"])
+        && session_seq_integer(&value["start"])
+        && session_seq_integer(&value["end"])
         && nonnegative_integer(&value["tokens"])
 }
 
@@ -345,18 +370,18 @@ fn valid_breakdown_value(value: &Value) -> bool {
 
 fn valid_system_node(value: &Value) -> bool {
     object_keys_exact(value, &["seq", "tokens"])
-        && nonnegative_integer(&value["seq"])
+        && session_seq_integer(&value["seq"])
         && nonnegative_integer(&value["tokens"])
 }
 
 fn valid_breakdown_claim(value: &Value) -> bool {
     object_keys_exact(value, &["start", "end", "tokens", "systemSeqs"])
-        && nonnegative_integer(&value["start"])
-        && nonnegative_integer(&value["end"])
+        && session_seq_integer(&value["start"])
+        && session_seq_integer(&value["end"])
         && nonnegative_integer(&value["tokens"])
         && value["systemSeqs"]
             .as_array()
-            .is_some_and(|seqs| seqs.iter().all(nonnegative_integer))
+            .is_some_and(|seqs| seqs.iter().all(session_seq_integer))
 }
 
 /// Validate the strict persisted contextBreakdown checkpoint shape.

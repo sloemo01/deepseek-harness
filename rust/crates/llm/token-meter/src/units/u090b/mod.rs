@@ -32,7 +32,7 @@ pub use measurement::{
 };
 pub use meter::{
     FileTextResolver, ImagePricingResolver, ReplayState, TokenMeasurement,
-    TokenMeasurementBaseline, TokenMeter, TokenMeterConfig, file_text_resolver,
+    TokenMeasurementBaseline, TokenMeter, TokenMeterConfig, empty_config, file_text_resolver,
     fixed_image_pricing_resolver, image_pricing, usage_tokens, validate_config_keys,
 };
 pub use projections::{

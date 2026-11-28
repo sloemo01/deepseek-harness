@@ -226,12 +226,23 @@ fn fold_event(state: &mut ReplayState, event: &TokenMeterEvent) -> Result<(), St
     Ok(())
 }
 
+/// Empty token-meter configuration value.
+pub fn empty_config() -> TokenMeterConfig {
+    TokenMeterConfig::new()
+}
+
 /// Deterministic replay owner for isolated per-session token measurement.
 pub struct TokenMeter {
     states: HashMap<String, ReplayState>,
     pressure_states: HashMap<String, PressureReplayState>,
     image_pricing_resolver: Option<ImagePricingResolver>,
     file_text_resolver: Option<FileTextResolver>,
+}
+
+impl Default for TokenMeter {
+    fn default() -> Self {
+        Self::new(&empty_config()).expect("the empty configuration is valid")
+    }
 }
 
 impl TokenMeter {
@@ -688,6 +699,8 @@ mod tests {
         let first = meter.measure("bad", &events, None).unwrap_err();
         let second = meter.measure("bad", &events, None).unwrap_err();
         assert_eq!(first, second);
-        assert!(first.contains("unreachable variant in assembleAssistantStream"));
+        assert!(first.contains(
+            "unreachable variant in assembleAssistantStream: {\"type\":\"unsupported\"}"
+        ));
     }
 }

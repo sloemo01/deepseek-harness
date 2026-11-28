@@ -528,4 +528,73 @@ mod tests {
         ];
         assert_eq!(derive_turn_token_usage(&events), None);
     }
+    fn attempt_with_usage(seq: u64, usage: Value) -> TokenMeterEvent {
+        event(
+            seq,
+            "assistant/attempt",
+            json!({
+                "turn":1,
+                "step":1,
+                "stream":[
+                    {"type":"chunk","time":seq,"chunk":{"type":"usage","usage":usage}},
+                    {"type":"chunk","time":seq+1,"chunk":{"type":"finish","reason":{"kind":"error","failure":{"code":"HTTP","message":"failed"}}}}
+                ]
+            }),
+        )
+    }
+
+    #[test]
+    fn counts_an_error_attempt_once_across_its_retry_boundary() {
+        let first = json!({
+            "inputTokens":100,
+            "outputTokens":20,
+            "totalTokens":170,
+            "cacheReadTokens":50
+        });
+        let second_usage = json!({
+            "inputTokens":40,
+            "outputTokens":10,
+            "totalTokens":70,
+            "cacheReadTokens":20
+        });
+        let mut second = message(6).data.clone();
+        second["usage"] = second_usage;
+        let events = vec![
+            event(1, "turn/start", json!({"turn":1})),
+            event(2, "step/start", json!({"turn":1,"step":1})),
+            attempt_with_usage(3, first),
+            event(4, "llm/retry", json!({"turn":1,"step":1})),
+            event(5, "llm/retry-started", json!({"turn":1,"step":1,"retry":1})),
+            event(6, "assistant/message", second),
+            event(7, "step/end", json!({"turn":1,"step":1})),
+            event(8, "turn/end", json!({"turn":1})),
+        ];
+        let result = derive_turn_token_usage(&events).unwrap();
+        assert_eq!(result.uncached_input_tokens, 140);
+        assert_eq!(result.output_tokens, 30);
+        assert_eq!(result.total_tokens, 240);
+        assert_eq!(result.cache_read_tokens, Some(70));
+        assert_eq!(result.cache_write_tokens, None);
+        assert_eq!(result.routes, None);
+    }
+
+    #[test]
+    fn rejects_integral_count_overflow_and_contradictory_exact_totals() {
+        let mut data = message(3).data.clone();
+        data["usage"] = json!({
+            "inputTokens":100,
+            "outputTokens":20,
+            "totalTokens":171,
+            "cacheReadTokens":50,
+            "cacheWriteTokens":0
+        });
+        let events = vec![
+            event(1, "turn/start", json!({"turn":1})),
+            event(2, "step/start", json!({"turn":1,"step":1})),
+            event(3, "assistant/message", data),
+            event(4, "step/end", json!({"turn":1,"step":1})),
+            event(5, "turn/end", json!({"turn":1})),
+        ];
+        assert_eq!(derive_turn_token_usage(&events), None);
+    }
 }

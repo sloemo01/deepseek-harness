@@ -280,11 +280,8 @@ pub fn assemble_stream_blocks(stream: &[Value]) -> Result<Vec<ContentBlock>, Str
     for record in stream {
         match compact_record_type(record) {
             Some("chunk" | "text-chunks" | "reasoning-chunks" | "tool-call-chunks") => {}
-            other => {
-                let rendered = other.map_or_else(
-                    || "undefined".to_owned(),
-                    |kind| serde_json::to_string(kind).unwrap_or_else(|_| "undefined".into()),
-                );
+            _ => {
+                let rendered = serde_json::to_string(record).unwrap_or_else(|_| "undefined".into());
                 return Err(format!(
                     "unreachable variant in assembleAssistantStream: {rendered}"
                 ));
