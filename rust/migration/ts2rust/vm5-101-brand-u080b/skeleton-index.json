@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/brand/src/index.ts",
+      "lines": 40,
+      "bytes": 1520
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "Branded",
+    "BrandedNumber"
+  ],
+  "functions": [
+    "brandString",
+    "brandNumber"
+  ],
+  "jsxRoots": 0
+}
