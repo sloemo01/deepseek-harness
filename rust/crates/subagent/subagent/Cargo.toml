@@ -7,3 +7,8 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-core = { path = "../../core" }
+dsh-core-agent = { path = "../../core/agent" }
+dsh-llm-llm = { path = "../../llm/llm" }
+dsh-util-chunked-list = { path = "../../util/chunked-list" }
+dsh-attachment-attachment = { path = "../../attachment/attachment" }
