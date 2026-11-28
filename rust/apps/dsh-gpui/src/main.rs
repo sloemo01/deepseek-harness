@@ -9,11 +9,17 @@ mod workspace_files;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::Duration;
+
+use futures::FutureExt;
 
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
+};
+use dsh_api_terminal_controller::units::u004c::{
+    InventoryLoad, MemoryKeyValueStorage, TerminalInventory, TerminalRemote,
+    TerminalView as ControllerTerminalView, remember_shell,
 };
 use dsh_client_central_workflows::{
     CentralConversationEngine, CentralEvent, CentralWorkflowEffects, DefinitionRegistry,
@@ -424,7 +430,12 @@ struct HarnessShell {
     terminal_focus: FocusHandle,
     terminal_sidebar: SidebarRightController,
     terminal_layouts: BTreeMap<String, SidebarRightLayout>,
-    terminal_manager: TerminalManager,
+    terminal_manager: Arc<Mutex<TerminalManager>>,
+    terminal_remote: Arc<terminal::LocalTerminalRemote>,
+    terminal_storage: Arc<MemoryKeyValueStorage>,
+    terminal_inventories: BTreeMap<String, Arc<TerminalInventory>>,
+    terminal_views: BTreeMap<(String, String), Arc<ControllerTerminalView>>,
+    terminal_view_disposers: BTreeMap<(String, String), Box<dyn FnOnce()>>,
     terminal_shells: Vec<terminal::TerminalShell>,
     terminal_selected_shell: Option<String>,
     terminal_error: Option<String>,
@@ -515,7 +526,10 @@ impl HarnessShell {
         let right_sidebar = cx.new(|_| SidebarRightView::new(right_controller));
         let runtime_subscription = cx.observe(&runtime, |_, _, cx| cx.notify());
         let terminal_shutdown = cx.on_app_quit(|this, _| {
-            this.terminal_manager.close_all();
+            this.terminal_manager
+                .lock()
+                .expect("terminal manager")
+                .close_all();
             async move {}
         });
         let workspace_events = cx.subscribe(&workspace_browser, |this, _, event, cx| {
@@ -631,6 +645,10 @@ impl HarnessShell {
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
+        let terminal_manager = Arc::new(Mutex::new(TerminalManager::default()));
+        let terminal_remote =
+            Arc::new(terminal::LocalTerminalRemote::new(terminal_manager.clone()));
+        let terminal_storage = Arc::new(MemoryKeyValueStorage::new());
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -665,7 +683,12 @@ impl HarnessShell {
             terminal_focus: cx.focus_handle().tab_index(4).tab_stop(true),
             terminal_sidebar: SidebarRightController::new("gpui-local"),
             terminal_layouts: BTreeMap::new(),
-            terminal_manager: TerminalManager::default(),
+            terminal_manager,
+            terminal_remote,
+            terminal_storage,
+            terminal_inventories: BTreeMap::new(),
+            terminal_views: BTreeMap::new(),
+            terminal_view_disposers: BTreeMap::new(),
             terminal_shells: discover_shells(),
             terminal_selected_shell: None,
             terminal_error: None,
@@ -1911,6 +1934,23 @@ impl HarnessShell {
         self.open_terminal(None, window, cx);
     }
 
+    fn terminal_inventory(&mut self, session: &str) -> Arc<TerminalInventory> {
+        if let Some(inventory) = self.terminal_inventories.get(session) {
+            return inventory.clone();
+        }
+        let remote = self.terminal_remote.clone();
+        let session_id = session.to_owned();
+        let load: InventoryLoad = Arc::new(move || {
+            let remote = remote.clone();
+            let session = session_id.clone();
+            async move { remote.list(&session).await }.boxed()
+        });
+        let inventory = TerminalInventory::start(load);
+        self.terminal_inventories
+            .insert(session.to_owned(), inventory.clone());
+        inventory
+    }
+
     fn open_terminal(
         &mut self,
         shell_path: Option<String>,
@@ -1918,30 +1958,42 @@ impl HarnessShell {
         cx: &mut Context<Self>,
     ) {
         let shell = shell_path.or_else(|| self.terminal_selected_shell.clone());
-        match self
-            .terminal_manager
-            .create(&self.session_id.0, shell.as_deref(), 120, 32)
-        {
-            Ok(terminal_id) => {
-                self.terminal_error = None;
-                let key = self.terminal_sidebar.open_content(
-                    "terminal",
-                    Some(format!(
-                        "sidebar://terminal/{}/{terminal_id}",
-                        self.session_id.0
-                    )),
-                    Some(format!("{}/{terminal_id}", self.session_id.0)),
-                    None,
-                );
-                self.terminal_sidebar.layout.primary.active = Some(key);
-                window.focus(&self.terminal_focus);
-            }
-            Err(error) => {
-                self.terminal_error = Some(error);
-                self.terminal_sidebar.layout.expanded = true;
-                self.terminal_sidebar.hidden = false;
-            }
+        if let Some(path) = shell.as_deref() {
+            remember_shell(self.terminal_storage.as_ref(), path);
         }
+        let session = self.session_id.0.clone();
+        let terminal_id = format!("terminal-{}", uuid::Uuid::new_v4().simple());
+        let inventory = self.terminal_inventory(&session);
+        let view = ControllerTerminalView::new(
+            session.clone(),
+            self.terminal_remote.clone(),
+            inventory,
+            self.terminal_storage.clone(),
+            terminal_id.clone(),
+            true,
+            shell,
+        );
+        let disposer = view.mount();
+        let view_key = (session.clone(), terminal_id.clone());
+        self.terminal_views.insert(view_key.clone(), view.clone());
+        self.terminal_view_disposers
+            .insert(view_key, Box::new(disposer));
+        self.runtime_handle.spawn(async move {
+            let _ = view.refresh().await;
+        });
+
+        self.terminal_error = None;
+        let key = self.terminal_sidebar.open_content(
+            "terminal",
+            Some(format!(
+                "sidebar://terminal/{}/{terminal_id}",
+                self.session_id.0
+            )),
+            Some(format!("{}/{terminal_id}", self.session_id.0)),
+            None,
+        );
+        self.terminal_sidebar.layout.primary.active = Some(key);
+        window.focus(&self.terminal_focus);
         cx.notify();
     }
 
@@ -1988,8 +2040,15 @@ impl HarnessShell {
 
     fn close_terminal_tab(&mut self, key: &str) {
         if let Some(terminal_id) = self.terminal_id_for_key(key) {
-            self.terminal_manager
-                .close(&self.session_id.0, &terminal_id);
+            let view_key = (self.session_id.0.clone(), terminal_id);
+            if let Some(view) = self.terminal_views.remove(&view_key) {
+                self.runtime_handle.spawn(async move {
+                    let _ = view.close().await;
+                });
+            }
+            if let Some(dispose) = self.terminal_view_disposers.remove(&view_key) {
+                dispose();
+            }
         }
         self.terminal_sidebar.close(key);
     }
@@ -2009,7 +2068,11 @@ impl HarnessShell {
                     .and_then(|pane| pane.active.clone())
             })?;
         let id = self.terminal_id_for_key(&key)?;
-        let terminal = self.terminal_manager.get(&self.session_id.0, &id)?;
+        let terminal = self
+            .terminal_manager
+            .lock()
+            .expect("terminal manager")
+            .get(&self.session_id.0, &id)?;
         Some((key, terminal.snapshot()))
     }
 
@@ -2056,10 +2119,11 @@ impl HarnessShell {
         let Some((_, snapshot)) = self.active_terminal() else {
             return;
         };
-        if let Some(terminal) = self.terminal_manager.get(&self.session_id.0, &snapshot.id)
-            && let Err(error) = terminal.write(data, typed)
+        if let Some(view) = self
+            .terminal_views
+            .get(&(self.session_id.0.clone(), snapshot.id.clone()))
         {
-            self.terminal_error = Some(error);
+            view.write(data, typed);
         }
         cx.notify();
     }
@@ -2125,11 +2189,19 @@ impl HarnessShell {
                     let top = f32::from(-this.terminal_scroll.offset().y);
                     let bottom = f32::from(this.terminal_scroll.max_offset().height);
                     this.terminal_follow_bottom = bottom - top <= 20.0;
-                    let events = this.terminal_manager.drain_events();
+                    let events = this
+                        .terminal_manager
+                        .lock()
+                        .expect("terminal manager")
+                        .drain_events();
                     let dirty = events.iter().any(|event| {
-                        let (terminal::TerminalEvent::Output(id)
+                        let (terminal::TerminalEvent::Output(id, _, _)
                         | terminal::TerminalEvent::State(id)) = event;
-                        this.terminal_manager.get(&this.session_id.0, id).is_some()
+                        this.terminal_manager
+                            .lock()
+                            .expect("terminal manager")
+                            .get(&this.session_id.0, id)
+                            .is_some()
                     });
                     if dirty {
                         if this.terminal_follow_bottom {
@@ -2619,7 +2691,11 @@ impl HarnessShell {
         let p = theme.palette;
         let title = terminal_copy(cx, "title", &[]);
         let new_label = terminal_copy(cx, "new", &[]);
-        let snapshots = self.terminal_manager.list(&self.session_id.0);
+        let snapshots = self
+            .terminal_manager
+            .lock()
+            .expect("terminal manager")
+            .list(&self.session_id.0);
         let active = self.active_terminal();
         let body_height = (height - 118.0).max(80.0);
         if let Some((cols, rows)) = fit_grid(
@@ -2633,10 +2709,11 @@ impl HarnessShell {
             for snapshot in &snapshots {
                 if snapshot.state == ProcessState::Running
                     && (snapshot.cols != cols || snapshot.rows != rows)
-                    && let Some(terminal) =
-                        self.terminal_manager.get(&self.session_id.0, &snapshot.id)
+                    && let Some(view) = self
+                        .terminal_views
+                        .get(&(self.session_id.0.clone(), snapshot.id.clone()))
                 {
-                    let _ = terminal.resize(cols, rows);
+                    view.resize(usize::from(cols), usize::from(rows));
                 }
             }
         }
@@ -2654,9 +2731,12 @@ impl HarnessShell {
             let active_key =
                 self.terminal_sidebar.layout.primary.active.as_deref() == Some(key.as_str());
             let terminal_snapshot = tab.content_key.as_deref().and_then(|content| {
-                content
-                    .split_once('/')
-                    .and_then(|(_, id)| self.terminal_manager.get(&self.session_id.0, id))
+                content.split_once('/').and_then(|(_, id)| {
+                    self.terminal_manager
+                        .lock()
+                        .expect("terminal manager")
+                        .get(&self.session_id.0, id)
+                })
             });
             let terminal_title = terminal_snapshot
                 .as_ref()

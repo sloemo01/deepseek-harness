@@ -5,8 +5,16 @@
 //! sidebar presentation; the shell maps snapshots into the terminal unit's
 //! view-state contract.
 
+use dsh_api_terminal_controller::units::u004b::signal::CancelToken;
 use dsh_api_terminal_controller::units::u004b::types::{
-    TerminalCell, TerminalCellColor, TerminalCellStyle, TerminalRow, TerminalStyledScreen,
+    RemoteUplinkWindow, SessionId, TerminalCell, TerminalCellColor, TerminalCellStyle,
+    TerminalCreateRequest, TerminalEnvironment, TerminalFrame, TerminalInput,
+    TerminalParty as WireTerminalParty, TerminalProcessState as WireProcessState,
+    TerminalRetentionFrame, TerminalRow, TerminalShell as WireTerminalShell, TerminalStyledScreen,
+    WebTerminalId, WebTerminalInfo,
+};
+use dsh_api_terminal_controller::units::u004c::remote::{
+    RemoteOutput, TerminalAttachmentStream, TerminalRemote,
 };
 use dsh_client_ui_sidebar_terminal::units::u168c::TerminalTheme;
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
@@ -83,8 +91,43 @@ pub struct TerminalSnapshot {
 
 #[derive(Clone, Debug)]
 pub enum TerminalEvent {
-    Output(String),
+    Output(String, Vec<u8>, u64),
     State(String),
+}
+
+/// Fan-out used by the local stream transport. The window pump keeps the primary
+/// receiver while terminal-controller attachments subscribe to the same process events.
+#[derive(Clone)]
+pub struct TerminalEventBus {
+    primary: SyncSender<TerminalEvent>,
+    subscribers: Arc<Mutex<Vec<SyncSender<TerminalEvent>>>>,
+}
+
+impl TerminalEventBus {
+    fn new(primary: SyncSender<TerminalEvent>) -> Self {
+        Self {
+            primary,
+            subscribers: Arc::new(Mutex::new(Vec::new())),
+        }
+    }
+
+    fn send(&self, event: TerminalEvent) -> bool {
+        let accepted = self.primary.try_send(event.clone()).is_ok();
+        self.subscribers
+            .lock()
+            .expect("terminal event subscribers")
+            .retain(|subscriber| subscriber.try_send(event.clone()).is_ok());
+        accepted
+    }
+
+    fn subscribe(&self) -> Receiver<TerminalEvent> {
+        let (sender, receiver) = sync_channel(MAX_PENDING_EVENTS);
+        self.subscribers
+            .lock()
+            .expect("terminal event subscribers")
+            .push(sender);
+        receiver
+    }
 }
 
 struct InputQueueState {
@@ -311,7 +354,7 @@ impl NativeTerminal {
         cwd: PathBuf,
         cols: u16,
         rows: u16,
-        events: SyncSender<TerminalEvent>,
+        events: TerminalEventBus,
         session: &str,
         origin: TerminalParty,
         sandbox_mode: Option<dsh_api_terminal_controller::units::u004b::types::TerminalSandboxMode>,
@@ -400,8 +443,13 @@ impl NativeTerminal {
                                 }
                                 state.output_bytes += count as u64;
                                 state.revision += 1;
+                                let revision = state.revision;
                                 drop(state);
-                                let _ = events.try_send(TerminalEvent::Output(event_id.clone()));
+                                let _ = events.send(TerminalEvent::Output(
+                                    event_id.clone(),
+                                    buffer[..count].to_vec(),
+                                    revision,
+                                ));
                             }
                             Err(_) => break,
                         }
@@ -474,7 +522,7 @@ impl NativeTerminal {
                     }
                     state.revision += 1;
                     drop(state);
-                    let _ = events.try_send(TerminalEvent::State(event_id));
+                    let _ = events.send(TerminalEvent::State(event_id));
                 })
                 .map_err(|error| format!("start PTY waiter: {error}"))?;
         }
@@ -575,6 +623,12 @@ impl NativeTerminal {
         state.rows = rows;
         state.revision += 1;
         Ok(())
+    }
+
+    pub fn rename(&self, title: &str) {
+        let mut state = self.shared.lock().expect("terminal state");
+        state.title = title.chars().take(120).collect();
+        state.revision += 1;
     }
 
     pub fn close(&self) {
@@ -718,7 +772,7 @@ fn escalate_owned_tree(
 pub struct TerminalManager {
     terminals: BTreeMap<(String, String), Arc<NativeTerminal>>,
     next: u64,
-    events_tx: SyncSender<TerminalEvent>,
+    events_tx: TerminalEventBus,
     events_rx: Receiver<TerminalEvent>,
 }
 
@@ -728,7 +782,7 @@ impl Default for TerminalManager {
         Self {
             terminals: BTreeMap::new(),
             next: 0,
-            events_tx,
+            events_tx: TerminalEventBus::new(events_tx),
             events_rx,
         }
     }
@@ -780,6 +834,54 @@ impl TerminalManager {
         self.terminals
             .insert((session.to_owned(), id.clone()), Arc::new(terminal));
         Ok(id)
+    }
+
+    pub fn create_with_id(
+        &mut self,
+        session: &str,
+        id: &str,
+        shell_path: Option<&str>,
+        cols: u16,
+        rows: u16,
+    ) -> Result<String, String> {
+        if self
+            .terminals
+            .keys()
+            .filter(|(owner, _)| owner == session)
+            .count()
+            >= MAX_TERMINALS
+        {
+            return Err("Session terminal limit reached".into());
+        }
+        if self
+            .terminals
+            .contains_key(&(session.to_owned(), id.to_owned()))
+        {
+            return Err("terminal identity is already open".into());
+        }
+        let shell = resolve_shell(shell_path)?;
+        let cwd = std::env::current_dir()
+            .ok()
+            .or_else(|| std::env::var_os("HOME").map(PathBuf::from))
+            .unwrap_or_else(|| PathBuf::from("/"));
+        let terminal = NativeTerminal::spawn(
+            id.to_owned(),
+            shell,
+            cwd,
+            cols,
+            rows,
+            self.events_tx.clone(),
+            session,
+            TerminalParty::User,
+            None,
+        )?;
+        self.terminals
+            .insert((session.to_owned(), id.to_owned()), Arc::new(terminal));
+        Ok(id.to_owned())
+    }
+
+    pub fn subscribe_events(&self) -> Receiver<TerminalEvent> {
+        self.events_tx.subscribe()
     }
 
     /// Allocate an agent-controlled terminal. The same inventory, retention, input-transfer,
@@ -943,6 +1045,347 @@ fn resolve_executable(program: &str) -> Option<PathBuf> {
         .find(|candidate| candidate.is_file())
 }
 
+fn wire_shell(shell: &TerminalShell) -> WireTerminalShell {
+    WireTerminalShell {
+        path: shell.path.clone(),
+        args: shell.args.clone(),
+        name: shell.name.clone(),
+    }
+}
+
+fn wire_party(party: TerminalParty) -> WireTerminalParty {
+    match party {
+        TerminalParty::User => WireTerminalParty::User,
+        TerminalParty::Agent => WireTerminalParty::Agent,
+    }
+}
+
+fn wire_process_state(state: ProcessState) -> WireProcessState {
+    match state {
+        ProcessState::Running => WireProcessState::Running,
+        ProcessState::Exited => WireProcessState::Exited,
+        ProcessState::Failed => WireProcessState::Failed,
+    }
+}
+
+fn terminal_info(snapshot: &TerminalSnapshot) -> WebTerminalInfo {
+    WebTerminalInfo {
+        id: snapshot.id.clone(),
+        title: snapshot.title.clone(),
+        shell: wire_shell(&snapshot.shell),
+        cwd: snapshot.cwd.clone(),
+        cols: usize::from(snapshot.cols),
+        rows: usize::from(snapshot.rows),
+        state: wire_process_state(snapshot.state),
+        exit_code: snapshot.exit_code,
+        error: snapshot.error.clone(),
+        origin: wire_party(snapshot.origin),
+        control: wire_party(snapshot.control),
+        sandbox_mode: snapshot.sandbox_mode,
+    }
+}
+
+fn terminal_snapshot_frame(snapshot: &TerminalSnapshot) -> TerminalFrame {
+    TerminalFrame::Snapshot {
+        sequence: snapshot.revision,
+        screen: snapshot.screen.clone(),
+        info: terminal_info(snapshot),
+        writable: snapshot.state == ProcessState::Running,
+        encoded_screen: Some(snapshot.encoded_output.clone()),
+        styled_screen: Some(snapshot.styled_screen.clone()),
+        input_window: Some(RemoteUplinkWindow {
+            max_bytes: MAX_INPUT_BYTES,
+            frame_overhead_bytes: 64,
+        }),
+    }
+}
+
+fn terminal_environment() -> TerminalEnvironment {
+    TerminalEnvironment {
+        cwd: std::env::current_dir()
+            .map(|path| path.to_string_lossy().into_owned())
+            .unwrap_or_else(|_| "/".into()),
+        max_input_bytes: MAX_INPUT_BYTES,
+        max_buffered_bytes: MAX_QUEUED_INPUT_BYTES,
+        max_cols: usize::from(MAX_COLS),
+        max_rows: usize::from(MAX_ROWS),
+        scrollback: SCROLLBACK_ROWS,
+    }
+}
+
+/// In-process implementation of the terminal-controller Remote transport.
+///
+/// The GPUI shell consumes the converted client model through this seam; process
+/// ownership remains hidden behind the same environment/list/create/attach/input/close
+/// contract that a remote Host transport uses. Attachments are stream generations:
+/// they begin with a full styled snapshot and then consume ordered output/state events.
+pub struct LocalTerminalRemote {
+    manager: Arc<Mutex<TerminalManager>>,
+}
+
+impl LocalTerminalRemote {
+    pub fn new(manager: Arc<Mutex<TerminalManager>>) -> Self {
+        Self { manager }
+    }
+
+    fn terminal(&self, session: &str, id: &str) -> Result<Arc<NativeTerminal>, String> {
+        self.manager
+            .lock()
+            .expect("terminal manager")
+            .get(session, id)
+            .ok_or_else(|| "missingTerminal".to_owned())
+    }
+}
+
+#[async_trait::async_trait]
+impl TerminalRemote for LocalTerminalRemote {
+    async fn environment(
+        &self,
+        _session: &SessionId,
+        cancellation: &CancelToken,
+    ) -> Result<TerminalEnvironment, String> {
+        if cancellation.is_aborted() {
+            return Err("cancelled".into());
+        }
+        Ok(terminal_environment())
+    }
+
+    async fn shells(
+        &self,
+        _session: &SessionId,
+        cancellation: &CancelToken,
+    ) -> Result<Vec<WireTerminalShell>, String> {
+        if cancellation.is_aborted() {
+            return Err("cancelled".into());
+        }
+        Ok(discover_shells().iter().map(wire_shell).collect())
+    }
+
+    async fn list(&self, session: &SessionId) -> Result<Vec<WebTerminalInfo>, String> {
+        Ok(self
+            .manager
+            .lock()
+            .expect("terminal manager")
+            .list(session)
+            .iter()
+            .map(terminal_info)
+            .collect())
+    }
+
+    async fn create(
+        &self,
+        session: &SessionId,
+        request: TerminalCreateRequest,
+        cancellation: &CancelToken,
+    ) -> Result<WebTerminalInfo, String> {
+        if cancellation.is_aborted() {
+            return Err("cancelled".into());
+        }
+        let id = self
+            .manager
+            .lock()
+            .expect("terminal manager")
+            .create_with_id(
+                session,
+                &request.id,
+                request.shell_path.as_deref(),
+                request.cols.min(usize::from(MAX_COLS)) as u16,
+                request.rows.min(usize::from(MAX_ROWS)) as u16,
+            )?;
+        let terminal = self.terminal(session, &id)?;
+        Ok(terminal_info(&terminal.snapshot()))
+    }
+
+    fn attach(
+        &self,
+        session: &SessionId,
+        id: &WebTerminalId,
+        cancellation: CancelToken,
+    ) -> TerminalAttachmentStream {
+        let (output_tx, output_rx) = tokio::sync::mpsc::unbounded_channel();
+        let (input_tx, mut input_rx) = tokio::sync::mpsc::unbounded_channel();
+        let terminal = self.terminal(session, id);
+        let events = self
+            .manager
+            .lock()
+            .expect("terminal manager")
+            .subscribe_events();
+        let id = id.to_owned();
+
+        if let Ok(terminal) = terminal.clone() {
+            let snapshot = terminal.snapshot();
+            let base_revision = snapshot.revision;
+            let _ = output_tx.send(Ok(terminal_snapshot_frame(&snapshot)));
+
+            let output_events = output_tx.clone();
+            let output_cancellation = cancellation.clone();
+            let stream_terminal = terminal.clone();
+            let stream_id = id.clone();
+            let _ = thread::Builder::new()
+                .name(format!("dsh-terminal-stream-{id}"))
+                .spawn(move || {
+                    let mut sequence = base_revision;
+                    while !output_cancellation.is_aborted() {
+                        let event = match events.recv_timeout(std::time::Duration::from_millis(100))
+                        {
+                            Ok(event) => event,
+                            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                        };
+                        match event {
+                            TerminalEvent::Output(event_id, data, revision)
+                                if event_id == stream_id && revision > base_revision =>
+                            {
+                                sequence += 1;
+                                let frame = TerminalFrame::Output {
+                                    sequence,
+                                    data: String::from_utf8_lossy(&data).into_owned(),
+                                };
+                                if output_events.send(Ok(frame)).is_err() {
+                                    break;
+                                }
+                            }
+                            TerminalEvent::State(event_id) if event_id == stream_id => {
+                                let snapshot = stream_terminal.snapshot();
+                                let frame = TerminalFrame::State {
+                                    info: terminal_info(&snapshot),
+                                    writable: false,
+                                };
+                                let _ = output_events.send(Ok(frame));
+                                break;
+                            }
+                            _ => {}
+                        }
+                    }
+                });
+
+            let input_terminal = terminal;
+            let _ = thread::Builder::new()
+                .name(format!("dsh-terminal-uplink-{id}"))
+                .spawn(move || {
+                    while let Some(input) = input_rx.blocking_recv() {
+                        if cancellation.is_aborted() {
+                            break;
+                        }
+                        let (sequence, refusal) = match input {
+                            TerminalInput::Write {
+                                sequence,
+                                data,
+                                typed,
+                            } => {
+                                let state = input_terminal.snapshot().state;
+                                let refusal = if state != ProcessState::Running {
+                                    Some(dsh_api_terminal_controller::units::u004b::types::TerminalControlRefusal::NotRunning)
+                                } else {
+                                    None
+                                };
+                                if refusal.is_none() {
+                                    let _ = input_terminal.write(&data, typed.unwrap_or(false));
+                                }
+                                (sequence, refusal)
+                            }
+                            TerminalInput::Resize {
+                                sequence,
+                                cols,
+                                rows,
+                            } => {
+                                let state = input_terminal.snapshot().state;
+                                let refusal = if state != ProcessState::Running {
+                                    Some(dsh_api_terminal_controller::units::u004b::types::TerminalControlRefusal::NotRunning)
+                                } else {
+                                    None
+                                };
+                                if refusal.is_none() {
+                                    let _ = input_terminal.resize(
+                                        cols.min(usize::from(MAX_COLS)) as u16,
+                                        rows.min(usize::from(MAX_ROWS)) as u16,
+                                    );
+                                }
+                                (sequence, refusal)
+                            }
+                        };
+                        if output_tx
+                            .send(Ok(TerminalFrame::Ack { sequence, refusal }))
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                });
+        }
+
+        TerminalAttachmentStream::new(output_rx, input_tx)
+    }
+
+    fn retain(
+        &self,
+        _session: &SessionId,
+        _id: &WebTerminalId,
+        cancellation: CancelToken,
+    ) -> RemoteOutput<TerminalRetentionFrame> {
+        let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+        thread::spawn(move || {
+            while !cancellation.is_aborted() {
+                if sender.send(Ok(TerminalRetentionFrame::Retained)).is_err() {
+                    break;
+                }
+                thread::sleep(std::time::Duration::from_millis(250));
+            }
+        });
+        receiver
+    }
+
+    fn watch(
+        &self,
+        session: &SessionId,
+        cancellation: CancelToken,
+    ) -> RemoteOutput<Vec<WebTerminalInfo>> {
+        let (sender, receiver) = tokio::sync::mpsc::unbounded_channel();
+        let manager = self.manager.clone();
+        let session = session.to_owned();
+        thread::spawn(move || {
+            while !cancellation.is_aborted() {
+                let list = manager
+                    .lock()
+                    .expect("terminal manager")
+                    .list(&session)
+                    .iter()
+                    .map(terminal_info)
+                    .collect::<Vec<_>>();
+                if sender.send(Ok(list)).is_err() {
+                    break;
+                }
+                thread::sleep(std::time::Duration::from_millis(250));
+            }
+        });
+        receiver
+    }
+
+    async fn rename(
+        &self,
+        session: &SessionId,
+        id: &WebTerminalId,
+        title: &str,
+    ) -> Result<(), String> {
+        let terminal = self.terminal(session, id)?;
+        terminal.rename(title);
+        Ok(())
+    }
+
+    async fn close(&self, session: &SessionId, id: &WebTerminalId) -> Result<(), String> {
+        if self
+            .manager
+            .lock()
+            .expect("terminal manager")
+            .close(session, id)
+        {
+            Ok(())
+        } else {
+            Err("missingTerminal".into())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1063,8 +1506,7 @@ mod tests {
         for index in 0..(MAX_PENDING_EVENTS * 2) {
             if manager
                 .events_tx
-                .try_send(TerminalEvent::Output(index.to_string()))
-                .is_ok()
+                .send(TerminalEvent::Output(index.to_string(), Vec::new(), 0))
             {
                 accepted += 1;
             }

@@ -137,7 +137,7 @@ impl TerminalView {
     }
 
     /// Attach the UI lifetime, starting the chosen shell or reconnecting the saved process.
-    pub fn mount(self: &Arc<Self>) -> impl FnOnce() {
+    pub fn mount(self: &Arc<Self>) -> impl FnOnce() + 'static {
         *self.mounted.lock().expect("terminal view mounted poisoned") = true;
         let state = self.state.get_snapshot();
         if state.phase == TerminalViewPhase::Idle {
