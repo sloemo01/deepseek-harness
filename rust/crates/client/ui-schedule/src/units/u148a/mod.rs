@@ -3,14 +3,20 @@
 //! relative-time formatting, editor timing projections, catalog sources and the
 //! native GPUI task-management views.
 
+pub mod catalog_source;
+pub mod clear_ended;
 pub mod copy;
 pub mod editor_timing;
 pub mod cron;
 #[rustfmt::skip]
 pub mod locales_data;
 pub mod model;
+pub mod recent_time_zones;
+pub mod relative_clock;
 pub mod rrule;
 pub mod schedule_format;
+pub mod session_link;
+pub mod session_schedule_state;
 pub mod task_cron;
 pub mod task_record;
 pub mod text;
