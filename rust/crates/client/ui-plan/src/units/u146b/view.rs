@@ -5,13 +5,20 @@ use dsh_ui_prelude::{
     components::truncated,
     gpui::{
         AnyElement, App, Context, Div, ElementId, FontWeight, Path, PathBuilder, Pixels, Point,
-        Render, Rgba, SharedString, Stateful, Window, canvas, div, prelude::*, px,
+        Render, Rgba, SharedString, Stateful, Task, Window, canvas, div, prelude::*, px,
     },
     icon,
     metrics::radius,
 };
 
-use super::{Plan, behavior::chip_target, copy::message};
+use super::{
+    Plan,
+    behavior::{
+        PlanChipState, PlanReviewStore, automatic_review_open, chip_target, review_identity,
+    },
+    copy::message,
+    plugin::{ExitPlanMode, OpenReviewCallback, PlanReview},
+};
 
 pub type OpenPlan = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 pub type Action = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -320,6 +327,73 @@ pub fn cards(plans: &[Plan], locale: Locale, open: OpenPlan, cx: &App) -> Option
     )
 }
 
+/// Stateful native counterpart of `PlanReviewOpen`. The Session-scoped store
+/// handle is supplied by the Slots integration; this entity only owns the
+/// current mounted fact and renders the always-available manual opener.
+pub struct PlanReviewOpenView {
+    review: PlanReview,
+    request_key: String,
+    identity: String,
+    store: PlanReviewStore,
+    open_review: OpenReviewCallback,
+    sidebar_mounted: bool,
+    locale: Locale,
+}
+
+impl PlanReviewOpenView {
+    pub fn new(
+        review: PlanReview,
+        request_key: impl Into<String>,
+        store: PlanReviewStore,
+        open_review: OpenReviewCallback,
+        locale: Locale,
+    ) -> Self {
+        let request_key = request_key.into();
+        let identity = review_identity(review.call_id.as_deref(), &request_key);
+        Self {
+            review,
+            request_key,
+            identity,
+            store,
+            open_review,
+            sidebar_mounted: false,
+            locale,
+        }
+    }
+
+    /// Feed the reactive right-sidebar mounted fact. The first transition to a
+    /// mounted Session performs the one automatic open in the same ordering as
+    /// the React effect: navigate first, then record the identity.
+    pub fn update_sidebar_mounted(&mut self, mounted: bool, cx: &mut Context<Self>) {
+        if self.sidebar_mounted == mounted {
+            return;
+        }
+        self.sidebar_mounted = mounted;
+        let store = self.store.clone();
+        let identity = self.identity.clone();
+        let review = self.review.clone();
+        let request_key = self.request_key.clone();
+        let open_review = self.open_review.clone();
+        automatic_review_open(&store, &identity, mounted, move || {
+            open_review(&review, &request_key);
+        });
+        cx.notify();
+    }
+}
+
+impl Render for PlanReviewOpenView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let review = self.review.clone();
+        let request_key = self.request_key.clone();
+        let open_review = self.open_review.clone();
+        review_link(
+            self.locale,
+            Rc::new(move |_, _| open_review(&review, &request_key)),
+            cx,
+        )
+    }
+}
+
 /// Manual opener for a logged or temporary pending-review document.
 pub fn review_link(locale: Locale, open: Action, cx: &App) -> Stateful<Div> {
     let p = cx.theme().palette;
@@ -338,6 +412,109 @@ pub fn review_link(locale: Locale, open: Action, cx: &App) -> Stateful<Div> {
     )
     .tooltip(move |_, cx: &mut App| cx.new(|_| TextTooltip(label.clone())).into())
     .hover(move |style| style.text_color(p.alias_label_primary))
+}
+
+/// Host projection for the plan-mode chip. `None` means the projection itself
+/// is unavailable and the component renders nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PlanProjection {
+    pub active: bool,
+    pub pending: bool,
+}
+
+/// Stateful native counterpart of `PlanChip`. Dropping the entity cancels the
+/// in-flight command future, the native equivalent of the React `aliveRef`
+/// late-settlement guard.
+pub struct PlanChipView {
+    projection: Option<PlanProjection>,
+    locked: bool,
+    locale: Locale,
+    state: PlanChipState,
+    exit_plan_mode: Option<ExitPlanMode>,
+    exit_task: Option<Task<()>>,
+}
+
+impl PlanChipView {
+    pub fn new(locale: Locale, exit_plan_mode: ExitPlanMode) -> Self {
+        Self {
+            projection: None,
+            locked: false,
+            locale,
+            state: PlanChipState::default(),
+            exit_plan_mode: Some(exit_plan_mode),
+            exit_task: None,
+        }
+    }
+
+    /// Feed the host-computed projection and composer lock. Both are inputs;
+    /// the chip never treats its in-flight click as optimistic plan state.
+    pub fn update_projection(
+        &mut self,
+        projection: Option<PlanProjection>,
+        locked: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if self.projection == projection && self.locked == locked {
+            return;
+        }
+        self.projection = projection;
+        self.locked = locked;
+        cx.notify();
+    }
+
+    pub fn state(&self) -> &PlanChipState {
+        &self.state
+    }
+
+    fn exit(&mut self, cx: &mut Context<Self>) {
+        let Some(projection) = self.projection else {
+            return;
+        };
+        if !self
+            .state
+            .begin_exit(projection.active, projection.pending, self.locked)
+        {
+            return;
+        }
+        cx.notify();
+        let Some(exit_plan_mode) = &self.exit_plan_mode else {
+            return;
+        };
+        let exit = exit_plan_mode();
+        self.exit_task = Some(cx.spawn(async move |entity, cx| {
+            let result = exit.await;
+            let _ = entity.update(cx, |this, cx| {
+                let failure = match result {
+                    Ok(failure) => failure,
+                    Err(reason) => Some(reason.user_message()),
+                };
+                this.state.settle_exit(failure);
+                cx.notify();
+            });
+        }));
+    }
+}
+
+impl Render for PlanChipView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let Some(projection) = self.projection else {
+            return div().into_any_element();
+        };
+        let entity = cx.entity();
+        mode_chip(
+            projection.active,
+            projection.pending,
+            self.locked,
+            self.state.leaving,
+            self.state.error.as_deref(),
+            self.locale,
+            Rc::new(move |_, cx| {
+                let _ = entity.update(cx, |this, cx| this.exit(cx));
+            }),
+            cx,
+        )
+        .map_or_else(|| div().into_any_element(), IntoElement::into_any_element)
+    }
 }
 
 /// Composer plan-mode status.
