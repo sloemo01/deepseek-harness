@@ -1,7 +1,5 @@
 //! Locale identity and platform-neutral message catalog lookup.
 
-use std::collections::HashMap;
-use std::sync::LazyLock;
 use std::{collections::HashMap, sync::OnceLock};
 
 pub mod browser;
@@ -9,7 +7,7 @@ pub mod dictionaries;
 mod generated;
 pub mod runtime;
 
-/// Namespaces carried by the generated tables.
+/// Namespaces carried by the generated and browser-overlay tables.
 pub mod ns {
     pub const COMMON: &str = "common";
     pub const SIDEBAR: &str = "sidebar";
@@ -17,6 +15,7 @@ pub mod ns {
     pub const CHAT: &str = "chat";
     pub const WORKSPACE: &str = "workspace";
     pub const TRAJECTORY: &str = "trajectory";
+    pub const SHELL: &str = "shell";
 }
 
 /// Supported UI languages (the `ui-theme/locale` set).
@@ -108,17 +107,6 @@ pub fn translate_or_key<'a>(
         .unwrap_or(key)
 }
 
-type MessageIndex = HashMap<(&'static str, &'static str, &'static str), &'static str>;
-
-/// Process-wide immutable index over the fixed generated message table. The
-/// row count is compile-time bounded, and catalogs share this single index
-/// rather than each allocating and cloning a complete copy.
-static MESSAGE_INDEX: LazyLock<MessageIndex> = LazyLock::new(|| {
-    generated::MESSAGES
-        .iter()
-        .map(|(n, l, k, m)| ((*n, *l, *k), *m))
-        .collect()
-});
 type MessageTable = HashMap<(&'static str, &'static str, &'static str), &'static str>;
 
 static MESSAGE_TABLE: OnceLock<MessageTable> = OnceLock::new();
@@ -147,7 +135,6 @@ fn message_table() -> &'static MessageTable {
 #[derive(Debug)]
 pub struct MessageCatalog {
     locale: Locale,
-    table: &'static MessageIndex,
 }
 
 /// Clone-local presentation rows absent from the oracle because the neutral
@@ -738,10 +725,6 @@ const ADAPTER_MESSAGES: &[(&str, &str, &str, &str)] = &[
 
 impl MessageCatalog {
     pub fn new(locale: Locale) -> Self {
-        Self {
-            locale,
-            table: &MESSAGE_INDEX,
-        }
         Self { locale }
     }
 
@@ -755,11 +738,11 @@ impl MessageCatalog {
 
     fn lookup_in(&self, namespace: &str, key: &str) -> Option<&'static str> {
         [self.locale, Locale::En].iter().find_map(|locale| {
-            message_table()
-                .get(&(namespace, locale.code(), key))
-                .copied()
-            browser::lookup(namespace, locale.code(), key)
-                .or_else(|| self.table.get(&(namespace, locale.code(), key)).copied())
+            browser::lookup(namespace, locale.code(), key).or_else(|| {
+                message_table()
+                    .get(&(namespace, locale.code(), key))
+                    .copied()
+            })
         })
     }
 
@@ -898,14 +881,12 @@ pub enum PresentationCopy {
     SessionRowPinned,
     SessionRowArchived,
     Cancel,
-    InputCommands,
-    InputFile,
     ShortcutNewline,
     ComposerRegion,
     ComposerHostCommandClaim,
     ComposerReferences,
     ComposerMessage,
-    ComposerQuote,
+    NativeComposerQuote,
     ComposerHint,
     TranscriptLabel,
     ShowEarlier,
@@ -916,39 +897,20 @@ pub enum PresentationCopy {
     RoleProcess,
     RoleNotice,
     RoleError,
-    AttachmentRetry,
-    AttachmentRemove,
     AttachmentReading,
-    AttachmentUploading,
-    AttachmentReady,
-    AttachmentFailed,
-    AttachmentCancelled,
+    NativeAttachmentUploading,
+    NativeAttachmentReady,
+    NativeAttachmentFailed,
+    NativeAttachmentCancelled,
     WorkspaceNavigation,
     WorkspacePath,
     WorkspacePathPlaceholder,
-    SectionWorkspaces,
-    SectionSessions,
-    WorkspaceAdd,
-    ActionsNewSession,
-    Rename,
-    RenameWorkspaceTitle,
-    RenameSessionTitle,
-    ActionsArchive,
-    ActionsUnarchive,
-    ActionsPin,
-    ActionsUnpin,
-    StatusRunning,
-    StatusIdle,
-    SessionNew,
-    RowArchived,
-    RowPinned,
-    ChatLoadOlder,
     ResizeSidebar,
     ResizeRightbar,
 }
 
 impl PresentationCopy {
-    pub const ALL: [Self; 67] = [
+    pub const ALL: [Self; 94] = [
         Self::ComposerPlaceholder,
         Self::ComposerPlaceholderDefault,
         Self::ComposerSteerQueue,
@@ -1016,6 +978,33 @@ impl PresentationCopy {
         Self::SessionStatusIdle,
         Self::SessionRowPinned,
         Self::SessionRowArchived,
+        Self::Cancel,
+        Self::ShortcutNewline,
+        Self::ComposerRegion,
+        Self::ComposerHostCommandClaim,
+        Self::ComposerReferences,
+        Self::ComposerMessage,
+        Self::NativeComposerQuote,
+        Self::ComposerHint,
+        Self::TranscriptLabel,
+        Self::ShowEarlier,
+        Self::EmptyTranscript,
+        Self::RoleUser,
+        Self::RoleAssistant,
+        Self::RoleReasoning,
+        Self::RoleProcess,
+        Self::RoleNotice,
+        Self::RoleError,
+        Self::AttachmentReading,
+        Self::NativeAttachmentUploading,
+        Self::NativeAttachmentReady,
+        Self::NativeAttachmentFailed,
+        Self::NativeAttachmentCancelled,
+        Self::WorkspaceNavigation,
+        Self::WorkspacePath,
+        Self::WorkspacePathPlaceholder,
+        Self::ResizeSidebar,
+        Self::ResizeRightbar,
     ];
 
     pub const fn key(self) -> (&'static str, &'static str) {
@@ -1089,14 +1078,12 @@ impl PresentationCopy {
             SessionRowPinned => (ns::WORKSPACE, "row.pinned"),
             SessionRowArchived => (ns::WORKSPACE, "row.archived"),
             Cancel => (ns::COMMON, "cancel"),
-            InputCommands => (ns::CONVERSATION, "input.commands"),
-            InputFile => (ns::CONVERSATION, "input.file"),
             ShortcutNewline => (ns::CONVERSATION, "shortcut.newline"),
             ComposerRegion => (ns::CONVERSATION, "native.composer.region"),
             ComposerHostCommandClaim => (ns::CONVERSATION, "native.composer.hostCommandClaim"),
             ComposerReferences => (ns::CONVERSATION, "native.composer.references"),
             ComposerMessage => (ns::CONVERSATION, "native.composer.message"),
-            ComposerQuote => (ns::CONVERSATION, "native.composer.quote"),
+            NativeComposerQuote => (ns::CONVERSATION, "native.composer.quote"),
             ComposerHint => (ns::CONVERSATION, "native.composer.hint"),
             TranscriptLabel => (ns::CONVERSATION, "native.transcript"),
             ShowEarlier => (ns::CONVERSATION, "native.showEarlier"),
@@ -1107,35 +1094,16 @@ impl PresentationCopy {
             RoleProcess => (ns::CONVERSATION, "native.role.process"),
             RoleNotice => (ns::CONVERSATION, "native.role.notice"),
             RoleError => (ns::CONVERSATION, "native.role.error"),
-            AttachmentRetry => (ns::CONVERSATION, "file.retry"),
-            AttachmentRemove => (ns::CONVERSATION, "file.remove"),
             AttachmentReading => (ns::CONVERSATION, "native.attachment.reading"),
-            AttachmentUploading => (ns::CONVERSATION, "native.attachment.uploading"),
-            AttachmentReady => (ns::CONVERSATION, "native.attachment.ready"),
-            AttachmentFailed => (ns::CONVERSATION, "native.attachment.failed"),
-            AttachmentCancelled => (ns::CONVERSATION, "native.attachment.cancelled"),
-            WorkspaceNavigation => ("workspace", "native.navigation"),
-            WorkspacePath => ("workspace", "native.workspacePath"),
-            WorkspacePathPlaceholder => ("workspace", "native.workspacePathPlaceholder"),
-            SectionWorkspaces => ("workspace", "section.workspaces"),
-            SectionSessions => ("workspace", "section.sessions"),
-            WorkspaceAdd => ("workspace", "workspace.add"),
-            ActionsNewSession => ("workspace", "actions.newSession"),
-            Rename => ("workspace", "rename"),
-            RenameWorkspaceTitle => ("workspace", "rename.workspace.title"),
-            RenameSessionTitle => ("workspace", "rename.session.title"),
-            ActionsArchive => ("workspace", "actions.archive"),
-            ActionsUnarchive => ("workspace", "actions.unarchive"),
-            ActionsPin => ("workspace", "actions.pin"),
-            ActionsUnpin => ("workspace", "actions.unpin"),
-            StatusRunning => ("workspace", "status.running"),
-            StatusIdle => ("workspace", "status.idle"),
-            SessionNew => ("workspace", "session.new"),
-            RowArchived => ("workspace", "row.archived"),
-            RowPinned => ("workspace", "row.pinned"),
-            ChatLoadOlder => ("chat", "chat.loadOlder"),
-            ResizeSidebar => ("shell", "native.resizeSidebar"),
-            ResizeRightbar => ("shell", "native.resizeRightbar"),
+            NativeAttachmentUploading => (ns::CONVERSATION, "native.attachment.uploading"),
+            NativeAttachmentReady => (ns::CONVERSATION, "native.attachment.ready"),
+            NativeAttachmentFailed => (ns::CONVERSATION, "native.attachment.failed"),
+            NativeAttachmentCancelled => (ns::CONVERSATION, "native.attachment.cancelled"),
+            WorkspaceNavigation => (ns::WORKSPACE, "native.navigation"),
+            WorkspacePath => (ns::WORKSPACE, "native.workspacePath"),
+            WorkspacePathPlaceholder => (ns::WORKSPACE, "native.workspacePathPlaceholder"),
+            ResizeSidebar => (ns::SHELL, "native.resizeSidebar"),
+            ResizeRightbar => (ns::SHELL, "native.resizeRightbar"),
         }
     }
 
@@ -1224,38 +1192,38 @@ impl BrowserChromeCopy {
             composer_references: resolve(ComposerReferences),
             composer_message: resolve(ComposerMessage),
             composer_placeholder: resolve(ComposerPlaceholder),
-            composer_quote: resolve(ComposerQuote),
+            composer_quote: resolve(NativeComposerQuote),
             composer_hint: resolve(ComposerHint),
-            attach: resolve(InputFile),
+            attach: resolve(ComposerFile),
             send: resolve(Send),
             stop: resolve(Stop),
             cancel: resolve(Cancel),
             retry_upload: resolve(AttachmentRetry),
             remove_file: resolve(AttachmentRemove),
             attachment_reading: resolve(AttachmentReading),
-            attachment_uploading: resolve(AttachmentUploading),
-            attachment_ready: resolve(AttachmentReady),
-            attachment_failed: resolve(AttachmentFailed),
-            attachment_cancelled: resolve(AttachmentCancelled),
+            attachment_uploading: resolve(NativeAttachmentUploading),
+            attachment_ready: resolve(NativeAttachmentReady),
+            attachment_failed: resolve(NativeAttachmentFailed),
+            attachment_cancelled: resolve(NativeAttachmentCancelled),
             workspace_navigation: resolve(WorkspaceNavigation),
-            workspaces: resolve(SectionWorkspaces),
+            workspaces: resolve(WorkspaceSectionWorkspaces),
             workspace_path: resolve(WorkspacePath),
             workspace_path_placeholder: resolve(WorkspacePathPlaceholder),
             add_workspace: resolve(WorkspaceAdd),
-            sessions: resolve(SectionSessions),
-            new_session: resolve(ActionsNewSession),
+            sessions: resolve(WorkspaceSectionSessions),
+            new_session: resolve(SessionNewAction),
             session_new: resolve(SessionNew),
-            rename: resolve(Rename),
-            rename_workspace_title: resolve(RenameWorkspaceTitle),
-            rename_session_title: resolve(RenameSessionTitle),
-            archive: resolve(ActionsArchive),
-            unarchive: resolve(ActionsUnarchive),
-            pin: resolve(ActionsPin),
-            unpin: resolve(ActionsUnpin),
-            status_running: resolve(StatusRunning),
-            status_idle: resolve(StatusIdle),
-            row_archived: resolve(RowArchived),
-            row_pinned: resolve(RowPinned),
+            rename: resolve(WorkspaceRename),
+            rename_workspace_title: resolve(WorkspaceRenameTitle),
+            rename_session_title: resolve(SessionRenameTitle),
+            archive: resolve(SessionArchive),
+            unarchive: resolve(SessionUnarchive),
+            pin: resolve(SessionPin),
+            unpin: resolve(SessionUnpin),
+            status_running: resolve(SessionStatusRunning),
+            status_idle: resolve(SessionStatusIdle),
+            row_archived: resolve(SessionRowArchived),
+            row_pinned: resolve(SessionRowPinned),
             transcript_label: resolve(TranscriptLabel),
             load_older: resolve(ChatLoadOlder),
             show_earlier: resolve(ShowEarlier),
@@ -1345,13 +1313,6 @@ mod tests {
     }
 
     #[test]
-    fn catalogs_share_the_bounded_message_index() {
-        let first = MessageCatalog::new(Locale::En);
-        let second = first.clone();
-        let third = MessageCatalog::new(Locale::Zh);
-        assert!(std::ptr::eq(first.table, second.table));
-        assert!(std::ptr::eq(first.table, third.table));
-        assert_eq!(first.table.len(), generated::MESSAGES.len());
     fn every_presentation_key_resolves_in_every_locale() {
         for locale in Locale::ALL {
             let catalog = MessageCatalog::new(locale);
