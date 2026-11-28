@@ -1,0 +1,788 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-deliverables/src/client/ChangedFiles.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.added}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('changes.added', { count: GROUPED.format(added) })"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.deleted}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('changes.deleted', { count: GROUPED.format(deleted) })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{css.header}",
+    "aria-label": "{singleFile === undefined ? t('changes.openReview') : t('changes.viewDiff', { name: singleFile.display })}",
+    "aria-describedby": "{singleFile === undefined ? undefined : pathDescriptionId}",
+    "onClick": "{() => { openReview(0) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.tile}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "singleFile === undefined ? <FileTypeIcon kind=\"code\" size={20} /> : <FileTypeIcon path={singleFile.path} size={20} />"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.titles}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "singleFile === undefined\n        ? t('changes.title', { count: String(changes.total) })\n        : t('changes.singleTitle', { name: basename(singleFile.path) })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.stat}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.statCounts}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "singleFile?.binary === true ? t('changes.binary')\n          : singleFile?.oversized === true ? t('changes.oversized')\n            : <Counts t={t} added={changes.added} deleted={changes.deleted} />"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.previewHint}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('presented.preview')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{cardRef}",
+    "className": "{css.card}",
+    "data-changed-files": "true",
+    "data-single": "{singleFile !== undefined || undefined}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "singleFile === undefined ? header : <>\n      <HoverCard variant=\"preview\" widthAnchorRef={cardRef} openDelayMs={500} anchor={header}\n        content={<ChangedFilePreview sessionId={sessionId} seq={changes.seq} index={0}\n          display={resolveWorkspacePath(changes.cwd, singleFile.path)} useChangesDiff={useChangesDiff}\n          loadChangesDiff={loadChangesDiff} t={t} />} />\n      <span id={pathDescriptionId} hidden>{resolveWorkspacePath(changes.cwd, singleFile.path)}</span>\n    </>"
+    },
+    {
+      "type": "expression",
+      "text": "singleFile === undefined && <ul className={css.list}>\n      {rows.map((file, index) => (\n        <li key={file.display}>\n          <HoverCard variant=\"preview\" widthAnchorRef={cardRef} openDelayMs={500}\n            content={<ChangedFilePreview sessionId={sessionId} seq={changes.seq} index={index}\n              display={resolveWorkspacePath(changes.cwd, file.path)}\n              useChangesDiff={useChangesDiff} loadChangesDiff={loadChangesDiff} t={t} />}\n            anchor={<button type=\"button\" className={css.row}\n              aria-label={t('changes.viewDiff', { name: file.display })}\n              aria-describedby={`${pathDescriptionId}-${index}`}\n              onClick={() => { openReview(index) }}>\n              <span className={css.path}>{file.display}</span>\n              <span className={css.counts}>\n                {file.binary === true ? t('changes.binary')\n                  : file.oversized === true ? t('changes.oversized')\n                    : <Counts t={t} added={file.added} deleted={file.deleted} />}\n              </span>\n            </button>} />\n          <span id={`${pathDescriptionId}-${index}`} hidden>{resolveWorkspacePath(changes.cwd, file.path)}</span>\n        </li>\n      ))}\n    </ul>"
+    },
+    {
+      "type": "expression",
+      "text": "foldable && <button type=\"button\" className={css.toggle}\n      aria-expanded={expanded}\n      aria-label={t(expanded ? 'changes.collapseAria' : 'changes.expandAria', { count: String(changes.files.length) })}\n      onClick={() => { setExpanded(value => !value) }}>\n      <span>{t(expanded ? 'changes.collapse' : 'changes.all', { count: String(changes.files.length) })}</span>\n      {expanded ? <IconChevronUpOutlineRegular /> : <IconChevronDownOutlineRegular />}\n    </button>"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ChangedFiles.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{`${diffCss.root} ${css.preview}`}",
+    "data-changes-hover-preview": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{diffCss.header}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.previewPath}",
+            "data-changes-preview-path": "true"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "display"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "FileDiff",
+      "props": {
+        "state": "{state}",
+        "split": "{false}",
+        "wrap": "{false}",
+        "t": "{t}",
+        "retry": "{() => { void loadChangesDiff(sessionId, seq, index) }}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/Deliverables.tsx
+{
+  "type": "element",
+  "tag": "Deliverables",
+  "props": {
+    "...props": "spread",
+    "matched": "{matched}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-deliverables/src/client/Deliverables.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "changes !== null && <ChangedFiles changes={changes} t={t}\n      sessionId={sessionId} useChangesDiff={useChangesDiff} loadChangesDiff={loadChangesDiff}\n      openReview={(index) => { openChangesReview({ sessionId, seq: changes.seq, turn: changes.turn }, index) }} />"
+    },
+    {
+      "type": "expression",
+      "text": "matched.presented.length > 0 && <div\n      className={css.root}\n      data-after-changes={changes !== null || undefined}\n    >\n      {host === 'error' && <div className={css.hostStatus}>\n        <span>{t('presented.hostError')}</span>\n        <Button size=\"sm\" onClick={() => { void reloadPresentedHost() }}>{t('presented.retry')}</Button>\n      </div>}\n      {host !== null && host !== 'error' && !host.available && <span className={css.hostStatus}>{t('presented.unavailable')}</span>}\n      <div className={css.presented} data-presented-files-row data-single={matched.presented.length === 1 ? true : undefined}>\n        {presented.map(file => <PresentedFileCard key={`${file.seq}:${file.index}`} file={file} cwd={cwd}\n          phase={states[presentedFileUrl(sessionId, file.seq, file.index)]}\n          host={host === 'error' ? null : host} t={t}\n          onPreview={() => { openFile(file.path) }}\n          contextMenuProps={getTriggerProps({ kind: 'file', value: { sessionId, path: file.path } })}\n          actions={renderSlot('deliverables.file.actions', {\n            actionUrl: presentedFileUrl(sessionId, file.seq, file.index),\n            available: host !== null && host !== 'error' && host.available,\n            pending: states[presentedFileUrl(sessionId, file.seq, file.index)] === 'opening'\n              || states[presentedFileUrl(sessionId, file.seq, file.index)] === 'revealing',\n            onAction: (action, application) => openPresented(sessionId, file.seq, file.index, action, application),\n          })} />)}\n      </div>\n      {collapsible && <button type=\"button\" className={css.toggle}\n        aria-expanded={expanded}\n        aria-label={t(expanded ? 'presented.collapseAria' : 'presented.expandAria', { count: matched.presented.length })}\n        onClick={() => { setExpanded(value => !value) }}>\n        <span>{t(expanded ? 'presented.collapse' : 'presented.all', { count: matched.presented.length })}</span>\n        {expanded ? <IconChevronUpOutlineRegular /> : <IconChevronDownOutlineRegular />}\n      </button>}\n    </div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.text}",
+    "data-diff-code": "{spans === undefined ? undefined : ''}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "spans === undefined ? text : spans.map((span, index) => <span key={index} style={span.style}>{span.text}</span>)"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('diff.loading')"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('diff.missing')"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.status}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('diff.error')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "onClick": "{retry}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('presented.retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('diff.binary')"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('diff.oversized')"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "TextDiff",
+  "props": {
+    "diff": "{state}",
+    "split": "{split && !oneSided}",
+    "wrap": "{wrap}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.columns}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "(['left', 'right'] as const).map(side => (\n        <div key={side} className={css.column} data-diff-side={side}\n          ref={(element) => { columns.current[side] = element }} onScroll={follow(side)}>\n          {paired.map((hunk, position) => (\n            <section key={position} className={css.hunk}>\n              <div className={css.hunkHeader} data-diff-hunk-header>{hunk.header}</div>\n              {hunk.rows.map((row, at) => {\n                const cell = row[side]\n                const spans = cell === undefined ? undefined : highlights[position]?.[side === 'left' ? 'old' : 'new']?.get(cell.no)\n                return (\n                  <div key={at} className={`${css.sideLine} ${cell === undefined ? css.empty : css[cell.kind]}`} data-diff-line={splitRowKind(row)}>\n                    <span className={css.number}>{cell?.no ?? ''}</span>\n                    <DiffText text={cell?.text ?? ''} spans={spans} />\n                  </div>\n                )\n              })}\n            </section>\n          ))}\n        </div>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/FileDiff.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.body}",
+    "data-review-view": "{split ? 'split' : 'unified'}",
+    "data-review-wrap": "{wrap || undefined}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "note !== undefined && <p className={css.note} data-diff-note={hunks.length === 0 ? 'empty' : 'metadata'}>{t(note)}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "diff.coarse && <p className={css.note} data-diff-coarse>{t('diff.coarse')}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "truncated && <p className={css.note} data-diff-truncated>{t('diff.truncated', { count: String(MAX_RENDERED_LINES) })}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "split && !wrap ? <SplitColumns hunks={hunks} highlights={highlights} /> : hunks.map((hunk, position) => {\n        const highlighted = highlights[position]\n        return <section key={position} className={css.hunk}>\n          <div className={css.hunkHeader} data-diff-hunk-header>{hunkHeader(hunk)}</div>\n          {split ? splitRows(hunk).map((row, at) => (\n            <div key={at} className={css.splitLine} data-diff-line={splitRowKind(row)}>\n              <span className={`${css.cell} ${row.left === undefined ? css.empty : css[row.left.kind]}`}>\n                <span className={css.number}>{row.left?.no ?? ''}</span>\n                <DiffText text={row.left?.text ?? ''} spans={row.left === undefined ? undefined : highlighted?.old?.get(row.left.no)} />\n              </span>\n              <span className={`${css.cell} ${row.right === undefined ? css.empty : css[row.right.kind]}`}>\n                <span className={css.number}>{row.right?.no ?? ''}</span>\n                <DiffText text={row.right?.text ?? ''} spans={row.right === undefined ? undefined : highlighted?.new?.get(row.right.no)} />\n              </span>\n            </div>\n          )) : hunkRows(hunk).map((row, at) => (\n            <div key={at} className={`${css.line} ${css[row.kind]}`} data-diff-line={row.kind}>\n              <span className={css.number}>{row.old ?? ''}</span>\n              <span className={css.number}>{row.new ?? ''}</span>\n              <span className={css.sign}>{row.kind === 'add' ? '+' : row.kind === 'del' ? '-' : ' '}</span>\n              <DiffText text={row.text} spans={row.kind === 'add' ? highlighted?.new?.get(row.new as number) : highlighted?.old?.get(row.old as number)} />\n            </div>\n          ))}\n        </section>\n      })"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/PresentRow.tsx
+{
+  "type": "element",
+  "tag": "PreparingPresentRow",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-deliverables/src/client/PresentRow.tsx
+{
+  "type": "element",
+  "tag": "StartedPresentRow",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-deliverables/src/client/PresentRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "data-tool": "\"present\"",
+    "data-state": "\"preparing\"",
+    "aria-label": "{t('row.preparing')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "title": "{t('row.title')}",
+        "icon": "{<IconDeliverDocRegular size={14} />}",
+        "open": "{false}",
+        "expandable": "{false}",
+        "onToggle": "{noop}",
+        "running": "true"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/PresentRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "data-tool": "\"present\"",
+    "data-state": "{state}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "title": "{t('row.title')}",
+        "icon": "{<IconDeliverDocRegular size={14} />}",
+        "open": "{expanded && details !== ''}",
+        "expandable": "{details !== ''}",
+        "expandOnRowClick": "true",
+        "keepContentWhenOpen": "true",
+        "onToggle": "{() => { setExpanded(value => !value) }}",
+        "collapsedContent": "{<span className={css.summary}><span>{t(`row.${state}`)}</span><span className={css.paths}>{fileNames(args)}</span></span>}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "pre",
+          "props": {
+            "className": "{css.output}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "details"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "inspect && <button type=\"button\" className={css.inspect} onClick={inspect}>{t('row.inspect')}</button>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/PresentedFileCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.file}",
+    "data-presented-file": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.cardPreview}",
+        "title": "{resolveWorkspacePath(cwd, file.path)}",
+        "aria-label": "{t('presented.previewCard', { name: file.path })}",
+        "onClick": "{onPreview}",
+        "...contextMenuProps": "spread"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.fileIcon}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "FileTypeIcon",
+          "props": {
+            "path": "{file.path}",
+            "size": "{20}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.fileBody}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.details}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.fileName}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "name"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.description}",
+                "data-presented-description": "true",
+                "role": "{phase === undefined ? undefined : 'status'}",
+                "data-error": "{phase === 'error' || phase === 'revealError' || phase === 'nativeUnavailable' ? true : undefined}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.secondaryText}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "status"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.previewHint}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('presented.preview')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.actions}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "actions"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ReviewTab.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.label}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('changes.binary')"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ReviewTab.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.label}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('changes.oversized')"
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ReviewTab.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.added}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('changes.added', { count: GROUPED.format(file.added) })"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.deleted}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('changes.deleted', { count: GROUPED.format(file.deleted) })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-deliverables/src/client/ReviewTab.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{`${diffCss.root} ${css.root}`}",
+    "data-changes-review": "true",
+    "data-review-state": "{summaryState}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{diffCss.header}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "file === undefined\n          ? <span className={css.selectorLabel}>{t('review.title', { turn: String(coordinates.turn) })}</span>\n          : <Menu className={css.selector} open={menuOpen} autoFocus portal align=\"start\" dense onClose={() => { setMenuOpen(false) }}\n            anchor={<button type=\"button\" className={css.selectorButton} aria-haspopup=\"menu\" aria-expanded={menuOpen}\n              aria-label={t('review.selectFile')} title={file.display} data-review-file={file.path}\n              onClick={() => { setMenuOpen(value => !value) }}>\n              <PathLabel path={file.display} />\n              <IconChevronDownOutlineRegular size={12} />\n            </button>}\n            items={files.map((entry, at) => ({ id: String(at), label: <span className={css.item}>\n              <span className={css.itemPath}>{entry.display}</span>\n              <span className={css.itemCounts}><Counts file={entry} t={t} /></span>\n            </span> }))}\n            selectedId={String(index)}\n            onSelect={(id) => { actions.selected(tab.id, Number(id)); setMenuOpen(false) }} />"
+        },
+        {
+          "type": "expression",
+          "text": "file !== undefined && <span className={css.counts}><Counts file={file} t={t} /></span>"
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.tools}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{t(split ? 'review.unified' : 'review.split')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.tool}",
+                    "aria-pressed": "{split}",
+                    "aria-label": "{t('review.splitAria')}",
+                    "data-review-tool": "\"split\"",
+                    "onClick": "{() => { actions.toggledSplit(tab.id) }}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconCompareSplitOutlineRegular",
+                      "props": {
+                        "className": "{css.compareIcon}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{t(wrap ? 'review.nowrap' : 'review.wrap')}",
+                "side": "\"bottom\"",
+                "delayMs": "{500}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.tool}",
+                    "aria-pressed": "{wrap}",
+                    "aria-label": "{t('review.wrapAria')}",
+                    "data-review-tool": "\"wrap\"",
+                    "onClick": "{() => { actions.toggledWrap(tab.id) }}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "wrap ? <IconNowrapFillRegular /> : <IconWrapFillRegular />"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "file !== undefined && <Tooltip label={t('review.openFile')} side=\"bottom\" delayMs={500}>\n            <button type=\"button\" className={css.tool} aria-label={t('review.openFileAria', { name: file.display })} data-review-tool=\"open-file\"\n              onClick={() => { tab.actions.openResource(fileAddressFor(sessionId, cwd, resolveWorkspacePath(turnCwd, file.path))) }}>\n              <IconInspectOutlineRegular />\n            </button>\n          </Tooltip>"
+            },
+            {
+              "type": "expression",
+              "text": "file !== undefined && renderSlot('deliverables.review.file.actions', {\n            actionUrl: changedFileUrl(sessionId, seq, index), available: native,\n            pending: phase === 'opening' || phase === 'revealing',\n            onAction: (action, application) => openChanged(sessionId, seq, index, action, application),\n          })"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "summaryState === 'loading' && <p className={diffCss.status} role=\"status\">{t('diff.loading')}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "summaryState === 'missing' && <p className={diffCss.status}>{t('diff.missing')}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "file !== undefined && <FileDiff state={diffState} split={split} wrap={wrap} t={t}\n        retry={() => { void loadChangesDiff(sessionId, seq, index) }} />"
+    }
+  ]
+}
