@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-wtb-003-workspace-management-is-not",
+  "file_count": 4,
+  "files": [
+    "packages/api/workspace-controller/src/client/index.ts",
+    "packages/client/ui-workspace/src/client/index.ts",
+    "packages/client/ui-workspace/src/client/navigation.ts",
+    "packages/client/ui-workspace/src/client/tree.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
