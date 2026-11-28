@@ -256,15 +256,25 @@ pub enum ToolExecutionMode {
     Exclusive,
 }
 
-/// One step's admitted registrations. Scoping and disposal are integration
-/// concerns owned outside u022b; this frozen view preserves lookup semantics.
+/// One step's admitted registrations. Admission is exact-owner scoped and can
+/// be closed after the owning batch settles, mirroring the oracle's
+/// `ResolvedToolSet.view(scope)` lookup contract.
 #[derive(Clone, Default)]
 pub struct ResolvedToolSet {
     tools: Arc<HashMap<String, Arc<ToolDefinition>>>,
+    owner: Option<Value>,
+    closed: Arc<AtomicBool>,
 }
 
 impl ResolvedToolSet {
     pub fn new(tools: impl IntoIterator<Item = Arc<ToolDefinition>>) -> Self {
+        Self::for_owner(tools, None)
+    }
+
+    pub fn for_owner(
+        tools: impl IntoIterator<Item = Arc<ToolDefinition>>,
+        owner: Option<Value>,
+    ) -> Self {
         Self {
             tools: Arc::new(
                 tools
@@ -272,6 +282,8 @@ impl ResolvedToolSet {
                     .map(|tool| (tool.name.clone(), tool))
                     .collect(),
             ),
+            owner,
+            closed: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -279,8 +291,19 @@ impl ResolvedToolSet {
         Self::default()
     }
 
-    pub fn get(&self, name: &str) -> Option<Arc<ToolDefinition>> {
+    pub fn dispose(&self) {
+        self.closed.store(true, Ordering::SeqCst);
+    }
+
+    pub fn get_for(&self, name: &str, owner: Option<&Value>) -> Option<Arc<ToolDefinition>> {
+        if self.closed.load(Ordering::SeqCst) || self.owner.as_ref() != owner {
+            return None;
+        }
         self.tools.get(name).cloned()
+    }
+
+    pub fn get(&self, name: &str) -> Option<Arc<ToolDefinition>> {
+        self.get_for(name, None)
     }
 
     pub fn len(&self) -> usize {

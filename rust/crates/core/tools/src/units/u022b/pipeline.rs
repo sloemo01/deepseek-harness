@@ -237,9 +237,10 @@ impl ToolExecutionPipeline {
         if let Some(source) = &self.source {
             return source.get(name, agent, tool_set);
         }
-        tool_set
-            .and_then(|set| set.get(name))
-            .or_else(|| self.tools.get(name))
+        if let Some(set) = tool_set {
+            return set.get_for(name, agent);
+        }
+        self.tools.get(name)
     }
 
     fn resolve_execution(
