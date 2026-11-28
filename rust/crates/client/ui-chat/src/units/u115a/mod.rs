@@ -3,3 +3,4 @@
 pub mod l10n;
 pub mod locales;
 pub mod process;
+pub mod transcript;
