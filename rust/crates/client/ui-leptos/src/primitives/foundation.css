@@ -1,0 +1,130 @@
+:where(.dsh-button, .dsh-input, .dsh-menu-item) {
+  font: inherit;
+  color: var(--dsw-alias-label-primary, currentColor);
+}
+
+.dsh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 12px;
+  cursor: default;
+  user-select: none;
+}
+
+.dsh-button[data-variant='primary'] {
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-inverted);
+}
+.dsh-button[data-variant='primary']:hover { background: var(--dsw-alias-button-primary-hover); }
+.dsh-button[data-variant='secondary'] {
+  background: var(--dsw-alias-bg-layer-2);
+  border-color: var(--dsw-alias-border-l2);
+}
+.dsh-button[data-variant='ghost'] { background: transparent; }
+.dsh-button[data-variant='ghost']:hover,
+.dsh-button[data-variant='secondary']:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dsh-button[data-variant='danger'] { background: rgb(236, 19, 19); color: white; }
+.dsh-button:disabled { opacity: 0.45; pointer-events: none; }
+
+.dsh-input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1);
+  padding: 7px 10px;
+  outline: none;
+}
+.dsh-input:focus { border-color: var(--dsw-alias-link); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-link) 22%, transparent); }
+textarea.dsh-input { min-height: 74px; resize: vertical; }
+
+.dsh-menu-surface {
+  min-width: 180px;
+  max-width: 320px;
+  padding: 5px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+.dsh-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  padding: 6px 8px;
+  text-align: start;
+}
+.dsh-menu-item:hover, .dsh-menu-item:focus-visible { background: var(--dsw-alias-interactive-bg-hover); outline: none; }
+.dsh-menu-item[data-danger] { color: rgb(236, 19, 19); }
+.dsh-menu-item kbd { color: var(--dsw-alias-label-caption); font: inherit; font-size: 11px; }
+.dsh-menu-group-label { padding: 6px 8px 3px; color: var(--dsw-alias-label-caption); font-size: 11px; }
+
+.dsh-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: var(--dsw-alias-bg-mask-1);
+}
+.dsh-modal {
+  max-width: min(640px, calc(100vw - 48px));
+  max-height: calc(100vh - 64px);
+  overflow: auto;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 16px;
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+  outline: none;
+}
+
+.dsh-tooltip { position: relative; display: inline-flex; }
+.dsh-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 1100;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 260px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgb(35, 35, 36);
+  color: white;
+  font-size: 12px;
+  line-height: 1.3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.dsh-tooltip[data-side='bottom']::after { inset-block: calc(100% + 6px) auto; }
+.dsh-tooltip:hover::after, .dsh-tooltip:focus-within::after { opacity: 1; }
+
+.dsh-icon { display: inline-block; flex: none; vertical-align: -0.18em; }
+
+.dsh-markdown { overflow-wrap: break-word; line-height: 1.58; }
+.dsh-markdown pre {
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+  padding: 10px 12px;
+}
+.dsh-markdown code { font-family: var(--ds-font-family-code); font-size: 0.92em; }
+.dsh-markdown :not(pre) > code { border-radius: 4px; background: var(--dsw-alias-bg-layer-2); padding: 0.1em 0.3em; }
+.dsh-markdown a { color: var(--dsw-alias-link); text-decoration: none; }
+.dsh-markdown a:hover { text-decoration: underline; }
+.dsh-markdown blockquote { margin-inline: 0; border-inline-start: 3px solid var(--dsw-alias-border-l4); padding-inline-start: 12px; color: var(--dsw-alias-label-secondary); }
+.dsh-markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
+.dsh-markdown th, .dsh-markdown td { border: 1px solid var(--dsw-alias-border-l2); padding: 4px 8px; }
+.dsh-markdown img { max-width: 100%; }

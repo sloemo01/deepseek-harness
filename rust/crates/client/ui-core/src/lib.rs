@@ -8,4 +8,5 @@
 pub mod layout;
 pub mod locale;
 pub mod markdown;
+pub mod shortcuts;
 pub mod theme;

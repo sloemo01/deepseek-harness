@@ -9,16 +9,25 @@ publish = false
 dsh-client-ui-core = { path = "../ui-core" }
 leptos = { workspace = true }
 wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
 js-sys = { workspace = true }
 web-sys = { workspace = true, features = [
+    "BeforeUnloadEvent",
+    "Clipboard",
+    "CssStyleDeclaration",
     "Document",
+    "DomRect",
     "Element",
     "Event",
     "EventTarget",
     "HtmlElement",
+    "HtmlTextAreaElement",
     "KeyboardEvent",
+    "MediaQueryList",
     "MouseEvent",
     "Navigator",
+    "NodeList",
     "PointerEvent",
+    "ResizeObserver",
     "Window",
 ] }
