@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-059-client-ui-sidebar-files",
+  "file_count": 11,
+  "files": [
+    "packages/client/ui-sidebar-files/src/client/directory-node.ts",
+    "packages/client/ui-sidebar-files/src/client/face.ts",
+    "packages/client/ui-sidebar-files/src/client/index.ts",
+    "packages/client/ui-sidebar-files/src/client/locales.ts",
+    "packages/client/ui-sidebar-files/src/client/navigator-layout.ts",
+    "packages/client/ui-sidebar-files/src/client/search-preferences.ts",
+    "packages/client/ui-sidebar-files/src/client/search-rules.ts",
+    "packages/client/ui-sidebar-files/src/client/search-tree.ts",
+    "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+    "packages/client/ui-sidebar-files/src/client/store.ts",
+    "packages/client/ui-sidebar-files/src/client/workspace-tree.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
