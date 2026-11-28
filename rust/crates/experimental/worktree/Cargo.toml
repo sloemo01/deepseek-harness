@@ -7,5 +7,7 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
-serde = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+thiserror = { workspace = true }
 tokio = { workspace = true }
+uuid = { workspace = true }
