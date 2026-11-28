@@ -6,7 +6,6 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use dsh_api_gateway::units::u001::gateway::TypertGatewayDispatcher;
 use dsh_api_gateway::units::u001::host_api::TypertGatewayRuntime;
 use dsh_api_gateway::units::u001::host_events::RemoteEventBroker;
 use dsh_app_web::webhost::admission::AdmissionController;
@@ -195,8 +194,9 @@ async fn run(options: LauncherOptions) -> Result<(), String> {
         .map(|(_, query)| query)
         .ok_or_else(|| "authentication runtime did not produce a launch token".to_owned())?;
     let admission = AdmissionController::from_runtime(&config, authentication);
+    let (dispatcher, _backend) = dsh_app_web::backend::compose_dispatcher().await?;
     let gateway = Arc::new(TypertGatewayRuntime::new(
-        TypertGatewayDispatcher::new(),
+        dispatcher,
         RemoteEventBroker::new(None),
     ));
     let state = WebHostState::with_admission(config, Some(gateway), Some(admission))
