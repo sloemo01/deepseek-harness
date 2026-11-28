@@ -1,0 +1,400 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:44.860Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/goal/command-goal/src/index.ts",
+      "bytes": 8436,
+      "lines": 201,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-commands/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandDefinitionId",
+                "local": "CommandDefinitionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-commands",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandInvocation",
+                "local": "CommandInvocation"
+              },
+              {
+                "imported": "CommandResult",
+                "local": "CommandResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalError",
+                "local": "GoalError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalPhase",
+                "local": "GoalPhase"
+              },
+              {
+                "imported": "GoalRef",
+                "local": "GoalRef"
+              },
+              {
+                "imported": "GoalView",
+                "local": "GoalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createUserMessage",
+                "local": "createUserMessage"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'command-goal'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'command-goal'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['commands', 'goals']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['commands', 'goals']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const USAGE = 'Usage: /goal [<objective>|clear|edit <objective>|pause|resume]'",
+          "variables": [
+            {
+              "name": "USAGE",
+              "type": null,
+              "initializer": "'Usage: /goal [<objective>|clear|edit <objective>|pause|resume]'"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "type GoalCommand =\n  | { readonly kind: 'show' }\n  | { readonly kind: 'create'; readonly objective: string }\n  | { readonly kind: 'edit'; readonly objective: string }\n  | { readonly kind: 'invalid-edit' }\n  | { readonly kind: 'pause' }\n  | { readonly kind: 'resume' }\n  | { readonly kind: 'clear' }",
+          "aliasType": "| { readonly kind: 'show' }\n  | { readonly kind: 'create'; readonly objective: string }\n  | { readonly kind: 'edit'; readonly objective: string }\n  | { readonly kind: 'invalid-edit' }\n  | { readonly kind: 'pause' }\n  | { readonly kind: 'resume' }\n  | { readonly kind: 'clear' }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertNever",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertNever(value: never, label: string): never {\n  throw new TypeError(`unknown ${label}: ${String(value)}`)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "never",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new TypeError(`unknown ${label}: ${String(value)}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseGoalCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseGoalCommand(rawInput: string): GoalCommand {\n  const input = rawInput.trim()\n  if (input.length === 0) return { kind: 'show' }\n  const control = input.toLowerCase()\n  if (control === 'clear') return { kind: 'clear' }\n  if (control === 'pause') return { kind: 'pause' }\n  if (control === 'resume') return { kind: 'resume' }\n  if (control === 'edit') return { kind: 'invalid-edit' }\n  if (/^edit(?=\\s)/iu.test(input)) return { kind: 'edit', objective: input.slice(4).trim() }\n  return { kind: 'create', objective: input }\n}",
+          "params": [
+            {
+              "name": "rawInput",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalCommand",
+          "body": "{\n  const input = rawInput.trim()\n  if (input.length === 0) return { kind: 'show' }\n  const control = input.toLowerCase()\n  if (control === 'clear') return { kind: 'clear' }\n  if (control === 'pause') return { kind: 'pause' }\n  if (control === 'resume') return { kind: 'resume' }\n  if (control === 'edit') return { kind: 'invalid-edit' }\n  if (/^edit(?=\\s)/iu.test(input)) return { kind: 'edit', objective: input.slice(4).trim() }\n  return { kind: 'create', objective: input }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "phaseLabel",
+          "exported": false,
+          "modifiers": [],
+          "text": "function phaseLabel(phase: GoalPhase): string {\n  switch (phase) {\n    case 'active': return 'active'\n    case 'paused': return 'paused'\n    case 'blocked': return 'blocked'\n    case 'complete': return 'complete'\n    /* v8 ignore next 2 -- GoalPhase is closed and every member is handled above */\n    default: return assertNever(phase, 'goal phase')\n  }\n}",
+          "params": [
+            {
+              "name": "phase",
+              "type": "GoalPhase",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (phase) {\n    case 'active': return 'active'\n    case 'paused': return 'paused'\n    case 'blocked': return 'blocked'\n    case 'complete': return 'complete'\n    /* v8 ignore next 2 -- GoalPhase is closed and every member is handled above */\n    default: return assertNever(phase, 'goal phase')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "commandHint",
+          "exported": false,
+          "modifiers": [],
+          "text": "function commandHint(goal: GoalView): string {\n  if (goal.phase === 'active') {\n    return goal.activation === 'armed'\n      ? '/goal edit <objective>, /goal pause, /goal clear'\n      : '/goal edit <objective>, /goal resume, /goal clear'\n  }\n  switch (goal.phase) {\n    case 'paused':\n    case 'blocked':\n      return '/goal edit <objective>, /goal resume, /goal clear'\n    case 'complete':\n      return '/goal <objective>, /goal clear'\n    /* v8 ignore next 2 -- the active branch and every non-active phase are handled above */\n    default: return assertNever(goal.phase, 'goal phase')\n  }\n}",
+          "params": [
+            {
+              "name": "goal",
+              "type": "GoalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (goal.phase === 'active') {\n    return goal.activation === 'armed'\n      ? '/goal edit <objective>, /goal pause, /goal clear'\n      : '/goal edit <objective>, /goal resume, /goal clear'\n  }\n  switch (goal.phase) {\n    case 'paused':\n    case 'blocked':\n      return '/goal edit <objective>, /goal resume, /goal clear'\n    case 'complete':\n      return '/goal <objective>, /goal clear'\n    /* v8 ignore next 2 -- the active branch and every non-active phase are handled above */\n    default: return assertNever(goal.phase, 'goal phase')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderGoal",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderGoal(title: string, goal: GoalView): CommandResult {\n  const reason = goal.phase === 'blocked' ? goal.blockedReason : undefined\n  /* v8 ignore next -- durable replay guarantees every blocked goal carries its validated reason */\n  if (goal.phase === 'blocked' && reason === undefined) throw new TypeError('blocked goal is missing its reason')\n  const blocker = reason === undefined ? [] : [`Blocker: ${reason.code}: ${reason.message}`]\n  return {\n    kind: 'success',\n    text: [\n      title,\n      `Status: ${phaseLabel(goal.phase)}`,\n      ...blocker,\n      `Objective: ${goal.objective}`,\n      `Rounds: ${goal.roundsStarted}/${goal.maxGoalRounds}`,\n      `Activation: ${goal.activation}`,\n      '',\n      `Commands: ${commandHint(goal)}`,\n    ].join('\\n'),\n  }\n}",
+          "params": [
+            {
+              "name": "title",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "goal",
+              "type": "GoalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CommandResult",
+          "body": "{\n  const reason = goal.phase === 'blocked' ? goal.blockedReason : undefined\n  /* v8 ignore next -- durable replay guarantees every blocked goal carries its validated reason */\n  if (goal.phase === 'blocked' && reason === undefined) throw new TypeError('blocked goal is missing its reason')\n  const blocker = reason === undefined ? [] : [`Blocker: ${reason.code}: ${reason.message}`]\n  return {\n    kind: 'success',\n    text: [\n      title,\n      `Status: ${phaseLabel(goal.phase)}`,\n      ...blocker,\n      `Objective: ${goal.objective}`,\n      `Rounds: ${goal.roundsStarted}/${goal.maxGoalRounds}`,\n      `Activation: ${goal.activation}`,\n      '',\n      `Commands: ${commandHint(goal)}`,\n    ].join('\\n'),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "goalRef",
+          "exported": false,
+          "modifiers": [],
+          "text": "function goalRef(goal: GoalView): GoalRef {\n  return { id: goal.id, revision: goal.revision }\n}",
+          "params": [
+            {
+              "name": "goal",
+              "type": "GoalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalRef",
+          "body": "{\n  return { id: goal.id, revision: goal.revision }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "missingGoal",
+          "exported": false,
+          "modifiers": [],
+          "text": "function missingGoal(action: string): CommandResult {\n  return {\n    kind: 'error',\n    text: `No goal is currently set; /goal ${action} requires one. ${USAGE}`,\n  }\n}",
+          "params": [
+            {
+              "name": "action",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CommandResult",
+          "body": "{\n  return {\n    kind: 'error',\n    text: `No goal is currently set; /goal ${action} requires one. ${USAGE}`,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "submitObjectiveAttachments",
+          "exported": false,
+          "modifiers": [],
+          "text": "function submitObjectiveAttachments(invocation: CommandInvocation): void {\n  if (invocation.attachments.length === 0) return\n  invocation.agent.followup(createUserMessage({\n    content: [...invocation.attachments, { type: 'text', text: 'Reference attachments for the goal objective.' }],\n    source: { kind: 'user' },\n  }))\n}",
+          "params": [
+            {
+              "name": "invocation",
+              "type": "CommandInvocation",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (invocation.attachments.length === 0) return\n  invocation.agent.followup(createUserMessage({\n    content: [...invocation.attachments, { type: 'text', text: 'Reference attachments for the goal objective.' }],\n    source: { kind: 'user' },\n  }))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "executeGoalCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "function executeGoalCommand(ctx: Context, invocation: CommandInvocation): CommandResult {\n  const command = parseGoalCommand(invocation.rawInput)\n  if (invocation.attachments.length > 0 && command.kind !== 'create' && command.kind !== 'edit') {\n    return {\n      kind: 'error',\n      text: 'Attachments only accompany a goal objective: /goal <objective> or /goal edit <objective>.',\n    }\n  }\n  try {\n    const current = ctx.goals.get(invocation.agent)\n    switch (command.kind) {\n      case 'show':\n        return current === undefined\n          ? { kind: 'success', text: `No goal is currently set.\\n${USAGE}` }\n          : renderGoal('Goal', current)\n      case 'invalid-edit':\n        return { kind: 'error', text: `Goal editing requires a replacement objective.\\n${USAGE}` }\n      case 'create': {\n        if (current !== undefined && current.phase !== 'complete') {\n          return {\n            kind: 'error',\n            text: `A goal is already ${phaseLabel(current.phase)}. Use /goal edit <objective> to change it or /goal clear before replacing it.`,\n          }\n        }\n        const created = ctx.goals.create(invocation.agent, { objective: command.objective })\n        submitObjectiveAttachments(invocation)\n        return renderGoal('Goal created', created)\n      }\n      case 'edit': {\n        if (current === undefined) return missingGoal('edit')\n        if (current.phase === 'complete') {\n          const replaced = ctx.goals.create(invocation.agent, { objective: command.objective })\n          submitObjectiveAttachments(invocation)\n          return renderGoal('Goal created', replaced)\n        }\n        const edited = ctx.goals.edit(invocation.agent, goalRef(current), { objective: command.objective })\n        submitObjectiveAttachments(invocation)\n        return renderGoal('Goal updated', edited)\n      }\n      case 'pause':\n        if (current === undefined) return missingGoal('pause')\n        return renderGoal('Goal paused', ctx.goals.pause(invocation.agent, goalRef(current)))\n      case 'resume':\n        if (current === undefined) return missingGoal('resume')\n        return renderGoal('Goal resumed', ctx.goals.resume(invocation.agent, goalRef(current)))\n      case 'clear':\n        if (current === undefined) return { kind: 'success', text: 'No goal to clear.' }\n        ctx.goals.clear(invocation.agent, goalRef(current))\n        return { kind: 'success', text: 'Goal cleared.' }\n      /* v8 ignore next 2 -- GoalCommand is closed and every member is handled above */\n      default: return assertNever(command, 'goal command')\n    }\n  } catch (error: unknown) {\n    // Corrupt goal state is not a command-shape problem; the command runtime reports its cause.\n    if (error instanceof GoalError && error.code !== 'GOAL_STATE_CORRUPT') {\n      return {\n        kind: 'error',\n        text: 'The goal command is not valid for the current state. Run /goal to view available commands.',\n      }\n    }\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "invocation",
+              "type": "CommandInvocation",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CommandResult",
+          "body": "{\n  const command = parseGoalCommand(invocation.rawInput)\n  if (invocation.attachments.length > 0 && command.kind !== 'create' && command.kind !== 'edit') {\n    return {\n      kind: 'error',\n      text: 'Attachments only accompany a goal objective: /goal <objective> or /goal edit <objective>.',\n    }\n  }\n  try {\n    const current = ctx.goals.get(invocation.agent)\n    switch (command.kind) {\n      case 'show':\n        return current === undefined\n          ? { kind: 'success', text: `No goal is currently set.\\n${USAGE}` }\n          : renderGoal('Goal', current)\n      case 'invalid-edit':\n        return { kind: 'error', text: `Goal editing requires a replacement objective.\\n${USAGE}` }\n      case 'create': {\n        if (current !== undefined && current.phase !== 'complete') {\n          return {\n            kind: 'error',\n            text: `A goal is already ${phaseLabel(current.phase)}. Use /goal edit <objective> to change it or /goal clear before replacing it.`,\n          }\n        }\n        const created = ctx.goals.create(invocation.agent, { objective: command.objective })\n        submitObjectiveAttachments(invocation)\n        return renderGoal('Goal created', created)\n      }\n      case 'edit': {\n        if (current === undefined) return missingGoal('edit')\n        if (current.phase === 'complete') {\n          const replaced = ctx.goals.create(invocation.agent, { objective: command.objective })\n          submitObjectiveAttachments(invocation)\n          return renderGoal('Goal created', replaced)\n        }\n        const edited = ctx.goals.edit(invocation.agent, goalRef(current), { objective: command.objective })\n        submitObjectiveAttachments(invocation)\n        return renderGoal('Goal updated', edited)\n      }\n      case 'pause':\n        if (current === undefined) return missingGoal('pause')\n        return renderGoal('Goal paused', ctx.goals.pause(invocation.agent, goalRef(current)))\n      case 'resume':\n        if (current === undefined) return missingGoal('resume')\n        return renderGoal('Goal resumed', ctx.goals.resume(invocation.agent, goalRef(current)))\n      case 'clear':\n        if (current === undefined) return { kind: 'success', text: 'No goal to clear.' }\n        ctx.goals.clear(invocation.agent, goalRef(current))\n        return { kind: 'success', text: 'Goal cleared.' }\n      /* v8 ignore next 2 -- GoalCommand is closed and every member is handled above */\n      default: return assertNever(command, 'goal command')\n    }\n  } catch (error: unknown) {\n    // Corrupt goal state is not a command-shape problem; the command runtime reports its cause.\n    if (error instanceof GoalError && error.code !== 'GOAL_STATE_CORRUPT') {\n      return {\n        kind: 'error',\n        text: 'The goal command is not valid for the current state. Run /goal to view available commands.',\n      }\n    }\n    throw error\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void {\n  ctx.commands.register({\n    definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-command-goal'),\n    name: 'goal',\n    description: 'Set or view the goal for a long-running task',\n    input: { hint: '[<objective>|clear|edit <objective>|pause|resume]', attachments: true },\n    handler: invocation => executeGoalCommand(ctx, invocation),\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.commands.register({\n    definitionId: brandString<CommandDefinitionId>('@deepseek-ai/dsh-command-goal'),\n    name: 'goal',\n    description: 'Set or view the goal for a long-running task',\n    input: { hint: '[<objective>|clear|edit <objective>|pause|resume]', attachments: true },\n    handler: invocation => executeGoalCommand(ctx, invocation),\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
