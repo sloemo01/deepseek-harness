@@ -76,7 +76,18 @@ pub struct Config {
 impl Config {
     /// Apply the schema default and validate self-contained constraints.
     pub fn resolve(&self) -> Result<ResolvedConfig, SkillOfficeError> {
-        if let Some(asset_root) = &self.asset_root
+        ConfigSchema.resolve(self)
+    }
+}
+
+/// Validator for the TypeScript module's callable `Config` schema export.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ConfigSchema;
+
+impl ConfigSchema {
+    /// Apply the schema default and validate self-contained constraints.
+    pub fn resolve(&self, config: &Config) -> Result<ResolvedConfig, SkillOfficeError> {
+        if let Some(asset_root) = &config.asset_root
             && asset_root.is_empty()
         {
             return Err(SkillOfficeError::InvalidConfig(
@@ -84,11 +95,49 @@ impl Config {
             ));
         }
         Ok(ResolvedConfig {
-            asset_root: self.asset_root.clone(),
-            python_environment: self.python_environment.unwrap_or_default(),
+            asset_root: config.asset_root.clone(),
+            python_environment: config.python_environment.unwrap_or_default(),
         })
     }
+
+    /// Validate untyped JSON/YAML-loader input before applying defaults.
+    pub fn validate_json(
+        &self,
+        value: dsh_prelude::serde_json::Value,
+    ) -> Result<ResolvedConfig, SkillOfficeError> {
+        if let dsh_prelude::serde_json::Value::Object(entries) = &value {
+            if let Some(asset_root) = entries.get("assetRoot") {
+                let valid = asset_root
+                    .as_str()
+                    .is_some_and(|asset_root| !asset_root.is_empty());
+                if !valid {
+                    return Err(SkillOfficeError::InvalidConfig(
+                        "assetRoot must be a non-empty string".to_string(),
+                    ));
+                }
+            }
+            if let Some(python_environment) = entries.get("pythonEnvironment") {
+                let valid = matches!(
+                    python_environment.as_str(),
+                    Some("workspace-dependencies" | "user")
+                );
+                if !valid {
+                    return Err(SkillOfficeError::InvalidConfig(
+                        "pythonEnvironment must be \"workspace-dependencies\" or \"user\""
+                            .to_string(),
+                    ));
+                }
+            }
+        }
+        let config: Config = dsh_prelude::serde_json::from_value(value)
+            .map_err(|error| SkillOfficeError::InvalidConfig(error.to_string()))?;
+        self.resolve(&config)
+    }
 }
+
+/// Exact callable-schema export name used by the TypeScript module.
+#[allow(non_upper_case_globals)]
+pub const Config: ConfigSchema = ConfigSchema;
 
 /// Configuration after schema defaults apply.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -262,7 +311,7 @@ fn split_frontmatter(raw: &str) -> Option<(&str, &str)> {
 enum CoreYamlValue {
     Null,
     Boolean(bool),
-    Number(String),
+    Number(f64),
     String(String),
     Array(Vec<CoreYamlValue>),
     Mapping(Vec<(CoreYamlValue, CoreYamlValue)>),
@@ -349,6 +398,31 @@ fn core_float_literal(value: &str) -> bool {
     float_mantissa(unsigned, false) && unsigned.contains('.')
 }
 
+fn core_number_value(value: &str) -> f64 {
+    if let Some(octal) = value.strip_prefix("0o") {
+        return octal
+            .bytes()
+            .fold(0.0, |number, digit| number * 8.0 + f64::from(digit - b'0'));
+    }
+    if let Some(hexadecimal) = value.strip_prefix("0x") {
+        return hexadecimal.bytes().fold(0.0, |number, digit| {
+            let digit = match digit {
+                b'0'..=b'9' => digit - b'0',
+                b'a'..=b'f' => digit - b'a' + 10,
+                b'A'..=b'F' => digit - b'A' + 10,
+                _ => unreachable!("hexadecimal literal was validated"),
+            };
+            number * 16.0 + f64::from(digit)
+        });
+    }
+    match value {
+        ".inf" | ".Inf" | ".INF" | "+.inf" | "+.Inf" | "+.INF" => f64::INFINITY,
+        "-.inf" | "-.Inf" | "-.INF" => f64::NEG_INFINITY,
+        ".nan" | ".NaN" | ".NAN" => f64::NAN,
+        _ => value.parse::<f64>().unwrap_or(f64::NAN),
+    }
+}
+
 fn core_null_literal(value: &str) -> bool {
     matches!(value, "" | "~" | "null" | "Null" | "NULL")
 }
@@ -372,8 +446,12 @@ fn resolve_core_scalar(value: String, style: TScalarStyle, tag: Option<Tag>) -> 
                         return CoreYamlValue::Boolean(boolean);
                     }
                 }
-                "int" if core_int_literal(&value) => return CoreYamlValue::Number(value),
-                "float" if core_float_literal(&value) => return CoreYamlValue::Number(value),
+                "int" if core_int_literal(&value) => {
+                    return CoreYamlValue::Number(core_number_value(&value));
+                }
+                "float" if core_float_literal(&value) => {
+                    return CoreYamlValue::Number(core_number_value(&value));
+                }
                 _ => {}
             }
         }
@@ -389,7 +467,7 @@ fn resolve_core_scalar(value: String, style: TScalarStyle, tag: Option<Tag>) -> 
     } else if let Some(boolean) = core_boolean_literal(&value) {
         CoreYamlValue::Boolean(boolean)
     } else if core_int_literal(&value) || core_float_literal(&value) {
-        CoreYamlValue::Number(value)
+        CoreYamlValue::Number(core_number_value(&value))
     } else {
         CoreYamlValue::String(value)
     }
@@ -993,36 +1071,34 @@ impl OfficeSkillProvider {
         let read = self
             .read_skill(&candidate.name, options.signal.as_ref())
             .await?;
-        let SkillRead::Loaded { content, .. } = read else {
-            let SkillRead::Failed {
-                error, persistent, ..
-            } = read
-            else {
-                unreachable!()
-            };
-            if !persistent {
-                return Err(error);
+        match read {
+            SkillRead::Loaded { content, .. } => {
+                let content = format!(
+                    "{content}\n\n## Python environment\n\n{}",
+                    self.python_environment.section()
+                );
+                Ok(Some(SkillDefinition {
+                    path: candidate.path.clone(),
+                    name: candidate.name.clone(),
+                    description: candidate.description.clone(),
+                    when_to_use: candidate.when_to_use.clone(),
+                    invocation: candidate.invocation,
+                    source: candidate.source.clone(),
+                    provider: candidate.provider.clone(),
+                    resource_base: candidate.resource_base.clone(),
+                    content,
+                }))
             }
-            if let Some(invalidate) = &self.invalidate_sink {
-                invalidate();
+            SkillRead::Failed { error, persistent } => {
+                if !persistent {
+                    return Err(error);
+                }
+                if let Some(invalidate) = &self.invalidate_sink {
+                    invalidate();
+                }
+                Ok(None)
             }
-            return Ok(None);
-        };
-        let content = format!(
-            "{content}\n\n## Python environment\n\n{}",
-            self.python_environment.section()
-        );
-        Ok(Some(SkillDefinition {
-            path: candidate.path.clone(),
-            name: candidate.name.clone(),
-            description: candidate.description.clone(),
-            when_to_use: candidate.when_to_use.clone(),
-            invocation: candidate.invocation,
-            source: candidate.source.clone(),
-            provider: candidate.provider.clone(),
-            resource_base: candidate.resource_base.clone(),
-            content,
-        }))
+        }
     }
 }
 
@@ -1117,11 +1193,16 @@ mod tests {
         .resolve()
         .unwrap_err();
         assert!(error.message().contains("assetRoot"));
-        assert!(
-            dsh_prelude::serde_json::from_value::<Config>(
-                dsh_prelude::serde_json::json!({ "pythonEnvironment": "system" }),
-            )
-            .is_err()
+        let invalid_environment = Config
+            .validate_json(dsh_prelude::serde_json::json!({ "pythonEnvironment": "system" }))
+            .unwrap_err();
+        assert!(invalid_environment.message().contains("pythonEnvironment"));
+        let resolved = Config
+            .validate_json(dsh_prelude::serde_json::json!({}))
+            .unwrap();
+        assert_eq!(
+            resolved.python_environment,
+            PythonEnvironment::WorkspaceDependencies
         );
     }
 
@@ -1168,13 +1249,20 @@ mod tests {
             .unwrap();
             assert_eq!(parsed.description, scalar);
         }
-        assert!(matches!(
-            parse_skill(
-                "---\ndescription: a\ndescription: b\n---\nbody",
-                "/tmp/SKILL.md"
-            ),
-            Err(SkillOfficeError::Yaml { .. })
-        ));
+        for duplicate in [
+            "description: a\ndescription: b",
+            "1: a\n01: b\ndescription: x",
+            "0o12: a\n10: b\ndescription: x",
+            "1e0: a\n1.00: b\ndescription: x",
+        ] {
+            assert!(
+                matches!(
+                    parse_skill(&format!("---\n{duplicate}\n---\nbody"), "/tmp/SKILL.md"),
+                    Err(SkillOfficeError::Yaml { .. })
+                ),
+                "{duplicate}"
+            );
+        }
     }
 
     #[test]
@@ -1290,6 +1378,31 @@ mod tests {
         assert!(loaded.content.ends_with(&format!(
             "\n\n## Python environment\n\n{WORKSPACE_DEPENDENCIES_SECTION}"
         )));
+    }
+
+    #[test]
+    fn joins_and_normalizes_asset_paths_like_node_path_join() {
+        let root = temp_root("normalized");
+        copy_packaged_skill(&root);
+        fs::create_dir(root.join("intermediate")).unwrap();
+        let lexical_root = root.join("intermediate").join("..");
+        let provider = OfficeSkillProvider::new(ResolvedConfig {
+            asset_root: Some(lexical_root.to_string_lossy().into_owned()),
+            python_environment: PythonEnvironment::WorkspaceDependencies,
+        })
+        .unwrap();
+        let catalog = block_on(provider.list(SkillLookupOptions::default())).unwrap();
+        assert_eq!(catalog.candidates.len(), 1);
+        let expected = slashified(&root.join("office"));
+        assert_eq!(
+            catalog.candidates[0].resource_base,
+            Some(SkillResourceBase::Directory { path: expected })
+        );
+        assert_eq!(
+            catalog.candidates[0].locator,
+            root.join("office/SKILL.md").to_string_lossy()
+        );
+        let _ = fs::remove_dir_all(root);
     }
 
     #[test]
