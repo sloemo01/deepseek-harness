@@ -638,12 +638,12 @@ impl<'a> FaceModelEmitter<'a> {
             .find(|tag| tag.name == "returns" || tag.name == "return")
             .and_then(|tag| tag.comment.as_ref())
             .map(|comment| {
-                comment
-                    .trim_start_matches(|character| {
-                        character == '-' || character == '—' || character == '–'
-                    })
-                    .trim_start()
-                    .to_owned()
+                let without_marker = comment
+                    .strip_prefix('-')
+                    .or_else(|| comment.strip_prefix('—'))
+                    .or_else(|| comment.strip_prefix('–'))
+                    .unwrap_or(comment);
+                without_marker.trim_start().to_owned()
             })
             .filter(|comment| !comment.is_empty());
         let result_key = result_boundary_key(invocation);

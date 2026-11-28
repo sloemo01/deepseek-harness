@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::units::u086b::{FaceModelEmitter, ModelEmitResult, TypertFace, WorkspaceModel};
+use crate::units::u086b::emitter::{FaceModelEmitter, ModelEmitResult};
+use crate::units::u086b::model::{TypertFace, WorkspaceModel};
 
 /// Analysis failure with a source-oriented diagnostic.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,8 +23,8 @@ impl fmt::Display for TypertAnalysisError {
 
 impl std::error::Error for TypertAnalysisError {}
 
-impl From<crate::units::u086b::TypertEmitError> for TypertAnalysisError {
-    fn from(error: crate::units::u086b::TypertEmitError) -> Self {
+impl From<crate::units::u086b::emitter::TypertEmitError> for TypertAnalysisError {
+    fn from(error: crate::units::u086b::emitter::TypertEmitError) -> Self {
         Self(error.to_string())
     }
 }
@@ -50,7 +51,7 @@ pub struct WorkspaceEmitResult {
     pub js: String,
     pub dts: String,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub remote: Option<crate::units::u086b::RemoteModelEmitResult>,
+    pub remote: Option<crate::units::u086b::emitter::RemoteModelEmitResult>,
     pub package_root: String,
 }
 
@@ -247,7 +248,17 @@ impl WorkspaceTypertGenerator {
         &self,
         faces: Option<&[TypertFace]>,
     ) -> Result<Vec<WorkspaceEmitResult>, TypertAnalysisError> {
-        self.generate(None, faces)
+        let explicit_contributor =
+            |manifest: &serde_json::Map<String, Value>| has_typert_export(manifest.get("exports"));
+        let packages = self
+            .discover(faces, Some(&explicit_contributor))
+            .into_iter()
+            .map(|candidate| candidate.package)
+            .collect::<Vec<_>>();
+        if packages.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.generate(Some(&packages), faces)
     }
 
     fn validate_export(&self, artifact: &WorkspaceEmitResult) -> Result<(), TypertAnalysisError> {
@@ -385,7 +396,16 @@ fn collect_package_manifests(root: &Path, output: &mut Vec<PathBuf>) {
 
 /// Find the workspace root that Typert generation runs against.
 pub fn find_workspace_root(start: impl AsRef<Path>) -> Result<PathBuf, TypertAnalysisError> {
-    let mut current = start.as_ref().to_path_buf();
+    let start_path = start.as_ref();
+    let mut current = fs::canonicalize(start_path).unwrap_or_else(|_| {
+        if start_path.is_absolute() {
+            start_path.to_path_buf()
+        } else {
+            std::env::current_dir()
+                .unwrap_or_else(|_| PathBuf::from("."))
+                .join(start_path)
+        }
+    });
     loop {
         if current.join("tsconfig.host.json").is_file() && current.join("packages").exists() {
             return Ok(current);
@@ -462,8 +482,10 @@ pub fn write_package_artifacts(
             "typert.remote-client.d.ts.map",
         ] {
             let path = output.join(file);
-            if path.exists() {
-                fs::remove_file(path)?;
+            match fs::remove_file(path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
             }
         }
     }

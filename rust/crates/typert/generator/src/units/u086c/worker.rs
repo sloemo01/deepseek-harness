@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::workspace::{
     WorkspaceEmitResult, WorkspaceTypertGenerator, WorkspaceTypertGeneratorOptions,
 };
-use crate::units::u086b::TypertFace;
+use crate::units::u086b::model::TypertFace;
 
 /// Generation inputs passed as worker data.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

@@ -21,7 +21,7 @@ use super::workspace::{
     WorkspaceTypertGeneratorOptions, find_workspace_root, has_typert_export,
     write_package_artifacts, write_workspace_artifacts,
 };
-use crate::units::u086b::TypertFace;
+use crate::units::u086b::model::TypertFace;
 
 /// A workspace-mode generation failure reported by, or observed on, the Typert worker.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -352,9 +352,11 @@ fn parse_artifact(value: &Value) -> Option<WorkspaceEmitResult> {
     })
 }
 
-fn parse_remote_artifact(value: &Value) -> Option<crate::units::u086b::RemoteModelEmitResult> {
+fn parse_remote_artifact(
+    value: &Value,
+) -> Option<crate::units::u086b::emitter::RemoteModelEmitResult> {
     let object = value.as_object()?;
-    Some(crate::units::u086b::RemoteModelEmitResult {
+    Some(crate::units::u086b::emitter::RemoteModelEmitResult {
         js: object.get("js").and_then(Value::as_str)?.to_owned(),
         dts: object.get("dts").and_then(Value::as_str)?.to_owned(),
         dts_map: object.get("dtsMap").and_then(Value::as_str)?.to_owned(),
