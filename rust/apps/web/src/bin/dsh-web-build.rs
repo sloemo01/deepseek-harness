@@ -10,6 +10,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
+use dsh_client_web::webclient::validate_stylesheet_inputs;
+
 const HELP: &str = "Usage: cargo run -p dsh-app-web --bin dsh-web-build -- [options]\n\n\
 Build the Leptos browser client into a static dist directory.\n\n\
 Options:\n\
@@ -197,6 +199,7 @@ fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
         "crates/client/ui-leptos/src/shell/shell.css",
         "crates/client/ui-leptos/src/geometry.css",
     ];
+    validate_stylesheet_inputs(&inputs)?;
     let mut output = Vec::new();
     for input in inputs {
         let path = root.join(input);
