@@ -28,7 +28,7 @@ pub mod profile_plugins;
 
 pub use startup::{
     EntryOutcome, FAIL_LOUD_RELEASE_TIMEOUT_MS, FailLoudGuard, FailLoudProcess, FiberState,
-    InactiveEntry, StartupEntryDiagnostic, StartupError, activation_diagnostic,
+    InactiveEntry, StartupEntryDiagnostic, StartupError as StartupPolicyError, activation_diagnostic,
     audit_startup_entries, inactive_diagnostic, required_startup_entry_ids, startup_diagnostic,
 };
 pub use compatibility::{
@@ -60,7 +60,7 @@ pub use profile_plugins::{
 };
 
 pub use dsh_vendor_loader::units::u101b::{
-    Booted, LegacyModule, LegacyResolver, NativeFactory, Registry, StartupError as LoaderStartupError,
+    Booted, LegacyModule, LegacyResolver, NativeFactory, Registry, StartupError,
 };
 
 use dsh_cordis::{
