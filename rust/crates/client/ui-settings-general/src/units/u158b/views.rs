@@ -1,17 +1,17 @@
 //! GPUI presentations for Desktop updates, channel feedback, the current
 //! version row, and the Host release-change prompt.
 
-use dsh_ui_prelude::gpui::{prelude::*, App, Div, FontWeight, MouseButton, Stateful, Window};
+use dsh_ui_prelude::gpui::{App, Div, FontWeight, MouseButton, Stateful, Window, prelude::*};
 use dsh_ui_prelude::metrics::radius;
-use dsh_ui_prelude::{components, div, icon, px, ActiveTheme, Locale};
+use dsh_ui_prelude::{ActiveTheme, Locale, components, div, icon, px};
 
 use super::desktop_channel_source::DesktopChannelSnapshot;
-use super::host_release::{transition_text, ClientReleaseChange};
+use super::host_release::{ClientReleaseChange, transition_text};
 use crate::units::u158a::types::{
     DesktopChannelError, DesktopUpdateChannel, DesktopUpdateFailureKind, DesktopUpdatePhase,
     DesktopUpdatePresentation, DesktopUpdateView,
 };
-use crate::units::u158a::{copy, Dispatch, Gesture};
+use crate::units::u158a::{Dispatch, Gesture, copy};
 
 fn number_text(value: f64) -> String {
     if value.fract() == 0.0 {
