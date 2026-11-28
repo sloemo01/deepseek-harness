@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/computer-use/computer-use/src/brand.ts",
+      "lines": 16,
+      "bytes": 613
+    },
+    {
+      "path": "packages/computer-use/computer-use/src/index.ts",
+      "lines": 49,
+      "bytes": 1573
+    },
+    {
+      "path": "packages/computer-use/computer-use/src/types.ts",
+      "lines": 3,
+      "bytes": 117
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "ComputerUseProviderName"
+  ],
+  "functions": [
+    "ComputerUseProviderName"
+  ],
+  "jsxRoots": 0
+}
