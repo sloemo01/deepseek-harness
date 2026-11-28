@@ -163,19 +163,22 @@ fn index_metadata(value: Option<&Value>, path: &str) -> MarketResult<MarketIndex
         None => &empty,
         Some(member) => object_at(Some(member), path)?,
     };
+    let categories = optional(object, "categories", path, |member, at| {
+        declarations(member, at, declaration)
+    })?
+    .unwrap_or_default();
+    let labels = optional(object, "labels", path, |member, at| {
+        declarations(member, at, declaration)
+    })?
+    .unwrap_or_default();
+    let sort_keys = optional(object, "sortKeys", path, |member, at| {
+        declarations(member, at, sort_key_declaration)
+    })?
+    .unwrap_or_default();
     Ok(MarketIndexMetadata {
-        categories: optional(object, "categories", path, |member, at| {
-            declarations(member, at, declaration)
-        })?
-        .unwrap_or_default(),
-        labels: optional(object, "labels", path, |member, at| {
-            declarations(member, at, declaration)
-        })?
-        .unwrap_or_default(),
-        sort_keys: optional(object, "sortKeys", path, |member, at| {
-            declarations(member, at, sort_key_declaration)
-        })?
-        .unwrap_or_default(),
+        categories,
+        labels,
+        sort_keys,
     })
 }
 
@@ -510,11 +513,13 @@ fn market_version(value: Option<&Value>, path: &str) -> MarketResult<MarketVersi
             "must be an integer number of Unix seconds in [0, 10^11)",
         );
     }
+    let source = source(object.get("source"), &format!("{path}.source"))?;
+    let engines = optional(object, "engines", path, engines)?.unwrap_or_default();
     Ok(MarketVersion {
         version,
         publish_timestamp: timestamp as u64,
-        source: source(object.get("source"), &format!("{path}.source"))?,
-        engines: optional(object, "engines", path, engines)?.unwrap_or_default(),
+        source,
+        engines,
     })
 }
 
@@ -592,6 +597,8 @@ fn plugin(
     let author = optional(object, "author", path, string_at)?;
     let homepage = optional(object, "homepage", path, homepage_url)?;
     let repo = optional(object, "repository", path, repository)?;
+    let metadata = plugin_metadata(object.get("metadata"), &format!("{path}.metadata"), index)?;
+    let versions = versions(object.get("versions"), &format!("{path}.versions"))?;
     Ok(MarketPlugin {
         name,
         title,
@@ -600,8 +607,8 @@ fn plugin(
         author,
         homepage,
         repository: repo,
-        metadata: plugin_metadata(object.get("metadata"), &format!("{path}.metadata"), index)?,
-        versions: versions(object.get("versions"), &format!("{path}.versions"))?,
+        metadata,
+        versions,
     })
 }
 
