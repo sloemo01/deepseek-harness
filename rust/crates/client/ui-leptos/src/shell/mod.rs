@@ -5,7 +5,7 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use dsh_client_ui_core::layout::{ShellLayout, layout_width_class, layout_x_class};
+use dsh_client_ui_core::layout::{CENTER_MIN, ShellLayout, layout_width_class, layout_x_class};
 use dsh_client_ui_core::locale::BrowserChromeCopy;
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, closure::Closure};
@@ -45,7 +45,8 @@ pub fn ShellDragHandle(
     Effect::new(move |_| {
         let left = format!("{:.0}px", left.get());
         if let Some(element) = handle_ref.get() {
-            let _ = element.style().set_property("left", &left);
+            let style = element.unchecked_ref::<web_sys::HtmlElement>().style();
+            let _ = style.set_property("left", &left);
         }
     });
 
@@ -76,7 +77,6 @@ pub fn ShellDragHandle(
     view! {
         <div
             node_ref=handle_ref
-            class="dsh-shell-resize-handle"
             data-side=match track {
                 ShellTrack::Sidebar => "sidebar",
                 ShellTrack::Rightbar => "rightbar",
@@ -274,19 +274,19 @@ pub fn AppFrame(
             frame.columns.sidebar, center_min, rightbar_max,
         );
         if let Some(element) = frame_ref.get() {
-            let _ = element
-                .style()
-                .set_property("grid-template-columns", &columns);
+            let style = element.unchecked_ref::<web_sys::HtmlElement>().style();
+            let _ = style.set_property("grid-template-columns", &columns);
         }
     });
     Effect::new(move |_| {
         let frame = frame();
         if let Some(element) = sidebar_ref.get() {
+            let style = element.unchecked_ref::<web_sys::HtmlElement>().style();
             if frame.drawer {
                 let width = format!("{:.0}px", frame.sidebar_width);
-                let _ = element.style().set_property("width", &width);
+                let _ = style.set_property("width", &width);
             } else {
-                let _ = element.style().remove_property("width");
+                let _ = style.remove_property("width");
             }
         }
     });
@@ -330,7 +330,6 @@ pub fn AppFrame(
             }}
             <div
                 node_ref=sidebar_ref
-                class="dsh-shell-sidebar-column"
                 class=move || format!("dsh-shell-sidebar-column {}", layout_width_class(frame().sidebar_width))
                 inert=move || {
                     let frame = frame();
