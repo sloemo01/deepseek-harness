@@ -1,6 +1,6 @@
 //! GPUI composition of the migrated plugin-manager store and exact native page.
 //!
-//! This entity is intentionally thin: user gestures enter `PluginManagerModel`,
+//! This entity is intentionally thin: user gestures enter the reducer `Manager`,
 //! the reducer emits transport-neutral effects, and this adapter performs those
 //! effects against the Host remote namespace using object-shaped Typert args.
 
@@ -494,10 +494,9 @@ impl PluginManagerSurface {
                 // document slot is mounted; the reducer still owns this hook.
             }
             Effect::DisposeDetails => {
-                self.install_spec_editor = None;
-                self.install_spec_subscription = None;
-                self.install_registry_editor = None;
-                self.install_registry_subscription = None;
+                // Detail documents are not mounted by this shell integration yet.
+                // Install editors are lifecycle-controlled by `install.open` in
+                // `ensure_inputs`, so this reducer hook must not clear them.
             }
         }
     }
