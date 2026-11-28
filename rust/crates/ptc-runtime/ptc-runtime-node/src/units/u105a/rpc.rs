@@ -65,6 +65,11 @@ impl RpcFrameDecoder {
             if *byte != b'\n' {
                 continue;
             }
+            if self.pending.is_empty() && start < index && chunk[start] != b'{' {
+                return Err(RpcFailure::protocol(
+                    "control message is not a JSON object; the Node bootstrap may be from another release",
+                ));
+            }
             self.pending.extend_from_slice(&chunk[start..index]);
             if self.pending.len() > self.max_message_bytes {
                 return Err(RpcFailure::protocol(format!(
@@ -77,6 +82,11 @@ impl RpcFrameDecoder {
             })?;
             self.frames.push_back(line);
             start = index + 1;
+        }
+        if self.pending.is_empty() && start < chunk.len() && chunk[start] != b'{' {
+            return Err(RpcFailure::protocol(
+                "control message is not a JSON object; the Node bootstrap may be from another release",
+            ));
         }
         self.pending.extend_from_slice(&chunk[start..]);
         if self.pending.len() > self.max_message_bytes {
@@ -143,6 +153,8 @@ mod tests {
         assert!(decoder.push(b"{\"m\":1").unwrap().is_empty());
         assert_eq!(decoder.push(b"}\n{\"m\":2}\n").unwrap().len(), 2);
         assert!(RpcFrameDecoder::new(128).unwrap().push(b"1{}").is_err());
+        let mut decoder = RpcFrameDecoder::new(128).unwrap();
+        assert!(decoder.push(b"{}\n1{}\n").is_err());
     }
 
     #[test]
