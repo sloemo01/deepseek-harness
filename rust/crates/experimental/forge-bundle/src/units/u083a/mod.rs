@@ -1,3 +1,5 @@
-//! Migration unit `u083a`.
+//! Experimental Forge composition layer.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Runtime rows live in `cordis.patch.yml`; no Rust runtime surface is exported.
+//! This crate is composition glue only; Forge host services and UI units remain
+//! in their owning scopes.

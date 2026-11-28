@@ -2775,6 +2775,7 @@ name = "dsh-experimental-browser-use-chrome-devtools-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2782,6 +2783,7 @@ name = "dsh-experimental-browser-use-playwright-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -2852,6 +2854,7 @@ name = "dsh-experimental-computer-use-cua-driver-mcp"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -3030,6 +3033,7 @@ name = "dsh-experimental-session-inspector"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
@@ -3100,6 +3104,8 @@ name = "dsh-experimental-timeline"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3177,6 +3183,9 @@ name = "dsh-experimental-webworker-runtime"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "flate2",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -3184,6 +3193,8 @@ name = "dsh-experimental-worktree"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "tokio",
 ]
 
 [[package]]
@@ -4512,6 +4523,8 @@ name = "dsh-util-brand"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4554,6 +4567,8 @@ name = "dsh-util-file-drag"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "mime_guess",
+ "serde",
 ]
 
 [[package]]
@@ -4603,6 +4618,8 @@ name = "dsh-util-output-retention"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4645,6 +4662,7 @@ name = "dsh-util-time"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]
@@ -4659,6 +4677,7 @@ name = "dsh-util-values"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]

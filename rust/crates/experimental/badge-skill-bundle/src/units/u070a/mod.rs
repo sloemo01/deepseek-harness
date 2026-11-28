@@ -1,3 +1,4 @@
-//! Migration unit `u070a`.
+//! DSH badge skill profile layer.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Runtime entries are declared in `cordis.patch.yml`; the package intentionally
+//! exports no Rust runtime surface.
