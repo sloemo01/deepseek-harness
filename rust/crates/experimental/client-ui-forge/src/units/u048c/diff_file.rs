@@ -470,7 +470,7 @@ mod tests {
                 new_lines: 6,
                 lines: vec![],
             }],
-            layer: ForgeFileLayer::Committed,
+            layer: ForgeFileLayer::Implementation,
             digest: "abc".into(),
         }
     }

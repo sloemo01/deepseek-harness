@@ -39,7 +39,8 @@ fn tone_color_opt(tone: Option<&str>, cx: &App) -> Option<gpui::Hsla> {
     }
 }
 
-fn dot_color(state: DotState, cx: &App) -> gpui::Hsla {
+/// Color of one hover-card state dot.
+pub fn dot_color(state: DotState, cx: &App) -> gpui::Hsla {
     let p = cx.theme().palette;
     match state {
         DotState::Error => p.alias_state_error_primary.into(),
