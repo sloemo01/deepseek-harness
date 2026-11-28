@@ -908,8 +908,7 @@ impl Agent {
     /// Route identified input to an inbox boundary and optionally wake the
     /// driver, mirroring oracle `Agent.send`. Waking input submitted after
     /// active cancellation is reclassified to the next-turn lane. The wake
-    /// itself is delivered to wake observers after the splice commits; no
-    /// turn driver exists in this tree yet.
+    /// itself is delivered to wake observers after the splice commits.
     pub fn send(
         &self,
         message: UserMessage,
