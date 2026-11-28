@@ -28,6 +28,7 @@ dsh-client-ui-settings-account = { path = "../../crates/client/ui-settings-accou
 dsh-client-ui-account-notifications = { path = "../../crates/client/ui-account-notifications" }
 dsh-client-ui-settings-models = { path = "../../crates/client/ui-settings-models" }
 dsh-client-ui-settings-session-log = { path = "../../crates/client/ui-settings-session-log" }
+dsh-client-ui-action-cards = { path = "../../crates/client/ui-action-cards" }
 dsh-client-ui-theme = { path = "../../crates/client/ui-theme" }
 dsh-client-ui-permission-presets = { path = "../../crates/client/ui-permission-presets" }
 dsh-client-ui-agent-preset = { path = "../../crates/client/ui-agent-preset" }

@@ -1,0 +1,85 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/ui-action-cards",
+      "testFileCount": 3,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-action-cards/tests/browser-plugin.client.spec.ts",
+          "lines": 118,
+          "bytes": 6616,
+          "sha256": "d7668106f94678780a628448dd68faa905e0fa2ca625aec0ef8d0658f383bb0b",
+          "testNames": [
+            "adds the card switch to General settings while the Host serves action-cards, and removes it on unload",
+            "binds actions to the displayed session, serves registered bodies and removes registrations on unload"
+          ],
+          "expectCount": 27
+        },
+        {
+          "path": "packages/client/ui-action-cards/tests/card.client.spec.tsx",
+          "lines": 153,
+          "bytes": 9880,
+          "sha256": "2b33317325a58cf1227176378be104df942815beb280252571f78cd394a2b7aa",
+          "testNames": [
+            "dismisses a card through the fallback Not now when the Host records the dismissal without the card kind",
+            "hands a registered body the fallback, which offers only Not now for a card the body cannot read",
+            "offers only Not now for a card whose kind registered no body, and reports refusals and lost replies",
+            "only offers expansion for omitted text and preserves the full brief without layout measurement",
+            "places the card admitted in its turn once the turn has ended with an answer, and leaves other turns empty",
+            "renders a registered body with the frame summary, the fold, its own translator and an action bound to the card"
+          ],
+          "expectCount": 38
+        },
+        {
+          "path": "packages/client/ui-action-cards/tests/settings-row.client.spec.tsx",
+          "lines": 75,
+          "bytes": 3783,
+          "sha256": "7750452a130874ab20d866d4795ee59dd45e73a7fe02de7a77e6b24dbfb99df9",
+          "testNames": [
+            "disables the switch while a write is pending and until the Host value is ready and writable",
+            "shows the accepted value with its copy and writes a toggle"
+          ],
+          "expectCount": 14
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-settings-session-log",
+      "testFileCount": 2,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-settings-session-log/tests/apply.client.spec.ts",
+          "lines": 60,
+          "bytes": 3408,
+          "sha256": "aa675d3de60931bf2bf7c6043fa84e34eeadfc37fa0b9f5630d8ced59c4ba667",
+          "testNames": [
+            "adds the last General row only while served and removes all contributions on disposal",
+            "settings/document-updated"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-settings-session-log/tests/upload.client.spec.tsx",
+          "lines": 80,
+          "bytes": 3906,
+          "sha256": "2e8cb6fa951a490a461c3c33363f776a38814f688cb9fcaf221f235718eae0dd",
+          "testNames": [
+            "disables input until a pending write settles",
+            "shows a saved preference and keeps its notice after the row unmounts",
+            "shows the Chinese label and cannot edit read-only settings"
+          ],
+          "expectCount": 11
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 2,
+    "packagesWithTests": 2,
+    "testFiles": 5,
+    "testNames": 15
+  }
+}
