@@ -94,6 +94,108 @@ pub fn decide_microphone_permission(request: &MediaPermissionRequest) -> MediaPe
     }
 }
 
+/// macOS media-permission facade. Non-macOS platforms do not consult this seam for
+/// request approval, exactly as Electron's oracle branch does.
+pub trait MicrophoneSystemPreferences: Send + Sync {
+    fn microphone_access_status(&self) -> MediaAccessStatus;
+    fn ask_microphone_access(
+        &self,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = std::result::Result<bool, ()>> + Send>>;
+}
+
+/// Input supplied to the session permission-check callback.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MediaPermissionCheckEvent {
+    pub permission: String,
+    pub contents_id: Option<u64>,
+    pub origin: String,
+    pub is_main_frame: bool,
+    pub media_type: Option<String>,
+}
+
+/// Input supplied to the session permission-request callback. `media_types` is an
+/// option because the oracle explicitly distinguishes an absent `mediaTypes` property
+/// from an empty array.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MediaPermissionRequestEvent {
+    pub permission: String,
+    pub contents_id: u64,
+    pub requesting_url: String,
+    pub is_main_frame: bool,
+    pub media_types: Option<Vec<String>>,
+}
+
+pub type MediaPermissionCheckHandler =
+    Box<dyn Fn(&MediaPermissionCheckEvent) -> bool + Send + Sync>;
+pub type MediaPermissionCallback = Box<dyn FnOnce(bool) + Send>;
+pub type MediaPermissionRequestHandler =
+    Box<dyn Fn(MediaPermissionRequestEvent, MediaPermissionCallback) + Send + Sync>;
+
+/// Native session seam corresponding to Electron's two permission-handler registrations.
+pub trait MicrophonePermissionSession {
+    fn set_permission_check_handler(&mut self, handler: MediaPermissionCheckHandler);
+    fn set_permission_request_handler(&mut self, handler: MediaPermissionRequestHandler);
+}
+
+/// Install the exact primary-window microphone policy. Other permissions retain the
+/// platform default (`true`); valid macOS requests resolve only after the OS answer.
+pub fn install_microphone_permissions(
+    session: &mut dyn MicrophonePermissionSession,
+    primary: impl Fn() -> Option<u64> + Send + Sync + 'static,
+    os: DesktopOperatingSystem,
+    system_preferences: Arc<dyn MicrophoneSystemPreferences>,
+) {
+    let primary = Arc::new(primary);
+    let check_primary = Arc::clone(&primary);
+    let check_system = Arc::clone(&system_preferences);
+    session.set_permission_check_handler(Box::new(move |event| {
+        if event.permission != "media" {
+            return true;
+        }
+        let primary_contents = check_primary();
+        check_microphone_permission(&MediaPermissionCheck {
+            contents_is_primary: event.contents_id.is_some()
+                && event.contents_id == primary_contents,
+            has_contents: event.contents_id.is_some(),
+            is_main_frame: event.is_main_frame,
+            origin: event.origin.clone(),
+            media_type: event.media_type.clone(),
+            os,
+            macos_access: check_system.microphone_access_status(),
+        })
+    }));
+    let request_primary = Arc::clone(&primary);
+    session.set_permission_request_handler(Box::new(move |event, callback| {
+        if event.permission != "media" {
+            callback(true);
+            return;
+        }
+        let media_types = event.media_types.clone().unwrap_or_default();
+        let present_media_types = event.media_types.is_some();
+        let decision = decide_microphone_permission(&MediaPermissionRequest {
+            contents_is_primary: Some(event.contents_id) == request_primary(),
+            is_main_frame: event.is_main_frame,
+            requesting_url: event.requesting_url.clone(),
+            media_types: if present_media_types {
+                media_types
+            } else {
+                Vec::new()
+            },
+            os,
+        });
+        match decision {
+            MediaPermissionDecision::Allow => callback(true),
+            MediaPermissionDecision::Deny => callback(false),
+            MediaPermissionDecision::AskOperatingSystem => {
+                let ask = system_preferences.ask_microphone_access();
+                dsh_prelude::tokio::spawn(async move {
+                    callback(ask.await.unwrap_or(false));
+                });
+            }
+        }
+    }));
+}
+
 /// Window identity and frame ownership facts supplied by the native shell at the IPC boundary.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DirectoryPickerWindowFacts {
@@ -339,6 +441,110 @@ mod tests {
         assert!(!application_frame("dsh-app://shell/index.html"));
         assert!(!application_frame("https://app/"));
         assert!(!application_frame("not a url"));
+    }
+
+    struct TestPermissionSession {
+        check: Option<MediaPermissionCheckHandler>,
+        request: Option<MediaPermissionRequestHandler>,
+    }
+
+    impl TestPermissionSession {
+        fn new() -> Self {
+            Self {
+                check: None,
+                request: None,
+            }
+        }
+    }
+
+    impl MicrophonePermissionSession for TestPermissionSession {
+        fn set_permission_check_handler(&mut self, handler: MediaPermissionCheckHandler) {
+            self.check = Some(handler);
+        }
+
+        fn set_permission_request_handler(&mut self, handler: MediaPermissionRequestHandler) {
+            self.request = Some(handler);
+        }
+    }
+
+    struct TestSystemPreferences {
+        status: MediaAccessStatus,
+        answer: bool,
+    }
+
+    impl MicrophoneSystemPreferences for TestSystemPreferences {
+        fn microphone_access_status(&self) -> MediaAccessStatus {
+            self.status
+        }
+
+        fn ask_microphone_access(
+            &self,
+        ) -> std::pin::Pin<
+            Box<dyn std::future::Future<Output = std::result::Result<bool, ()>> + Send>,
+        > {
+            let answer = self.answer;
+            Box::pin(async move { Ok(answer) })
+        }
+    }
+
+    #[test]
+    fn microphone_installation_preserves_check_and_request_policy() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let mut session = TestPermissionSession::new();
+            install_microphone_permissions(
+                &mut session,
+                || Some(7),
+                DesktopOperatingSystem::MacOs,
+                Arc::new(TestSystemPreferences {
+                    status: MediaAccessStatus::NotDetermined,
+                    answer: true,
+                }),
+            );
+            let check = session.check.as_ref().unwrap();
+            assert!(check(&MediaPermissionCheckEvent {
+                permission: "fullscreen".into(),
+                contents_id: None,
+                origin: "https://evil".into(),
+                is_main_frame: false,
+                media_type: None,
+            }));
+            assert!(!check(&MediaPermissionCheckEvent {
+                permission: "media".into(),
+                contents_id: Some(7),
+                origin: "dsh-app://app/index.html".into(),
+                is_main_frame: true,
+                media_type: Some("audio".into()),
+            }));
+            let request = session.request.as_ref().unwrap();
+            let (send, receive) = dsh_prelude::tokio::sync::oneshot::channel();
+            request(
+                MediaPermissionRequestEvent {
+                    permission: "media".into(),
+                    contents_id: 7,
+                    requesting_url: "dsh-app://app/index.html".into(),
+                    is_main_frame: true,
+                    media_types: Some(vec!["audio".into()]),
+                },
+                Box::new(move |allowed| send.send(allowed).unwrap()),
+            );
+            assert!(receive.await.unwrap());
+            let (send, receive) = dsh_prelude::tokio::sync::oneshot::channel();
+            request(
+                MediaPermissionRequestEvent {
+                    permission: "media".into(),
+                    contents_id: 7,
+                    requesting_url: "dsh-app://app/index.html".into(),
+                    is_main_frame: true,
+                    media_types: None,
+                },
+                Box::new(move |allowed| send.send(allowed).unwrap()),
+            );
+            assert!(!receive.await.unwrap());
+        });
     }
 
     #[test]
