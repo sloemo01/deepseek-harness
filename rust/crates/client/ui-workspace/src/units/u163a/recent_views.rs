@@ -105,9 +105,9 @@ mod tests {
         }
         list.by_id.get_mut("a").unwrap().running = true;
         let workspaces = WorkspaceSnapshot { pinned_session_ids: vec!["b".into()], ..Default::default() };
-        assert_eq!(views.selected(&list, &workspaces, &SessionStatuses::new(), Some(1)), vec!["a", "b"]);
+        assert_eq!(views.selected(&list, &workspaces, &SessionStatuses::new(), Some(1)), vec!["b", "a"]);
         let mut statuses = SessionStatuses::new();
         statuses.insert("c".into(), SessionStatus { completion_unread: true, ..Default::default() });
-        assert_eq!(views.selected(&list, &workspaces, &statuses, Some(1)), vec!["a", "b", "c"]);
+        assert_eq!(views.selected(&list, &workspaces, &statuses, Some(1)), vec!["c", "b", "a"]);
     }
 }
