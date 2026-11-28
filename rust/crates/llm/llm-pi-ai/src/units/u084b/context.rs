@@ -121,7 +121,7 @@ fn user_content(
                 attachment,
                 offloaded,
             } if *offloaded != Some(true) => {
-                let Some(version) = request_images.get(&attachment.attachment_id) else {
+                let Some(version) = request_images.get(attachment.attachment_id.as_str()) else {
                     return Err(LlmError::new(
                         format!(
                             "pi-ai request image attachment \"{}\" was not materialized",
@@ -139,7 +139,7 @@ fn user_content(
                         resolve_image_access(attachment).as_deref(),
                     ),
                 }));
-                let Some(data) = &version.data_base64 else {
+                if version.data.is_empty() {
                     return Err(LlmError::new(
                         format!(
                             "pi-ai request image attachment \"{}\" has no encoded bytes",
@@ -147,8 +147,14 @@ fn user_content(
                         ),
                         "INVALID_REQUEST",
                     ));
-                };
-                content.push(json!({"type":"image","data":data,"mimeType":version.media_type}));
+                }
+                let data = base64::Engine::encode(
+                    &base64::engine::general_purpose::STANDARD,
+                    &version.data,
+                );
+                content.push(
+                    json!({"type":"image","data":data,"mimeType":version.media_type.as_str()}),
+                );
             }
             _ => {}
         }
@@ -601,7 +607,7 @@ pub async fn to_pi_context_with_images(
                 options.signal.clone(),
             )
             .await?;
-        request_images.insert(reference.attachment_id.clone(), version);
+        request_images.insert(reference.attachment_id.to_string(), version);
     }
     let budget = LlmImageRequestBudget {
         representation: ImageBudgetRepresentation::Base64,

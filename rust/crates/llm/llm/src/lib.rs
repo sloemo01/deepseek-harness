@@ -12,7 +12,7 @@ pub mod units;
 /// `dsh-tools` defines and executes tools, but their model-facing schema and
 /// content blocks are part of the LLM request contract, exactly as in the
 /// TypeScript oracle.
-pub use units::u085a::{ContentBlock, ToolSchema};
+pub use units::u085b::{ContentBlock, ToolSchema};
 
 #[cfg(test)]
 mod tests {

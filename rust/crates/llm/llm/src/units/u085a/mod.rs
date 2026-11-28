@@ -1,4 +1,9 @@
-//! Migration unit `u085a`: canonical LLM vocabulary, exact stream compaction, adapters, and retry policy.
+//! Migration unit `u085a`: legacy LLM serializer/compatibility vocabulary.
+//!
+//! Contract decision: this is not the canonical LLM ownership plane. Oracle
+//! `types.ts`/`message.ts` are owned by `u085b`, and oracle `index.ts` runtime
+//! orchestration is owned by `u085c`. Providers may keep narrow wire-serializer
+//! internals here only behind an explicit canonical boundary.
 
 pub mod assembler;
 pub mod assistant_stream;

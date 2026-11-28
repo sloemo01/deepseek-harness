@@ -125,7 +125,7 @@ fn input_blocks(
             | ContentBlock::Reasoning { .. }
             | ContentBlock::ToolCall { .. } => {}
             ContentBlock::Image { attachment, .. } => {
-                let Some(version) = context.images.get(&attachment.attachment_id) else {
+                let Some(version) = context.images.get(attachment.attachment_id.as_str()) else {
                     return Err(LlmError::new(
                         "DeepSeek Messages request image is missing",
                         "INVALID_REQUEST",
@@ -133,7 +133,7 @@ fn input_blocks(
                 };
                 let file_id = context
                     .file_ids
-                    .map(|ids| ids.get(&attachment.attachment_id));
+                    .map(|ids| ids.get(attachment.attachment_id.as_str()));
                 if context.file_ids.is_some() && file_id.is_none() {
                     return Err(LlmError::new(
                         "DeepSeek Messages request file id is missing",
@@ -491,7 +491,7 @@ pub fn serialize_value(
 
 #[allow(dead_code)]
 fn attachment_id(reference: &ImageAttachmentRef) -> &str {
-    &reference.attachment_id
+    reference.attachment_id.as_str()
 }
 
 #[cfg(test)]
@@ -660,12 +660,13 @@ mod tests {
     #[test]
     fn serializes_images_as_file_references_or_inline_bytes() {
         let attachment = dsh_llm_llm::units::u085a::ImageAttachmentRef {
-            attachment_id: "sha256:image".into(),
+            attachment_id: dsh_llm_llm::units::u085a::AttachmentId::new("sha256:image").unwrap(),
             width: 10,
             height: 20,
             bytes: 30,
-            media_type: "image/png".into(),
+            media_type: dsh_llm_llm::units::u085a::ImageMediaType::Png,
             name: None,
+            original_dimensions: None,
         };
         let history = vec![durable(
             "user",
@@ -684,7 +685,7 @@ mod tests {
             height: 20,
             has_alpha: false,
         };
-        let images = HashMap::from([(attachment.attachment_id.clone(), version)]);
+        let images = HashMap::from([(attachment.attachment_id.to_string(), version)]);
         let inline = serialize(
             &options(history.clone()),
             &connection(),
@@ -700,7 +701,7 @@ mod tests {
             inline_json["messages"][0]["content"][1]["source"],
             serde_json::json!({"type":"base64","media_type":"image/png","data":"aGk="})
         );
-        let files = HashMap::from([(attachment.attachment_id.clone(), "file-1".to_owned())]);
+        let files = HashMap::from([(attachment.attachment_id.to_string(), "file-1".to_owned())]);
         let uploaded = serialize(
             &options(history.clone()),
             &connection(),

@@ -4775,9 +4775,11 @@ dependencies = [
 name = "dsh-llm-llm"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-stream",
  "async-trait",
  "dsh-attachment-attachment",
+ "dsh-cordis",
  "dsh-prelude",
  "dsh-vendor-schemastery",
  "eventsource-stream",
@@ -4797,10 +4799,12 @@ dependencies = [
 name = "dsh-llm-llm-deepseek"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-stream",
  "async-trait",
  "base64 0.22.1",
  "chrono",
+ "dsh-cordis",
  "dsh-llm-llm",
  "dsh-prelude",
  "dsh-util-atomic-write",
