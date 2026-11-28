@@ -143,32 +143,10 @@ impl SettingsDocumentState {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DesktopUpdatePhase {
-    Idle,
-    Checking,
-    Available,
-    Downloading,
-    Verifying,
-    Ready,
-    Installing,
-    Error,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DesktopUpdatePresentation {
-    pub phase: DesktopUpdatePhase,
-    pub version: Option<String>,
-    pub progress_percent: Option<u8>,
-    pub configuration_error: Option<String>,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DesktopUpdateView {
-    pub presentation: Option<DesktopUpdatePresentation>,
-    pub failed: bool,
-    pub opening: bool,
-}
+pub use super::types::{
+    DesktopChannelError, DesktopChannelState, DesktopUpdateChannel, DesktopUpdatePhase,
+    DesktopUpdatePresentation, DesktopUpdateView,
+};
 
 impl DesktopUpdateView {
     pub fn receive_presentation(&mut self, presentation: DesktopUpdatePresentation) {
@@ -202,19 +180,6 @@ impl DesktopUpdateView {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DesktopUpdateChannel {
-    Stable,
-    Nightly,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DesktopChannelState {
-    pub channel: DesktopUpdateChannel,
-    pub changing: bool,
-    pub error: Option<String>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ChannelNoticeOutcome {
     Configuration,
     Applied,
@@ -241,11 +206,11 @@ impl DesktopChannelSnapshot {
     pub fn receive(&mut self, state: DesktopChannelState) {
         let own_save_failure = self.pending.is_some()
             || self.notice.map(|n| n.outcome) == Some(ChannelNoticeOutcome::Uncertain);
-        let prev_err = self.state.as_ref().and_then(|s| s.error.as_deref());
+        let prev_err = self.state.as_ref().and_then(|s| s.error);
         let notify = !own_save_failure
             && state.error.is_some()
-            && state.error.as_deref() != Some("cleanup")
-            && state.error.as_deref() != prev_err;
+            && state.error != Some(DesktopChannelError::Cleanup)
+            && state.error != prev_err;
         self.state = Some(state);
         self.failed = false;
         if notify {
@@ -262,7 +227,7 @@ impl DesktopChannelSnapshot {
             return false;
         }
         if let Some(st) = &self.state {
-            if st.channel == channel && st.error.is_none() && !st.changing {
+            if st.channel == Some(channel) && st.error.is_none() && !st.changing {
                 return false;
             }
         }

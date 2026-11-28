@@ -1,3 +1,10 @@
-//! Migration unit `u158b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Desktop-update sources, native release tracking, and GPUI settings presentations.
+
+pub mod desktop_channel_source;
+pub mod desktop_update_source;
+pub mod host_release;
+pub mod views;
+
+pub use desktop_channel_source::*;
+pub use desktop_update_source::*;
+pub use host_release::*;
