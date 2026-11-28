@@ -83,7 +83,7 @@ impl<'a> Group<'a> {
     }
 }
 
-fn row_seq(row: &Row) -> u64 {
+pub fn row_seq(row: &Row) -> u64 {
     match row {
         Row::User { seq, .. }
         | Row::Assistant { seq, .. }

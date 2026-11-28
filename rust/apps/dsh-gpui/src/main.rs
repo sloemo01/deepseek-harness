@@ -23,8 +23,15 @@ use dsh_client_ui_agent_preset::units::u154a::AgentPresetCopy;
 use dsh_client_ui_chat::units::u115a::compaction::{
     CompactionEventInput, CompactionInteractionState, CompactionSurfaceOp, compaction_summary_text,
 };
+use dsh_client_ui_chat::units::u115a::projection::TurnNavigationItem;
 use dsh_client_ui_chat::units::u115a::transcript::{
-    CompactionOpenAction, Row, render_row_with_action, rows_with_compactions,
+    CompactionOpenAction, Row, render_row_with_action, row_seq, rows_with_compactions,
+};
+use dsh_client_ui_chat::units::u115a::turn_navigator::{
+    TurnRailAnchor, TurnRailItem, merge_turn_rail_items,
+};
+use dsh_client_ui_chat::units::u115a::view::{
+    ChatDispatch, ChatGesture, TurnNavigatorChrome, render_turn_navigator,
 };
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
@@ -139,6 +146,9 @@ struct ChatRuntime {
     error: Option<String>,
     revision: u64,
     compactions: HashMap<String, CompactionInteractionState>,
+    navigator: TurnNavigatorChrome,
+    navigator_active_turn: Option<u32>,
+    navigator_generation: u64,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
@@ -196,6 +206,173 @@ fn runtime_compaction_events(entries: &[api::SessionEventLikeEntry]) -> Vec<Comp
         .iter()
         .filter_map(runtime_compaction_event)
         .collect()
+}
+
+fn rail_text_parts(content: &[Value]) -> Vec<String> {
+    content
+        .iter()
+        .filter_map(|block| {
+            (block.get("type").and_then(Value::as_str) == Some("text"))
+                .then(|| block.get("text")?.as_str())
+                .flatten()
+                .map(str::to_owned)
+        })
+        .collect()
+}
+
+fn rail_take_chars(text: &str, limit: usize) -> String {
+    text.chars().take(limit).collect()
+}
+
+/// Bounded rail preview mirrored from the oracle: collapse whitespace, cap the
+/// visible text, and use an ellipsis both for clipping and unread surplus.
+fn rail_preview(parts: impl IntoIterator<Item = String>, limit: usize) -> String {
+    let mut text = String::new();
+    let mut unread = false;
+    for part in parts {
+        if text.chars().count() >= limit * 2 {
+            unread = true;
+            break;
+        }
+        let clipped = part.chars().count() > limit * 2;
+        let chunk = if clipped {
+            rail_take_chars(&part, limit * 2)
+        } else {
+            part
+        };
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&chunk);
+        if clipped {
+            unread = true;
+            break;
+        }
+    }
+    let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let length = normalized.chars().count();
+    if length > limit.saturating_sub(1) {
+        let mut clipped = rail_take_chars(&normalized, limit.saturating_sub(1));
+        while clipped.ends_with(char::is_whitespace) {
+            clipped.pop();
+        }
+        format!("{clipped}…")
+    } else if unread {
+        format!("{normalized}…")
+    } else {
+        normalized
+    }
+}
+
+struct TurnRailAccumulation {
+    anchor_seq: Option<u64>,
+    prompt: String,
+    response: String,
+}
+
+fn outline_turn_for_seq(outline: &Value, seq: i64) -> Option<u32> {
+    let entries = outline.as_array()?;
+    let mut found = None;
+    for entry in entries {
+        let turn = entry.get("turn").and_then(Value::as_u64);
+        let start = entry.get("seq").and_then(Value::as_i64);
+        if let (Some(turn), Some(start)) = (turn, start)
+            && start <= seq
+        {
+            found = u32::try_from(turn).ok();
+        }
+    }
+    found
+}
+
+fn runtime_turn_navigation_items(
+    entries: &[api::SessionEventLikeEntry],
+    outline: &Value,
+) -> Vec<TurnNavigationItem> {
+    let mut current_turn = None;
+    let mut turns = BTreeMap::<u32, TurnRailAccumulation>::new();
+    for entry in entries {
+        let Some(event) = entry.as_event() else {
+            continue;
+        };
+        if event.event_type == "turn/start" {
+            current_turn = event.data.get("turn").and_then(Value::as_u64);
+            continue;
+        }
+        let turn = event
+            .data
+            .get("turn")
+            .and_then(Value::as_u64)
+            .or(current_turn)
+            .or_else(|| outline_turn_for_seq(outline, event.seq).map(u64::from))
+            .and_then(|turn| u32::try_from(turn).ok());
+        let Some(turn) = turn else {
+            continue;
+        };
+        let item = turns.entry(turn).or_insert(TurnRailAccumulation {
+            anchor_seq: None,
+            prompt: String::new(),
+            response: String::new(),
+        });
+        match event.event_type.as_str() {
+            "user/message" => {
+                let source_kind = event
+                    .data
+                    .get("source")
+                    .and_then(|source| source.get("kind"))
+                    .and_then(Value::as_str);
+                if source_kind != Some("compact-checkpoint") {
+                    if item.anchor_seq.is_none() {
+                        item.anchor_seq = Some(event.seq.max(0) as u64);
+                    }
+                    if item.prompt.is_empty() {
+                        let content = event
+                            .data
+                            .get("content")
+                            .and_then(Value::as_array)
+                            .cloned()
+                            .unwrap_or_default();
+                        item.prompt = rail_preview(rail_text_parts(&content), 50);
+                    }
+                }
+            }
+            "assistant/message" => {
+                if item.anchor_seq.is_none() {
+                    item.anchor_seq = Some(event.seq.max(0) as u64);
+                }
+                let content = event
+                    .data
+                    .get("message")
+                    .and_then(|message| message.get("content"))
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let response = rail_preview(rail_text_parts(&content), 120);
+                if !response.is_empty() {
+                    item.response = response;
+                }
+            }
+            _ => {}
+        }
+    }
+    turns
+        .into_iter()
+        .filter_map(|(turn, item)| {
+            item.anchor_seq.map(|seq| TurnNavigationItem {
+                turn,
+                anchor_key: seq.to_string(),
+                prompt: item.prompt,
+                response: item.response,
+            })
+        })
+        .collect()
+}
+
+fn runtime_turn_rail_items(
+    entries: &[api::SessionEventLikeEntry],
+    outline: &Value,
+) -> Vec<TurnRailItem> {
+    merge_turn_rail_items(&runtime_turn_navigation_items(entries, outline), outline)
 }
 
 fn right_sidebar_body(
@@ -493,6 +670,7 @@ struct HarnessShell {
     runtime_revision: u64,
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
+    turn_anchor_rows: RefCell<HashMap<u64, usize>>,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -737,6 +915,7 @@ impl HarnessShell {
             runtime_revision: 0,
             transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             transcript_limits: ResidencyLimits::default(),
+            turn_anchor_rows: RefCell::new(HashMap::new()),
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -1952,6 +2131,116 @@ impl HarnessShell {
         let focus = self.composer.read(cx).focus_handle(cx);
         window.focus(&focus);
         cx.notify();
+    }
+
+    fn land_turn_navigation(&mut self, turn: u32, cx: &mut Context<Self>) {
+        let (entries, outline) = {
+            let runtime = self.runtime.read(cx);
+            let outline = runtime
+                .session
+                .as_ref()
+                .and_then(|session| session.projections.get("turnOutline"))
+                .unwrap_or(Value::Null);
+            (runtime.entries.clone(), outline)
+        };
+        let items = runtime_turn_rail_items(&entries, &outline);
+        let Some(item) = items.iter().find(|item| item.turn == turn) else {
+            return;
+        };
+        let TurnRailAnchor::Loaded { key } = &item.anchor else {
+            return;
+        };
+        if let Ok(seq) = key.parse::<u64>()
+            && let Some(index) = self.turn_anchor_rows.borrow().get(&seq)
+        {
+            self.transcript_list.scroll_to_reveal_item(*index);
+        }
+        self.runtime.update(cx, |runtime, _| {
+            runtime.navigator.busy_turn = None;
+            runtime.navigator_active_turn = Some(turn);
+        });
+        cx.notify();
+    }
+
+    fn navigate_turn_rail(&mut self, turn: u32, cx: &mut Context<Self>) {
+        let (entries, outline, session) = {
+            let runtime = self.runtime.read(cx);
+            let outline = runtime
+                .session
+                .as_ref()
+                .and_then(|session| session.projections.get("turnOutline"))
+                .unwrap_or(Value::Null);
+            (
+                runtime.entries.clone(),
+                outline,
+                runtime.session.as_ref().map(Arc::clone),
+            )
+        };
+        let items = runtime_turn_rail_items(&entries, &outline);
+        let Some(item) = items.iter().find(|item| item.turn == turn).cloned() else {
+            return;
+        };
+        match item.anchor {
+            TurnRailAnchor::Loaded { .. } => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator_generation = runtime.navigator_generation.wrapping_add(1);
+                });
+                self.land_turn_navigation(turn, cx);
+            }
+            TurnRailAnchor::Unloaded { seq } => {
+                let generation = self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator_generation = runtime.navigator_generation.wrapping_add(1);
+                    runtime.navigator.busy_turn = Some(turn);
+                    runtime.navigator_active_turn = Some(turn);
+                    runtime.navigator_generation
+                });
+                cx.notify();
+                let Some(session) = session else {
+                    return;
+                };
+                cx.spawn(async move |this, cx| {
+                    session.load_through(seq as i64).await;
+                    gpui::Timer::after(Duration::from_millis(120)).await;
+                    let _ = this.update(cx, |this, cx| {
+                        let current = this.runtime.update(cx, |runtime, _| {
+                            if runtime.navigator_generation == generation {
+                                runtime.navigator.busy_turn = None;
+                            }
+                            runtime.navigator_generation
+                        });
+                        if current == generation {
+                            this.land_turn_navigation(turn, cx);
+                        }
+                    });
+                })
+                .detach();
+            }
+        }
+    }
+
+    fn handle_turn_navigator_gesture(&mut self, gesture: ChatGesture, cx: &mut Context<Self>) {
+        match gesture {
+            ChatGesture::NavigateTurn(turn) => self.navigate_turn_rail(turn, cx),
+            ChatGesture::PreviewTurn(turn) => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator.preview_turn = turn;
+                });
+                cx.notify();
+            }
+            ChatGesture::FocusTurn(turn) => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator.focused_turn = turn;
+                    runtime.navigator.preview_turn = turn;
+                });
+                cx.notify();
+            }
+            ChatGesture::TurnRailPointerInside(inside) => {
+                self.runtime.update(cx, |runtime, _| {
+                    runtime.navigator.controller.pointer_inside = inside;
+                });
+            }
+            _ => {}
+        }
     }
 
     fn open_compaction(&mut self, row_key: String, summary_seq: u64, cx: &mut Context<Self>) {
@@ -3986,6 +4275,13 @@ impl HarnessShell {
         let runtime_error = runtime_state.error.clone();
         let runtime_entries = runtime_state.entries.clone();
         let compaction_states = runtime_state.compactions.clone();
+        let navigator_chrome = runtime_state.navigator.clone();
+        let navigator_active_turn = runtime_state.navigator_active_turn;
+        let turn_outline = runtime_state
+            .session
+            .as_ref()
+            .and_then(|session| session.projections.get("turnOutline"))
+            .unwrap_or(Value::Null);
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank = snapshot.nodes.is_empty()
             && snapshot.streaming.is_none()
@@ -4151,6 +4447,28 @@ impl HarnessShell {
                     text: error,
                 });
             }
+            *self.turn_anchor_rows.borrow_mut() = transcript_rows
+                .iter()
+                .enumerate()
+                .map(|(index, row)| (row_seq(row), index))
+                .collect();
+            let loaded_turn_items = runtime_turn_navigation_items(&runtime_entries, &turn_outline);
+            let rail_items = merge_turn_rail_items(&loaded_turn_items, &turn_outline);
+            let rail_active_turn =
+                navigator_active_turn.or_else(|| rail_items.last().map(|item| item.turn));
+            let navigator_shell = cx.entity();
+            let navigator_dispatch: ChatDispatch = Rc::new(move |gesture, _window, cx| {
+                let _ = navigator_shell.update(cx, |this, cx| {
+                    this.handle_turn_navigator_gesture(gesture, cx);
+                });
+            });
+            let turn_rail = render_turn_navigator(
+                &rail_items,
+                rail_active_turn,
+                &navigator_chrome,
+                navigator_dispatch,
+                cx,
+            );
             let workflow_rows: Vec<_> = workflow_nodes
                 .iter()
                 .filter_map(|node| self.workflow_panels.get(&node.key).cloned())
@@ -4205,12 +4523,20 @@ impl HarnessShell {
                 .flex_col()
                 .flex_1()
                 .min_h_0()
-                .child(list_scroll_area(
-                    &self.transcript_list,
-                    Elevation::L1,
-                    transcript_list,
-                    cx,
-                ))
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .flex_1()
+                        .min_h_0()
+                        .child(div().flex_1().min_w_0().h_full().child(list_scroll_area(
+                            &self.transcript_list,
+                            Elevation::L1,
+                            transcript_list,
+                            cx,
+                        )))
+                        .child(div().flex_none().pt(px(16.0)).pr(px(8.0)).child(turn_rail)),
+                )
                 .child(
                     div()
                         .px(px(cm::SIDE_CLEARANCE))

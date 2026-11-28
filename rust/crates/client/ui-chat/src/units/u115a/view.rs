@@ -1552,6 +1552,20 @@ fn turn_mark(
     .into_any_element()
 }
 
+/// Render the fixed-pitch virtualized Turn rail. Hosts own gesture reduction,
+/// transcript activation, unloaded history paging, and reduced-motion injection;
+/// this adapter owns bounded materialization, mark geometry, hover preview, and
+/// scroll-handle application.
+pub fn render_turn_navigator(
+    items: &[TurnRailItem],
+    active_turn: Option<u32>,
+    chrome: &TurnNavigatorChrome,
+    dispatch: ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    navigator_impl(items, active_turn, chrome, &dispatch, cx)
+}
+
 fn navigator_impl(
     items: &[TurnRailItem],
     active_turn: Option<u32>,
