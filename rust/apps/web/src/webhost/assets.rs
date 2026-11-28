@@ -158,11 +158,11 @@ impl AssetService {
         let abort = RequestAbort {
             token: request.signal.clone(),
         };
-        match self
+        let outcome = self
             .fallback
             .serve(&static_request, &peer, &renderer, &abort)
-            .await
-        {
+            .await;
+        match outcome {
             Ok(response) => dsh_host_webserver::units::u007c::WebResponse {
                 status: response.status,
                 status_text: None,
@@ -249,4 +249,201 @@ pub async fn handle(
 #[allow(dead_code)]
 fn never_aborted() -> NeverAbort {
     NeverAbort
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::webhost::admission::AdmissionController;
+    use crate::webhost::{WebHostConfig, WebHostState, router};
+    use axum::body::to_bytes;
+    use axum::http::header;
+    use dsh_host_authentication_token::units::u010c::{
+        AuthenticationTokenRuntime, Config as AuthConfig, CredentialProviderFacade,
+        InMemoryCredentialProvider, ProcessOwner,
+    };
+    use std::path::PathBuf;
+    use tower::Service;
+
+    struct Dist(PathBuf);
+
+    impl Dist {
+        fn new() -> Self {
+            let root = std::env::temp_dir().join(format!(
+                "dsh-webhost-assets-{}-{}",
+                std::process::id(),
+                uuid::Uuid::new_v4()
+            ));
+            std::fs::create_dir(&root).unwrap();
+            std::fs::write(root.join("index.html"), "<head></head><body>shell</body>").unwrap();
+            std::fs::write(root.join("client-12345678_bg.wasm"), b"\0asm").unwrap();
+            std::fs::write(root.join("app.js"), "export {}").unwrap();
+            Self(root)
+        }
+    }
+
+    impl Drop for Dist {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    struct Fixture {
+        router: Router,
+        launch_target: String,
+        _dist: Dist,
+    }
+
+    use axum::Router;
+
+    async fn fixture() -> Fixture {
+        let dist = Dist::new();
+        let mut config = WebHostConfig::ephemeral();
+        config.dist_index = Some(dist.0.join("index.html").to_string_lossy().into_owned());
+        let credentials = InMemoryCredentialProvider::default();
+        let runtime = AuthenticationTokenRuntime::create(
+            &ProcessOwner::new(),
+            &credentials as &dyn CredentialProviderFacade,
+            AuthConfig::default(),
+        )
+        .await
+        .unwrap();
+        let launch = runtime.entry_url("http://127.0.0.1:3080").unwrap().url;
+        let launch = Url::parse(&launch).unwrap();
+        let launch_target = format!(
+            "{}{}",
+            launch.path(),
+            launch
+                .query()
+                .map(|query| format!("?{query}"))
+                .unwrap_or_default()
+        );
+        let admission = AdmissionController::from_runtime(&config, runtime);
+        let state = WebHostState::with_admission(config, None, Some(admission)).unwrap();
+        Fixture {
+            router: router(state),
+            launch_target,
+            _dist: dist,
+        }
+    }
+
+    fn get(path: &str) -> Request<Body> {
+        Request::builder()
+            .uri(path)
+            .header(header::HOST, "127.0.0.1:3080")
+            .body(Body::empty())
+            .unwrap()
+    }
+
+    fn cookie_pair(set_cookie: &str) -> &str {
+        set_cookie.split(';').next().unwrap()
+    }
+
+    #[tokio::test]
+    async fn launch_token_redirects_to_cookie_authenticated_index() {
+        let Fixture {
+            mut router,
+            launch_target,
+            _dist,
+        } = fixture().await;
+
+        let unauthenticated = router.call(get("/")).await.unwrap();
+        assert_eq!(unauthenticated.status(), StatusCode::UNAUTHORIZED);
+
+        let exchange = router.call(get(&launch_target)).await.unwrap();
+        assert_eq!(exchange.status(), StatusCode::SEE_OTHER);
+        assert_eq!(exchange.headers()[header::LOCATION], "./");
+        assert!(
+            !exchange.headers()[header::LOCATION]
+                .to_str()
+                .unwrap()
+                .contains("token=")
+        );
+        let set_cookie = exchange
+            .headers()
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .next()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned();
+        assert!(set_cookie.contains("HttpOnly"));
+        assert!(set_cookie.contains("SameSite=Strict"));
+        let body = to_bytes(exchange.into_body(), 4096).await.unwrap();
+        assert!(!String::from_utf8_lossy(&body).contains("token="));
+
+        let mut authenticated = get("/");
+        authenticated.headers_mut().insert(
+            header::COOKIE,
+            HeaderValue::from_str(cookie_pair(&set_cookie)).unwrap(),
+        );
+        let index = router.call(authenticated).await.unwrap();
+        assert_eq!(index.status(), StatusCode::OK);
+        assert_eq!(
+            index.headers()[header::CONTENT_TYPE],
+            "text/html; charset=utf-8"
+        );
+        assert_eq!(index.headers()[header::CACHE_CONTROL], "no-cache");
+        assert!(index.headers().contains_key("content-security-policy"));
+        assert_eq!(index.headers()["x-content-type-options"], "nosniff");
+        let html = to_bytes(index.into_body(), 4096).await.unwrap();
+        assert!(String::from_utf8_lossy(&html).contains("<base href=\"./\">"));
+    }
+
+    #[tokio::test]
+    async fn anonymous_assets_keep_static_security_and_method_semantics() {
+        let Fixture {
+            mut router, _dist, ..
+        } = fixture().await;
+        let wasm = router.call(get("/client-12345678_bg.wasm")).await.unwrap();
+        assert_eq!(wasm.status(), StatusCode::OK);
+        assert_eq!(wasm.headers()[header::CONTENT_TYPE], "application/wasm");
+        assert_eq!(
+            wasm.headers()[header::CACHE_CONTROL],
+            "public, max-age=31536000, immutable"
+        );
+        assert!(
+            wasm.headers()[header::ETAG]
+                .to_str()
+                .unwrap()
+                .starts_with("W/")
+        );
+
+        let traversal = router.call(get("/..%2f..%2foutside")).await.unwrap();
+        assert_eq!(traversal.status(), StatusCode::FORBIDDEN);
+        let missing = router.call(get("/missing.js")).await.unwrap();
+        assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+
+        let post = Request::builder()
+            .method("POST")
+            .uri("/app.js")
+            .header(header::HOST, "127.0.0.1:3080")
+            .body(Body::empty())
+            .unwrap();
+        let post = router.call(post).await.unwrap();
+        assert_eq!(post.status(), StatusCode::METHOD_NOT_ALLOWED);
+        assert_eq!(post.headers()[header::ALLOW], "GET, HEAD");
+    }
+
+    #[tokio::test]
+    async fn cross_site_origin_is_denied_before_authentication() {
+        let Fixture {
+            mut router, _dist, ..
+        } = fixture().await;
+        let mut request = get("/");
+        request.headers_mut().insert(
+            header::ORIGIN,
+            HeaderValue::from_static("https://evil.example"),
+        );
+        let response = router.call(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+
+        let mut cross_site = get("/client-12345678_bg.wasm");
+        cross_site
+            .headers_mut()
+            .insert("sec-fetch-site", HeaderValue::from_static("cross-site"));
+        let response = router.call(cross_site).await.unwrap();
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    }
 }

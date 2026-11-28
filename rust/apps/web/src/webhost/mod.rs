@@ -243,6 +243,14 @@ impl WebHostState {
     }
 }
 
+/// Install process tracing once for the web host. Repeated calls are ignored
+/// because embedding applications may already own the global subscriber.
+pub fn init_tracing() {
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("dsh_app_web=info,dsh_host=info"));
+    let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
+}
+
 /// Compose the Axum router. `/health` is the only unconditional route; every
 /// product route appears only when its owning seat is present.
 pub fn router(state: Arc<WebHostState>) -> Router {
@@ -319,12 +327,16 @@ pub async fn serve_until(
     let _bound = BoundLifecycle(&state.lifecycle);
     tracing::info!(bind = %address, "dsh web host ready");
     let stopping = state.clone();
-    axum::serve(listener, router(state.clone()))
+    let result = axum::serve(listener, router(state.clone()))
         .with_graceful_shutdown(async move {
             shutdown.await;
             stopping.lifecycle.mark_stopping();
         })
-        .await
+        .await;
+    if let Some(admission) = state.admission() {
+        admission.shutdown().await;
+    }
+    result
 }
 
 pub(crate) fn captured_response(response: CapturedResponse) -> axum::response::Response {
@@ -387,6 +399,22 @@ mod tests {
                 .unwrap();
             assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
         }
+    }
+
+    #[tokio::test]
+    async fn startup_publishes_ephemeral_bind_and_shutdown_stops() {
+        let state = WebHostState::isolated(WebHostConfig::ephemeral()).unwrap();
+        let (shutdown_tx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
+        let server_state = state.clone();
+        let server = tokio::spawn(serve_until(server_state, async move {
+            let _ = shutdown_rx.await;
+        }));
+        let address = state.lifecycle().ready().await.unwrap();
+        assert_eq!(address.ip().to_string(), "127.0.0.1");
+        assert_ne!(address.port(), 0);
+        let _ = shutdown_tx.send(());
+        server.await.unwrap().unwrap();
+        assert_eq!(state.lifecycle().phase(), dsh_host::Phase::Stopped);
     }
 
     #[test]

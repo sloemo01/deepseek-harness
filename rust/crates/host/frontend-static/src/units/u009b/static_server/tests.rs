@@ -31,6 +31,8 @@ impl Dist {
         fs::create_dir(&root).expect("create dist fixture");
         fs::write(root.join("index.html"), "<head></head><body>shell</body>").expect("index");
         fs::write(root.join("app.js"), "export {}").expect("app");
+        fs::write(root.join("client-12345678_bg.wasm"), "WASM").expect("wasm");
+        fs::write(root.join("font-abcd1234.woff2"), "FONT").expect("font");
         fs::write(root.join("preview.html"), "<body>preview</body>").expect("preview");
         fs::write(root.join("blob.bin"), "BLOB").expect("blob");
         fs::write(root.join("manifest.webmanifest"), "{}").expect("manifest");
@@ -141,6 +143,25 @@ fn serves_assets_with_exact_mime_revalidation_and_head_semantics() {
             .header("content-type"),
         Some("image/png")
     );
+
+    let wasm = serve(&resource, &request("/client-12345678_bg.wasm")).expect("wasm");
+    assert_eq!(wasm.header("content-type"), Some("application/wasm"));
+    assert_eq!(
+        wasm.header("cache-control"),
+        Some("public, max-age=31536000, immutable")
+    );
+    assert!(
+        wasm.header("etag")
+            .is_some_and(|etag| etag.starts_with("W/"))
+    );
+    assert_eq!(
+        serve(&resource, &request("/font-abcd1234.woff2"))
+            .expect("font")
+            .header("content-type"),
+        Some("font/woff2")
+    );
+    assert!(!is_hash_addressed("/assets/app.js"));
+    assert!(is_hash_addressed("/assets/client-12345678_bg.wasm"));
 }
 
 #[test]
@@ -160,7 +181,7 @@ fn renders_only_root_and_index_with_base_before_injected_markup() {
             response.header("content-type"),
             Some("text/html; charset=utf-8")
         );
-        assert_eq!(response.header("cache-control"), None);
+        assert_eq!(response.header("cache-control"), Some("no-cache"));
         assert_eq!(response.header("etag"), None);
         let html = String::from_utf8(response.body).expect("utf8");
         assert_eq!(html.matches("<base").count(), 1);

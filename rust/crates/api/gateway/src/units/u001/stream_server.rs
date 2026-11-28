@@ -653,3 +653,317 @@ async fn pump_stream(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u001::types::PeerScope;
+    use futures::channel::mpsc as futures_mpsc;
+    use futures::{Sink, Stream, stream};
+    use std::pin::Pin;
+    use std::task::{Context, Poll};
+    use tokio::time::{Duration, timeout};
+
+    struct MockSocket {
+        incoming: futures_mpsc::UnboundedReceiver<Result<Message, String>>,
+        outgoing: futures_mpsc::UnboundedSender<Message>,
+    }
+
+    impl Stream for MockSocket {
+        type Item = Result<Message, String>;
+
+        fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+            Pin::new(&mut self.incoming).poll_next(cx)
+        }
+    }
+
+    impl Sink<Message> for MockSocket {
+        type Error = String;
+
+        fn poll_ready(
+            self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+        ) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn start_send(self: Pin<&mut Self>, item: Message) -> Result<(), Self::Error> {
+            self.outgoing
+                .unbounded_send(item)
+                .map_err(|error| error.to_string())
+        }
+
+        fn poll_flush(
+            self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+        ) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn poll_close(
+            self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+        ) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+    }
+
+    struct PendingOpener;
+
+    #[async_trait]
+    impl RemoteStreamOpener for PendingOpener {
+        async fn open(
+            &self,
+            _endpoint: String,
+            _payload: dsh_prelude::serde_json::Value,
+            _uplink: UplinkInbox,
+            _peer: PeerScope,
+            control: CancelToken,
+            _window: RemoteUplinkWindow,
+        ) -> Result<
+            BoxStream<'static, Result<Option<dsh_prelude::serde_json::Value>, RemoteFailure>>,
+            RemoteFailure,
+        > {
+            Ok(stream::once(async move {
+                control.wait().await;
+                Ok(None)
+            })
+            .boxed())
+        }
+    }
+
+    struct NeverFlushSocket {
+        incoming: futures_mpsc::UnboundedReceiver<Result<Message, String>>,
+    }
+
+    impl Stream for NeverFlushSocket {
+        type Item = Result<Message, String>;
+
+        fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+            Pin::new(&mut self.incoming).poll_next(cx)
+        }
+    }
+
+    impl Sink<Message> for NeverFlushSocket {
+        type Error = String;
+
+        fn poll_ready(
+            self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+        ) -> Poll<Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+
+        fn start_send(self: Pin<&mut Self>, _item: Message) -> Result<(), Self::Error> {
+            Ok(())
+        }
+
+        fn poll_flush(
+            self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+        ) -> Poll<Result<(), Self::Error>> {
+            Poll::Pending
+        }
+
+        fn poll_close(
+            self: Pin<&mut Self>,
+            _cx: &mut Context<'_>,
+        ) -> Poll<Result<(), Self::Error>> {
+            Poll::Pending
+        }
+    }
+
+    struct BurstOpener {
+        yielded: Arc<AtomicUsize>,
+    }
+
+    #[async_trait]
+    impl RemoteStreamOpener for BurstOpener {
+        async fn open(
+            &self,
+            _endpoint: String,
+            _payload: dsh_prelude::serde_json::Value,
+            _uplink: UplinkInbox,
+            _peer: PeerScope,
+            _control: CancelToken,
+            _window: RemoteUplinkWindow,
+        ) -> Result<
+            BoxStream<'static, Result<Option<dsh_prelude::serde_json::Value>, RemoteFailure>>,
+            RemoteFailure,
+        > {
+            let yielded = self.yielded.clone();
+            Ok(stream::iter(0..20)
+                .map(move |_| {
+                    yielded.fetch_add(1, Ordering::SeqCst);
+                    Ok(Some(dsh_prelude::serde_json::Value::String(
+                        "x".repeat(128),
+                    )))
+                })
+                .boxed())
+        }
+    }
+
+    fn socket() -> (
+        MockSocket,
+        futures_mpsc::UnboundedSender<Result<Message, String>>,
+        futures_mpsc::UnboundedReceiver<Message>,
+    ) {
+        let (input, incoming) = futures_mpsc::unbounded();
+        let (outgoing, output) = futures_mpsc::unbounded();
+        (MockSocket { incoming, outgoing }, input, output)
+    }
+
+    fn text(value: dsh_prelude::serde_json::Value) -> Message {
+        Message::Text(dsh_prelude::serde_json::to_string(&value).unwrap().into())
+    }
+
+    fn open(id: &str) -> Message {
+        text(dsh_prelude::serde_json::json!({
+            "type": "open",
+            "streamId": id,
+            "endpoint": "test/stream",
+            "payload": {"args": {}}
+        }))
+    }
+
+    async fn close_frame(output: &mut futures_mpsc::UnboundedReceiver<Message>) -> CloseFrame {
+        loop {
+            let message = timeout(Duration::from_secs(1), output.next())
+                .await
+                .expect("close output")
+                .expect("output open");
+            if let Message::Close(Some(frame)) = message {
+                return frame;
+            }
+        }
+    }
+
+    fn options() -> RemoteStreamMuxServerOptions {
+        RemoteStreamMuxServerOptions {
+            heartbeat_interval_ms: 60_000,
+            stream_inbox_bytes: 1024,
+            stream_outbox_bytes: 4096,
+            compression: false,
+        }
+    }
+
+    #[tokio::test]
+    async fn duplicate_stream_id_closes_policy_violation() {
+        let (socket, input, mut output) = socket();
+        let peer = PeerScope::owner();
+        let server = tokio::spawn(serve_remote_stream_mux_framed(
+            socket,
+            Arc::new(PendingOpener),
+            peer,
+            options(),
+        ));
+        input.unbounded_send(Ok(open("same"))).unwrap();
+        input.unbounded_send(Ok(open("same"))).unwrap();
+        let close = close_frame(&mut output).await;
+        assert_eq!(close.code, CloseCode::Policy);
+        assert_eq!(close.reason.as_str(), "invalid Remote stream request");
+        drop(input);
+        let _ = timeout(Duration::from_secs(1), server).await;
+    }
+
+    #[tokio::test]
+    async fn binary_frame_closes_unsupported_data() {
+        let (socket, input, mut output) = socket();
+        let peer = PeerScope::owner();
+        let server = tokio::spawn(serve_remote_stream_mux_framed(
+            socket,
+            Arc::new(PendingOpener),
+            peer,
+            options(),
+        ));
+        input
+            .unbounded_send(Ok(Message::Binary(dsh_prelude::bytes::Bytes::from_static(
+                b"x",
+            ))))
+            .unwrap();
+        let close = close_frame(&mut output).await;
+        assert_eq!(close.code, CloseCode::Unsupported);
+        assert_eq!(close.reason.as_str(), "text messages required");
+        drop(input);
+        let _ = timeout(Duration::from_secs(1), server).await;
+    }
+
+    #[tokio::test]
+    async fn peer_disposal_closes_going_away_peer_left() {
+        let (socket, _input, mut output) = socket();
+        let peer = PeerScope::owner();
+        let signal = peer.signal.clone();
+        let server = tokio::spawn(serve_remote_stream_mux_framed(
+            socket,
+            Arc::new(PendingOpener),
+            peer,
+            options(),
+        ));
+        signal.cancel("test disposal");
+        let close = close_frame(&mut output).await;
+        assert_eq!(close.code, CloseCode::Away);
+        assert_eq!(close.reason.as_str(), "peer left");
+        let _ = timeout(Duration::from_secs(1), server).await;
+    }
+
+    #[tokio::test]
+    async fn slow_consumer_backpressures_logical_stream_production() {
+        let (_input, incoming) = futures_mpsc::unbounded();
+        let socket = NeverFlushSocket { incoming };
+        let yielded = Arc::new(AtomicUsize::new(0));
+        let peer = PeerScope::owner();
+        let server = tokio::spawn(serve_remote_stream_mux_framed(
+            socket,
+            Arc::new(BurstOpener {
+                yielded: yielded.clone(),
+            }),
+            peer,
+            RemoteStreamMuxServerOptions {
+                heartbeat_interval_ms: 60_000,
+                stream_inbox_bytes: 1024,
+                stream_outbox_bytes: 180,
+                compression: false,
+            },
+        ));
+        _input.unbounded_send(Ok(open("burst"))).unwrap();
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        let yielded = yielded.load(Ordering::SeqCst);
+        assert!(
+            yielded < 20,
+            "slow consumer did not apply backlog pressure: {yielded} items produced"
+        );
+        server.abort();
+        let _ = server.await;
+    }
+
+    #[tokio::test]
+    async fn cancel_isolates_one_logical_stream() {
+        let (socket, input, mut output) = socket();
+        let peer = PeerScope::owner();
+        let server = tokio::spawn(serve_remote_stream_mux_framed(
+            socket,
+            Arc::new(PendingOpener),
+            peer,
+            options(),
+        ));
+        input.unbounded_send(Ok(open("cancelled"))).unwrap();
+        input.unbounded_send(Ok(open("kept"))).unwrap();
+        input
+            .unbounded_send(Ok(text(dsh_prelude::serde_json::json!({
+                "type": "cancel",
+                "streamId": "cancelled"
+            }))))
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        // The cancelled stream has completed and left the active table. Opening
+        // its id again is therefore a new stream, while the untouched sibling is
+        // still active and still owns its duplicate-id policy close.
+        input.unbounded_send(Ok(open("cancelled"))).unwrap();
+        input.unbounded_send(Ok(open("kept"))).unwrap();
+        let close = close_frame(&mut output).await;
+        assert_eq!(close.code, CloseCode::Policy);
+        assert_eq!(close.reason.as_str(), "invalid Remote stream request");
+        drop(input);
+        let _ = timeout(Duration::from_secs(1), server).await;
+    }
+}

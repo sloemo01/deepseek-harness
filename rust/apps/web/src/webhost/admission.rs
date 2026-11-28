@@ -254,13 +254,13 @@ impl AdmissionController {
             runtime.guard_mut().begin_shutdown()
         };
         for peer in peers {
-            if let Some(api) = self
+            let api = self
                 .api_peers
                 .lock()
                 .expect("api peer mutex poisoned")
                 .get(peer.id().as_str())
-                .cloned()
-            {
+                .cloned();
+            if let Some(api) = api {
                 peer.abort();
                 api.gateway.signal.cancel("host shutdown");
                 api.web.signal.cancel();
@@ -353,5 +353,47 @@ pub async fn handle_connect(
     match result {
         Ok(()) => captured_response(captured),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::{HeaderValue, header};
+    use dsh_host_authentication_token::units::u010c::{
+        Config as AuthConfig, InMemoryCredentialProvider,
+    };
+
+    async fn controller() -> Arc<AdmissionController> {
+        let config = WebHostConfig::ephemeral();
+        let credentials = InMemoryCredentialProvider::default();
+        let runtime = AuthenticationTokenRuntime::create(
+            &ProcessOwner::new(),
+            &credentials as &dyn CredentialProviderFacade,
+            AuthConfig::default(),
+        )
+        .await
+        .unwrap();
+        AdmissionController::from_runtime(&config, runtime)
+    }
+
+    #[tokio::test]
+    async fn wrong_origin_websocket_upgrade_is_denied_by_trust_fence() {
+        let admission = controller().await;
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, HeaderValue::from_static("127.0.0.1:3080"));
+        headers.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://evil.example"),
+        );
+        assert!(!admission.is_trusted(&Method::GET, "/api/remote.mux", &headers));
+
+        let mut matching = HeaderMap::new();
+        matching.insert(header::HOST, HeaderValue::from_static("127.0.0.1:3080"));
+        matching.insert(
+            header::ORIGIN,
+            HeaderValue::from_static("http://127.0.0.1:3080"),
+        );
+        assert!(admission.is_trusted(&Method::GET, "/api/remote.mux", &matching));
     }
 }
