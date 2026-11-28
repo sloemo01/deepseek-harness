@@ -200,7 +200,7 @@ Assigned migration unit (authoritative JSON):
 Architecture contract for `{domain}`:
 {arch_text}
 
-You must rewrite the assigned production source files into Rust. The TypeScript source files are the oracle. Also read neighboring source, package READMEs, locale/CSS/assets, and tests as behavioral evidence even though tests are not assigned as input files.
+You must rewrite the assigned production source files into Rust. The TypeScript source files are the oracle. Also read neighboring source, package READMEs, locale/CSS/assets, and tests as behavioral evidence even though tests are not assigned as input files. If `rust/migration/fusion/` exists in your checkout, read every relevant audit/report there before implementing; those reports are additional guidance, not a substitute for the TypeScript oracle. Use `rust/migration/asset-inventory.json` to locate every icon, image, font, style, theme, and locale file relevant to your assigned packages; visual assets and localized copy are in scope, not optional.
 
 Hard ownership rules:
 - Write only inside these unit-owned directories: {json.dumps(scopes)}.
