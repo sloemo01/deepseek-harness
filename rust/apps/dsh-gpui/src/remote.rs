@@ -23,8 +23,8 @@ use dsh_api_terminal_controller::units::u004b::types::{
     TerminalShell, WebTerminalId, WebTerminalInfo,
 };
 use dsh_api_terminal_controller::units::u004c::remote::{
-    RemoteOutput, TERMINAL_STREAM_QUEUE_CAPACITY, TerminalAttachmentStream, TerminalRemote,
-    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TerminalAttachmentStream, TerminalRemote,
+    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TERMINAL_STREAM_QUEUE_CAPACITY,
+    TerminalAttachmentStream, TerminalRemote,
 };
 use dsh_api_workspace_controller::units::u005a::{
     self as workspace_api, WorkspaceFollowSink, WorkspaceRemote,
