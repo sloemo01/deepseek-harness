@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-049-ui-permission-presets-u147b",
+  "file_count": 10,
+  "files": [
+    "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+    "packages/client/ui-permission-presets/src/client/PermissionSelect.tsx",
+    "packages/client/ui-permission-presets/src/client/catalog.ts",
+    "packages/client/ui-permission-presets/src/client/index.ts",
+    "packages/client/ui-permission-presets/src/client/locales.ts",
+    "packages/client/ui-permission-presets/src/client/presentation.ts",
+    "packages/client/ui-permission-presets/src/client/settings-store.ts",
+    "packages/client/ui-permission-presets/src/css-modules.d.ts",
+    "packages/client/ui-permission-presets/src/index.ts",
+    "packages/client/ui-permission-presets/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

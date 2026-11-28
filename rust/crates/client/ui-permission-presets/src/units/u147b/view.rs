@@ -115,7 +115,10 @@ impl Picker {
     }
 
     fn label(&self, preset: &Preset) -> String {
-        if preset.value == AUTO_REVIEW {
+        // Only the session surface owns the Auto review product label; the
+        // settings row labels every advertised default through the shared
+        // preset display rule.
+        if preset.value == AUTO_REVIEW && matches!(self.surface, Surface::Session { .. }) {
             return self.t("auto.label").into();
         }
         preset.label(|key| Some(self.t(key).into()))
@@ -230,17 +233,61 @@ impl Render for Picker {
         let p = theme.palette;
         let shadow = theme.elevation_panel(p.alias_border_l1);
         let Some(choices) = self.choices() else {
-            return if matches!(self.surface, Surface::Settings { .. }) {
-                div()
-                    .text_color(p.alias_label_tertiary)
-                    .child(self.t(if self.catalog.is_none() {
-                        "loading"
-                    } else {
-                        "unavailable"
-                    }))
+            if !matches!(self.surface, Surface::Settings { .. }) {
+                return div();
+            }
+            // The settings row keeps its title and description chrome while the
+            // catalog is loading or the default is not advertised; only the
+            // control fallback carries the state copy.
+            let fallback = self.t(if self.catalog.is_none() {
+                "loading"
             } else {
-                div()
-            };
+                "unavailable"
+            });
+            return div()
+                .flex()
+                .justify_between()
+                .items_center()
+                .gap(px(8.))
+                .py(px(16.))
+                .border_b(px(0.5))
+                .border_color(p.alias_border_l2)
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
+                        .pr(px(48.))
+                        .child(
+                            truncated(self.t("title"))
+                                .text_size(px(14.))
+                                .line_height(px(22.))
+                                .text_color(p.alias_label_primary),
+                        )
+                        .child(
+                            truncated(self.t("description"))
+                                .text_color(p.alias_label_tertiary)
+                                .text_size(px(12.))
+                                .line_height(px(18.)),
+                        ),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .h(px(36.))
+                        .items_center()
+                        .gap(px(12.))
+                        .px(px(14.))
+                        .rounded(px(12.))
+                        .bg(p.alias_bg_module_platform)
+                        .text_size(px(14.))
+                        .line_height(px(22.))
+                        .text_color(p.alias_label_dimmed)
+                        .child(fallback)
+                        .child(icon("chevron-down-outline").size(14.)),
+                );
         };
         let selected = self
             .pending
@@ -261,32 +308,50 @@ impl Render for Picker {
             "read-only" | "workspace-write" | super::FULL_ACCESS | AUTO_REVIEW
         );
         let compact = matches!(self.surface, Surface::Session { compact: true, .. });
-        let trigger = div()
-            .flex()
-            .h(px(28.))
-            .max_w(px(220.))
-            .min_w_0()
-            .items_center()
-            .gap(px(4.))
-            .pl(px(12.))
-            .pr(px(4.))
-            .rounded(px(8.))
-            .text_size(px(13.))
-            .line_height(px(20.))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(p.alias_label_secondary)
-            .when(builtin, |row| row.child(icon("shield-outline").size(16.)))
-            .when(!builtin || !compact, |row| {
-                row.child(truncated(self.label(current)))
-            })
-            .child(
-                icon(if self.open {
-                    "chevron-up-outline"
-                } else {
-                    "chevron-down-outline"
+        let chevron = icon(if self.open {
+            "chevron-up-outline"
+        } else {
+            "chevron-down-outline"
+        })
+        .size(14.);
+        let trigger = if matches!(self.surface, Surface::Settings { .. }) {
+            // Settings `.selector` pill: taller module-platform control with
+            // symmetric padding and no permission glyph.
+            div()
+                .flex()
+                .h(px(36.))
+                .min_w_0()
+                .items_center()
+                .gap(px(12.))
+                .px(px(14.))
+                .rounded(px(12.))
+                .bg(p.alias_bg_module_platform)
+                .text_size(px(14.))
+                .line_height(px(22.))
+                .text_color(p.alias_label_primary)
+                .child(truncated(self.label(current)))
+                .child(chevron)
+        } else {
+            div()
+                .flex()
+                .h(px(28.))
+                .max_w(px(220.))
+                .min_w_0()
+                .items_center()
+                .gap(px(4.))
+                .pl(px(12.))
+                .pr(px(4.))
+                .rounded(px(8.))
+                .text_size(px(13.))
+                .line_height(px(20.))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(p.alias_label_secondary)
+                .when(builtin, |row| row.child(icon("shield-outline").size(16.)))
+                .when(!builtin || !compact, |row| {
+                    row.child(truncated(self.label(current)))
                 })
-                .size(14.),
-            );
+                .child(div().text_color(p.alias_label_caption).child(chevron))
+        };
         let mut shell = div()
             .id("permission-picker")
             .relative()
@@ -322,21 +387,33 @@ impl Render for Picker {
                 trigger,
                 "permission-trigger",
                 Action::Toggle,
-                !choices.writable || self.pending.is_some() || self.confirmation.is_some(),
+                !choices.writable
+                    || self.pending.is_some()
+                    || self.confirmation.is_some()
+                    || (matches!(self.surface, Surface::Settings { .. }) && options.is_empty()),
                 cx,
             ));
         if self.open {
+            // The session picker opens upward from the composer; the settings
+            // row menu drops downward end-aligned like the shared Menu.
+            let settings_surface = matches!(self.surface, Surface::Settings { .. });
             let panel = div()
                 .absolute()
-                .bottom_full()
-                .left_0()
+                .when(!settings_surface, |panel| panel.bottom_full())
+                .when(settings_surface, |panel| panel.top_full().right_0())
+                .when(!settings_surface, |panel| panel.left_0())
                 .w(px(260.))
                 .p(px(4.))
                 .rounded(px(12.))
                 .bg(p.specific_menu)
                 .shadow(shadow.clone())
                 .children(options.iter().enumerate().map(|(index, preset)| {
-                    let description = if preset.value == AUTO_REVIEW {
+                    // Badge and detail copy belong to the session surface; the
+                    // settings menu rows carry only label and selection mark.
+                    let session_surface = matches!(self.surface, Surface::Session { .. });
+                    let description = if !session_surface {
+                        None
+                    } else if preset.value == AUTO_REVIEW {
                         Some(self.t("auto.description"))
                     } else {
                         preset.description.as_deref()
@@ -364,11 +441,20 @@ impl Render for Picker {
                                         .gap(px(4.))
                                         .items_center()
                                         .child(truncated(self.label(preset)).text_size(px(13.)))
-                                        .when(preset.value == AUTO_REVIEW, |row| {
-                                            row.child(
-                                                div().text_size(px(8.)).child(self.t("auto.badge")),
-                                            )
-                                        }),
+                                        .when(
+                                            preset.value == AUTO_REVIEW && session_surface,
+                                            |row| {
+                                                row.child(
+                                                    div()
+                                                        .flex_none()
+                                                        .text_size(px(8.))
+                                                        .line_height(px(10.))
+                                                        .font_weight(FontWeight::MEDIUM)
+                                                        .text_color(p.alias_label_tertiary)
+                                                        .child(self.t("auto.badge")),
+                                                )
+                                            },
+                                        ),
                                 )
                                 .children(description.map(|description| {
                                     div()
@@ -480,18 +566,29 @@ impl Render for Picker {
                 .flex()
                 .justify_between()
                 .items_center()
-                .gap(px(12.))
+                .gap(px(8.))
+                .py(px(16.))
+                .border_b(px(0.5))
+                .border_color(p.alias_border_l2)
                 .child(
                     div()
                         .flex_1()
                         .min_w_0()
                         .flex()
                         .flex_col()
-                        .child(truncated(self.t("title")).text_color(p.alias_label_primary))
+                        .gap(px(4.))
+                        .pr(px(48.))
+                        .child(
+                            truncated(self.t("title"))
+                                .text_size(px(14.))
+                                .line_height(px(22.))
+                                .text_color(p.alias_label_primary),
+                        )
                         .child(
                             truncated(self.t("description"))
                                 .text_color(p.alias_label_tertiary)
-                                .text_size(px(12.)),
+                                .text_size(px(12.))
+                                .line_height(px(18.)),
                         ),
                 )
                 .child(row)
