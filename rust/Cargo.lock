@@ -5382,6 +5382,8 @@ dependencies = [
  "dsh-core",
  "dsh-prelude",
  "dsh-session-session-format",
+ "dsh-session-session-format-catalog",
+ "dsh-session-session-format-v3-to-v4",
  "dsh-session-session-persistence",
  "serde",
  "serde_json",

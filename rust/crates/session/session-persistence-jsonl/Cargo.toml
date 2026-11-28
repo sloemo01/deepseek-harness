@@ -12,6 +12,8 @@ dsh-core = { path = "../../core" }
 dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
 dsh-session-session-format = { path = "../session-format" }
+dsh-session-session-format-catalog = { path = "../session-format-catalog" }
+dsh-session-session-format-v3-to-v4 = { path = "../session-format-v3-to-v4" }
 dsh-session-session-persistence = { path = "../session-persistence" }
 serde = { workspace = true }
 serde_json = { workspace = true }

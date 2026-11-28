@@ -30,11 +30,25 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, Weak};
 
+use crate::migration_generation::{
+    JsonlGenerationError, JsonlGenerationFormatAdapter, PreparedJsonlMigration,
+    prepare_jsonl_migration, read_decoded_jsonl_source,
+};
 use crate::{
     JsonlCompression, JsonlPhysicalIdentity, SessionLogScanner, decode_header_line,
     encode_event_lines, encode_header_line, generation_log_filename, generation_log_path, log_path,
     parse_generation_log_filename, project_dir, scan_log, session_dir,
 };
+use dsh_session_session_format::generation::SessionFormatRecovery as CatalogRecovery;
+use dsh_session_session_format::units::u034a::{
+    SessionFormatHeaderReadResult, SessionFormatRestore, SessionFormatRestoreOptions,
+    SessionFormatRestoreValidation,
+};
+use dsh_session_session_format_catalog::units::u030c::assembly::{
+    create_session_format_catalog_with_children, historical_session_format_catalog,
+    session_format_catalog,
+};
+use dsh_session_session_format_v3_to_v4::units::u034b::historical_child_catalog_source;
 
 /// Backend plugin label exported by the TypeScript module.
 pub const NAME: &str = "session-persistence-jsonl";
@@ -522,9 +536,62 @@ impl From<StoredLogBase> for CurrentStoredLog {
     }
 }
 
+/// A migrated historical generation retained until an explicit write open publishes it.
+struct PreparedStoredLog {
+    meta: SessionHeader,
+    event_state: SessionSeedEventState,
+    events: Vec<EventEnvelope>,
+    inherited_event_count: SessionLogOffset,
+    revision: SessionPersistenceRevision,
+    validate_related_sources: Arc<dyn Fn() -> Result<(), JsonlGenerationError> + Send + Sync>,
+    publication_source: ResolvedJsonlGeneration,
+    prepared: PreparedJsonlMigration,
+}
+
+impl std::fmt::Debug for PreparedStoredLog {
+    fn fmt(&self, output: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        output
+            .debug_struct("PreparedStoredLog")
+            .field("meta", &self.meta)
+            .field("revision", &self.revision)
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Debug, Clone)]
 enum StoredLog {
     Current(CurrentStoredLog),
+    Prepared(Arc<PreparedStoredLog>),
+}
+
+impl StoredLog {
+    fn meta(&self) -> &SessionHeader {
+        match self {
+            Self::Current(current) => &current.meta,
+            Self::Prepared(prepared) => &prepared.meta,
+        }
+    }
+
+    fn event_state(&self) -> SessionSeedEventState {
+        match self {
+            Self::Current(current) => current.event_state,
+            Self::Prepared(prepared) => prepared.event_state,
+        }
+    }
+
+    fn events(&self) -> &[EventEnvelope] {
+        match self {
+            Self::Current(current) => &current.events,
+            Self::Prepared(prepared) => &prepared.events,
+        }
+    }
+
+    fn inherited_event_count(&self) -> SessionLogOffset {
+        match self {
+            Self::Current(current) => current.inherited_event_count,
+            Self::Prepared(prepared) => prepared.inherited_event_count,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -555,6 +622,302 @@ struct TrackerInner {
     writers: HashMap<String, WriterEntry>,
     pending: HashMap<String, PendingSession>,
     counter: u64,
+}
+
+/// Format adapter binding the first-party migration catalog, preloaded with one
+/// parent's historical child facts, to generation preparation.
+struct CatalogMigrationFormat {
+    children: Vec<Value>,
+}
+
+impl JsonlGenerationFormatAdapter for CatalogMigrationFormat {
+    fn current_version(&self) -> u64 {
+        session_format_catalog().current_version()
+    }
+
+    fn create_restore(
+        &self,
+        header: &Value,
+    ) -> Result<Box<dyn SessionFormatRestore>, dsh_session_session_format::SessionFormatError> {
+        create_session_format_catalog_with_children(self.children.clone()).create_restore(
+            header,
+            SessionFormatRestoreOptions {
+                recovery: CatalogRecovery::Recoverable,
+                validation: SessionFormatRestoreValidation::Transformed,
+            },
+        )
+    }
+
+    fn encode_header(
+        &self,
+        header: &dsh_session_session_format::units::u034a::SessionFormatHeader,
+        inherited_event_count: u64,
+    ) -> Result<Value, dsh_session_session_format::SessionFormatError> {
+        session_format_catalog()
+            .encode_current_header(header, inherited_event_count)
+            .map(Value::Object)
+    }
+
+    fn encode_event(
+        &self,
+        event: &dsh_session_session_format::units::u034a::SessionFormatEvent,
+    ) -> Result<Value, dsh_session_session_format::SessionFormatError> {
+        session_format_catalog()
+            .encode_current_event(event)
+            .map(Value::Object)
+    }
+}
+
+/// Format adapter for decoding related historical children without publication.
+struct CatalogFactsFormat {
+    historical: bool,
+}
+
+impl JsonlGenerationFormatAdapter for CatalogFactsFormat {
+    fn current_version(&self) -> u64 {
+        session_format_catalog().current_version()
+    }
+
+    fn create_restore(
+        &self,
+        header: &Value,
+    ) -> Result<Box<dyn SessionFormatRestore>, dsh_session_session_format::SessionFormatError> {
+        let catalog = if self.historical {
+            historical_session_format_catalog()
+        } else {
+            session_format_catalog()
+        };
+        catalog.create_restore(
+            header,
+            SessionFormatRestoreOptions {
+                recovery: CatalogRecovery::Recoverable,
+                validation: SessionFormatRestoreValidation::Current,
+            },
+        )
+    }
+
+    fn encode_header(
+        &self,
+        header: &dsh_session_session_format::units::u034a::SessionFormatHeader,
+        inherited_event_count: u64,
+    ) -> Result<Value, dsh_session_session_format::SessionFormatError> {
+        session_format_catalog()
+            .encode_current_header(header, inherited_event_count)
+            .map(Value::Object)
+    }
+
+    fn encode_event(
+        &self,
+        event: &dsh_session_session_format::units::u034a::SessionFormatEvent,
+    ) -> Result<Value, dsh_session_session_format::SessionFormatError> {
+        session_format_catalog()
+            .encode_current_event(event)
+            .map(Value::Object)
+    }
+}
+
+/// Per-parent supplemental facts and the source checks required before serving
+/// or publishing them. Mirrors `catalog-migration.ts`.
+struct PreparedCatalogFacts {
+    facts: Vec<Value>,
+    failures: Vec<(PathBuf, String)>,
+    witnesses: Vec<(PathBuf, JsonlPhysicalIdentity)>,
+}
+
+impl PreparedCatalogFacts {
+    /// Resolves while every inspected child still has the captured physical revision.
+    fn validate(&self) -> Result<(), JsonlGenerationError> {
+        for (path, identity) in &self.witnesses {
+            let metadata = std::fs::metadata(path).map_err(JsonlGenerationError::Io)?;
+            let current = identity_from_metadata(&metadata);
+            if !identity_equal(&current, identity) {
+                return Err(JsonlGenerationError::SourceChanged(
+                    crate::migration_generation::JsonlGenerationSourceChangedError {
+                        path: path.clone(),
+                    },
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Collect each related child's own descriptor through existing historical codecs.
+fn prepare_catalog_facts(
+    parent_id: &SessionId,
+    sources: &[(SessionHeader, PathBuf)],
+    compression: JsonlCompression,
+) -> Result<PreparedCatalogFacts, SessionPersistenceError> {
+    let mut facts = Vec::new();
+    let mut failures = Vec::new();
+    let mut witnesses = Vec::new();
+    for (header, path) in sources {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return Err(unsupported(
+                format!(
+                    "unrecognized historical child generation {}",
+                    path.display()
+                ),
+                Some(path.clone()),
+            ));
+        };
+        let Some(version) = parse_generation_log_filename(name, compression) else {
+            return Err(unsupported(
+                format!(
+                    "unrecognized historical child generation {}",
+                    path.display()
+                ),
+                Some(path.clone()),
+            ));
+        };
+        let stat_identity = identity_from_metadata(&std::fs::metadata(path)?);
+        witnesses.push((path.clone(), stat_identity));
+        let unavailable = serde_json::json!({
+            "childId": header.id.as_str(),
+            "childCreatedAt": header.created_at,
+            "descriptorCount": 0,
+            "descriptor": Value::Null,
+            "sourcePath": path.to_string_lossy(),
+        });
+        let format = CatalogFactsFormat {
+            historical: version <= 3,
+        };
+        let restored = match read_decoded_jsonl_source(path, version, compression, &format, None) {
+            Ok(restored) => restored,
+            Err(error) => {
+                failures.push((path.clone(), error.to_string()));
+                facts.push(unavailable);
+                continue;
+            }
+        };
+        let (artifact, identity) = restored;
+        if let Some(witness) = witnesses.last_mut() {
+            witness.1 = identity;
+        }
+        // The restored artifact must still be the child the parent corpus listed.
+        let artifact_header = &artifact.header;
+        let identity_matches = artifact_header.get("id").and_then(Value::as_str)
+            == Some(header.id.as_str())
+            && artifact_header.get("createdAt").and_then(Value::as_u64) == Some(header.created_at)
+            && artifact_header.get("parentSession").and_then(Value::as_str)
+                == Some(parent_id.as_str())
+            && artifact_header.get("origin").and_then(Value::as_str) == Some("subagent")
+            && ["cwd", "isSeeded", "delegationDepth", "agentPreset"]
+                .iter()
+                .all(|key| {
+                    let expected = match *key {
+                        "cwd" => header.cwd.clone().map_or(Value::Null, Value::String),
+                        "isSeeded" => Value::Bool(header.is_seeded),
+                        "delegationDepth" => header
+                            .delegation_depth
+                            .map_or(Value::Null, |depth| Value::from(depth)),
+                        "agentPreset" => header
+                            .agent_preset
+                            .clone()
+                            .map_or(Value::Null, Value::String),
+                        _ => Value::Null,
+                    };
+                    let actual = artifact_header.get(*key).cloned().unwrap_or(Value::Null);
+                    actual == expected
+                        || (!artifact_header.contains_key(*key) && expected == Value::Null)
+                });
+        if !identity_matches {
+            return Err(generation_source_changed_error(path));
+        }
+        match historical_child_catalog_source(&artifact) {
+            Ok(fact) => {
+                let mut fact = Value::Object(fact);
+                fact.as_object_mut().expect("fact object").insert(
+                    "sourcePath".into(),
+                    Value::String(path.to_string_lossy().into_owned()),
+                );
+                facts.push(fact);
+            }
+            Err(error) => {
+                failures.push((path.clone(), error.to_string()));
+                facts.push(unavailable);
+            }
+        }
+    }
+    Ok(PreparedCatalogFacts {
+        facts,
+        failures,
+        witnesses,
+    })
+}
+
+fn related_facts(facts: &Arc<PreparedCatalogFacts>) -> Vec<Value> {
+    facts.facts.clone()
+}
+
+fn jsonl_io_error(error: SessionPersistenceError) -> JsonlGenerationError {
+    JsonlGenerationError::Persistence(error)
+}
+
+fn generation_source_changed_error(path: &Path) -> SessionPersistenceError {
+    corruption(format!(
+        "historical session generation changed during migration: \"{}\"",
+        path.display()
+    ))
+}
+
+/// Convert format-catalog string identities to current branded Session metadata.
+fn current_header(
+    header: &dsh_session_session_format::units::u034a::SessionFormatHeader,
+) -> Result<SessionHeader, SessionPersistenceError> {
+    let version = header.get("version").and_then(Value::as_u64).unwrap_or(0);
+    if version != u64::from(SESSION_FORMAT_VERSION) {
+        return Err(corruption(format!(
+            "format catalog returned non-current logical header v{version}"
+        )));
+    }
+    let id = header
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| corruption("format catalog header id must be a string"))?;
+    let created_at = header
+        .get("createdAt")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| corruption("format catalog header createdAt must be a count"))?;
+    let is_seeded = header
+        .get("isSeeded")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let origin = match header.get("origin").and_then(Value::as_str) {
+        Some("subagent") => Some(dsh_core::session_header::SessionOrigin::Subagent),
+        _ => None,
+    };
+    Ok(SessionHeader {
+        version: SESSION_FORMAT_VERSION,
+        id: SessionId::from(id),
+        created_at,
+        is_seeded,
+        cwd: header.get("cwd").and_then(Value::as_str).map(str::to_owned),
+        parent_session: header
+            .get("parentSession")
+            .and_then(Value::as_str)
+            .map(SessionId::from),
+        origin,
+        delegation_depth: header
+            .get("delegationDepth")
+            .and_then(Value::as_u64)
+            .or(Some(0)),
+        agent_preset: header
+            .get("agentPreset")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+    })
+}
+
+/// Convert one migrated format-catalog event row into a typed envelope.
+fn current_event(
+    event: &dsh_session_session_format::units::u034a::SessionFormatEvent,
+) -> Result<EventEnvelope, SessionPersistenceError> {
+    serde_json::from_value(Value::Object(event.clone())).map_err(|error| {
+        corruption(format!(
+            "format catalog returned an event outside the installed Session vocabulary: {error}"
+        ))
+    })
 }
 
 /// In-process bookkeeping: one writer claim and the created-but-unmaterialized
@@ -1201,9 +1564,9 @@ impl JsonlSessionPersistence {
         let stored = self.require_stored_log(id).await?;
         Ok(PreparedLegacySession {
             snapshot: LegacySessionSnapshot {
-                header: stored.meta.clone(),
-                inherited_event_count: stored.inherited_event_count,
-                events: stored.events.clone(),
+                header: stored.meta().clone(),
+                inherited_event_count: stored.inherited_event_count(),
+                events: stored.events().to_vec(),
             },
         })
     }
@@ -1226,21 +1589,34 @@ impl JsonlSessionPersistence {
     async fn require_stored_log(
         &self,
         id: &SessionId,
-    ) -> Result<CurrentStoredLog, SessionPersistenceError> {
+    ) -> Result<StoredLog, SessionPersistenceError> {
         let selected = self
             .find_log(id)?
             .ok_or_else(|| SessionPersistenceError::NotFound {
                 session_id: id.clone(),
             })?;
         if selected.source_version < u64::from(SESSION_FORMAT_VERSION) {
-            return Err(unsupported(
-                format!(
-                    "{}; historical migration requires the Session format catalog integration hook (raw log: {})",
-                    session_format_version_refusal(id.as_str(), selected.source_version),
-                    selected.source_path.display()
-                ),
-                Some(selected.source_path),
-            ));
+            let source_revision = file_revision(&identity_from_metadata(&fs::metadata(
+                &selected.source_path,
+            )?));
+            let memoized = self
+                .inner
+                .cold_log_memo
+                .lock()
+                .expect("jsonl memo mutex poisoned")
+                .get(id.as_str())
+                .cloned();
+            if let Some(StoredLog::Prepared(memoized)) = memoized
+                && memoized.revision == source_revision
+            {
+                if let Err(error) = (memoized.validate_related_sources)() {
+                    self.invalidate_stored_log(id);
+                    return Err(self.generation_failure(id, &selected, error));
+                }
+                self.memoize_stored_log(id, StoredLog::Prepared(memoized.clone()));
+                return Ok(StoredLog::Prepared(memoized));
+            }
+            return self.prepare_stored_migration(id, &selected).await;
         }
         if selected.source_version > u64::from(SESSION_FORMAT_VERSION) {
             return Err(unsupported(
@@ -1266,10 +1642,261 @@ impl JsonlSessionPersistence {
             && memoized.revision == probe
         {
             self.memoize_stored_log(id, StoredLog::Current(memoized.clone()));
-            return Ok(memoized);
+            return Ok(StoredLog::Current(memoized));
         }
         let (bytes, identity) = read_stable_jsonl_file(&selected.source_path)?;
         self.decode_stored_log(&selected.source_path, id, &bytes, file_revision(&identity))
+            .map(StoredLog::Current)
+    }
+
+    /// Decode one historical generation through the format catalog without
+    /// publishing a successor. Mirrors `prepareStoredMigration`.
+    async fn prepare_stored_migration(
+        &self,
+        id: &SessionId,
+        selected: &ResolvedJsonlGeneration,
+    ) -> Result<StoredLog, SessionPersistenceError> {
+        let prepared_result = self.prepare_jsonl_migration_for(id, selected).await;
+        let (prepared, validate_related_sources) = match prepared_result {
+            Ok(value) => value,
+            Err(error) => return Err(self.generation_failure(id, selected, error)),
+        };
+        let meta = current_header(&prepared.artifact.header)?;
+        assert_stored_id(id, &meta)?;
+        let mut events = Vec::with_capacity(prepared.artifact.events.len());
+        for event in &prepared.artifact.events {
+            events.push(current_event(event)?);
+        }
+        validate_stored_events(
+            &meta,
+            &events,
+            Some(SessionLocation {
+                kind: "jsonl".into(),
+                path: selected.source_path.clone(),
+            }),
+        )?;
+        let stored = Arc::new(PreparedStoredLog {
+            meta,
+            event_state: SessionSeedEventState::Frozen,
+            events,
+            inherited_event_count: SessionLogOffset::try_from(
+                prepared.artifact.inherited_event_count,
+            )
+            .unwrap_or(SessionLogOffset::ZERO),
+            revision: file_revision(&prepared.source_identity),
+            validate_related_sources,
+            publication_source: selected.clone(),
+            prepared,
+        });
+        self.memoize_stored_log(id, StoredLog::Prepared(stored.clone()));
+        Ok(StoredLog::Prepared(stored))
+    }
+
+    /// Collect child facts and prepare the catalog-bound migration, producing
+    /// the revalidation closure shared by preparation and publication.
+    async fn prepare_jsonl_migration_for(
+        &self,
+        id: &SessionId,
+        selected: &ResolvedJsonlGeneration,
+    ) -> Result<
+        (
+            PreparedJsonlMigration,
+            Arc<dyn Fn() -> Result<(), JsonlGenerationError> + Send + Sync>,
+        ),
+        JsonlGenerationError,
+    > {
+        let compression = self.inner.compression;
+        let sources: Vec<(SessionHeader, PathBuf)> = self
+            .list_artifacts()
+            .map_err(jsonl_io_error)?
+            .0
+            .into_iter()
+            .filter(|artifact| {
+                artifact.header.origin == Some(dsh_core::session_header::SessionOrigin::Subagent)
+                    && artifact.header.parent_session.as_ref() == Some(id)
+            })
+            .map(|artifact| (artifact.header, artifact.path))
+            .collect();
+        let related = prepare_catalog_facts(id, &sources, compression)
+            .map_err(|error| JsonlGenerationError::Persistence(error))?;
+        for (path, failure) in &related.failures {
+            eprintln!(
+                "{NAME}: session \"{id}\" catalog retained a child with unknown descriptor (raw log: {}): {failure}",
+                path.display()
+            );
+        }
+        let mut membership: Vec<String> = sources
+            .iter()
+            .map(|(_, path)| path.to_string_lossy().into_owned())
+            .collect();
+        membership.sort();
+        let witnesses = Arc::new(related);
+        let witnesses_validate = witnesses.clone();
+        let service = self.clone();
+        let id_for_closure = id.clone();
+        let validate_related_sources: Arc<
+            dyn Fn() -> Result<(), JsonlGenerationError> + Send + Sync,
+        > = Arc::new(move || {
+            let current_sources: Vec<String> = service
+                .list_artifacts()
+                .map_err(|error| JsonlGenerationError::Persistence(error))?
+                .0
+                .into_iter()
+                .filter(|artifact| {
+                    artifact.header.origin
+                        == Some(dsh_core::session_header::SessionOrigin::Subagent)
+                        && artifact.header.parent_session.as_ref() == Some(&id_for_closure)
+                })
+                .map(|artifact| artifact.path.to_string_lossy().into_owned())
+                .collect();
+            let mut current = current_sources;
+            current.sort();
+            let before: HashSet<&String> = membership.iter().collect();
+            let after: HashSet<&String> = current.iter().collect();
+            let changed = current
+                .iter()
+                .find(|path| !before.contains(path))
+                .or_else(|| membership.iter().find(|path| !after.contains(path)));
+            if let Some(changed) = changed {
+                return Err(JsonlGenerationError::SourceChanged(
+                    crate::migration_generation::JsonlGenerationSourceChangedError {
+                        path: PathBuf::from(changed),
+                    },
+                ));
+            }
+            let _ = &witnesses_validate;
+            witnesses_validate.validate()
+        });
+
+        let format = Arc::new(CatalogMigrationFormat {
+            children: related_facts(&witnesses),
+        });
+        let service_for_header = self.clone();
+        let selected_for_header = selected.clone();
+        let id_for_header = id.clone();
+        let validate_historical_header: Arc<
+            dyn Fn(&Value) -> Result<(), JsonlGenerationError> + Send + Sync,
+        > = Arc::new(move |header_value| {
+            service_for_header
+                .validate_source_identity(&selected_for_header, header_value, &id_for_header)
+                .map_err(JsonlGenerationError::Persistence)
+        });
+        let prepared =
+            prepare_jsonl_migration(crate::migration_generation::PrepareJsonlMigrationOptions {
+                source_path: selected.source_path.clone(),
+                source_version: selected.source_version,
+                current_path: selected.current_path.clone(),
+                compression,
+                format,
+                validate_historical_header: Some(validate_historical_header),
+                validate_related_sources: Some(validate_related_sources.clone()),
+                signal: None,
+            })?;
+        Ok((prepared, validate_related_sources))
+    }
+
+    /// Validate one selected historical header's identity before any migration write.
+    fn validate_source_identity(
+        &self,
+        selected: &ResolvedJsonlGeneration,
+        header_value: &Value,
+        expected_id: &SessionId,
+    ) -> Result<(), SessionPersistenceError> {
+        let result = session_format_catalog().read_header(header_value);
+        let header = match result {
+            SessionFormatHeaderReadResult::Current { header, .. }
+            | SessionFormatHeaderReadResult::MigrationRequired { header, .. } => header,
+            _ => return Ok(()),
+        };
+        let meta = current_header(&header)?;
+        self.assert_stored_identity(
+            &selected.source_path,
+            selected.source_version,
+            &meta,
+            Some(expected_id),
+        )
+    }
+
+    /// Publish a prepared historical log before granting write access.
+    async fn publish_stored_migration(
+        &self,
+        id: &SessionId,
+        stored: &Arc<PreparedStoredLog>,
+    ) -> Result<CurrentStoredLog, SessionPersistenceError> {
+        let identity = match stored.prepared.publish().await {
+            Ok(identity) => identity,
+            Err(error) => {
+                let still_memoized = self
+                    .inner
+                    .cold_log_memo
+                    .lock()
+                    .expect("jsonl memo mutex poisoned")
+                    .get(id.as_str())
+                    .is_some_and(|memoized| match memoized {
+                        StoredLog::Prepared(memoized) => Arc::ptr_eq(memoized, stored),
+                        _ => false,
+                    });
+                if still_memoized {
+                    self.invalidate_stored_log(id);
+                }
+                return Err(self.generation_failure(
+                    id,
+                    &stored.publication_source,
+                    match Arc::try_unwrap(error) {
+                        Ok(error) => error,
+                        Err(shared) => {
+                            JsonlGenerationError::Persistence(corruption(shared.to_string()))
+                        }
+                    },
+                ));
+            }
+        };
+        let published = CurrentStoredLog {
+            meta: stored.meta.clone(),
+            event_state: stored.event_state,
+            events: stored.events.clone(),
+            torn_truncate_to: None,
+            recovered_tail: Vec::new(),
+            inherited_event_count: stored.inherited_event_count,
+            revision: file_revision(&identity),
+        };
+        self.memoize_stored_log(id, StoredLog::Current(published.clone()));
+        Ok(published)
+    }
+
+    /// Translate generation-layer failures into the persistence seam's error vocabulary.
+    fn generation_failure(
+        &self,
+        id: &SessionId,
+        selected: &ResolvedJsonlGeneration,
+        error: JsonlGenerationError,
+    ) -> SessionPersistenceError {
+        match error {
+            JsonlGenerationError::UnsupportedMigration(unsupported_migration) => unsupported(
+                format!(
+                    "{}; source v{} artifact remains unchanged (raw log: {})",
+                    unsupported_migration.reason,
+                    unsupported_migration.from_version,
+                    selected.source_path.display()
+                ),
+                Some(selected.source_path.clone()),
+            ),
+            JsonlGenerationError::SourceChanged(changed) => {
+                corruption(format!("session \"{id}\": {}", changed))
+            }
+            JsonlGenerationError::Persistence(error) => error,
+            JsonlGenerationError::Format(error) => corruption(format!(
+                "session \"{id}\": stored log is corrupt: {error} (raw log: {})",
+                selected.source_path.display()
+            )),
+            JsonlGenerationError::TargetConflict(conflict) => {
+                corruption(format!("session \"{id}\": {conflict}"))
+            }
+            JsonlGenerationError::Io(error) => SessionPersistenceError::Io(error),
+            JsonlGenerationError::Cancelled => {
+                corruption(format!("session \"{id}\": migration preparation aborted"))
+            }
+        }
     }
 
     /// Read, parse, and validate one stored current-generation log.
@@ -2343,20 +2970,20 @@ impl SessionPersistence for JsonlSessionPersistence {
             }
             let stored = self.require_stored_log(id).await?;
             let primed = StoredEvents {
-                event_state: stored.event_state,
-                events: stored.events.clone(),
+                event_state: stored.event_state(),
+                events: stored.events().to_vec(),
             };
             let handle = JsonlSessionHandle::new(
                 self.clone(),
                 id.clone(),
-                stored.meta.clone(),
+                stored.meta().clone(),
                 access,
                 HandleState {
                     cursor: 0,
                     materialized: true,
                     torn_truncate_to: None,
                     recovered_tail: None,
-                    inherited_event_count: stored.inherited_event_count,
+                    inherited_event_count: stored.inherited_event_count(),
                     primed: Some(primed),
                     lease: None,
                     closed: false,
@@ -2384,6 +3011,13 @@ impl SessionPersistence for JsonlSessionPersistence {
                 .ok_or_else(|| corruption("session log has no parent directory"))?;
             lease = Some(SessionWriteLease::acquire(dir, id)?);
             let stored = self.require_stored_log(id).await?;
+            // Historical migrations are published only now, under write ownership.
+            let stored = match stored {
+                StoredLog::Current(current) => current,
+                StoredLog::Prepared(prepared) => {
+                    self.publish_stored_migration(id, &prepared).await?
+                }
+            };
             let primed = StoredEvents {
                 event_state: stored.event_state,
                 events: stored.events.clone(),

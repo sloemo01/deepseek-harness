@@ -24,8 +24,8 @@ use dsh_session_session_format_v1_to_v2::units::u042c::{
     ReleasedV2SessionFormatCodec, SessionFormatV1ToV2Migration,
 };
 use dsh_session_session_format_v2_to_v3::units::u027a::catalog::{
-    ReleasedV3SessionFormatCodec, SessionFormatV2ToV3Migration, assert_released_v3_header,
-    released_v3_session_format_codec, restore_released_v3_artifact,
+    SessionFormatV2ToV3Migration, assert_released_v3_header, released_v3_session_format_codec,
+    restore_released_v3_artifact,
 };
 use dsh_session_session_format_v3_to_v4::units::u034b::migration::assert_released_v4_header;
 use dsh_session_session_format_v3_to_v4::units::u034b::{
