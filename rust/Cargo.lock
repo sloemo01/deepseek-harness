@@ -3956,7 +3956,10 @@ dependencies = [
 name = "dsh-session-session-telemetry"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core",
  "dsh-prelude",
+ "serde",
 ]
 
 [[package]]

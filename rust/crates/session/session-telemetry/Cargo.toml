@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-core = { path = "../../core" }
+dsh-cordis = { path = "../../cordis" }
+serde.workspace = true
