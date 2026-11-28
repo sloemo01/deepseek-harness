@@ -506,7 +506,7 @@ pub async fn dispatch_deepseek_web<T>(
             Err(ReadFailure::Body(_)) => Vec::new(),
         };
         let mut message = format!("DeepSeek API error (HTTP {})", status.as_u16());
-        if let Ok(body) = serde_json::from_slice::<Value>(&bytes)
+        if let Ok(body) = serde_json::from_slice::<Value>(json_bytes(&bytes))
             && body.is_object()
         {
             let detail = match body.get("error") {
@@ -537,7 +537,7 @@ pub async fn dispatch_deepseek_web<T>(
             ));
         }
     };
-    let payload: Value = serde_json::from_slice(&bytes).map_err(|error| {
+    let payload: Value = serde_json::from_slice(json_bytes(&bytes)).map_err(|error| {
         search_endpoint_error(
             &guidance,
             &endpoint,
@@ -554,6 +554,10 @@ pub async fn dispatch_deepseek_web<T>(
             search_endpoint_error(&guidance, &endpoint, &error.message)
         }
     })
+}
+
+fn json_bytes(bytes: &[u8]) -> &[u8] {
+    bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)
 }
 
 enum ReadFailure {

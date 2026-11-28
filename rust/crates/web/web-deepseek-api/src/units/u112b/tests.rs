@@ -21,6 +21,7 @@ struct FixtureCandidate {
     resolve_calls: AtomicUsize,
     configured_calls: AtomicUsize,
     reject_calls: Arc<AtomicUsize>,
+    revoked: Option<CancellationToken>,
 }
 
 impl FixtureCandidate {
@@ -34,6 +35,7 @@ impl FixtureCandidate {
             resolve_calls: AtomicUsize::new(0),
             configured_calls: AtomicUsize::new(0),
             reject_calls: Arc::new(AtomicUsize::new(0)),
+            revoked: None,
         }
     }
 
@@ -47,7 +49,13 @@ impl FixtureCandidate {
             resolve_calls: AtomicUsize::new(0),
             configured_calls: AtomicUsize::new(0),
             reject_calls: Arc::new(AtomicUsize::new(0)),
+            revoked: None,
         }
+    }
+
+    fn with_revoked(mut self, revoked: CancellationToken) -> Self {
+        self.revoked = Some(revoked);
+        self
     }
 }
 
@@ -96,7 +104,7 @@ impl DeepSeekWebCredentialCandidate for FixtureCandidate {
                     Ok(())
                 })
             })),
-            revoked: None,
+            revoked: self.revoked.clone(),
         }))
     }
 }
@@ -396,6 +404,96 @@ async fn credential_order_misconfiguration_and_readiness_stop_at_first_failure()
     .unwrap_err();
     assert_eq!(error.code, "WEB_PROVIDER_CREDENTIAL_MISSING");
     assert_eq!(error.message, "missing fixture");
+}
+
+#[tokio::test]
+async fn credential_withdrawal_interrupts_a_pending_request_as_provider_failure() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let endpoint = format!("http://{}/search", listener.local_addr().unwrap());
+    let (received, wait_received) = tokio::sync::oneshot::channel::<()>();
+    let server = async move {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut bytes = Vec::new();
+        while !bytes.ends_with(b"\r\n\r\n") {
+            bytes.push(stream.read_u8().await.unwrap());
+        }
+        let headers = String::from_utf8(bytes).unwrap().to_ascii_lowercase();
+        let length = headers
+            .lines()
+            .find_map(|line| line.strip_prefix("content-length: "))
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        let mut body = vec![0; length];
+        stream.read_exact(&mut body).await.unwrap();
+        let _ = received.send(());
+        // Keep the response open until the client disconnects after withdrawal.
+        let mut byte = [0];
+        let _ = stream.read(&mut byte).await;
+    };
+    let revoked = CancellationToken::new();
+    let candidate =
+        FixtureCandidate::account(endpoint, "account-token").with_revoked(revoked.clone());
+    let auth = DeepSeekWebAuth {
+        sources: vec![source(candidate)],
+        missing_credential_message: None,
+    };
+    let client = deepseek_web_client().unwrap();
+    let token = CancellationToken::new();
+    let operation = tokio::spawn(async move {
+        dispatch_deepseek_web(
+            &client,
+            &auth,
+            DeepSeekWebRequest::new(
+                json!({"query":"q"}),
+                guidance(Capability::Search, true),
+                |value| Ok(value),
+            ),
+            &token,
+        )
+        .await
+    });
+    let server = tokio::spawn(server);
+    tokio::time::timeout(Duration::from_secs(5), wait_received)
+        .await
+        .unwrap()
+        .unwrap();
+    revoked.cancel();
+    let error = tokio::time::timeout(Duration::from_secs(5), operation)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(error.code, PROVIDER_ERROR);
+    assert_eq!(
+        error.message,
+        "The DeepSeek account signed out before this web request finished. Guide the user to sign in to DeepSeek again; the endpoint does not need changing."
+    );
+    let _ = tokio::time::timeout(Duration::from_secs(5), server).await;
+}
+
+#[tokio::test]
+async fn pre_dispatch_cancellation_starts_neither_resolution_nor_request() {
+    let candidate = FixtureCandidate::api_key("https://api.example/search", "key");
+    let auth = DeepSeekWebAuth {
+        sources: vec![source(candidate)],
+        missing_credential_message: None,
+    };
+    let client = deepseek_web_client().unwrap();
+    let token = CancellationToken::new();
+    token.cancel();
+    let error = dispatch_deepseek_web(
+        &client,
+        &auth,
+        DeepSeekWebRequest::new(json!({}), guidance(Capability::Search, true), |value| {
+            Ok(value)
+        }),
+        &token,
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(error.code, ABORTED);
+    assert_eq!(error.message, "DeepSeek web request aborted");
 }
 
 #[tokio::test]

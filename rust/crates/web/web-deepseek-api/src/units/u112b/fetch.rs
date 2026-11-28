@@ -9,7 +9,7 @@ use serde_json::json;
 use super::description::{FETCH_API_DESCRIPTION, LocalizedDescription};
 use super::transport::{
     DeepSeekWebAuth, DeepSeekWebRequest, deepseek_web_client, dispatch_deepseek_web,
-    has_deepseek_web_credential, invalid_response,
+    has_deepseek_web_credential, invalid_response, is_record,
 };
 
 /// Stable id the Fetch API provider registers under in the fetch registry.
@@ -75,8 +75,12 @@ impl DeepSeekFetchApiProvider {
             json!({"url": requested}),
             options.guidance,
             move |payload| {
-                let Some(content) = payload.get("content").and_then(serde_json::Value::as_str)
-                else {
+                let content = if is_record(&payload) {
+                    payload.get("content").and_then(serde_json::Value::as_str)
+                } else {
+                    None
+                };
+                let Some(content) = content else {
                     return Err(invalid_response());
                 };
                 Ok(FetchResult {
