@@ -442,4 +442,81 @@ mod tests {
         assert!(!inventory.snapshot().read);
         assert!(inventory.snapshot().rows.is_empty());
     }
+    #[dsh_prelude::tokio::test]
+    async fn failed_read_keeps_prior_rows_and_reports_message() {
+        let port = Arc::new(ControlledPort::new());
+        let errors = Arc::new(AtomicUsize::new(0));
+        let inventory = create_cordis_inventory(port.clone(), {
+            let errors = errors.clone();
+            move |_| {
+                errors.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        inventory.refresh();
+        dsh_prelude::tokio::task::yield_now().await;
+        port.starts
+            .lock()
+            .await
+            .remove(0)
+            .send(Ok(vec![row()]))
+            .unwrap();
+        for _ in 0..20 {
+            if inventory.snapshot().read {
+                break;
+            }
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+        inventory.refresh();
+        dsh_prelude::tokio::task::yield_now().await;
+        port.starts
+            .lock()
+            .await
+            .remove(0)
+            .send(Err(InventoryReadFailure::message("socket closed")))
+            .unwrap();
+        for _ in 0..20 {
+            if inventory.snapshot().error.is_some() {
+                break;
+            }
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+        let snapshot = inventory.snapshot();
+        assert_eq!(snapshot.rows.len(), 1);
+        assert!(snapshot.read);
+        assert_eq!(snapshot.error.as_deref(), Some("socket closed"));
+        assert_eq!(errors.load(Ordering::SeqCst), 1);
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn reset_swallows_a_stale_failure() {
+        let port = Arc::new(ControlledPort::new());
+        let errors = Arc::new(AtomicUsize::new(0));
+        let inventory = create_cordis_inventory(port.clone(), {
+            let errors = errors.clone();
+            move |_| {
+                errors.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+        inventory.refresh();
+        dsh_prelude::tokio::task::yield_now().await;
+        inventory.reset();
+        port.starts
+            .lock()
+            .await
+            .remove(0)
+            .send(Err(InventoryReadFailure::message("socket closed")))
+            .unwrap();
+        dsh_prelude::tokio::task::yield_now().await;
+        assert_eq!(errors.load(Ordering::SeqCst), 0);
+        assert!(!inventory.snapshot().read);
+        assert!(inventory.snapshot().error.is_none());
+    }
+
+    #[test]
+    fn foreign_failure_uses_exact_generic_message() {
+        assert_eq!(
+            InventoryReadFailure::foreign().display_message(),
+            "reading the cordis inventory failed"
+        );
+    }
 }

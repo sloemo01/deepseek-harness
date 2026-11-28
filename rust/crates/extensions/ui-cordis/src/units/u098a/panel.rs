@@ -625,3 +625,132 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod projection_tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+    use crate::units::u098a::events::{
+        CordisDynamicPluginRunId, DynamicCordisActiveRun, SessionId,
+    };
+
+    fn package(id: &str, client: bool) -> DynamicCordisInventoryPackage {
+        DynamicCordisInventoryPackage {
+            package_id: id.into(),
+            name: format!("Name {id}"),
+            purpose: format!("Purpose {id}"),
+            has_host_half: true,
+            has_client_half: client,
+        }
+    }
+
+    fn listed() -> DynamicCordisInventoryRow {
+        DynamicCordisInventoryRow {
+            plugin_id: "plugin-1".into(),
+            agent_id: SessionId::new("session-1"),
+            packages: vec![package("pkg-1", false), package("pkg-2", true)],
+            current_package_id: Some("pkg-1".into()),
+            next_package_id: Some("pkg-2".into()),
+            active_run: Some(DynamicCordisActiveRun {
+                plugin_run_id: CordisDynamicPluginRunId::new("run-1"),
+                package_id: "pkg-1".into(),
+            }),
+            latest_run: None,
+        }
+    }
+
+    fn view(listed: DynamicCordisInventoryRow) -> RowView {
+        RowView {
+            plugin_id: listed.plugin_id.clone(),
+            agent_id: listed.agent_id.clone(),
+            listed: Some(listed),
+            activity: None,
+        }
+    }
+
+    #[test]
+    fn transition_requests_carry_exact_versions_modes_and_client_flags() {
+        let model = PanelRowModel::project(
+            &view(listed()),
+            &HashMap::new(),
+            &[],
+            &BTreeSet::new(),
+            None,
+            None,
+            None,
+            CordisLanguage::En,
+        );
+        let retry = model.retry_request().expect("retry");
+        assert_eq!(retry.package_id.as_str(), "pkg-2");
+        assert_eq!(retry.mode, CordisDynamicRunMode::Update);
+        assert!(retry.has_client_half);
+        let rollback = model.rollback_request().expect("rollback");
+        assert_eq!(rollback.package_id.as_str(), "pkg-1");
+        assert_eq!(rollback.mode, CordisDynamicRunMode::Run);
+        assert!(!rollback.has_client_half);
+    }
+
+    #[test]
+    fn active_client_pending_row_exposes_rerun_stop_and_remove() {
+        let mut row = listed();
+        row.next_package_id = None;
+        row.packages[0].has_client_half = true;
+        let model = PanelRowModel::project(
+            &view(row),
+            &HashMap::new(),
+            &[],
+            &BTreeSet::new(),
+            None,
+            None,
+            None,
+            CordisLanguage::En,
+        );
+        assert_eq!(model.status, PanelStatus::ClientPending);
+        assert_eq!(
+            model.actions,
+            vec![
+                PanelActionKind::RunActiveClient,
+                PanelActionKind::Stop,
+                PanelActionKind::Remove
+            ]
+        );
+        let rerun = model
+            .run_request(PanelActionKind::RunActiveClient)
+            .expect("rerun");
+        assert!(rerun.has_client_half);
+        assert_eq!(rerun.mode, CordisDynamicRunMode::Run);
+    }
+
+    #[test]
+    fn awaiting_approval_replaces_lifecycle_actions() {
+        let mut row = view(listed());
+        row.activity = Some(CordisRunActivity::AwaitingApproval {
+            request_id: "approval-1".into(),
+            agent_id: SessionId::new("session-1"),
+            package_id: "pkg-2".into(),
+            mode: CordisDynamicRunMode::Update,
+            name: "Package".to_owned(),
+            purpose: "Purpose".to_owned(),
+        });
+        let model = PanelRowModel::project(
+            &row,
+            &HashMap::new(),
+            &[],
+            &BTreeSet::new(),
+            None,
+            None,
+            None,
+            CordisLanguage::En,
+        );
+        assert_eq!(
+            model.actions,
+            vec![
+                PanelActionKind::ApproveOnce,
+                PanelActionKind::ApprovePlugin,
+                PanelActionKind::Decline
+            ]
+        );
+        assert!(model.retry_request().is_none());
+    }
+}
