@@ -47,6 +47,66 @@ pub use dsh_attachment_attachment::units::u009a::types::{
     FileAttachmentRef, ImageAttachmentRef, ImageRequestTarget, RequestImageAttachment,
 };
 
+/// A tool invocation requested by the model. The `type` discriminator is
+/// static in Rust and restored as `tool-call` on the exact JSON wire shape.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ToolCallBlock {
+    /// Provider-issued call id; correlates with the matching tool result.
+    pub id: ToolCallId,
+    pub name: String,
+    /// Raw JSON string as produced by the model.
+    pub arguments: String,
+}
+
+impl ToolCallBlock {
+    pub fn new(
+        id: impl Into<ToolCallId>,
+        name: impl Into<String>,
+        arguments: impl Into<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            name: name.into(),
+            arguments: arguments.into(),
+        }
+    }
+}
+
+impl Serialize for ToolCallBlock {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serde_json::json!({
+            "type": "tool-call",
+            "id": self.id,
+            "name": self.name,
+            "arguments": self.arguments,
+        })
+        .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolCallBlock {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        let error =
+            |message: &str| serde::de::Error::custom(format!("invalid tool-call block: {message}"));
+        if value.get("type").and_then(Value::as_str) != Some("tool-call") {
+            return Err(error("type must be tool-call"));
+        }
+        let string = |key: &str| {
+            value
+                .get(key)
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .ok_or_else(|| error(&format!("{key} requires a string")))
+        };
+        Ok(Self {
+            id: string("id")?,
+            name: string("name")?,
+            arguments: string("arguments")?,
+        })
+    }
+}
+
 /// Merge-extensible model content. Unknown future blocks are retained losslessly.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ContentBlock {

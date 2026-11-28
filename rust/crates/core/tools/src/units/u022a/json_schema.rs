@@ -126,7 +126,12 @@ fn scalar_type_allowed(keyword: &str, schema_type: &str) -> bool {
     }
 }
 
-fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
+fn check_schema_node_shallow<'a>(
+    node: &'a Value,
+    path: &str,
+    violations: &mut Vec<String>,
+    pending: &mut Vec<(&'a Value, String)>,
+) {
     let Some(map) = node.as_object() else {
         violations.push(format!("{path} must be a schema object"));
         return;
@@ -178,8 +183,8 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
         }
         match map.get("oneOf").and_then(Value::as_array) {
             Some(branches) if branches.len() >= 2 => {
-                for (index, branch) in branches.iter().enumerate() {
-                    check_schema_node(branch, &format!("{path}.oneOf[{index}]"), violations);
+                for (index, branch) in branches.iter().enumerate().rev() {
+                    pending.push((branch, format!("{path}.oneOf[{index}]")));
                 }
             }
             _ => violations.push(format!(
@@ -225,12 +230,8 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
             if let Some(properties) = map.get("properties") {
                 match properties.as_object() {
                     Some(entries) => {
-                        for (key, child) in entries {
-                            check_schema_node(
-                                child,
-                                &format!("{path}.properties.{key}"),
-                                violations,
-                            );
+                        for (key, child) in entries.iter().collect::<Vec<_>>().into_iter().rev() {
+                            pending.push((child, format!("{path}.properties.{key}")));
                         }
                     }
                     None => {
@@ -241,7 +242,7 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
         }
         "array" => {
             if let Some(items) = map.get("items") {
-                check_schema_node(items, &format!("{path}.items"), violations);
+                pending.push((items, format!("{path}.items")));
             }
         }
         "string" | "number" | "integer" | "boolean" | "null" => {
@@ -282,6 +283,13 @@ fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
     }
 }
 
+fn check_schema_node(node: &Value, path: &str, violations: &mut Vec<String>) {
+    let mut pending = vec![(node, path.to_owned())];
+    while let Some((current, current_path)) = pending.pop() {
+        check_schema_node_shallow(current, &current_path, violations, &mut pending);
+    }
+}
+
 /// Assert that an arbitrary raw schema uses only the enforced subset.
 pub fn assert_supported_json_schema(schema: &Value) -> Result<(), JsonSchemaError> {
     let mut violations = Vec::new();
@@ -306,6 +314,27 @@ pub fn assert_object_json_schema(schema: &Value) -> Result<(), JsonSchemaError> 
         Ok(())
     } else {
         Err(JsonSchemaError::new(violations))
+    }
+}
+
+/// Drop a potentially deep JSON tree without recursive `serde_json` drop glue.
+///
+/// `serde_json::Value` has recursive ownership but no iterative destructor.
+/// Compilation and validation boundaries use this when they own a partially
+/// built deep tree on an error path; successful returned values remain the
+/// caller's responsibility, exactly like any other Rust recursive value.
+pub(crate) fn drop_json_value_iteratively(root: Value) {
+    let mut pending = vec![root];
+    while let Some(mut value) = pending.pop() {
+        match &mut value {
+            Value::Array(entries) => {
+                pending.extend(std::mem::take(entries));
+            }
+            Value::Object(entries) => {
+                pending.extend(std::mem::take(entries).into_values());
+            }
+            _ => {}
+        }
     }
 }
 
@@ -343,127 +372,251 @@ fn check_scalar_value(node: &Value, value: &Value, path: &str) -> Vec<String> {
     Vec::new()
 }
 
-fn validate_value(schema: &Value, value: &Value, path: &str) -> Vec<String> {
-    if let Some(branches) = schema.get("oneOf").and_then(Value::as_array) {
-        let matches = branches
-            .iter()
-            .filter(|branch| validate_value(branch, value, path).is_empty())
-            .count();
-        return if matches == 1 {
-            Vec::new()
-        } else {
-            vec![format!(
-                "\"{}\" must match exactly one oneOf branch (matched {matches})",
-                diagnostic_path(path)
-            )]
-        };
+enum ValidationCollectKind {
+    OneOf,
+    Children,
+}
+
+struct ValidationCollect {
+    kind: ValidationCollectKind,
+    path: String,
+    direct: Vec<String>,
+    trailing: Vec<String>,
+    child_count: usize,
+}
+
+enum ValidationTask<'a> {
+    Validate {
+        schema: &'a Value,
+        value: &'a Value,
+        path: String,
+    },
+    Collect(ValidationCollect),
+}
+
+fn collect_child_results(results: &mut Vec<Vec<String>>, count: usize) -> Vec<Vec<String>> {
+    let mut children = Vec::with_capacity(count);
+    for _ in 0..count {
+        children.push(results.pop().expect("validation child result missing"));
     }
+    children.reverse();
+    children
+}
 
-    let Some(schema_type) = schema.get("type").and_then(Value::as_str) else {
-        return Vec::new();
-    };
+fn validate_value(schema: &Value, value: &Value, path: &str) -> Vec<String> {
+    let mut tasks = vec![ValidationTask::Validate {
+        schema,
+        value,
+        path: path.to_owned(),
+    }];
+    let mut results: Vec<Vec<String>> = Vec::new();
 
-    match schema_type {
-        "object" => {
-            let Some(object) = value.as_object() else {
-                return vec![format!("\"{}\" must be an object", diagnostic_path(path))];
-            };
-            let mut violations = Vec::new();
-            if let Some(required) = schema.get("required").and_then(Value::as_array) {
-                for key in required.iter().filter_map(Value::as_str) {
-                    if !object.contains_key(key) {
-                        violations.push(format!(
-                            "missing required property \"{}\"",
-                            property_path(path, key)
-                        ));
-                    }
-                }
-            }
-            if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
-                for (key, child_schema) in properties {
-                    if let Some(child) = object.get(key) {
-                        violations.extend(validate_value(
-                            child_schema,
-                            child,
-                            &property_path(path, key),
-                        ));
-                    }
-                }
-                if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
-                    for key in object.keys() {
-                        if !properties.contains_key(key) {
-                            violations.push(format!(
-                                "\"{}\" is not a declared property (additionalProperties: false)",
-                                property_path(path, key)
-                            ));
+    while let Some(task) = tasks.pop() {
+        match task {
+            ValidationTask::Collect(collect) => {
+                let children = collect_child_results(&mut results, collect.child_count);
+                let output = match collect.kind {
+                    ValidationCollectKind::OneOf => {
+                        let matches = children.iter().filter(|child| child.is_empty()).count();
+                        if matches == 1 {
+                            Vec::new()
+                        } else {
+                            vec![format!(
+                                "\"{}\" must match exactly one oneOf branch (matched {matches})",
+                                diagnostic_path(&collect.path)
+                            )]
                         }
                     }
+                    ValidationCollectKind::Children => {
+                        let mut output = collect.direct;
+                        for child in children {
+                            output.extend(child);
+                        }
+                        output.extend(collect.trailing);
+                        output
+                    }
+                };
+                results.push(output);
+            }
+            ValidationTask::Validate {
+                schema,
+                value,
+                path,
+            } => {
+                if let Some(branches) = schema.get("oneOf").and_then(Value::as_array) {
+                    tasks.push(ValidationTask::Collect(ValidationCollect {
+                        kind: ValidationCollectKind::OneOf,
+                        path: path.clone(),
+                        direct: Vec::new(),
+                        trailing: Vec::new(),
+                        child_count: branches.len(),
+                    }));
+                    for branch in branches.iter().rev() {
+                        tasks.push(ValidationTask::Validate {
+                            schema: branch,
+                            value,
+                            path: path.clone(),
+                        });
+                    }
+                    continue;
+                }
+
+                let Some(schema_type) = schema.get("type").and_then(Value::as_str) else {
+                    results.push(Vec::new());
+                    continue;
+                };
+
+                let mut direct = Vec::new();
+                let mut trailing = Vec::new();
+                let mut children: Vec<(&Value, &Value, String)> = Vec::new();
+                let mut complete = false;
+
+                match schema_type {
+                    "object" => {
+                        if let Some(object) = value.as_object() {
+                            if let Some(required) = schema.get("required").and_then(Value::as_array)
+                            {
+                                for key in required.iter().filter_map(Value::as_str) {
+                                    if !object.contains_key(key) {
+                                        direct.push(format!(
+                                            "missing required property \"{}\"",
+                                            property_path(&path, key)
+                                        ));
+                                    }
+                                }
+                            }
+                            if let Some(properties) =
+                                schema.get("properties").and_then(Value::as_object)
+                            {
+                                for (key, child_schema) in properties {
+                                    if let Some(child) = object.get(key) {
+                                        children.push((
+                                            child_schema,
+                                            child,
+                                            property_path(&path, key),
+                                        ));
+                                    }
+                                }
+                                if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
+                                    for key in object.keys() {
+                                        if !properties.contains_key(key) {
+                                            trailing.push(format!(
+                                                "\"{}\" is not a declared property (additionalProperties: false)",
+                                                property_path(&path, key)
+                                            ));
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            results.push(vec![format!(
+                                "\"{}\" must be an object",
+                                diagnostic_path(&path)
+                            )]);
+                            complete = true;
+                        }
+                    }
+                    "array" => {
+                        if let Some(items) = value.as_array() {
+                            if let Some(item_schema) = schema.get("items") {
+                                for (index, child) in items.iter().enumerate() {
+                                    children.push((item_schema, child, format!("{path}[{index}]")));
+                                }
+                            }
+                        } else {
+                            results.push(vec![format!(
+                                "\"{}\" must be an array",
+                                diagnostic_path(&path)
+                            )]);
+                            complete = true;
+                        }
+                    }
+                    "string" => {
+                        results.push(if value.is_string() {
+                            check_scalar_value(schema, value, &path)
+                        } else {
+                            vec![format!("\"{}\" must be a string", diagnostic_path(&path))]
+                        });
+                        complete = true;
+                    }
+                    "number" => {
+                        results.push(if !value.is_number() {
+                            vec![format!("\"{}\" must be a number", diagnostic_path(&path))]
+                        } else if !is_json_number(value) {
+                            vec![format!(
+                                "\"{}\" must be a finite JSON number",
+                                diagnostic_path(&path)
+                            )]
+                        } else {
+                            check_scalar_value(schema, value, &path)
+                        });
+                        complete = true;
+                    }
+                    "integer" => {
+                        results.push(
+                            if !is_json_number(value)
+                                || !value.as_f64().is_some_and(|number| number.fract() == 0.0)
+                            {
+                                vec![format!("\"{}\" must be an integer", diagnostic_path(&path))]
+                            } else {
+                                check_scalar_value(schema, value, &path)
+                            },
+                        );
+                        complete = true;
+                    }
+                    "boolean" => {
+                        results.push(if value.is_boolean() {
+                            check_scalar_value(schema, value, &path)
+                        } else {
+                            vec![format!("\"{}\" must be a boolean", diagnostic_path(&path))]
+                        });
+                        complete = true;
+                    }
+                    "null" => {
+                        results.push(if value.is_null() {
+                            check_scalar_value(schema, value, &path)
+                        } else {
+                            vec![format!("\"{}\" must be null", diagnostic_path(&path))]
+                        });
+                        complete = true;
+                    }
+                    _ => {
+                        results.push(vec![format!(
+                            "\"{}\" must be a lossless JSON value",
+                            diagnostic_path(&path)
+                        )]);
+                        complete = true;
+                    }
+                }
+
+                if complete {
+                    continue;
+                }
+                if children.is_empty() {
+                    direct.extend(trailing);
+                    results.push(direct);
+                } else {
+                    tasks.push(ValidationTask::Collect(ValidationCollect {
+                        kind: ValidationCollectKind::Children,
+                        path,
+                        direct,
+                        trailing,
+                        child_count: children.len(),
+                    }));
+                    for (child_schema, child_value, child_path) in children.into_iter().rev() {
+                        tasks.push(ValidationTask::Validate {
+                            schema: child_schema,
+                            value: child_value,
+                            path: child_path,
+                        });
+                    }
                 }
             }
-            violations
         }
-        "array" => {
-            let Some(items) = value.as_array() else {
-                return vec![format!("\"{}\" must be an array", diagnostic_path(path))];
-            };
-            let mut violations = Vec::new();
-            if let Some(item_schema) = schema.get("items") {
-                for (index, child) in items.iter().enumerate() {
-                    violations.extend(validate_value(
-                        item_schema,
-                        child,
-                        &format!("{path}[{index}]"),
-                    ));
-                }
-            }
-            violations
-        }
-        "string" => {
-            if value.is_string() {
-                check_scalar_value(schema, value, path)
-            } else {
-                vec![format!("\"{}\" must be a string", diagnostic_path(path))]
-            }
-        }
-        "number" => {
-            if !value.is_number() {
-                vec![format!("\"{}\" must be a number", diagnostic_path(path))]
-            } else if !is_json_number(value) {
-                vec![format!(
-                    "\"{}\" must be a finite JSON number",
-                    diagnostic_path(path)
-                )]
-            } else {
-                check_scalar_value(schema, value, path)
-            }
-        }
-        "integer" => {
-            if !is_json_number(value) || !value.as_f64().is_some_and(|number| number.fract() == 0.0)
-            {
-                vec![format!("\"{}\" must be an integer", diagnostic_path(path))]
-            } else {
-                check_scalar_value(schema, value, path)
-            }
-        }
-        "boolean" => {
-            if value.is_boolean() {
-                check_scalar_value(schema, value, path)
-            } else {
-                vec![format!("\"{}\" must be a boolean", diagnostic_path(path))]
-            }
-        }
-        "null" => {
-            if value.is_null() {
-                check_scalar_value(schema, value, path)
-            } else {
-                vec![format!("\"{}\" must be null", diagnostic_path(path))]
-            }
-        }
-        _ => vec![format!(
-            "\"{}\" must be a lossless JSON value",
-            diagnostic_path(path)
-        )],
     }
+
+    debug_assert_eq!(results.len(), 1);
+    results.pop().unwrap_or_default()
 }
 
 /// Validate a candidate value against an asserted raw schema. Returns all
@@ -534,5 +687,25 @@ mod tests {
             validate_json_schema_value(&union, &json!("x"), "value"),
             vec!["\"value\" must match exactly one oneOf branch (matched 2)".to_owned()]
         );
+    }
+
+    #[test]
+    fn deep_schema_and_value_validate_without_call_stack_recursion() {
+        let depth = 5_000;
+        let mut schema = json!({ "type": "null" });
+        let mut value = Value::Null;
+        for _ in 0..depth {
+            let inner_schema = std::mem::replace(&mut schema, Value::Null);
+            let mut schema_node = dsh_prelude::serde_json::Map::new();
+            schema_node.insert("type".into(), json!("array"));
+            schema_node.insert("items".into(), inner_schema);
+            schema = Value::Object(schema_node);
+            value = Value::Array(vec![std::mem::replace(&mut value, Value::Null)]);
+        }
+
+        assert!(validate_json_schema_value(&schema, &value, "value").is_empty());
+        assert_supported_json_schema(&schema).expect("deep schema subset validates");
+        drop_json_value_iteratively(schema);
+        drop_json_value_iteratively(value);
     }
 }
