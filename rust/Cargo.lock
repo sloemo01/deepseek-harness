@@ -3696,7 +3696,16 @@ dependencies = [
 name = "dsh-interaction-user-approval"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-cordis",
+ "dsh-core",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-util",
+ "uuid",
 ]
 
 [[package]]
