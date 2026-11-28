@@ -31,6 +31,13 @@ async fn read_paths(
     }
 }
 
+fn foreground_primary_window(cx: &mut App) {
+    if let Some(window) = cx.windows().first().copied() {
+        let _ = window.update(cx, |_, window, _| window.activate_window());
+    }
+    cx.activate(true);
+}
+
 /// Open one GPUI platform chooser configured exactly as a single-directory
 /// picker: no files, directories enabled, no multiple selection. `prompt` is
 /// the platform dialog prompt when the platform honors one; the Electron local
@@ -38,7 +45,11 @@ async fn read_paths(
 ///
 /// Cancellation and platform failure are returned as-is. This function never
 /// retries through another picker backend.
-pub fn pick_local(cx: &App, prompt: Option<SharedString>) -> impl Future<Output = PickResult> {
+pub fn pick_local(cx: &mut App, prompt: Option<SharedString>) -> impl Future<Output = PickResult> {
+    // The Electron bridge restores/shows/focuses its owning window before the
+    // modal. GPUI window activation performs the same platform operation,
+    // including restoring a minimized Windows window.
+    foreground_primary_window(cx);
     let reply = cx.prompt_for_paths(PathPromptOptions {
         files: false,
         directories: true,
@@ -96,6 +107,7 @@ impl LocalDirectoryPicker {
         // dropping or never polling the returned future must not retract or
         // prevent the native dialog. Only settlement is asynchronous.
         let reply = match app.update(|cx| {
+            foreground_primary_window(cx);
             cx.prompt_for_paths(PathPromptOptions {
                 files: false,
                 directories: true,
