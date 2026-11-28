@@ -4384,6 +4384,8 @@ name = "dsh-util-brand"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -4426,6 +4428,8 @@ name = "dsh-util-file-drag"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "mime_guess",
+ "serde",
 ]
 
 [[package]]
@@ -4475,6 +4479,8 @@ name = "dsh-util-output-retention"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
