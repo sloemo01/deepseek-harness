@@ -3448,7 +3448,12 @@ dependencies = [
 name = "dsh-interaction-commands"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
