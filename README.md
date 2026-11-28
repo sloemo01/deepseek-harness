@@ -1,84 +1,48 @@
 # DeepSeek Harness GPUI Rewrite
 
-English | [中文](README.zh.md)
+> **Work in progress:** this repository is an experimental native Rust rewrite of [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). It is **not yet a complete or drop-in replacement**. Expect incomplete features, breaking changes, unstable behavior, and rapid forceful iteration while implementation, integration, and parity validation continue.
 
-> **Work in progress:** this repository is an experimental native Rust rewrite of DeepSeek Harness with a GPUI desktop UI and a planned Rust-native browser UI. It is **not yet a complete or drop-in replacement** for DeepSeek Harness. The TypeScript source tree is temporarily retained as the migration oracle while implementation, integration, and parity validation continue. Expect incomplete features, breaking changes, and unstable behavior.
+## Planned product
 
-## Rewrite scope
+The goal is an indistinguishable full DeepSeek Harness clone rebuilt around Rust:
 
-- Native Rust backend and plugin/runtime infrastructure.
-- Native GPUI desktop application.
-- Browser-accessible web UI written in Rust, compiled to WebAssembly, and served by a Rust Axum backend.
-- Compatibility support for existing and third-party DeepSeek Harness plugins, including a narrow JavaScript bridge for legacy `!!js` plugins.
-- No Electron, React, Vite, or TypeScript runtime in the shipped product; the original TypeScript tree is present only temporarily as the migration oracle.
+- **Native Rust backend** for sessions, agents, tools, workflows, subagents, skills, persistence, terminals, workspace files, models, providers, settings, accounts, permissions, and plugin orchestration.
+- **Native GPUI desktop application** targeting pixel-for-pixel and behavior-for-behavior parity with the original desktop UI, including icons, fonts, themes, locales, keyboard/mouse behavior, Settings, More, General, model/provider settings, agent presets, built-in plugins, branching, transcript usage popovers, and workspace surfaces.
+- **Rust browser web UI** written in Rust, compiled to WebAssembly, and served by a Rust Axum backend. The planned browser client uses Leptos/WASM and the same backend/session/protocol as the desktop app.
+- **No Electron, React, Vite, WebView shell, or TypeScript runtime in the shipped product.** The original TypeScript tree is present only temporarily as the migration oracle.
 
-DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
+## Plugin compatibility plan
 
-It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+DeepSeek Harness's everything-is-a-plugin architecture is in scope. Core and built-in plugins are being reimplemented in native Rust. Existing and third-party `cordis.yml` / `!!js` plugins are planned to run through a narrow JavaScript compatibility bridge with API shims; plugins that depend on unusual Node or Electron internals may require additional shims, and those gaps are treated as parity defects.
 
-Documentation: [https://deepseek-harness.github.io/deepseek-harness/](https://deepseek-harness.github.io/deepseek-harness/)
+## Operational hardening plan
 
-## Developer preview
+The rewrite is explicitly designed around user-reported operational pain in the original application, especially memory and process behavior:
 
-DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+- bounded host history and request residency;
+- bounded persistence, cold search, indexing, and rebuild work;
+- bounded transcript, terminal, catalog, scrollback, media, and diagnostic memory;
+- byte-based stream backpressure and cancellation propagation;
+- supervised process-tree ownership, cleanup, shutdown, and interrupted-session recovery;
+- lower idle CPU, no production development polling, and observable memory/queue/pressure diagnostics.
 
-Review the [safety notice](SAFETY.md) before running the project.
+The detailed operational requirements are in `rust/migration/fusion/oom-and-operational-issue-research.md`.
 
-## Run
+## Migration and validation plan
 
-### Run from `npm`
+- TypeScript/React source, tests, styles, assets, locales, and running UI behavior are treated as the parity oracle.
+- A deterministic TypeScript-to-Rust extraction pipeline generates machine-readable IR, type/function skeletons, JSX maps, and conversion bundles for implementation lanes.
+- UI logic is being separated into platform-neutral state/view models so GPUI and Leptos adapters do not diverge.
+- Validation includes Rust compile/format checks, oracle-derived behavior tests, Settings/More/plugin/model parity matrices, placeholder/shallow-port scans, browser security checks, keyless session replay, and end-to-end desktop/browser recordings.
+- The TypeScript oracle tree will be removed or isolated after migration validation, leaving the repository overwhelmingly Rust.
 
-Install `Node.js`, then run:
+## Current status
 
-```sh
-npx @deepseek-ai/dsh web
-```
+This is **not ready for users yet**. Large portions of the Rust implementation exist, but central application wiring, feature completion, plugin compatibility, web UI implementation, and final parity validation are still active. Use the upstream [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) repository for the current supported product.
 
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
+## Original project
 
-### Run from source
-
-To run from a repository checkout:
-
-```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
-```
-
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
-
-## Community and support
-
-- Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
-- Add the [`dsh-plugin`](https://github.com/topics/dsh-plugin) topic to your plugin repository for discoverability.
-- Join <a href="https://discord.gg/4MrtZUhpxg">DeepSeek Harness Discord community</a>.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Development
-
-Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
-
-`pnpm run dev:web` builds, serves, and rebuilds client bundles on source edits in one terminal, and `make help` lists the matching Make targets for Web and Desktop; the guide's application commands section owns the full table.
-
-For agents, follow [AGENTS.md](AGENTS.md).
-
-## Citation
-
-```bibtex
-@misc{deepseek-harness2026,
-  title={DeepSeek Harness: Everything is a Plugin},
-  author={DeepSeek-AI},
-  year={2026},
-  publisher={GitHub},
-  howpublished={\url{https://github.com/deepseek-ai/deepseek-harness}},
-}
-```
+DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com), built on an everything-is-a-plugin architecture and powered by [Cordis](https://github.com/cordiverse/cordis). This repository preserves the original project license and attribution while experimenting with a native Rust implementation.
 
 ## License
 
