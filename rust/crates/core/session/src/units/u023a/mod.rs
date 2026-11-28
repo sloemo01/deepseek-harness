@@ -637,7 +637,6 @@ impl LiveSession {
         if inputs.is_empty() {
             return Ok(Vec::new());
         }
-        let now_ms = dsh_prelude::chrono::Utc::now().timestamp_millis();
         let (committed, observers) = {
             let mut guard = self.inner.write().expect("session lock poisoned");
             if guard.publishing {
@@ -687,7 +686,9 @@ impl LiveSession {
                 staged.push(EventEnvelope {
                     kind: input.kind.clone(),
                     seq,
-                    time: input.time.unwrap_or(now_ms),
+                    // Append inputs do not carry time in the oracle; seq/time are
+                    // assigned by the Session when each candidate is constructed.
+                    time: dsh_prelude::chrono::Utc::now().timestamp_millis(),
                     data: input.data.clone(),
                     surface_op: input.surface_op.clone(),
                     source_event_seqs: input.source_event_seqs.clone(),
@@ -1083,6 +1084,23 @@ mod tests {
         let published = preparation.into_published_session();
         assert_eq!(published.id().as_str(), "published");
         assert_eq!(releases.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn append_uses_commit_time_instead_of_caller_supplied_time() {
+        let session = LiveSession::new(test_header("time"), vec![]).unwrap();
+        let event = session
+            .append(SessionEventInput {
+                kind: "turn/start".into(),
+                data: json!({ "turn": 1 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(1),
+            })
+            .unwrap();
+        assert_ne!(event.time, 1);
+        assert_eq!(session.events()[0].time, event.time);
     }
 
     #[test]
