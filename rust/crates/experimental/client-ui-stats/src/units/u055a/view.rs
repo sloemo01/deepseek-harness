@@ -70,11 +70,46 @@ struct PendingPrepend {
     first_turn: Option<u64>,
 }
 
+/// Observable adapter from the real projection-registry cut to the two typed
+/// projections `StatsView` reads (`sessionStats` and `tokenUsage`).
+pub struct ProjectionValuesSnapshotSource {
+    source: Arc<dyn ObservableSnapshot<ProjectionSnapshot>>,
+}
+
+impl ProjectionValuesSnapshotSource {
+    pub fn new(source: Arc<dyn ObservableSnapshot<ProjectionSnapshot>>) -> Self {
+        Self { source }
+    }
+}
+
+impl ObservableSnapshot<StatsProjectionValues> for ProjectionValuesSnapshotSource {
+    fn get_snapshot(&self) -> StatsProjectionValues {
+        StatsProjectionValues::from_projection_snapshot(&self.source.get_snapshot())
+    }
+
+    fn subscribe(&self, listener: Box<dyn Fn() + Send + Sync>) -> Box<dyn Fn() + Send + Sync> {
+        self.source.subscribe(listener)
+    }
+}
+
 /// Snapshot sources bound by the business-face injector.
 pub struct StatsViewHooks {
     pub stats: Arc<dyn ObservableSnapshot<StatsSnapshot>>,
     /// Typed `sessionStats`/`tokenUsage` values read out of the projection registry.
     pub projections: Arc<dyn ObservableSnapshot<StatsProjectionValues>>,
+}
+
+impl StatsViewHooks {
+    /// Connect the table directly to the published projection-registry snapshot.
+    pub fn from_projection_snapshots(
+        stats: Arc<dyn ObservableSnapshot<StatsSnapshot>>,
+        projections: Arc<dyn ObservableSnapshot<ProjectionSnapshot>>,
+    ) -> Self {
+        Self {
+            stats,
+            projections: Arc::new(ProjectionValuesSnapshotSource::new(projections)),
+        }
+    }
 }
 
 /// Business face injected by the host plugin.
