@@ -11,7 +11,9 @@ use std::{
 };
 
 use async_trait::async_trait;
-use dsh_experimental_liveshare_protocol::units::u083a::{IdentityTriple, ShareRpcActor, identity_key_of};
+use dsh_experimental_liveshare_protocol::units::u083a::{
+    IdentityTriple, ShareRpcActor, identity_key_of,
+};
 use futures::Stream;
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
@@ -22,7 +24,10 @@ use crate::units::u049d::{ForkRegistry, ForkShareState, ViewerSessionMode, is_ex
 use super::{ReaderWriteAction, ReaderWriteAction::*, ShareViewerPrincipal, reader_write_refusal};
 
 fn now_ms() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|time| time.as_millis() as i64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|time| time.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 /// One viewer-facing answer. Carrier JSON preserves these exact fields and status codes.
@@ -34,7 +39,10 @@ pub struct ViewerAnswer {
 
 impl ViewerAnswer {
     pub fn error(status: u16, code: &str, message: &str) -> Self {
-        Self { status, body: json!({"error": code, "message": message}) }
+        Self {
+            status,
+            body: json!({"error": code, "message": message}),
+        }
     }
 
     pub fn refused_with_reason(code: &str, reason: &str) -> Self {
@@ -66,10 +74,18 @@ fn same_actor(left: &ShareRpcActor, right: &ShareRpcActor) -> bool {
 pub fn share_lifecycle_refusal(share: Option<&ForkShareState>) -> Option<ViewerAnswer> {
     let share = share?;
     if share.stopped {
-        return Some(ViewerAnswer::error(403, "share-stopped", "this share is stopped"));
+        return Some(ViewerAnswer::error(
+            403,
+            "share-stopped",
+            "this share is stopped",
+        ));
     }
     if is_expired(share.expires_at.as_deref(), now_ms()) {
-        return Some(ViewerAnswer::error(403, "share-expired", "this share has expired"));
+        return Some(ViewerAnswer::error(
+            403,
+            "share-expired",
+            "this share has expired",
+        ));
     }
     None
 }
@@ -88,7 +104,13 @@ pub struct OpenStream {
 }
 
 impl OpenStream {
-    fn new(share_id: String, id: u64, endpoint: String, actor: ShareRpcActor, controller: CancellationToken) -> Self {
+    fn new(
+        share_id: String,
+        id: u64,
+        endpoint: String,
+        actor: ShareRpcActor,
+        controller: CancellationToken,
+    ) -> Self {
         Self {
             share_id,
             id,
@@ -137,7 +159,6 @@ struct ViewerLifecycleState {
     openings: HashMap<(String, u64), OpeningReservation>,
     calls: Vec<ViewerCall>,
     child_releases: HashMap<String, Vec<CancellationToken>>,
-    disposed: bool,
 }
 
 /// Lifecycle state of one viewer reader: streams, calls, reader resources, and share
@@ -148,13 +169,17 @@ pub struct ViewerLifecycle {
 
 impl Default for ViewerLifecycle {
     fn default() -> Self {
-        Self::new()
+        Self {
+            state: Arc::new(Mutex::new(ViewerLifecycleState::default())),
+        }
     }
 }
 
 impl Clone for ViewerLifecycle {
     fn clone(&self) -> Self {
-        Self { state: self.state.clone() }
+        Self {
+            state: self.state.clone(),
+        }
     }
 }
 
@@ -163,16 +188,30 @@ impl ViewerLifecycle {
         Self::default()
     }
 
-    pub async fn share_refusal(&self, share_id: &str, share: Option<&ForkShareState>, _actor: &ShareRpcActor, viewer_admitted: bool) -> Option<ViewerAnswer> {
+    pub async fn share_refusal(
+        &self,
+        share_id: &str,
+        share: Option<&ForkShareState>,
+        _actor: &ShareRpcActor,
+        viewer_admitted: bool,
+    ) -> Option<ViewerAnswer> {
         if let Some(refusal) = share_lifecycle_refusal(share) {
             return Some(refusal);
         }
         let Some(share) = share else { return None };
         if share.share_id != share_id {
-            return Some(ViewerAnswer::error(404, "share-not-found", "this share is not published"));
+            return Some(ViewerAnswer::error(
+                404,
+                "share-not-found",
+                "this share is not published",
+            ));
         }
         (!viewer_admitted).then(|| {
-            ViewerAnswer::error(403, "viewer-not-authorized", "this share does not admit this viewer")
+            ViewerAnswer::error(
+                403,
+                "viewer-not-authorized",
+                "this share does not admit this viewer",
+            )
         })
     }
 
@@ -188,7 +227,15 @@ impl ViewerLifecycle {
         viewer_admitted: bool,
         source_confined: bool,
     ) -> Option<(ViewerAnswer, String)> {
-        if let Some(refusal) = self.share_refusal(&principal.share_id, share, &principal.actor, viewer_admitted).await {
+        if let Some(refusal) = self
+            .share_refusal(
+                &principal.share_id,
+                share,
+                &principal.actor,
+                viewer_admitted,
+            )
+            .await
+        {
             return Some((refusal, "lifecycle".to_owned()));
         }
         reader_write_refusal(
@@ -201,27 +248,50 @@ impl ViewerLifecycle {
             viewer_admitted,
             source_confined,
             now_ms(),
-        ).map(|reason| (ViewerAnswer::refused_with_reason("reader-write-refused", &reason), reason))
+        )
+        .map(|reason| {
+            (
+                ViewerAnswer::refused_with_reason("reader-write-refused", &reason),
+                reason,
+            )
+        })
     }
 
     /// Reserve one stream id before the owner gateway answers. A replacement opening wins.
-    pub async fn reserve_opening(&self, share_id: &str, id: u64, actor: &ShareRpcActor) -> OpeningReservation {
+    pub async fn reserve_opening(
+        &self,
+        share_id: &str,
+        id: u64,
+        actor: &ShareRpcActor,
+    ) -> OpeningReservation {
         let reservation = OpeningReservation {
             token: uuid::Uuid::new_v4().to_string(),
             share_id: share_id.to_owned(),
             actor: actor.clone(),
         };
         let mut state = self.state.lock().await;
-        state.openings.insert((share_id.to_owned(), id), reservation.clone());
+        state
+            .openings
+            .insert((share_id.to_owned(), id), reservation.clone());
         reservation
     }
 
     pub async fn opening_of(&self, share_id: &str, id: u64) -> Option<OpeningReservation> {
-        self.state.lock().await.openings.get(&(share_id.to_owned(), id)).cloned()
+        self.state
+            .lock()
+            .await
+            .openings
+            .get(&(share_id.to_owned(), id))
+            .cloned()
     }
 
     /// Drop one opening only when it is still the reservation held.
-    pub async fn release_opening(&self, share_id: &str, id: u64, reservation: &OpeningReservation) -> bool {
+    pub async fn release_opening(
+        &self,
+        share_id: &str,
+        id: u64,
+        reservation: &OpeningReservation,
+    ) -> bool {
         let mut state = self.state.lock().await;
         let key = (share_id.to_owned(), id);
         if state.openings.get(&key) == Some(reservation) {
@@ -242,7 +312,12 @@ impl ViewerLifecycle {
     }
 
     pub async fn stream_of(&self, share_id: &str, id: u64) -> Option<OpenStream> {
-        self.state.lock().await.streams.get(&(share_id.to_owned(), id)).cloned()
+        self.state
+            .lock()
+            .await
+            .streams
+            .get(&(share_id.to_owned(), id))
+            .cloned()
     }
 
     /// Release one stream and the upstream subscription it holds.
@@ -257,16 +332,25 @@ impl ViewerLifecycle {
 
     pub async fn stream_is_current(&self, share_id: &str, id: u64, stream: &OpenStream) -> bool {
         let state = self.state.lock().await;
-        state.streams.get(&(share_id.to_owned(), id))
-            .is_some_and(|current| current.endpoint == stream.endpoint
-                && same_actor(&current.actor, &stream.actor)
-                && Arc::ptr_eq(&current.aborted, &stream.aborted))
+        state
+            .streams
+            .get(&(share_id.to_owned(), id))
+            .is_some_and(|current| {
+                current.endpoint == stream.endpoint
+                    && same_actor(&current.actor, &stream.actor)
+                    && Arc::ptr_eq(&current.aborted, &stream.aborted)
+            })
             && !stream.aborted.load(Ordering::SeqCst)
             && !stream.controller.is_cancelled()
     }
 
     /// Mark one poll answer and reclaim every stream no page has polled for the idle deadline.
-    pub async fn poll_stream(&self, share_id: &str, id: u64, actor: &ShareRpcActor) -> Option<OpenStream> {
+    pub async fn poll_stream(
+        &self,
+        share_id: &str,
+        id: u64,
+        actor: &ShareRpcActor,
+    ) -> Option<OpenStream> {
         let mut state = self.state.lock().await;
         let key = (share_id.to_owned(), id);
         let current = state.streams.get(&key)?.clone();
@@ -283,7 +367,9 @@ impl ViewerLifecycle {
     pub async fn sweep_idle_streams(&self) -> Vec<(String, u64)> {
         let cutoff = now_ms() - VIEWER_STREAM_IDLE_TTL_MS;
         let mut state = self.state.lock().await;
-        let keys: Vec<_> = state.streams.iter()
+        let keys: Vec<_> = state
+            .streams
+            .iter()
             .filter(|(_, stream)| stream.last_polled_at < cutoff)
             .map(|(key, _)| key.clone())
             .collect();
@@ -308,7 +394,9 @@ impl ViewerLifecycle {
 
     pub async fn end_call(&self, call: &ViewerCall) {
         let mut state = self.state.lock().await;
-        state.calls.retain(|entry| !(entry.share_id == call.share_id && same_actor(&entry.actor, &call.actor)));
+        state.calls.retain(|entry| {
+            !(entry.share_id == call.share_id && same_actor(&entry.actor, &call.actor))
+        });
     }
 
     /// Abort every in-flight call for one share, optionally narrowed to one viewer.
@@ -316,7 +404,8 @@ impl ViewerLifecycle {
         let mut state = self.state.lock().await;
         let mut retained = Vec::with_capacity(state.calls.len());
         for call in state.calls.drain(..) {
-            let matches = call.share_id == share_id && actor.is_none_or(|actor| same_actor(&call.actor, actor));
+            let matches = call.share_id == share_id
+                && actor.is_none_or(|actor| same_actor(&call.actor, actor));
             if matches {
                 call.abort();
             } else {
@@ -327,11 +416,23 @@ impl ViewerLifecycle {
     }
 
     pub async fn keep_child_release(&self, child_session_id: &str, token: CancellationToken) {
-        self.state.lock().await.child_releases.entry(child_session_id.to_owned()).or_default().push(token);
+        self.state
+            .lock()
+            .await
+            .child_releases
+            .entry(child_session_id.to_owned())
+            .or_default()
+            .push(token);
     }
 
     pub async fn release_child_enforcement(&self, child_session_id: &str) {
-        if let Some(tokens) = self.state.lock().await.child_releases.remove(child_session_id) {
+        if let Some(tokens) = self
+            .state
+            .lock()
+            .await
+            .child_releases
+            .remove(child_session_id)
+        {
             for token in tokens {
                 token.cancel();
             }
@@ -341,7 +442,12 @@ impl ViewerLifecycle {
     /// Close every resource belonging to one share.
     pub async fn close_share(&self, share_id: &str) {
         let mut state = self.state.lock().await;
-        let stream_keys: Vec<_> = state.streams.keys().filter(|key| key.0 == share_id).cloned().collect();
+        let stream_keys: Vec<_> = state
+            .streams
+            .keys()
+            .filter(|key| key.0 == share_id)
+            .cloned()
+            .collect();
         for key in stream_keys {
             if let Some(stream) = state.streams.remove(&key) {
                 stream.abort();
@@ -362,7 +468,9 @@ impl ViewerLifecycle {
     /// Close every resource belonging to one viewer within one share.
     pub async fn close_viewer(&self, share_id: &str, actor: &ShareRpcActor) {
         let mut state = self.state.lock().await;
-        let stream_keys: Vec<_> = state.streams.iter()
+        let stream_keys: Vec<_> = state
+            .streams
+            .iter()
             .filter(|(key, stream)| key.0 == share_id && same_actor(&stream.actor, actor))
             .map(|(key, _)| key.clone())
             .collect();
@@ -371,7 +479,9 @@ impl ViewerLifecycle {
                 stream.abort();
             }
         }
-        state.openings.retain(|key, reservation| key.0 != share_id || !same_actor(&reservation.actor, actor));
+        state
+            .openings
+            .retain(|key, reservation| key.0 != share_id || !same_actor(&reservation.actor, actor));
         let mut retained = Vec::new();
         for call in state.calls.drain(..) {
             if call.share_id == share_id && same_actor(&call.actor, actor) {
@@ -390,7 +500,13 @@ pub type ViewerEventStream = Pin<Box<dyn Stream<Item = Value> + Send>>;
 /// subscriptions; lifecycle owns admission, replacement, cancellation, and reclaim order.
 #[async_trait]
 pub trait ViewerStreamSource: Send + Sync {
-    async fn open(&self, endpoint: &str, params: Value, principal: &ShareViewerPrincipal, cancel: CancellationToken) -> Result<ViewerEventStream, ViewerAnswer>;
+    async fn open(
+        &self,
+        endpoint: &str,
+        params: Value,
+        principal: &ShareViewerPrincipal,
+        cancel: CancellationToken,
+    ) -> Result<ViewerEventStream, ViewerAnswer>;
 }
 
 /// Open one viewer stream with exact replacement ordering: reserve first, then upstream
@@ -405,23 +521,34 @@ pub async fn open_viewer_stream(
     actor: ShareRpcActor,
 ) -> Result<(), ViewerAnswer> {
     let reservation = lifecycle.reserve_opening(share_id, id, &actor).await;
-    let principal = ShareViewerPrincipal { share_id: share_id.to_owned(), actor: actor.clone() };
+    let principal = ShareViewerPrincipal {
+        share_id: share_id.to_owned(),
+        actor: actor.clone(),
+    };
     let controller = CancellationToken::new();
-    let result = source.open(endpoint, params, &principal, controller.clone()).await;
+    let result = source
+        .open(endpoint, params, &principal, controller.clone())
+        .await;
     match result {
         Ok(_stream) => {
             if lifecycle.release_opening(share_id, id, &reservation).await {
-                lifecycle.register_stream(OpenStream::new(
-                    share_id.to_owned(),
-                    id,
-                    endpoint.to_owned(),
-                    actor,
-                    controller,
-                )).await;
+                lifecycle
+                    .register_stream(OpenStream::new(
+                        share_id.to_owned(),
+                        id,
+                        endpoint.to_owned(),
+                        actor,
+                        controller,
+                    ))
+                    .await;
                 Ok(())
             } else {
                 controller.cancel();
-                Err(ViewerAnswer::error(409, "stream-replaced", "this stream was replaced while opening"))
+                Err(ViewerAnswer::error(
+                    409,
+                    "stream-replaced",
+                    "this stream was replaced while opening",
+                ))
             }
         }
         Err(answer) => {
@@ -455,19 +582,39 @@ mod tests {
             tenant_id: "default".into(),
             subject_id: subject.into(),
             display_name: None,
-            avatar_url: None,
+            credential: None,
         }
     }
 
     #[tokio::test]
     async fn replacement_stream_wins_and_idle_reclaims() {
         let lifecycle = ViewerLifecycle::default();
-        lifecycle.register_stream(OpenStream::new("s".into(), 1, "a".into(), actor("u"), CancellationToken::new())).await;
+        lifecycle
+            .register_stream(OpenStream::new(
+                "s".into(),
+                1,
+                "a".into(),
+                actor("u"),
+                CancellationToken::new(),
+            ))
+            .await;
         let first = lifecycle.stream_of("s", 1).await.unwrap();
-        lifecycle.register_stream(OpenStream::new("s".into(), 1, "b".into(), actor("u"), CancellationToken::new())).await;
+        lifecycle
+            .register_stream(OpenStream::new(
+                "s".into(),
+                1,
+                "b".into(),
+                actor("u"),
+                CancellationToken::new(),
+            ))
+            .await;
         assert!(first.aborted.load(Ordering::SeqCst));
         let mut state = lifecycle.state.lock().await;
-        state.streams.get_mut(&("s".into(), 1)).unwrap().last_polled_at = now_ms() - VIEWER_STREAM_IDLE_TTL_MS - 1;
+        state
+            .streams
+            .get_mut(&("s".into(), 1))
+            .unwrap()
+            .last_polled_at = now_ms() - VIEWER_STREAM_IDLE_TTL_MS - 1;
         drop(state);
         assert_eq!(lifecycle.sweep_idle_streams().await, vec![("s".into(), 1)]);
         assert!(lifecycle.stream_of("s", 1).await.is_none());
@@ -476,8 +623,24 @@ mod tests {
     #[tokio::test]
     async fn viewer_close_is_scoped_by_identity() {
         let lifecycle = ViewerLifecycle::default();
-        lifecycle.register_stream(OpenStream::new("s".into(), 1, "a".into(), actor("u"), CancellationToken::new())).await;
-        lifecycle.register_stream(OpenStream::new("s".into(), 2, "a".into(), actor("v"), CancellationToken::new())).await;
+        lifecycle
+            .register_stream(OpenStream::new(
+                "s".into(),
+                1,
+                "a".into(),
+                actor("u"),
+                CancellationToken::new(),
+            ))
+            .await;
+        lifecycle
+            .register_stream(OpenStream::new(
+                "s".into(),
+                2,
+                "a".into(),
+                actor("v"),
+                CancellationToken::new(),
+            ))
+            .await;
         lifecycle.close_viewer("s", &actor("u")).await;
         assert!(lifecycle.stream_of("s", 1).await.is_none());
         assert!(lifecycle.stream_of("s", 2).await.is_some());

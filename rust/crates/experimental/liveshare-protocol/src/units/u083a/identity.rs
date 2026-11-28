@@ -133,7 +133,11 @@ pub fn identity_from_key(key: &str) -> Option<IdentityTriple> {
     if provider_id.is_empty() || tenant_id.is_empty() || subject_id.is_empty() {
         return None;
     }
-    Some(IdentityTriple { provider_id, tenant_id, subject_id })
+    Some(IdentityTriple {
+        provider_id,
+        tenant_id,
+        subject_id,
+    })
 }
 
 /// Normalize one adapter-produced identity before Relay state stores it.
@@ -156,8 +160,10 @@ pub fn normalize_identity(
 
 /// Validate one adapter-produced identity whose provider must issue a tenant id.
 pub fn require_identity_tenant(identity: IdentityTriple) -> Option<IdentityTriple> {
-    (!identity.provider_id.is_empty() && !identity.tenant_id.is_empty() && !identity.subject_id.is_empty())
-        .then_some(identity)
+    (!identity.provider_id.is_empty()
+        && !identity.tenant_id.is_empty()
+        && !identity.subject_id.is_empty())
+    .then_some(identity)
 }
 
 /// One fixed local identity used by tests and loopback demos.
@@ -171,7 +177,12 @@ pub struct MockIdentityPersona {
 
 impl MockIdentityPersona {
     pub fn new(id: impl Into<String>) -> Self {
-        Self { id: id.into(), tenant_id: None, display_name: None, avatar_url: None }
+        Self {
+            id: id.into(),
+            tenant_id: None,
+            display_name: None,
+            avatar_url: None,
+        }
     }
 }
 
@@ -191,7 +202,11 @@ impl MockIdentityProvider {
         if personas.is_empty() {
             return Err("mock identity provider requires at least one persona".to_owned());
         }
-        Ok(Self { id, personas, scopes: Vec::new() })
+        Ok(Self {
+            id,
+            personas,
+            scopes: Vec::new(),
+        })
     }
 
     fn append_query(url: &str, key: &str, value: &str) -> String {
@@ -242,7 +257,10 @@ impl IdentityProvider for MockIdentityProvider {
         let identity = normalize_identity(
             IdentityTriple {
                 provider_id: self.id.clone(),
-                tenant_id: persona.tenant_id.clone().unwrap_or_else(|| "mock".to_owned()),
+                tenant_id: persona
+                    .tenant_id
+                    .clone()
+                    .unwrap_or_else(|| "mock".to_owned()),
                 subject_id: persona.id.clone(),
             },
             "mock",
@@ -250,7 +268,10 @@ impl IdentityProvider for MockIdentityProvider {
         .ok_or_else(|| "mock identity persona id must not be empty".to_owned())?;
         Ok(IdentityActor {
             identity,
-            display_name: persona.display_name.clone().unwrap_or_else(|| persona.id.clone()),
+            display_name: persona
+                .display_name
+                .clone()
+                .unwrap_or_else(|| persona.id.clone()),
             avatar_url: persona.avatar_url.clone(),
         })
     }
@@ -286,7 +307,12 @@ mod tests {
             tenant_id: String::new(),
             subject_id: "s".into(),
         };
-        assert_eq!(normalize_identity(identity.clone(), "default").unwrap().tenant_id, "default");
+        assert_eq!(
+            normalize_identity(identity.clone(), "default")
+                .unwrap()
+                .tenant_id,
+            "default"
+        );
         assert_eq!(normalize_identity(identity, "").map(|_| ()), None);
     }
 }

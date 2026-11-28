@@ -4,9 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::types::{
-    ShareCapabilityGroup, ViewerPluginPolicy, ViewerPluginPolicyMode,
-};
+use super::types::{ShareCapabilityGroup, ViewerPluginPolicy, ViewerPluginPolicyMode};
 use super::util::is_record;
 
 pub type ShareablePluginCatalog = ShareCapabilityGroup;
@@ -32,8 +30,12 @@ impl ViewerPluginPolicyRefusal {
 /// The accepted policies, or the refusal that replaces them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ViewerPluginPolicySelection {
-    Accepted { selection: Option<Vec<ViewerPluginPolicy>> },
-    Refused { refusal: ViewerPluginPolicyRefusal },
+    Accepted {
+        selection: Option<Vec<ViewerPluginPolicy>>,
+    },
+    Refused {
+        refusal: ViewerPluginPolicyRefusal,
+    },
 }
 
 fn endpoint_names(value: &Value) -> Option<Vec<String>> {
@@ -56,7 +58,9 @@ pub fn read_viewer_plugin_policies(
     input: &Value,
 ) -> ViewerPluginPolicySelection {
     let Some(entries) = input.as_array() else {
-        return ViewerPluginPolicySelection::Refused { refusal: ViewerPluginPolicyRefusal::InvalidCapabilities };
+        return ViewerPluginPolicySelection::Refused {
+            refusal: ViewerPluginPolicyRefusal::InvalidCapabilities,
+        };
     };
     let offered_by_plugin: BTreeMap<&str, &Vec<String>> = offered
         .iter()
@@ -65,35 +69,54 @@ pub fn read_viewer_plugin_policies(
     let mut accepted: BTreeMap<String, ViewerPluginPolicy> = BTreeMap::new();
     for entry in entries {
         if !is_record(entry) {
-            return ViewerPluginPolicySelection::Refused { refusal: ViewerPluginPolicyRefusal::InvalidCapabilities };
+            return ViewerPluginPolicySelection::Refused {
+                refusal: ViewerPluginPolicyRefusal::InvalidCapabilities,
+            };
         }
-        let Some(plugin) = entry.get("plugin").and_then(Value::as_str).filter(|plugin| !plugin.is_empty()) else {
-            return ViewerPluginPolicySelection::Refused { refusal: ViewerPluginPolicyRefusal::InvalidCapabilities };
+        let Some(plugin) = entry
+            .get("plugin")
+            .and_then(Value::as_str)
+            .filter(|plugin| !plugin.is_empty())
+        else {
+            return ViewerPluginPolicySelection::Refused {
+                refusal: ViewerPluginPolicyRefusal::InvalidCapabilities,
+            };
         };
         let Some(endpoints) = offered_by_plugin.get(plugin) else {
             return ViewerPluginPolicySelection::Refused {
-                refusal: ViewerPluginPolicyRefusal::UnknownPlugin { plugin: plugin.to_owned() },
+                refusal: ViewerPluginPolicyRefusal::UnknownPlugin {
+                    plugin: plugin.to_owned(),
+                },
             };
         };
         let mode = match entry.get("mode").and_then(Value::as_str) {
             Some("all") => ViewerPluginPolicyMode::All,
             Some("none") => ViewerPluginPolicyMode::None,
             Some("selected") => ViewerPluginPolicyMode::Selected,
-            _ => return ViewerPluginPolicySelection::Refused { refusal: ViewerPluginPolicyRefusal::InvalidCapabilities },
+            _ => {
+                return ViewerPluginPolicySelection::Refused {
+                    refusal: ViewerPluginPolicyRefusal::InvalidCapabilities,
+                };
+            }
         };
         if mode == ViewerPluginPolicyMode::All {
-            accepted.insert(plugin.to_owned(), ViewerPluginPolicy {
-                plugin: plugin.to_owned(),
-                mode,
-                endpoints: None,
-            });
+            accepted.insert(
+                plugin.to_owned(),
+                ViewerPluginPolicy {
+                    plugin: plugin.to_owned(),
+                    mode,
+                    endpoints: None,
+                },
+            );
             continue;
         }
         if mode == ViewerPluginPolicyMode::None {
             continue;
         }
         let Some(named) = entry.get("endpoints").and_then(endpoint_names) else {
-            return ViewerPluginPolicySelection::Refused { refusal: ViewerPluginPolicyRefusal::InvalidCapabilities };
+            return ViewerPluginPolicySelection::Refused {
+                refusal: ViewerPluginPolicyRefusal::InvalidCapabilities,
+            };
         };
         let mut selected = BTreeSet::new();
         for endpoint in named {
@@ -108,11 +131,14 @@ pub fn read_viewer_plugin_policies(
             selected.insert(endpoint);
         }
         if !selected.is_empty() {
-            accepted.insert(plugin.to_owned(), ViewerPluginPolicy {
-                plugin: plugin.to_owned(),
-                mode,
-                endpoints: Some(selected.into_iter().collect()),
-            });
+            accepted.insert(
+                plugin.to_owned(),
+                ViewerPluginPolicy {
+                    plugin: plugin.to_owned(),
+                    mode,
+                    endpoints: Some(selected.into_iter().collect()),
+                },
+            );
         }
     }
     let selection: Vec<ViewerPluginPolicy> = offered
@@ -132,7 +158,10 @@ pub fn exposed_endpoints(
 ) -> Vec<String> {
     use super::types::ViewerPluginAccess;
     if access == ViewerPluginAccess::All {
-        let mut exposed: Vec<String> = offered.iter().flat_map(|group| group.endpoints.clone()).collect();
+        let mut exposed: Vec<String> = offered
+            .iter()
+            .flat_map(|group| group.endpoints.clone())
+            .collect();
         exposed.sort();
         exposed.dedup();
         return exposed;
@@ -146,10 +175,15 @@ pub fn exposed_endpoints(
         .collect();
     let mut exposed = BTreeSet::new();
     for policy in policies {
-        let Some(offered_endpoints) = offered_by_plugin.get(policy.plugin.as_str()) else { continue };
+        let Some(offered_endpoints) = offered_by_plugin.get(policy.plugin.as_str()) else {
+            continue;
+        };
         for endpoint in offered_endpoints.iter() {
             let named = policy.mode == ViewerPluginPolicyMode::All
-                || policy.endpoints.as_ref().is_some_and(|selected| selected.contains(endpoint));
+                || policy
+                    .endpoints
+                    .as_ref()
+                    .is_some_and(|selected| selected.contains(endpoint));
             if named {
                 exposed.insert(endpoint.clone());
             }
@@ -176,10 +210,16 @@ mod tests {
     #[test]
     fn selected_policies_are_validated_deduplicated_sorted_and_catalog_ordered() {
         let input = json!([{"plugin":"alpha","mode":"selected","endpoints":["alpha/b","alpha/a","alpha/b"]}]);
-        let ViewerPluginPolicySelection::Accepted { selection: Some(selection) } = read_viewer_plugin_policies(&catalog(), &input) else {
+        let ViewerPluginPolicySelection::Accepted {
+            selection: Some(selection),
+        } = read_viewer_plugin_policies(&catalog(), &input)
+        else {
             panic!("submission must be accepted");
         };
-        assert_eq!(selection[0].endpoints, Some(vec!["alpha/a".into(), "alpha/b".into()]));
+        assert_eq!(
+            selection[0].endpoints,
+            Some(vec!["alpha/a".into(), "alpha/b".into()])
+        );
     }
 
     #[test]
@@ -189,6 +229,13 @@ mod tests {
             mode: ViewerPluginPolicyMode::All,
             endpoints: None,
         };
-        assert!(exposed_endpoints(&[], super::super::types::ViewerPluginAccess::Custom, &[policy]).is_empty());
+        assert!(
+            exposed_endpoints(
+                &[],
+                super::super::types::ViewerPluginAccess::Custom,
+                &[policy]
+            )
+            .is_empty()
+        );
     }
 }

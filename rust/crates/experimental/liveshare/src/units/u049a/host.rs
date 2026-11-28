@@ -7,10 +7,10 @@ use serde_json::{Value, json};
 
 use crate::units::u049d::{
     AccessMode, AddShareSessionsRequest, CreateShareRequest, CreatedShare, ForkRegistry,
-    LiveshareError, LiveshareResult, OwnerRelayState, OwnerShare, OwnerShareList, OwnerShareView,
-    OwnerIdentityStatus, OwnerIdentityState, PendingRelayRemoval, ShareAccess, ShareCapabilities,
-    ShareCapabilityGroup, ShareCapabilityOffers, SharePermissions, ShareSessions,
-    SetRelayRequest, SetShareCapabilitiesRequest, StopShareRequest, StopShareResult,
+    LiveshareError, LiveshareResult, OwnerIdentityState, OwnerIdentityStatus, OwnerRelayState,
+    OwnerShare, OwnerShareList, OwnerShareView, PendingRelayRemoval, SetRelayRequest,
+    SetShareCapabilitiesRequest, ShareAccess, ShareCapabilities, ShareCapabilityGroup,
+    ShareCapabilityOffers, SharePermissions, ShareSessions, StopShareRequest, StopShareResult,
     UpdateSharePermissionsRequest, ViewerPluginAccess, ViewerPluginPolicySelection,
     ViewerSessionMode, base64_url, iso_now, load_owner_state, normalize_relay_url,
     read_viewer_plugin_policies, write_owner_state,
@@ -32,7 +32,8 @@ fn details_error(code: &str, message: impl Into<String>, details: Value) -> Live
 }
 
 fn iso_after_minutes(minutes: u64) -> String {
-    (Utc::now() + Duration::minutes(minutes as i64)).to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    (Utc::now() + Duration::minutes(minutes as i64))
+        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
 fn random_id(bytes: usize) -> String {
@@ -48,16 +49,38 @@ fn random_id(bytes: usize) -> String {
 /// them against worker IPC, source enforcement, remote-access invalidation, and turns.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShareHostEffect {
-    RemoveShareRegistration { share_id: String },
-    AddShareRegistration { share_id: String },
-    CloseShare { share_id: String },
-    CancelShareTurn { share_id: String },
-    CancelChildTurns { share_id: String },
-    CancelPendingCalls { share_id: String },
-    ApplySourceAccess { share_id: String, session_id: String, reason: &'static str },
-    ReconcileSourceAccess { session_id: String },
-    ScheduleShareExpiry { share_id: String },
-    ClearShareExpiry { share_id: String },
+    RemoveShareRegistration {
+        share_id: String,
+    },
+    AddShareRegistration {
+        share_id: String,
+    },
+    CloseShare {
+        share_id: String,
+    },
+    CancelShareTurn {
+        share_id: String,
+    },
+    CancelChildTurns {
+        share_id: String,
+    },
+    CancelPendingCalls {
+        share_id: String,
+    },
+    ApplySourceAccess {
+        share_id: String,
+        session_id: String,
+        reason: &'static str,
+    },
+    ReconcileSourceAccess {
+        session_id: String,
+    },
+    ScheduleShareExpiry {
+        share_id: String,
+    },
+    ClearShareExpiry {
+        share_id: String,
+    },
     AccessChanged,
     ArmPendingRemovalRetry,
 }
@@ -78,7 +101,10 @@ pub struct ShareOperation<T> {
 
 impl<T> ShareOperation<T> {
     fn new(value: T) -> Self {
-        Self { value, effects: Vec::new() }
+        Self {
+            value,
+            effects: Vec::new(),
+        }
     }
 }
 
@@ -127,7 +153,9 @@ impl OwnerShareService {
     }
 
     pub fn persist_owner_state(&self) -> LiveshareResult<()> {
-        let Some(file) = &self.state_file else { return Ok(()) };
+        let Some(file) = &self.state_file else {
+            return Ok(());
+        };
         write_owner_state(
             file,
             self.relay_override.as_deref(),
@@ -135,7 +163,12 @@ impl OwnerShareService {
             &self.owner_shares,
             &self.pending_removals,
         )
-        .map_err(|_| remote_error("owner-state-unavailable", "the owner state file could not be written"))
+        .map_err(|_| {
+            remote_error(
+                "owner-state-unavailable",
+                "the owner state file could not be written",
+            )
+        })
     }
 
     fn assert_owner_state_free(&self) -> LiveshareResult<()> {
@@ -158,13 +191,25 @@ impl OwnerShareService {
 
     /// Choose the Liveshare server address later shares publish to. Existing shares
     /// stay bound to the Relay address they were published to.
-    pub async fn set_relay(&mut self, request: SetRelayRequest) -> LiveshareResult<ShareOperation<OwnerRelayState>> {
+    pub async fn set_relay(
+        &mut self,
+        request: SetRelayRequest,
+    ) -> LiveshareResult<ShareOperation<OwnerRelayState>> {
         self.assert_owner_state_free()?;
         let normalized = match request.relay_url.as_deref().map(str::trim) {
             None => None,
-            Some("") => return Err(remote_error("invalid-relay-url", "relayUrl must be null or an absolute http(s) URL")),
+            Some("") => {
+                return Err(remote_error(
+                    "invalid-relay-url",
+                    "relayUrl must be null or an absolute http(s) URL",
+                ));
+            }
             Some(value) => Some(normalize_relay_url(value).map_err(|_| {
-                details_error("invalid-relay-url", "relayUrl must be an absolute http(s) URL without credentials", json!({}))
+                details_error(
+                    "invalid-relay-url",
+                    "relayUrl must be an absolute http(s) URL without credentials",
+                    json!({}),
+                )
             })?),
         };
         let previous = self.relay_override.clone();
@@ -183,7 +228,13 @@ impl OwnerShareService {
                 "no Liveshare server address is saved; save one in the Share dialog first",
             ));
         };
-        normalize_relay_url(&relay).map_err(|_| details_error("invalid-relay", "the saved relay address is invalid", json!({"relay": relay})))
+        normalize_relay_url(&relay).map_err(|_| {
+            details_error(
+                "invalid-relay",
+                "the saved relay address is invalid",
+                json!({"relay": relay}),
+            )
+        })
     }
 
     /// Publish one Session and store the share. The service mints the same identifier
@@ -195,7 +246,10 @@ impl OwnerShareService {
     ) -> LiveshareResult<ShareOperation<CreatedShare>> {
         self.assert_owner_state_free()?;
         if request.session_id.is_empty() {
-            return Err(remote_error("missing-session-id", "create requires a sessionId"));
+            return Err(remote_error(
+                "missing-session-id",
+                "create requires a sessionId",
+            ));
         }
         let relay = self.effective_relay()?;
         match identity.state {
@@ -217,7 +271,10 @@ impl OwnerShareService {
         }
         if let Some(ttl) = request.ttl_minutes {
             if ttl == 0 || ttl > MAX_SHARE_TTL_MINUTES {
-                return Err(remote_error("invalid-ttl", "ttlMinutes is outside the allowed range"));
+                return Err(remote_error(
+                    "invalid-ttl",
+                    "ttlMinutes is outside the allowed range",
+                ));
             }
         }
         let access_mode = request.access_mode.unwrap_or(AccessMode::Open).stored();
@@ -232,7 +289,8 @@ impl OwnerShareService {
         }
         let share_id = random_id(9);
         let gateway_token = random_id(32);
-        let session_title = request.session_title
+        let session_title = request
+            .session_title
             .filter(|title| !title.is_empty())
             .unwrap_or_else(|| request.session_id.clone());
         let access = ShareAccess {
@@ -284,8 +342,16 @@ impl OwnerShareService {
             session_mode,
             access,
         });
-        operation.effects.push(ShareHostEffect::AddShareRegistration { share_id: share_id.clone() });
-        operation.effects.push(ShareHostEffect::ScheduleShareExpiry { share_id: share_id.clone() });
+        operation
+            .effects
+            .push(ShareHostEffect::AddShareRegistration {
+                share_id: share_id.clone(),
+            });
+        operation
+            .effects
+            .push(ShareHostEffect::ScheduleShareExpiry {
+                share_id: share_id.clone(),
+            });
         operation.effects.push(ShareHostEffect::ApplySourceAccess {
             share_id,
             session_id: request.session_id,
@@ -295,12 +361,17 @@ impl OwnerShareService {
     }
 
     fn workspace_of(&self, session_id: &str) -> Option<&str> {
-        self.workspaces.iter()
+        self.workspaces
+            .iter()
             .find(|workspace| workspace.session_ids.iter().any(|id| id == session_id))
             .map(|workspace| workspace.workspace_id.as_str())
     }
 
-    fn assert_one_workspace(&self, share: &OwnerShare, additions: &[String]) -> LiveshareResult<()> {
+    fn assert_one_workspace(
+        &self,
+        share: &OwnerShare,
+        additions: &[String],
+    ) -> LiveshareResult<()> {
         if self.workspaces.is_empty() {
             return Err(remote_error(
                 "workspace-unavailable",
@@ -336,22 +407,41 @@ impl OwnerShareService {
 
     /// Add source Sessions to one share. Repeated additions are idempotent; every
     /// source must belong to the share's one Workspace.
-    pub async fn add_sessions(&mut self, request: AddShareSessionsRequest) -> LiveshareResult<ShareOperation<ShareSessions>> {
+    pub async fn add_sessions(
+        &mut self,
+        request: AddShareSessionsRequest,
+    ) -> LiveshareResult<ShareOperation<ShareSessions>> {
         self.assert_owner_state_free()?;
-        let mut additions: Vec<String> = request.session_ids.into_iter().filter(|id| !id.is_empty()).collect();
+        let mut additions: Vec<String> = request
+            .session_ids
+            .into_iter()
+            .filter(|id| !id.is_empty())
+            .collect();
         additions.dedup();
         if additions.is_empty() {
-            return Err(remote_error("missing-session-ids", "addSessions requires at least one sessionId"));
+            return Err(remote_error(
+                "missing-session-ids",
+                "addSessions requires at least one sessionId",
+            ));
         }
-        let current = self.owner_shares.get(&request.share_id).cloned().ok_or_else(|| {
-            details_error("share-not-found", format!("share {} is not published", request.share_id), json!({"shareId": request.share_id}))
-        })?;
+        let current = self
+            .owner_shares
+            .get(&request.share_id)
+            .cloned()
+            .ok_or_else(|| {
+                details_error(
+                    "share-not-found",
+                    format!("share {} is not published", request.share_id),
+                    json!({"shareId": request.share_id}),
+                )
+            })?;
         additions.retain(|id| !current.session_ids.contains(id));
         self.assert_one_workspace(&current, &additions)?;
         let mut next = current.clone();
         next.session_ids.extend(additions.iter().cloned());
         next.revision += 1;
-        self.owner_shares.insert(request.share_id.clone(), next.clone());
+        self.owner_shares
+            .insert(request.share_id.clone(), next.clone());
         if let Err(error) = self.persist_owner_state() {
             self.owner_shares.insert(request.share_id.clone(), current);
             return Err(error);
@@ -393,40 +483,82 @@ impl OwnerShareService {
     /// List this host's shares. Authority reconciliation is performed by the supervisor;
     /// this operation projects exactly the records committed locally.
     pub async fn list(&self) -> LiveshareResult<ShareOperation<OwnerShareList>> {
-        let mut shares: Vec<_> = self.owner_shares.values().map(Self::owner_share_view).collect();
-        shares.sort_by(|left, right| left.created_at.cmp(&right.created_at).then(left.share_id.cmp(&right.share_id)));
+        let mut shares: Vec<_> = self
+            .owner_shares
+            .values()
+            .map(Self::owner_share_view)
+            .collect();
+        shares.sort_by(|left, right| {
+            left.created_at
+                .cmp(&right.created_at)
+                .then(left.share_id.cmp(&right.share_id))
+        });
         Ok(ShareOperation::new(OwnerShareList { shares }))
     }
 
     /// Stop one share locally, revoke its forks, and owe the Relay row deletion when unreachable.
-    pub async fn stop(&mut self, request: StopShareRequest, forks: &ForkRegistry) -> LiveshareResult<ShareOperation<StopShareResult>> {
+    pub async fn stop(
+        &mut self,
+        request: StopShareRequest,
+        forks: &ForkRegistry,
+    ) -> LiveshareResult<ShareOperation<StopShareResult>> {
         self.assert_owner_state_free()?;
-        let share = self.owner_shares.get(&request.share_id).cloned().ok_or_else(|| {
-            details_error("share-not-found", format!("share {} is not published", request.share_id), json!({"shareId": request.share_id}))
-        })?;
+        let share = self
+            .owner_shares
+            .get(&request.share_id)
+            .cloned()
+            .ok_or_else(|| {
+                details_error(
+                    "share-not-found",
+                    format!("share {} is not published", request.share_id),
+                    json!({"shareId": request.share_id}),
+                )
+            })?;
         let share_id = share.share_id.clone();
         let mut effects = vec![
-            ShareHostEffect::RemoveShareRegistration { share_id: share_id.clone() },
-            ShareHostEffect::CloseShare { share_id: share_id.clone() },
-            ShareHostEffect::CancelShareTurn { share_id: share_id.clone() },
-            ShareHostEffect::CancelChildTurns { share_id: share_id.clone() },
+            ShareHostEffect::RemoveShareRegistration {
+                share_id: share_id.clone(),
+            },
+            ShareHostEffect::CloseShare {
+                share_id: share_id.clone(),
+            },
+            ShareHostEffect::CancelShareTurn {
+                share_id: share_id.clone(),
+            },
+            ShareHostEffect::CancelChildTurns {
+                share_id: share_id.clone(),
+            },
         ];
-        forks.revoke_share(&share_id, &iso_now()).await
-            .map_err(|_| error("liveshareShares/owner-state-unavailable", "the fork registry could not be written"))?;
+        forks
+            .revoke_share(&share_id, &iso_now())
+            .await
+            .map_err(|_| {
+                error(
+                    "liveshareShares/owner-state-unavailable",
+                    "the fork registry could not be written",
+                )
+            })?;
         self.owner_shares.remove(&share_id);
         for session_id in &share.session_ids {
-            effects.push(ShareHostEffect::ReconcileSourceAccess { session_id: session_id.clone() });
+            effects.push(ShareHostEffect::ReconcileSourceAccess {
+                session_id: session_id.clone(),
+            });
         }
         effects.push(ShareHostEffect::AccessChanged);
-        effects.push(ShareHostEffect::ClearShareExpiry { share_id: share_id.clone() });
+        effects.push(ShareHostEffect::ClearShareExpiry {
+            share_id: share_id.clone(),
+        });
         self.persist_owner_state()?;
         let relay_removed = self.online_registrations;
         if !relay_removed {
-            self.pending_removals.insert(share_id.clone(), PendingRelayRemoval {
-                relay: share.relay,
-                share_id: share_id.clone(),
-                gateway_token: share.gateway_token,
-            });
+            self.pending_removals.insert(
+                share_id.clone(),
+                PendingRelayRemoval {
+                    relay: share.relay,
+                    share_id: share_id.clone(),
+                    gateway_token: share.gateway_token,
+                },
+            );
             self.persist_owner_state()?;
             effects.push(ShareHostEffect::ArmPendingRemovalRetry);
         }
@@ -446,20 +578,37 @@ impl OwnerShareService {
     ) -> LiveshareResult<ShareOperation<SharePermissions>> {
         self.assert_owner_state_free()?;
         if request.share_id.is_empty() {
-            return Err(remote_error("missing-share-id", "updatePermissions requires a shareId"));
+            return Err(remote_error(
+                "missing-share-id",
+                "updatePermissions requires a shareId",
+            ));
         }
         let has_ttl = request.ttl_minutes.is_some();
         if request.session_mode.is_none() && request.allows_fork.is_none() && !has_ttl {
-            return Err(remote_error("missing-permission", "updatePermissions requires a permission or lifetime change"));
+            return Err(remote_error(
+                "missing-permission",
+                "updatePermissions requires a permission or lifetime change",
+            ));
         }
         if let Some(Some(ttl)) = request.ttl_minutes {
             if ttl == 0 || ttl > MAX_SHARE_TTL_MINUTES {
-                return Err(remote_error("invalid-ttl", "ttlMinutes is outside the allowed range"));
+                return Err(remote_error(
+                    "invalid-ttl",
+                    "ttlMinutes is outside the allowed range",
+                ));
             }
         }
-        let current = self.owner_shares.get(&request.share_id).cloned().ok_or_else(|| {
-            details_error("share-not-found", format!("share {} is not published", request.share_id), json!({"shareId": request.share_id}))
-        })?;
+        let current = self
+            .owner_shares
+            .get(&request.share_id)
+            .cloned()
+            .ok_or_else(|| {
+                details_error(
+                    "share-not-found",
+                    format!("share {} is not published", request.share_id),
+                    json!({"shareId": request.share_id}),
+                )
+            })?;
         let next_mode = request.session_mode.unwrap_or(current.session_mode);
         let next_allows_fork = request.allows_fork.unwrap_or(current.allows_fork);
         let next_expires_at = match request.ttl_minutes {
@@ -491,9 +640,11 @@ impl OwnerShareService {
         next.allows_fork = next_allows_fork;
         next.expires_at = next_expires_at.clone();
         next.revision += 1;
-        self.owner_shares.insert(request.share_id.clone(), next.clone());
+        self.owner_shares
+            .insert(request.share_id.clone(), next.clone());
         if let Err(error) = self.persist_owner_state() {
-            self.owner_shares.insert(request.share_id.clone(), current.clone());
+            self.owner_shares
+                .insert(request.share_id.clone(), current.clone());
             return Err(error);
         }
         let mut operation = ShareOperation::new(SharePermissions {
@@ -503,15 +654,37 @@ impl OwnerShareService {
             expires_at: next.expires_at,
         });
         operation.effects.push(ShareHostEffect::AccessChanged);
-        if current.session_mode == ViewerSessionMode::Write && next_mode != ViewerSessionMode::Write {
-            operation.effects.push(ShareHostEffect::CancelPendingCalls { share_id: request.share_id.clone() });
+        if current.session_mode == ViewerSessionMode::Write && next_mode != ViewerSessionMode::Write
+        {
+            operation.effects.push(ShareHostEffect::CancelPendingCalls {
+                share_id: request.share_id.clone(),
+            });
         }
-        operation.effects.push(ShareHostEffect::RemoveShareRegistration { share_id: request.share_id.clone() });
-        operation.effects.push(ShareHostEffect::AddShareRegistration { share_id: request.share_id.clone() });
-        operation.effects.push(ShareHostEffect::ScheduleShareExpiry { share_id: request.share_id.clone() });
+        operation
+            .effects
+            .push(ShareHostEffect::RemoveShareRegistration {
+                share_id: request.share_id.clone(),
+            });
+        operation
+            .effects
+            .push(ShareHostEffect::AddShareRegistration {
+                share_id: request.share_id.clone(),
+            });
+        operation
+            .effects
+            .push(ShareHostEffect::ScheduleShareExpiry {
+                share_id: request.share_id.clone(),
+            });
         if !next_allows_fork {
-            forks.revoke_share(&request.share_id, &iso_now()).await
-                .map_err(|_| error("liveshareShares/owner-state-unavailable", "the fork registry could not be written"))?;
+            forks
+                .revoke_share(&request.share_id, &iso_now())
+                .await
+                .map_err(|_| {
+                    error(
+                        "liveshareShares/owner-state-unavailable",
+                        "the fork registry could not be written",
+                    )
+                })?;
             operation.effects.push(ShareHostEffect::AccessChanged);
         }
         for session_id in next.session_ids {
@@ -532,32 +705,65 @@ impl OwnerShareService {
     ) -> LiveshareResult<ShareOperation<ShareCapabilities>> {
         self.assert_owner_state_free()?;
         if request.share_id.is_empty() {
-            return Err(remote_error("missing-share-id", "setCapabilities requires a shareId"));
+            return Err(remote_error(
+                "missing-share-id",
+                "setCapabilities requires a shareId",
+            ));
         }
-        let current = self.owner_shares.get(&request.share_id).cloned().ok_or_else(|| {
-            details_error("share-not-found", format!("share {} is not published", request.share_id), json!({"shareId": request.share_id}))
-        })?;
+        let current = self
+            .owner_shares
+            .get(&request.share_id)
+            .cloned()
+            .ok_or_else(|| {
+                details_error(
+                    "share-not-found",
+                    format!("share {} is not published", request.share_id),
+                    json!({"shareId": request.share_id}),
+                )
+            })?;
         let mut selection = current.viewer_plugins.clone();
         if let Some(raw) = raw_viewer_plugins {
             match read_viewer_plugin_policies(&self.offered_capabilities, &raw) {
-                ViewerPluginPolicySelection::Accepted { selection: accepted } => selection = accepted,
+                ViewerPluginPolicySelection::Accepted {
+                    selection: accepted,
+                } => selection = accepted,
                 ViewerPluginPolicySelection::Refused { refusal } => {
                     return Err(match refusal {
-                        crate::units::u049d::ViewerPluginPolicyRefusal::InvalidCapabilities =>
-                            remote_error("invalid-capabilities", "viewerPlugins is not a plugin policy list"),
-                        crate::units::u049d::ViewerPluginPolicyRefusal::UnknownPlugin { plugin } =>
-                            details_error("unknown-plugin", format!("no installed plugin offers viewer methods under {plugin}"), json!({"plugin": plugin})),
-                        crate::units::u049d::ViewerPluginPolicyRefusal::EndpointNotOffered { plugin, endpoint } =>
-                            details_error("endpoint-not-offered", format!("{plugin} does not offer {endpoint}"), json!({"plugin": plugin, "endpoint": endpoint})),
+                        crate::units::u049d::ViewerPluginPolicyRefusal::InvalidCapabilities => {
+                            remote_error(
+                                "invalid-capabilities",
+                                "viewerPlugins is not a plugin policy list",
+                            )
+                        }
+                        crate::units::u049d::ViewerPluginPolicyRefusal::UnknownPlugin {
+                            plugin,
+                        } => details_error(
+                            "unknown-plugin",
+                            format!("no installed plugin offers viewer methods under {plugin}"),
+                            json!({"plugin": plugin}),
+                        ),
+                        crate::units::u049d::ViewerPluginPolicyRefusal::EndpointNotOffered {
+                            plugin,
+                            endpoint,
+                        } => details_error(
+                            "endpoint-not-offered",
+                            format!("{plugin} does not offer {endpoint}"),
+                            json!({"plugin": plugin, "endpoint": endpoint}),
+                        ),
                     });
                 }
             }
         }
         let access = request.viewer_plugin_access.unwrap_or_else(|| {
-            if selection.as_ref().is_some_and(|plugins| !plugins.is_empty()) {
+            if selection
+                .as_ref()
+                .is_some_and(|plugins| !plugins.is_empty())
+            {
                 ViewerPluginAccess::Custom
             } else {
-                current.viewer_plugin_access.unwrap_or(ViewerPluginAccess::None)
+                current
+                    .viewer_plugin_access
+                    .unwrap_or(ViewerPluginAccess::None)
             }
         });
         let effective_selection = if access == ViewerPluginAccess::Custom {
@@ -566,7 +772,8 @@ impl OwnerShareService {
             Vec::new()
         };
         let mut next = current.clone();
-        next.viewer_plugins = (!effective_selection.is_empty()).then_some(effective_selection.clone());
+        next.viewer_plugins =
+            (!effective_selection.is_empty()).then_some(effective_selection.clone());
         next.viewer_plugin_access = Some(access);
         next.revision += 1;
         self.owner_shares.insert(request.share_id.clone(), next);
@@ -585,7 +792,9 @@ impl OwnerShareService {
 
     /// Read the endpoints plugins currently offer.
     pub fn capabilities(&self) -> ShareCapabilityOffers {
-        ShareCapabilityOffers { capabilities: self.offered_capabilities.clone() }
+        ShareCapabilityOffers {
+            capabilities: self.offered_capabilities.clone(),
+        }
     }
 }
 

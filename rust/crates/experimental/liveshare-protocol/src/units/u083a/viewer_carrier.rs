@@ -66,7 +66,9 @@ pub struct ViewerStreamIds {
 
 impl ViewerStreamIds {
     pub fn new(seed: u32) -> Self {
-        Self { next: seed % 0x7fff_ff00 + 1 }
+        Self {
+            next: seed % 0x7fff_ff00 + 1,
+        }
     }
 }
 
@@ -291,7 +293,10 @@ mod tests {
 
     #[test]
     fn forwarded_route_matches_only_segment_boundaries_and_get() {
-        assert_eq!(forwarded_route("/relay/base/api/present.host/x", "GET"), Some("/api/present.host/x"));
+        assert_eq!(
+            forwarded_route("/relay/base/api/present.host/x", "GET"),
+            Some("/api/present.host/x")
+        );
         assert_eq!(forwarded_route("/api/present.hostile", "GET"), None);
         assert_eq!(forwarded_route("/x/open-in-app/apps-foo", "GET"), None);
         assert_eq!(forwarded_route("/api/present.host", "POST"), None);
@@ -308,7 +313,7 @@ mod tests {
             read_timeout_ms: 25_000,
         });
         assert!(!script.contains("</script>"));
-        assert!(script.contains("\\u003c/script\\u003e"));
+        assert!(script.contains("\\u003c/script>"));
         assert!(script.contains("__DSH_TRANSPORT__"));
     }
 }

@@ -2,8 +2,7 @@
 
 use std::{
     collections::HashMap,
-    fs,
-    io,
+    fs, io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -68,7 +67,10 @@ pub struct ForkToolDenialInfo {
 }
 
 /// Build a guard refusal of the grant.
-pub fn fork_tool_denial(reason: impl Into<String>, code: LiveshareForkDeniedCode) -> ForkToolDenial {
+pub fn fork_tool_denial(
+    reason: impl Into<String>,
+    code: LiveshareForkDeniedCode,
+) -> ForkToolDenial {
     ForkToolDenial {
         reason: reason.into(),
         info: ForkToolDenialInfo {
@@ -168,7 +170,10 @@ fn denied_capabilities(include_writes: bool) -> Vec<String> {
 pub fn read_only_fork_ceiling() -> ForkCeiling {
     ForkCeiling {
         read_only: true,
-        allowed_tools: shared_tool_names(SharedToolTier::View).into_iter().map(str::to_owned).collect(),
+        allowed_tools: shared_tool_names(SharedToolTier::View)
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
         denied_capabilities: denied_capabilities(false),
     }
 }
@@ -177,7 +182,10 @@ pub fn read_only_fork_ceiling() -> ForkCeiling {
 pub fn write_fork_ceiling() -> ForkCeiling {
     ForkCeiling {
         read_only: true,
-        allowed_tools: shared_tool_names(SharedToolTier::Write).into_iter().map(str::to_owned).collect(),
+        allowed_tools: shared_tool_names(SharedToolTier::Write)
+            .into_iter()
+            .map(str::to_owned)
+            .collect(),
         denied_capabilities: denied_capabilities(true),
     }
 }
@@ -208,13 +216,23 @@ impl ForkRefusal {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ForkDecision {
-    Allowed { boundary: u64, ceiling: ForkCeiling, request_key: String },
-    Refused { code: ForkRefusal, message: String },
+    Allowed {
+        boundary: u64,
+        ceiling: ForkCeiling,
+        request_key: String,
+    },
+    Refused {
+        code: ForkRefusal,
+        message: String,
+    },
 }
 
 impl ForkDecision {
     fn refuse(code: ForkRefusal, message: &'static str) -> Self {
-        Self::Refused { code, message: message.to_owned() }
+        Self::Refused {
+            code,
+            message: message.to_owned(),
+        }
     }
 
     pub fn is_allowed(&self) -> bool {
@@ -225,8 +243,12 @@ impl ForkDecision {
 /// Whether one share's deadline has passed. Unparseable input is not an expiry;
 /// invalid timestamps are rejected at parser/config boundaries before they reach here.
 pub fn is_expired(expires_at: Option<&str>, now_ms: i64) -> bool {
-    let Some(expires_at) = expires_at else { return false };
-    let Ok(parsed) = DateTime::parse_from_rfc3339(expires_at) else { return false };
+    let Some(expires_at) = expires_at else {
+        return false;
+    };
+    let Ok(parsed) = DateTime::parse_from_rfc3339(expires_at) else {
+        return false;
+    };
     parsed.timestamp_millis() <= now_ms
 }
 
@@ -252,9 +274,16 @@ pub fn decide_fork(
         );
     }
     if !share.viewer_admitted {
-        return ForkDecision::refuse(ForkRefusal::ViewerNotAuthorized, "viewer may not fork this share");
+        return ForkDecision::refuse(
+            ForkRefusal::ViewerNotAuthorized,
+            "viewer may not fork this share",
+        );
     }
-    if !share.session_ids.iter().any(|id| id == &request.source_session_id) {
+    if !share
+        .session_ids
+        .iter()
+        .any(|id| id == &request.source_session_id)
+    {
         return ForkDecision::refuse(
             ForkRefusal::SourceSessionMismatch,
             "the requested session is not one this share carries",
@@ -299,11 +328,17 @@ impl ForkToolRefusal {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ForkToolDecision {
     Allowed,
-    Refused { code: ForkToolRefusal, message: String },
+    Refused {
+        code: ForkToolRefusal,
+        message: String,
+    },
 }
 
 /// Decide one tool use by a forked child.
-pub fn fork_tool_decision(ceiling: Option<&ForkCeiling>, request: &ForkToolRequest) -> ForkToolDecision {
+pub fn fork_tool_decision(
+    ceiling: Option<&ForkCeiling>,
+    request: &ForkToolRequest,
+) -> ForkToolDecision {
     let Some(ceiling) = ceiling else {
         return ForkToolDecision::Refused {
             code: ForkToolRefusal::CeilingUninstalled,
@@ -316,8 +351,14 @@ pub fn fork_tool_decision(ceiling: Option<&ForkCeiling>, request: &ForkToolReque
             message: "this session is not the fork this tool use came from".to_owned(),
         };
     }
-    if !ceiling.allowed_tools.iter().any(|tool| tool == &request.tool)
-        || ceiling.denied_capabilities.iter().any(|tool| tool == &request.tool)
+    if !ceiling
+        .allowed_tools
+        .iter()
+        .any(|tool| tool == &request.tool)
+        || ceiling
+            .denied_capabilities
+            .iter()
+            .any(|tool| tool == &request.tool)
     {
         return ForkToolDecision::Refused {
             code: ForkToolRefusal::ToolNotPermitted,
@@ -374,7 +415,10 @@ impl ForkPromptRefusal {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ForkPromptDecision {
     Allowed,
-    Refused { code: ForkPromptRefusal, message: String },
+    Refused {
+        code: ForkPromptRefusal,
+        message: String,
+    },
 }
 
 /// One logical fork request this host already served, so a retry resolves to its child.
@@ -425,13 +469,22 @@ impl ForkRegistry {
         let file = file.into();
         let state = match read_registry(&file) {
             Ok((forks, operations)) => RegistryState {
-                records: forks.into_iter().map(|record| (record.child_session_id.clone(), record)).collect(),
-                operations: operations.into_iter().map(|operation| (operation.key.clone(), operation)).collect(),
+                records: forks
+                    .into_iter()
+                    .map(|record| (record.child_session_id.clone(), record))
+                    .collect(),
+                operations: operations
+                    .into_iter()
+                    .map(|operation| (operation.key.clone(), operation))
+                    .collect(),
                 enforced: HashMap::new(),
             },
             Err(_) => RegistryState::default(),
         };
-        Self { file, state: Arc::new(Mutex::new(state)) }
+        Self {
+            file,
+            state: Arc::new(Mutex::new(state)),
+        }
     }
 
     pub fn operation_of(&self, key: &str) -> Option<ForkOperation> {
@@ -451,20 +504,25 @@ impl ForkRegistry {
         if state.operations.contains_key(key) {
             return Ok(());
         }
-        state.operations.insert(key.to_owned(), ForkOperation {
-            key: key.to_owned(),
-            child_session_id: String::new(),
-            boundary,
-            ready: false,
-            status: 0,
-            body: Value::Null,
-        });
+        state.operations.insert(
+            key.to_owned(),
+            ForkOperation {
+                key: key.to_owned(),
+                child_session_id: String::new(),
+                boundary,
+                ready: false,
+                status: 0,
+                body: Value::Null,
+            },
+        );
         persist_locked(&self.file, &state)
     }
 
     /// Record that one child's own execution limit is installed.
     pub fn install_enforcement(&self, child_session_id: &str, ceiling: ForkCeiling) -> bool {
-        let Ok(mut state) = self.state.lock() else { return false };
+        let Ok(mut state) = self.state.lock() else {
+            return false;
+        };
         if !state.records.contains_key(child_session_id) {
             return false;
         }
@@ -482,7 +540,10 @@ impl ForkRegistry {
     /// Whether one child's own execution limit is installed.
     pub fn enforcement_installed(&self, child_session_id: &str) -> bool {
         self.state.lock().is_ok_and(|state| {
-            state.records.get(child_session_id).is_some_and(|record| record.revoked_at.is_none())
+            state
+                .records
+                .get(child_session_id)
+                .is_some_and(|record| record.revoked_at.is_none())
                 && state.enforced.contains_key(child_session_id)
         })
     }
@@ -490,31 +551,56 @@ impl ForkRegistry {
     /// Record one child session, replacing an identical previous record.
     pub async fn record(&self, record: ForkRecord) -> io::Result<()> {
         let mut state = lock_state(&self.state)?;
-        state.records.insert(record.child_session_id.clone(), record);
+        state
+            .records
+            .insert(record.child_session_id.clone(), record);
         persist_locked(&self.file, &state)
     }
 
     pub fn find(&self, child_session_id: &str) -> Option<ForkRecord> {
-        self.state.lock().ok()?.records.get(child_session_id).cloned()
+        self.state
+            .lock()
+            .ok()?
+            .records
+            .get(child_session_id)
+            .cloned()
     }
 
     /// Children one viewer created, newest last in insertion-independent id order.
     pub fn list_for_creator(&self, creator: &ForkCreator) -> Vec<ForkRecord> {
-        let mut records: Vec<ForkRecord> = self.state.lock().map(|state| {
-            state.records.values()
-                .filter(|record| &record.creator == creator)
-                .cloned()
-                .collect()
-        }).unwrap_or_default();
-        records.sort_by(|left, right| left.created_at.cmp(&right.created_at).then(left.child_session_id.cmp(&right.child_session_id)));
+        let mut records: Vec<ForkRecord> = self
+            .state
+            .lock()
+            .map(|state| {
+                state
+                    .records
+                    .values()
+                    .filter(|record| &record.creator == creator)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        records.sort_by(|left, right| {
+            left.created_at
+                .cmp(&right.created_at)
+                .then(left.child_session_id.cmp(&right.child_session_id))
+        });
         records
     }
 
     /// Children one share produced, for the source owner's view.
     pub fn list_for_share(&self, share_id: &str) -> Vec<ForkRecord> {
-        self.state.lock().map(|state| {
-            state.records.values().filter(|record| record.share_id == share_id).cloned().collect()
-        }).unwrap_or_default()
+        self.state
+            .lock()
+            .map(|state| {
+                state
+                    .records
+                    .values()
+                    .filter(|record| record.share_id == share_id)
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     /// Mark every child of one share revoked without deleting it.
@@ -529,7 +615,11 @@ impl ForkRegistry {
     }
 
     /// Decide whether one child session may run a prompt.
-    pub fn allows_prompt(&self, child_session_id: &str, viewer: &ForkCreator) -> ForkPromptDecision {
+    pub fn allows_prompt(
+        &self,
+        child_session_id: &str,
+        viewer: &ForkCreator,
+    ) -> ForkPromptDecision {
         let Ok(state) = self.state.lock() else {
             return ForkPromptDecision::Refused {
                 code: ForkPromptRefusal::CeilingUninstalled,
@@ -568,30 +658,47 @@ impl ForkRegistry {
         if !self.enforcement_installed(child_session_id) {
             return None;
         }
-        self.state.lock().ok()?.enforced.get(child_session_id).cloned()
+        self.state
+            .lock()
+            .ok()?
+            .enforced
+            .get(child_session_id)
+            .cloned()
     }
 }
 
-fn lock_state(state: &Arc<Mutex<RegistryState>>) -> io::Result<std::sync::MutexGuard<'_, RegistryState>> {
-    state.lock().map_err(|_| io::Error::other("liveshare fork registry mutex poisoned"))
+fn lock_state(
+    state: &Arc<Mutex<RegistryState>>,
+) -> io::Result<std::sync::MutexGuard<'_, RegistryState>> {
+    state
+        .lock()
+        .map_err(|_| io::Error::other("liveshare fork registry mutex poisoned"))
 }
 
 fn read_registry(file: &Path) -> io::Result<(Vec<ForkRecord>, Vec<ForkOperation>)> {
     let raw = match fs::read_to_string(file) {
         Ok(raw) => raw,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok((Vec::new(), Vec::new())),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Ok((Vec::new(), Vec::new()));
+        }
         Err(error) => return Err(error),
     };
     let document: ForkRegistryFile = serde_json::from_str(&raw).map_err(|_| {
         io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("liveshare: refusing to rewrite {}: not a version 1 fork registry document", file.display()),
+            format!(
+                "liveshare: refusing to rewrite {}: not a version 1 fork registry document",
+                file.display()
+            ),
         )
     })?;
     if document.version != 1 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("liveshare: refusing to rewrite {}: not a version 1 fork registry document", file.display()),
+            format!(
+                "liveshare: refusing to rewrite {}: not a version 1 fork registry document",
+                file.display()
+            ),
         ));
     }
     Ok((document.forks, document.operations))
@@ -603,14 +710,30 @@ fn persist_locked(file: &Path, state: &RegistryState) -> io::Result<()> {
     }
     let _guard = FileLock::acquire(file)?;
     let (mut forks, mut operations) = read_registry(file)?;
-    merge_by_key(&mut forks, state.records.values().cloned().collect(), |record| record.child_session_id.clone());
-    merge_by_key(&mut operations, state.operations.values().cloned().collect(), |operation| operation.key.clone());
-    let document = ForkRegistryFile { version: 1, forks, operations };
+    merge_by_key(
+        &mut forks,
+        state.records.values().cloned().collect(),
+        |record| record.child_session_id.clone(),
+    );
+    merge_by_key(
+        &mut operations,
+        state.operations.values().cloned().collect(),
+        |operation| operation.key.clone(),
+    );
+    let document = ForkRegistryFile {
+        version: 1,
+        forks,
+        operations,
+    };
     write_file_atomic(file, &serde_json::to_string_pretty(&document)?)
 }
 
 fn merge_by_key<T>(base: &mut Vec<T>, changes: Vec<T>, key: impl Fn(&T) -> String) {
-    let mut positions: HashMap<String, usize> = base.iter().enumerate().map(|(index, entry)| (key(entry), index)).collect();
+    let mut positions: HashMap<String, usize> = base
+        .iter()
+        .enumerate()
+        .map(|(index, entry)| (key(entry), index))
+        .collect();
     for change in changes {
         let change_key = key(&change);
         if let Some(index) = positions.get(&change_key).copied() {
@@ -631,11 +754,18 @@ impl FileLock {
         let path = file.with_extension("lock");
         let start = Instant::now();
         loop {
-            match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            match fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&path)
+            {
                 Ok(_) => return Ok(Self { path }),
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
                     if start.elapsed() > Duration::from_secs(10) {
-                        return Err(io::Error::new(io::ErrorKind::WouldBlock, "liveshare registry writer lock timed out"));
+                        return Err(io::Error::new(
+                            io::ErrorKind::WouldBlock,
+                            "liveshare registry writer lock timed out",
+                        ));
                     }
                     std::thread::sleep(Duration::from_millis(10));
                 }
@@ -673,7 +803,11 @@ mod tests {
     use super::*;
 
     fn creator(id: &str) -> ForkCreator {
-        ForkCreator { provider_id: "p".into(), tenant_id: "t".into(), subject_id: id.into() }
+        ForkCreator {
+            provider_id: "p".into(),
+            tenant_id: "t".into(),
+            subject_id: id.into(),
+        }
     }
 
     #[test]
@@ -695,9 +829,21 @@ mod tests {
             at_seq: None,
             request_key: "r".into(),
         };
-        assert!(matches!(decide_fork(Some(&share), &request, 0), ForkDecision::Refused { code: ForkRefusal::ForkNotPermitted, .. }));
+        assert!(matches!(
+            decide_fork(Some(&share), &request, 0),
+            ForkDecision::Refused {
+                code: ForkRefusal::ForkNotPermitted,
+                ..
+            }
+        ));
         share.allows_fork = true;
-        assert!(matches!(decide_fork(Some(&share), &request, 0), ForkDecision::Refused { code: ForkRefusal::ViewerNotAuthorized, .. }));
+        assert!(matches!(
+            decide_fork(Some(&share), &request, 0),
+            ForkDecision::Refused {
+                code: ForkRefusal::ViewerNotAuthorized,
+                ..
+            }
+        ));
         share.viewer_admitted = true;
         assert!(decide_fork(Some(&share), &request, 0).is_allowed());
     }
@@ -717,12 +863,27 @@ mod tests {
             revoked_at: None,
         };
         registry.record(record).await.unwrap();
-        assert!(matches!(registry.allows_prompt("child", &creator("viewer")), ForkPromptDecision::Refused { code: ForkPromptRefusal::CeilingUninstalled, .. }));
+        assert!(matches!(
+            registry.allows_prompt("child", &creator("viewer")),
+            ForkPromptDecision::Refused {
+                code: ForkPromptRefusal::CeilingUninstalled,
+                ..
+            }
+        ));
         registry.install_enforcement("child", read_only_fork_ceiling());
-        assert_eq!(registry.allows_prompt("child", &creator("viewer")), ForkPromptDecision::Allowed);
+        assert_eq!(
+            registry.allows_prompt("child", &creator("viewer")),
+            ForkPromptDecision::Allowed
+        );
         registry.revoke_share("share", &iso_now()).await.unwrap();
         let restored = ForkRegistry::new(&file);
-        assert!(matches!(restored.allows_prompt("child", &creator("viewer")), ForkPromptDecision::Refused { code: ForkPromptRefusal::SourceRevoked, .. }));
+        assert!(matches!(
+            restored.allows_prompt("child", &creator("viewer")),
+            ForkPromptDecision::Refused {
+                code: ForkPromptRefusal::SourceRevoked,
+                ..
+            }
+        ));
         let _ = fs::remove_file(file);
     }
 }

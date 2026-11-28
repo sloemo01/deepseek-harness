@@ -8,8 +8,9 @@ use std::{
 };
 
 use dsh_experimental_liveshare_protocol::units::u083a::{
-    IdentityTriple, ShareAccessStateFrame, ShareRpcActor, ViewerSessionMode as ProtocolViewerSessionMode,
-    identity_from_key, identity_key_of, parse_share_access_state,
+    IdentityTriple, ShareAccessStateFrame, ShareRpcActor,
+    ViewerSessionMode as ProtocolViewerSessionMode, identity_from_key, identity_key_of,
+    parse_share_access_state,
 };
 use serde_json::{Value, json};
 
@@ -38,31 +39,39 @@ pub fn requester_still_admitted(
     if allowed_subject_ids.is_empty() {
         return access_mode == AccessMode::Open;
     }
-    allowed_subject_ids.iter().any(|subject| subject == &requester.subject_id)
-        || allowed_subject_ids.iter().any(|subject| subject == &identity_key_of(requester))
+    allowed_subject_ids
+        .iter()
+        .any(|subject| subject == &requester.subject_id)
+        || allowed_subject_ids
+            .iter()
+            .any(|subject| subject == &identity_key_of(requester))
 }
 
-fn protocol_mode(mode: ProtocolViewerSessionMode) -> ViewerSessionMode {
-    mode
-}
-
-fn state_access_mode(mode: dsh_experimental_liveshare_protocol::units::u083a::AccessMode) -> AccessMode {
+fn state_access_mode(
+    mode: dsh_experimental_liveshare_protocol::units::u083a::AccessMode,
+) -> AccessMode {
     match mode {
         dsh_experimental_liveshare_protocol::units::u083a::AccessMode::Open => AccessMode::Open,
-        dsh_experimental_liveshare_protocol::units::u083a::AccessMode::Selected => AccessMode::Selected,
+        dsh_experimental_liveshare_protocol::units::u083a::AccessMode::Selected => {
+            AccessMode::Selected
+        }
     }
 }
 
 /// Whether one adopted frame can have ended access some viewer held under the previous one.
 pub fn admission_narrowed(previous: &ShareAccessStateFrame, next: &ShareAccessStateFrame) -> bool {
     let was_open = previous.allowed_subject_ids.is_empty()
-        && previous.access_mode == dsh_experimental_liveshare_protocol::units::u083a::AccessMode::Open;
+        && previous.access_mode
+            == dsh_experimental_liveshare_protocol::units::u083a::AccessMode::Open;
     let is_open = next.allowed_subject_ids.is_empty()
         && next.access_mode == dsh_experimental_liveshare_protocol::units::u083a::AccessMode::Open;
     if was_open && !is_open {
         return true;
     }
-    previous.allowed_subject_ids.iter().any(|subject| !next.allowed_subject_ids.contains(subject))
+    previous
+        .allowed_subject_ids
+        .iter()
+        .any(|subject| !next.allowed_subject_ids.contains(subject))
 }
 
 /// Read one granted subject as an identity, using the owner's provider and tenant for bare ids.
@@ -97,12 +106,15 @@ pub fn access_summary_for_acl(
     }
     for key in acl {
         if let Some(identity) = identity_from_key(key) {
-            selected.insert(key.clone(), ShareAccessSelection {
-                provider_id: identity.provider_id,
-                tenant_id: identity.tenant_id,
-                subject_id: identity.subject_id,
-                identity_key: key.clone(),
-            });
+            selected.insert(
+                key.clone(),
+                ShareAccessSelection {
+                    provider_id: identity.provider_id,
+                    tenant_id: identity.tenant_id,
+                    subject_id: identity.subject_id,
+                    identity_key: key.clone(),
+                },
+            );
             continue;
         }
         if deployment_allowed_subject_ids.contains(key) {
@@ -110,12 +122,15 @@ pub fn access_summary_for_acl(
         }
         if let Some(fallback) = identity_for_granted_subject(key, owner_identity) {
             let fallback_key = identity_key_of(&fallback);
-            selected.insert(fallback_key.clone(), ShareAccessSelection {
-                provider_id: fallback.provider_id,
-                tenant_id: fallback.tenant_id,
-                subject_id: fallback.subject_id,
-                identity_key: fallback_key,
-            });
+            selected.insert(
+                fallback_key.clone(),
+                ShareAccessSelection {
+                    provider_id: fallback.provider_id,
+                    tenant_id: fallback.tenant_id,
+                    subject_id: fallback.subject_id,
+                    identity_key: fallback_key,
+                },
+            );
         }
     }
     let mut selected: Vec<_> = selected.into_values().collect();
@@ -125,7 +140,9 @@ pub fn access_summary_for_acl(
         selected,
         deployment_allowed_subject_ids: deployment_allowed_subject_ids.to_vec(),
         share_allowed_subject_ids: acl.to_vec(),
-        broadened_by_deployment_subjects: deployment_allowed_subject_ids.iter().any(|subject| acl.contains(subject)),
+        broadened_by_deployment_subjects: deployment_allowed_subject_ids
+            .iter()
+            .any(|subject| acl.contains(subject)),
         identity_key_acl: true,
     }
 }
@@ -134,14 +151,32 @@ pub fn access_summary_for_acl(
 /// module independent of the session controller and viewer stream registry.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AuthorityEffect {
-    CancelShareTurn { share_id: String },
-    CancelChildTurns { share_id: String, viewer_subject: Option<String> },
-    CloseShare { share_id: String },
-    CloseViewerStreams { share_id: String, viewer_subject: String },
-    CancelPendingCalls { share_id: String },
-    RecheckAdmission { share_id: String },
-    ReconcileSourceAccess { session_id: String },
-    ScheduleShareExpiry { share_id: String },
+    CancelShareTurn {
+        share_id: String,
+    },
+    CancelChildTurns {
+        share_id: String,
+        viewer_subject: Option<String>,
+    },
+    CloseShare {
+        share_id: String,
+    },
+    CloseViewerStreams {
+        share_id: String,
+        viewer_subject: String,
+    },
+    CancelPendingCalls {
+        share_id: String,
+    },
+    RecheckAdmission {
+        share_id: String,
+    },
+    ReconcileSourceAccess {
+        session_id: String,
+    },
+    ScheduleShareExpiry {
+        share_id: String,
+    },
     AccessChanged,
 }
 
@@ -166,7 +201,11 @@ impl RelayAuthority {
     }
 
     fn generation_of(&self, share_id: &str) -> u64 {
-        self.relay_generations.lock().ok().and_then(|generations| generations.get(share_id).copied()).unwrap_or(0)
+        self.relay_generations
+            .lock()
+            .ok()
+            .and_then(|generations| generations.get(share_id).copied())
+            .unwrap_or(0)
     }
 
     pub fn held_state(&self, share_id: &str) -> Option<ShareAccessStateFrame> {
@@ -174,11 +213,19 @@ impl RelayAuthority {
     }
 
     /// Whether one Relay admission still stands for one viewer.
-    pub fn viewer_admitted(&self, share_id: &str, viewer: &ShareRpcActor, now_ms: i64, disposed: bool) -> bool {
+    pub fn viewer_admitted(
+        &self,
+        share_id: &str,
+        viewer: &ShareRpcActor,
+        now_ms: i64,
+        disposed: bool,
+    ) -> bool {
         if disposed {
             return false;
         }
-        let Some(state) = self.held_state(share_id) else { return false };
+        let Some(state) = self.held_state(share_id) else {
+            return false;
+        };
         if is_expired(state.expires_at.as_deref(), now_ms) {
             return false;
         }
@@ -212,13 +259,24 @@ impl RelayAuthority {
             let generation = generations.get(share_id).copied().unwrap_or(0);
             generations.insert(share_id.to_owned(), generation + 1);
         }
-        let held = self.relay_access.lock().ok().and_then(|mut access| access.remove(share_id));
+        let held = self
+            .relay_access
+            .lock()
+            .ok()
+            .and_then(|mut access| access.remove(share_id));
         let mut effects = Vec::new();
         if stop_turn && (held.is_some() || share_online) {
-            effects.push(AuthorityEffect::CancelShareTurn { share_id: share_id.to_owned() });
-            effects.push(AuthorityEffect::CancelChildTurns { share_id: share_id.to_owned(), viewer_subject: None });
+            effects.push(AuthorityEffect::CancelShareTurn {
+                share_id: share_id.to_owned(),
+            });
+            effects.push(AuthorityEffect::CancelChildTurns {
+                share_id: share_id.to_owned(),
+                viewer_subject: None,
+            });
         }
-        effects.push(AuthorityEffect::CloseShare { share_id: share_id.to_owned() });
+        effects.push(AuthorityEffect::CloseShare {
+            share_id: share_id.to_owned(),
+        });
         effects.push(AuthorityEffect::AccessChanged);
         effects
     }
@@ -238,7 +296,10 @@ impl RelayAuthority {
             return (Vec::new(), None);
         }
         let previous = self.held_state(share_id);
-        if previous.as_ref().is_some_and(|previous| previous.version >= state.version) {
+        if previous
+            .as_ref()
+            .is_some_and(|previous| previous.version >= state.version)
+        {
             return (Vec::new(), share.cloned());
         }
         if let Ok(mut access) = self.relay_access.lock() {
@@ -263,7 +324,9 @@ impl RelayAuthority {
         if let Some(expires_at) = &state.expires_at {
             next.expires_at = Some(expires_at.clone());
         }
-        let mut effects = vec![AuthorityEffect::ScheduleShareExpiry { share_id: share_id.to_owned() }];
+        let mut effects = vec![AuthorityEffect::ScheduleShareExpiry {
+            share_id: share_id.to_owned(),
+        }];
         if let Some(previous) = previous {
             let changed = previous.session_mode != state.session_mode
                 || previous.allows_fork != Some(next_allows_fork)
@@ -274,14 +337,22 @@ impl RelayAuthority {
                 if previous.session_mode == ProtocolViewerSessionMode::Write
                     && state.session_mode != ProtocolViewerSessionMode::Write
                 {
-                    effects.push(AuthorityEffect::CancelPendingCalls { share_id: share_id.to_owned() });
+                    effects.push(AuthorityEffect::CancelPendingCalls {
+                        share_id: share_id.to_owned(),
+                    });
                 }
-                effects.push(AuthorityEffect::RecheckAdmission { share_id: share_id.to_owned() });
+                effects.push(AuthorityEffect::RecheckAdmission {
+                    share_id: share_id.to_owned(),
+                });
                 if admission_narrowed(&previous, &state) {
-                    effects.push(AuthorityEffect::CancelShareTurn { share_id: share_id.to_owned() });
+                    effects.push(AuthorityEffect::CancelShareTurn {
+                        share_id: share_id.to_owned(),
+                    });
                 }
                 for session_id in &share.session_ids {
-                    effects.push(AuthorityEffect::ReconcileSourceAccess { session_id: session_id.clone() });
+                    effects.push(AuthorityEffect::ReconcileSourceAccess {
+                        session_id: session_id.clone(),
+                    });
                 }
             }
         }
@@ -297,16 +368,21 @@ impl RelayAuthority {
             return RelayAuthorityRead::Failed;
         }
         match answer {
-            RelayAuthorityAnswer::Missing | RelayAuthorityAnswer::Refused | RelayAuthorityAnswer::Unavailable => {
-                RelayAuthorityRead::Failed
-            }
+            RelayAuthorityAnswer::Missing
+            | RelayAuthorityAnswer::Refused
+            | RelayAuthorityAnswer::Unavailable => RelayAuthorityRead::Failed,
             RelayAuthorityAnswer::State(access_state) => RelayAuthorityRead::Ok { access_state },
         }
     }
 
     /// The tier this host may still drive one share with: the narrower of the owner's
     /// record and the Relay report, never a widening and never past expiry.
-    pub fn drivable_mode_of(&self, share: Option<&OwnerShare>, now_ms: i64, disposed: bool) -> Option<ViewerSessionMode> {
+    pub fn drivable_mode_of(
+        &self,
+        share: Option<&OwnerShare>,
+        now_ms: i64,
+        disposed: bool,
+    ) -> Option<ViewerSessionMode> {
         if disposed {
             return None;
         }
@@ -315,11 +391,15 @@ impl RelayAuthority {
             return None;
         }
         let reported = self.held_state(&share.share_id)?.session_mode;
-        Some(if reported == ProtocolViewerSessionMode::Write && share.session_mode == ViewerSessionMode::Write {
-            ViewerSessionMode::Write
-        } else {
-            ViewerSessionMode::View
-        })
+        Some(
+            if reported == ProtocolViewerSessionMode::Write
+                && share.session_mode == ViewerSessionMode::Write
+            {
+                ViewerSessionMode::Write
+            } else {
+                ViewerSessionMode::View
+            },
+        )
     }
 }
 
@@ -334,7 +414,10 @@ enum RelayAuthorityAnswer {
 /// Perform the authenticated HTTP authority read. Transport failure and deadline are
 /// unavailable; only 404/410 are a missing share, and only 401/403 are refusal.
 async fn relay_authority_read_http(share: &OwnerShare) -> RelayAuthorityAnswer {
-    let endpoint = format!("{}/__liveshare/requests?shareId={}", share.relay, share.share_id);
+    let endpoint = format!(
+        "{}/__liveshare/requests?shareId={}",
+        share.relay, share.share_id
+    );
     let response = match reqwest::Client::new()
         .get(endpoint)
         .bearer_auth(&share.gateway_token)
@@ -361,7 +444,8 @@ async fn relay_authority_read_http(share: &OwnerShare) -> RelayAuthorityAnswer {
     if !data.is_object() {
         return RelayAuthorityAnswer::Unavailable;
     }
-    data.as_object_mut().map(|object| object.insert("type".to_owned(), json!("share-access-state")));
+    data.as_object_mut()
+        .map(|object| object.insert("type".to_owned(), json!("share-access-state")));
     match parse_share_access_state(&data) {
         Some(state) => RelayAuthorityAnswer::State(state),
         None => RelayAuthorityAnswer::Unavailable,
@@ -401,11 +485,19 @@ where
     T: Eq + Hash + Copy,
 {
     pub fn new() -> Self {
-        Self { tokens: HashMap::new(), owners: HashMap::new() }
+        Self {
+            tokens: HashMap::new(),
+            owners: HashMap::new(),
+        }
     }
 
     /// Register a request with a new IPC token.
-    pub fn add(&mut self, share_id: String, id: u64, owner: T) -> Result<PendingRequest<T>, String> {
+    pub fn add(
+        &mut self,
+        share_id: String,
+        id: u64,
+        owner: T,
+    ) -> Result<PendingRequest<T>, String> {
         let by_id = self.owners.entry(owner).or_default();
         if by_id.contains_key(&id) {
             return Err("Relay request id is already pending on this socket".to_owned());
@@ -447,7 +539,9 @@ where
 
     /// Remove all requests on a closed socket.
     pub fn clear(&mut self, owner: T) -> Vec<PendingRequest<T>> {
-        let Some(requests) = self.owners.remove(&owner) else { return Vec::new() };
+        let Some(requests) = self.owners.remove(&owner) else {
+            return Vec::new();
+        };
         let mut removed = Vec::with_capacity(requests.len());
         for (_, token) in requests {
             if let Some(request) = self.tokens.remove(&token) {
@@ -475,11 +569,27 @@ mod tests {
 
     #[test]
     fn admission_uses_subject_or_canonical_identity_key() {
-        let identity = IdentityTriple { provider_id: "p".into(), tenant_id: "t".into(), subject_id: "s".into() };
+        let identity = IdentityTriple {
+            provider_id: "p".into(),
+            tenant_id: "t".into(),
+            subject_id: "s".into(),
+        };
         assert!(requester_still_admitted(AccessMode::Open, &[], &identity));
-        assert!(!requester_still_admitted(AccessMode::Selected, &[], &identity));
-        assert!(requester_still_admitted(AccessMode::Selected, &["s".into()], &identity));
-        assert!(requester_still_admitted(AccessMode::Selected, &[identity_key_of(&identity)], &identity));
+        assert!(!requester_still_admitted(
+            AccessMode::Selected,
+            &[],
+            &identity
+        ));
+        assert!(requester_still_admitted(
+            AccessMode::Selected,
+            &["s".into()],
+            &identity
+        ));
+        assert!(requester_still_admitted(
+            AccessMode::Selected,
+            &[identity_key_of(&identity)],
+            &identity
+        ));
     }
 
     #[test]

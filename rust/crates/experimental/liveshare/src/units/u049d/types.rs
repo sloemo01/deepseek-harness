@@ -292,6 +292,7 @@ pub struct OwnerRelayState {
     pub configured: Option<String>,
     /// Address the owner saved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(rename = "override")]
     pub override_: Option<String>,
     /// Address new shares publish to; absent while no address is saved.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -372,7 +373,11 @@ pub const RELAY_UPGRADE_REQUIRED: &str = "relay-upgrade-required";
 pub fn identity_subject_label(subject_id: &str) -> String {
     let trimmed = subject_id.trim();
     let tail = trimmed.rsplit(':').next().unwrap_or(trimmed);
-    if tail.is_empty() { trimmed.to_owned() } else { tail.to_owned() }
+    if tail.is_empty() {
+        trimmed.to_owned()
+    } else {
+        tail.to_owned()
+    }
 }
 
 /// Stable LiveShare operation error.
@@ -386,11 +391,23 @@ pub struct LiveshareError {
 
 impl LiveshareError {
     pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { code: code.into(), message: message.into(), details: Value::Object(Default::default()) }
+        Self {
+            code: code.into(),
+            message: message.into(),
+            details: Value::Object(Default::default()),
+        }
     }
 
-    pub fn with_details(code: impl Into<String>, message: impl Into<String>, details: Value) -> Self {
-        Self { code: code.into(), message: message.into(), details }
+    pub fn with_details(
+        code: impl Into<String>,
+        message: impl Into<String>,
+        details: Value,
+    ) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+            details,
+        }
     }
 
     pub fn remote_code(&self, service: &str) -> String {

@@ -76,23 +76,98 @@ pub struct SharedToolProfile {
 
 /// Every tool the shared surface admits, in the order replacements are installed.
 pub const SHARED_TOOL_PROFILES: [SharedToolProfile; 12] = [
-    SharedToolProfile { name: "read", tier: SharedToolTier::View, no_file_effect: false, defaults_to_workspace: false, kind: SharedToolCallKind::FilePath },
-    SharedToolProfile { name: "read_image", tier: SharedToolTier::View, no_file_effect: false, defaults_to_workspace: false, kind: SharedToolCallKind::FilePath },
-    SharedToolProfile { name: "glob", tier: SharedToolTier::View, no_file_effect: false, defaults_to_workspace: true, kind: SharedToolCallKind::SearchPath },
-    SharedToolProfile { name: "grep", tier: SharedToolTier::View, no_file_effect: false, defaults_to_workspace: true, kind: SharedToolCallKind::SearchPath },
-    SharedToolProfile { name: "present", tier: SharedToolTier::View, no_file_effect: false, defaults_to_workspace: false, kind: SharedToolCallKind::PresentedFiles },
-    SharedToolProfile { name: "todo_write", tier: SharedToolTier::View, no_file_effect: true, defaults_to_workspace: false, kind: SharedToolCallKind::NoFileEffect },
-    SharedToolProfile { name: "skill", tier: SharedToolTier::View, no_file_effect: true, defaults_to_workspace: false, kind: SharedToolCallKind::NoFileEffect },
-    SharedToolProfile { name: "web_search", tier: SharedToolTier::View, no_file_effect: true, defaults_to_workspace: false, kind: SharedToolCallKind::NoFileEffect },
-    SharedToolProfile { name: "web_fetch", tier: SharedToolTier::View, no_file_effect: true, defaults_to_workspace: false, kind: SharedToolCallKind::NoFileEffect },
-    SharedToolProfile { name: RUN_CODE_NAME, tier: SharedToolTier::View, no_file_effect: true, defaults_to_workspace: false, kind: SharedToolCallKind::NoFileEffect },
-    SharedToolProfile { name: "edit", tier: SharedToolTier::Write, no_file_effect: false, defaults_to_workspace: false, kind: SharedToolCallKind::FilePath },
-    SharedToolProfile { name: "write", tier: SharedToolTier::Write, no_file_effect: false, defaults_to_workspace: false, kind: SharedToolCallKind::FilePath },
+    SharedToolProfile {
+        name: "read",
+        tier: SharedToolTier::View,
+        no_file_effect: false,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::FilePath,
+    },
+    SharedToolProfile {
+        name: "read_image",
+        tier: SharedToolTier::View,
+        no_file_effect: false,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::FilePath,
+    },
+    SharedToolProfile {
+        name: "glob",
+        tier: SharedToolTier::View,
+        no_file_effect: false,
+        defaults_to_workspace: true,
+        kind: SharedToolCallKind::SearchPath,
+    },
+    SharedToolProfile {
+        name: "grep",
+        tier: SharedToolTier::View,
+        no_file_effect: false,
+        defaults_to_workspace: true,
+        kind: SharedToolCallKind::SearchPath,
+    },
+    SharedToolProfile {
+        name: "present",
+        tier: SharedToolTier::View,
+        no_file_effect: false,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::PresentedFiles,
+    },
+    SharedToolProfile {
+        name: "todo_write",
+        tier: SharedToolTier::View,
+        no_file_effect: true,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::NoFileEffect,
+    },
+    SharedToolProfile {
+        name: "skill",
+        tier: SharedToolTier::View,
+        no_file_effect: true,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::NoFileEffect,
+    },
+    SharedToolProfile {
+        name: "web_search",
+        tier: SharedToolTier::View,
+        no_file_effect: true,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::NoFileEffect,
+    },
+    SharedToolProfile {
+        name: "web_fetch",
+        tier: SharedToolTier::View,
+        no_file_effect: true,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::NoFileEffect,
+    },
+    SharedToolProfile {
+        name: RUN_CODE_NAME,
+        tier: SharedToolTier::View,
+        no_file_effect: true,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::NoFileEffect,
+    },
+    SharedToolProfile {
+        name: "edit",
+        tier: SharedToolTier::Write,
+        no_file_effect: false,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::FilePath,
+    },
+    SharedToolProfile {
+        name: "write",
+        tier: SharedToolTier::Write,
+        no_file_effect: false,
+        defaults_to_workspace: false,
+        kind: SharedToolCallKind::FilePath,
+    },
 ];
 
 /// Look up one tool on the shared surface.
 pub fn shared_tool_profile(name: &str) -> Option<SharedToolProfile> {
-    SHARED_TOOL_PROFILES.iter().copied().find(|profile| profile.name == name)
+    SHARED_TOOL_PROFILES
+        .iter()
+        .copied()
+        .find(|profile| profile.name == name)
 }
 
 /// List the names the shared surface admits at one tier, in table order.
@@ -109,16 +184,30 @@ fn file_path_call(args: Map<String, Value>) -> Option<SharedToolCall> {
     if path.is_empty() {
         return None;
     }
-    Some(SharedToolCall { paths: vec![path], args, kind: SharedToolCallKind::FilePath })
+    Some(SharedToolCall {
+        paths: vec![path],
+        args,
+        kind: SharedToolCallKind::FilePath,
+    })
 }
 
 fn search_path_call(args: Map<String, Value>) -> Option<SharedToolCall> {
     match args.get("path") {
-        None => Some(SharedToolCall { paths: Vec::new(), args, kind: SharedToolCallKind::SearchPath }),
+        None => Some(SharedToolCall {
+            paths: Vec::new(),
+            args,
+            kind: SharedToolCallKind::SearchPath,
+        }),
         Some(value) => {
             let path = value.as_str()?.to_owned();
-            if path.is_empty() { return None; }
-            Some(SharedToolCall { paths: vec![path], args, kind: SharedToolCallKind::SearchPath })
+            if path.is_empty() {
+                return None;
+            }
+            Some(SharedToolCall {
+                paths: vec![path],
+                args,
+                kind: SharedToolCallKind::SearchPath,
+            })
         }
     }
 }
@@ -133,7 +222,11 @@ fn presented_files_call(args: Map<String, Value>) -> Option<SharedToolCall> {
         }
         paths.push(path);
     }
-    Some(SharedToolCall { paths, args, kind: SharedToolCallKind::PresentedFiles })
+    Some(SharedToolCall {
+        paths,
+        args,
+        kind: SharedToolCallKind::PresentedFiles,
+    })
 }
 
 /// Read one call's paths and argument object.
@@ -193,17 +286,32 @@ pub fn rewrite_shared_tool_call(call: &SharedToolCall, canonical: &[String]) -> 
 /// Describe one call for an enforcement guard.
 pub fn describe_shared_tool(name: &str, args: &Value) -> SharedToolPaths {
     let Some(profile) = shared_tool_profile(name) else {
-        return SharedToolPaths { paths: None, no_file_effect: false };
+        return SharedToolPaths {
+            paths: None,
+            no_file_effect: false,
+        };
     };
     if profile.no_file_effect {
-        return SharedToolPaths { paths: Some(Vec::new()), no_file_effect: true };
+        return SharedToolPaths {
+            paths: Some(Vec::new()),
+            no_file_effect: true,
+        };
     }
     if !is_record(args) {
-        return SharedToolPaths { paths: None, no_file_effect: false };
+        return SharedToolPaths {
+            paths: None,
+            no_file_effect: false,
+        };
     }
     match shared_tool_call(name, args) {
-        Some(call) => SharedToolPaths { paths: Some(call.paths), no_file_effect: false },
-        None => SharedToolPaths { paths: None, no_file_effect: false },
+        Some(call) => SharedToolPaths {
+            paths: Some(call.paths),
+            no_file_effect: false,
+        },
+        None => SharedToolPaths {
+            paths: None,
+            no_file_effect: false,
+        },
     }
 }
 
@@ -213,13 +321,21 @@ pub fn with_default_search_root(
     name: &str,
     workspace: &str,
 ) -> SharedToolPaths {
-    let Some(profile) = shared_tool_profile(name) else { return described };
+    let Some(profile) = shared_tool_profile(name) else {
+        return described;
+    };
     if !profile.defaults_to_workspace
-        || described.paths.as_ref().is_none_or(|paths| !paths.is_empty())
+        || described
+            .paths
+            .as_ref()
+            .is_none_or(|paths| !paths.is_empty())
     {
         return described;
     }
-    SharedToolPaths { paths: Some(vec![workspace.to_owned()]), no_file_effect: false }
+    SharedToolPaths {
+        paths: Some(vec![workspace.to_owned()]),
+        no_file_effect: false,
+    }
 }
 
 #[cfg(test)]

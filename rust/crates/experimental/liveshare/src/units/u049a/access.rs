@@ -2,15 +2,17 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use dsh_experimental_liveshare_protocol::units::u083a::{IdentityTriple, ShareRpcActor, identity_key_of};
+use dsh_experimental_liveshare_protocol::units::u083a::{
+    IdentityTriple, ShareRpcActor, identity_key_of,
+};
 use serde_json::Value;
 
+use crate::units::u049d::types::ViewerPluginAccess;
 use crate::units::u049d::{
     ForkCreator, ForkPromptDecision, ForkRecord, ForkRegistry, ForkShareState, SharedToolTier,
     ViewerSessionMode, describe_shared_tool, exposed_endpoints, is_expired, shared_tool_profile,
     with_default_search_root,
 };
-use crate::units::u049d::types::ViewerPluginAccess;
 
 /// Viewer principal trusted by the owner because the Relay asserted it outside the opaque body.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,7 +56,10 @@ impl ReaderWriteAction {
 }
 
 /// Why the source Session may not be driven.
-pub fn source_write_refusal(mode: Option<ViewerSessionMode>, confined: bool) -> Option<&'static str> {
+pub fn source_write_refusal(
+    mode: Option<ViewerSessionMode>,
+    confined: bool,
+) -> Option<&'static str> {
     (mode.is_none() || !confined).then_some("source-write-unavailable")
 }
 
@@ -138,15 +143,21 @@ pub fn reader_write_refusal(
     if share.session_ids.iter().any(|id| id == session_id) {
         return source_write_refusal(share.session_mode, source_confined).map(str::to_owned);
     }
-    let child = forks.find(session_id).filter(|child| {
-        child.share_id == viewer.share_id && child.creator == viewer.creator()
-    });
+    let child = forks
+        .find(session_id)
+        .filter(|child| child.share_id == viewer.share_id && child.creator == viewer.creator());
     let Some(child) = child else {
-        return Some(if forks.find(session_id).is_some_and(|child| child.share_id == viewer.share_id) {
-            "fork-viewer-mismatch"
-        } else {
-            "fork-unknown-child"
-        }.to_owned());
+        return Some(
+            if forks
+                .find(session_id)
+                .is_some_and(|child| child.share_id == viewer.share_id)
+            {
+                "fork-viewer-mismatch"
+            } else {
+                "fork-unknown-child"
+            }
+            .to_owned(),
+        );
     };
     child_write_refusal(
         &child,
@@ -191,14 +202,23 @@ pub fn resolve_confined_path(workspace: &Path, declared: &Path) -> Result<PathBu
     if path_within(workspace, &normalized) {
         Ok(normalized)
     } else {
-        Err(format!("path {} is outside the shared workspace", declared.display()))
+        Err(format!(
+            "path {} is outside the shared workspace",
+            declared.display()
+        ))
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SharedToolGateDecision {
-    Allow { paths: Vec<String>, no_file_effect: bool },
-    Deny { code: String, reason: String },
+    Allow {
+        paths: Vec<String>,
+        no_file_effect: bool,
+    },
+    Deny {
+        code: String,
+        reason: String,
+    },
 }
 
 /// Decide one shared-tool call against the granted workspace. The returned paths are in
@@ -224,7 +244,10 @@ pub fn gate_shared_tool(
     let described = describe_shared_tool(tool, args);
     let described = with_default_search_root(described, tool, &workspace.to_string_lossy());
     if described.no_file_effect {
-        return SharedToolGateDecision::Allow { paths: Vec::new(), no_file_effect: true };
+        return SharedToolGateDecision::Allow {
+            paths: Vec::new(),
+            no_file_effect: true,
+        };
     }
     let Some(paths) = described.paths else {
         return SharedToolGateDecision::Deny {
@@ -244,7 +267,10 @@ pub fn gate_shared_tool(
             }
         }
     }
-    SharedToolGateDecision::Allow { paths: confined, no_file_effect: false }
+    SharedToolGateDecision::Allow {
+        paths: confined,
+        no_file_effect: false,
+    }
 }
 
 /// Resource kind an exposed endpoint is bound over.
@@ -282,12 +308,16 @@ pub fn viewer_access_bindings(
         resource_id: None,
         actions: crate::units::u049d::reader_policy_endpoints()
             .into_iter()
-            .filter(|endpoint| crate::units::u049d::viewer_endpoint_class(endpoint) == crate::units::u049d::ViewerEndpointClass::ReaderGlobalRead)
+            .filter(|endpoint| {
+                crate::units::u049d::viewer_endpoint_class(endpoint)
+                    == crate::units::u049d::ViewerEndpointClass::ReaderGlobalRead
+            })
             .map(str::to_owned)
             .collect(),
         condition_refusal: None,
     }];
-    let children: Vec<_> = forks.list_for_share(&viewer.share_id)
+    let children: Vec<_> = forks
+        .list_for_share(&viewer.share_id)
         .into_iter()
         .filter(|child| child.creator == viewer.creator())
         .collect();
@@ -298,7 +328,11 @@ pub fn viewer_access_bindings(
             role: "liveshare:viewer-session-read".to_owned(),
             resource_kind: ViewerResourceKind::Session,
             resource_id: Some(source.clone()),
-            actions: vec!["session/follow".into(), "session/page".into(), "session/state".into()],
+            actions: vec![
+                "session/follow".into(),
+                "session/page".into(),
+                "session/state".into(),
+            ],
             condition_refusal: None,
         });
         bindings.push(ViewerAccessBinding {
@@ -313,7 +347,8 @@ pub fn viewer_access_bindings(
             resource_kind: ViewerResourceKind::Session,
             resource_id: Some(source.clone()),
             actions: vec!["session/prompt".into(), "session/cancel".into()],
-            condition_refusal: source_write_refusal(share.session_mode, source_confined(source)).map(str::to_owned),
+            condition_refusal: source_write_refusal(share.session_mode, source_confined(source))
+                .map(str::to_owned),
         });
     }
     for child in &children {
@@ -328,7 +363,11 @@ pub fn viewer_access_bindings(
             role: "liveshare:viewer-session-read".to_owned(),
             resource_kind: ViewerResourceKind::Session,
             resource_id: Some(child.child_session_id.clone()),
-            actions: vec!["session/follow".into(), "session/page".into(), "session/state".into()],
+            actions: vec![
+                "session/follow".into(),
+                "session/page".into(),
+                "session/state".into(),
+            ],
             condition_refusal: None,
         });
         bindings.push(ViewerAccessBinding {
@@ -342,8 +381,15 @@ pub fn viewer_access_bindings(
             role: "liveshare:viewer-child".to_owned(),
             resource_kind: ViewerResourceKind::Session,
             resource_id: Some(child.child_session_id.clone()),
-            actions: vec!["session/prompt".into(), "session/cancel".into(), "session/rename".into()],
-            condition_refusal: child.revoked_at.is_some().then_some("fork-source-revoked".to_owned()),
+            actions: vec![
+                "session/prompt".into(),
+                "session/cancel".into(),
+                "session/rename".into(),
+            ],
+            condition_refusal: child
+                .revoked_at
+                .is_some()
+                .then_some("fork-source-revoked".to_owned()),
         });
     }
     let mut member_workspaces = Vec::new();
@@ -361,7 +407,9 @@ pub fn viewer_access_bindings(
     }
     let exposed = exposed_endpoints(
         offered_plugins,
-        share.viewer_plugin_access.unwrap_or(ViewerPluginAccess::None),
+        share
+            .viewer_plugin_access
+            .unwrap_or(ViewerPluginAccess::None),
         share.viewer_plugins.as_deref().unwrap_or(&[]),
     );
     if !exposed.is_empty() {
@@ -409,11 +457,19 @@ mod tests {
 
     #[test]
     fn pathless_grep_is_confined_to_workspace_and_write_requires_write_tier() {
-        let allowed = gate_shared_tool("grep", &json!({"pattern":"x"}), Path::new("/work"), SharedToolTier::View);
-        assert_eq!(allowed, SharedToolGateDecision::Allow {
-            paths: vec!["/work".into()],
-            no_file_effect: false,
-        });
+        let allowed = gate_shared_tool(
+            "grep",
+            &json!({"pattern":"x"}),
+            Path::new("/work"),
+            SharedToolTier::View,
+        );
+        assert_eq!(
+            allowed,
+            SharedToolGateDecision::Allow {
+                paths: vec!["/work".into()],
+                no_file_effect: false,
+            }
+        );
         assert!(matches!(
             gate_shared_tool("write", &json!({"file_path":"a"}), Path::new("/work"), SharedToolTier::View),
             SharedToolGateDecision::Deny { code, .. } if code == "FORK_TOOL_NOT_PERMITTED"

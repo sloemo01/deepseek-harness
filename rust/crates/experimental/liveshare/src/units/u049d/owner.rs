@@ -2,8 +2,7 @@
 
 use std::{
     collections::HashMap,
-    fs,
-    io,
+    fs, io,
     path::{Path, PathBuf},
 };
 
@@ -119,7 +118,10 @@ struct OwnerStateFile {
 fn invalid_state(file: &Path) -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidData,
-        format!("liveshare-share-host: invalid owner state file {}", file.display()),
+        format!(
+            "liveshare-share-host: invalid owner state file {}",
+            file.display()
+        ),
     )
 }
 
@@ -135,17 +137,24 @@ fn validate_persisted_share(value: &PersistedOwnerShare) -> bool {
     };
     !value.share_id.is_empty()
         && has_sources
-        && matches!(value.access_mode, AccessMode::Open | AccessMode::Selected | AccessMode::Approval)
+        && matches!(
+            value.access_mode,
+            AccessMode::Open | AccessMode::Selected | AccessMode::Approval
+        )
         && !value.relay.is_empty()
         && !value.gateway_token.is_empty()
-        && value.allowed_subject_ids.iter().all(|subject| !subject.is_empty())
+        && value
+            .allowed_subject_ids
+            .iter()
+            .all(|subject| !subject.is_empty())
         && value.access.as_ref().is_none_or(|access| {
-            !access.selected.is_empty() || access.selected.iter().all(|selection| {
-                !selection.provider_id.is_empty()
-                    && !selection.tenant_id.is_empty()
-                    && !selection.subject_id.is_empty()
-                    && !selection.identity_key.is_empty()
-            })
+            !access.selected.is_empty()
+                || access.selected.iter().all(|selection| {
+                    !selection.provider_id.is_empty()
+                        && !selection.tenant_id.is_empty()
+                        && !selection.subject_id.is_empty()
+                        && !selection.identity_key.is_empty()
+                })
         })
 }
 
@@ -157,10 +166,17 @@ fn restored_session_ids(value: &PersistedOwnerShare) -> Vec<String> {
 }
 
 fn plugin_access_of(value: &PersistedOwnerShare) -> ViewerPluginAccess {
-    if matches!(value.viewer_plugin_access, Some(ViewerPluginAccess::All | ViewerPluginAccess::Custom)) {
+    if matches!(
+        value.viewer_plugin_access,
+        Some(ViewerPluginAccess::All | ViewerPluginAccess::Custom)
+    ) {
         return value.viewer_plugin_access.unwrap_or_default();
     }
-    if value.viewer_plugins.as_ref().is_some_and(|plugins| !plugins.is_empty()) {
+    if value
+        .viewer_plugins
+        .as_ref()
+        .is_some_and(|plugins| !plugins.is_empty())
+    {
         ViewerPluginAccess::Custom
     } else {
         ViewerPluginAccess::None
@@ -199,7 +215,10 @@ pub fn load_owner_state(file: impl AsRef<Path>) -> io::Result<LoadedOwnerState> 
         if session_ids.iter().any(String::is_empty) {
             return Err(invalid_state(file));
         }
-        let viewer_plugins = value.viewer_plugins.clone().filter(|plugins| !plugins.is_empty());
+        let viewer_plugins = value
+            .viewer_plugins
+            .clone()
+            .filter(|plugins| !plugins.is_empty());
         let viewer_plugin_access = Some(plugin_access_of(&value));
         let share = OwnerShare {
             share_id: value.share_id.clone(),
@@ -231,13 +250,21 @@ pub fn load_owner_state(file: impl AsRef<Path>) -> io::Result<LoadedOwnerState> 
             return Err(invalid_state(file));
         }
         let relay = normalize_relay_url(&value.relay).map_err(|_| invalid_state(file))?;
-        pending_removals.insert(value.share_id.clone(), PendingRelayRemoval {
-            relay,
-            share_id: value.share_id,
-            gateway_token: value.gateway_token,
-        });
+        pending_removals.insert(
+            value.share_id.clone(),
+            PendingRelayRemoval {
+                relay,
+                share_id: value.share_id,
+                gateway_token: value.gateway_token,
+            },
+        );
     }
-    Ok(LoadedOwnerState { relay_url, instance_id, shares, pending_removals })
+    Ok(LoadedOwnerState {
+        relay_url,
+        instance_id,
+        shares,
+        pending_removals,
+    })
 }
 
 fn percent_encode_query(value: &str) -> String {
@@ -261,23 +288,26 @@ pub fn write_owner_state(
     pending_removals: &HashMap<String, PendingRelayRemoval>,
 ) -> io::Result<()> {
     let file = file.as_ref();
-    let mut persisted: Vec<PersistedOwnerShare> = shares.values().map(|share| PersistedOwnerShare {
-        share_id: share.share_id.clone(),
-        session_ids: Some(share.session_ids.clone()),
-        session_id: None,
-        session_title: share.session_title.clone(),
-        access_mode: share.access_mode,
-        relay: share.relay.clone(),
-        gateway_token: share.gateway_token.clone(),
-        allowed_subject_ids: share.allowed_subject_ids.clone(),
-        access: share.access.clone(),
-        created_at: share.created_at.clone(),
-        expires_at: share.expires_at.clone(),
-        allows_fork: share.allows_fork.then_some(true),
-        session_mode: Some(share.session_mode),
-        viewer_plugins: share.viewer_plugins.clone(),
-        viewer_plugin_access: share.viewer_plugin_access,
-    }).collect();
+    let mut persisted: Vec<PersistedOwnerShare> = shares
+        .values()
+        .map(|share| PersistedOwnerShare {
+            share_id: share.share_id.clone(),
+            session_ids: Some(share.session_ids.clone()),
+            session_id: None,
+            session_title: share.session_title.clone(),
+            access_mode: share.access_mode,
+            relay: share.relay.clone(),
+            gateway_token: share.gateway_token.clone(),
+            allowed_subject_ids: share.allowed_subject_ids.clone(),
+            access: share.access.clone(),
+            created_at: share.created_at.clone(),
+            expires_at: share.expires_at.clone(),
+            allows_fork: share.allows_fork.then_some(true),
+            session_mode: Some(share.session_mode),
+            viewer_plugins: share.viewer_plugins.clone(),
+            viewer_plugin_access: share.viewer_plugin_access,
+        })
+        .collect();
     persisted.sort_by(|left, right| left.share_id.cmp(&right.share_id));
     let mut removals: Vec<PendingRelayRemoval> = pending_removals.values().cloned().collect();
     removals.sort_by(|left, right| left.share_id.cmp(&right.share_id));
@@ -338,7 +368,10 @@ pub fn load_owner_credential(file: impl AsRef<Path>) -> Option<StoredOwnerCreden
 }
 
 /// Persist one credential with owner-only permissions.
-pub fn save_owner_credential(file: impl AsRef<Path>, value: &StoredOwnerCredential) -> io::Result<()> {
+pub fn save_owner_credential(
+    file: impl AsRef<Path>,
+    value: &StoredOwnerCredential,
+) -> io::Result<()> {
     let file = file.as_ref();
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent)?;
@@ -367,11 +400,20 @@ pub fn decode_owner_credential(credential: &str) -> Option<OwnerCredentialFacts>
     let bytes = from_base64_url(&credential[..dot]).ok()?;
     let value: Value = serde_json::from_slice(&bytes).ok()?;
     let object = value.as_object()?;
-    let expires_at = object.get("expiresAt").and_then(Value::as_f64).and_then(|milliseconds| {
-        DateTime::from_timestamp_millis(milliseconds as i64)
-            .map(|time| time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
-    });
-    let string_field = |key: &str| object.get(key).and_then(Value::as_str).filter(|value| !value.is_empty()).map(str::to_owned);
+    let expires_at = object
+        .get("expiresAt")
+        .and_then(Value::as_f64)
+        .and_then(|milliseconds| {
+            DateTime::from_timestamp_millis(milliseconds as i64)
+                .map(|time| time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
+        });
+    let string_field = |key: &str| {
+        object
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .map(str::to_owned)
+    };
     Some(OwnerCredentialFacts {
         expires_at,
         display_name: string_field("displayName"),
@@ -420,33 +462,43 @@ mod tests {
         let unique = uuid::Uuid::new_v4().to_string();
         let file = std::env::temp_dir().join(format!("dsh-liveshare-owner-{unique}.json"));
         let mut shares = HashMap::new();
-        shares.insert("s".into(), OwnerShare {
-            share_id: "s".into(),
-            session_ids: vec!["source".into()],
-            session_title: "title".into(),
-            access_mode: AccessMode::Open,
-            link: "https://relay.example/?shareId=s".into(),
-            relay: "https://relay.example".into(),
-            gateway_token: "token".into(),
-            allowed_subject_ids: vec![],
-            access: Some(ShareAccess {
-                mode: AccessMode::Open,
-                selected: Vec::<ShareAccessSelection>::new(),
-                deployment_allowed_subject_ids: vec![],
-                share_allowed_subject_ids: vec![],
-                broadened_by_deployment_subjects: false,
-                identity_key_acl: true,
-            }),
-            revision: 1,
-            created_at: "2026-01-01T00:00:00.000Z".into(),
-            expires_at: None,
-            allows_fork: true,
-            session_mode: ViewerSessionMode::Write,
-            viewer_plugins: None,
-            viewer_plugin_access: Some(ViewerPluginAccess::None),
-            online: false,
-        });
-        write_owner_state(&file, Some("https://relay.example"), "instance", &shares, &HashMap::new()).unwrap();
+        shares.insert(
+            "s".into(),
+            OwnerShare {
+                share_id: "s".into(),
+                session_ids: vec!["source".into()],
+                session_title: "title".into(),
+                access_mode: AccessMode::Open,
+                link: "https://relay.example/?shareId=s".into(),
+                relay: "https://relay.example".into(),
+                gateway_token: "token".into(),
+                allowed_subject_ids: vec![],
+                access: Some(ShareAccess {
+                    mode: AccessMode::Open,
+                    selected: Vec::<ShareAccessSelection>::new(),
+                    deployment_allowed_subject_ids: vec![],
+                    share_allowed_subject_ids: vec![],
+                    broadened_by_deployment_subjects: false,
+                    identity_key_acl: true,
+                }),
+                revision: 1,
+                created_at: "2026-01-01T00:00:00.000Z".into(),
+                expires_at: None,
+                allows_fork: true,
+                session_mode: ViewerSessionMode::Write,
+                viewer_plugins: None,
+                viewer_plugin_access: Some(ViewerPluginAccess::None),
+                online: false,
+            },
+        );
+        write_owner_state(
+            &file,
+            Some("https://relay.example"),
+            "instance",
+            &shares,
+            &HashMap::new(),
+        )
+        .unwrap();
         let loaded = load_owner_state(&file).unwrap();
         assert_eq!(loaded.instance_id, "instance");
         assert_eq!(loaded.shares["s"].session_ids, vec!["source"]);
@@ -464,7 +516,13 @@ mod tests {
             subject_id: None,
             avatar_url: None,
         };
-        assert_eq!(owner_credential_state(Some(&credential), "https://a", 0), OwnerIdentityState::Verified);
-        assert_eq!(owner_credential_state(Some(&credential), "https://b", 0), OwnerIdentityState::Unverified);
+        assert_eq!(
+            owner_credential_state(Some(&credential), "https://a", 0),
+            OwnerIdentityState::Verified
+        );
+        assert_eq!(
+            owner_credential_state(Some(&credential), "https://b", 0),
+            OwnerIdentityState::Unverified
+        );
     }
 }

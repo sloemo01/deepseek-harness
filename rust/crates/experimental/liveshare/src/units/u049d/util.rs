@@ -57,7 +57,8 @@ pub fn normalize_relay_url(value: &str) -> Result<String, String> {
 /// Split one Relay base URL into its origin and trailing-slash-free base path.
 pub fn relay_endpoint(relay: &str) -> Result<(String, String), String> {
     let normalized = normalize_relay_url(relay)?;
-    let url = reqwest::Url::parse(&normalized).map_err(|_| "liveshare relayUrl must be an absolute URL".to_owned())?;
+    let url = reqwest::Url::parse(&normalized)
+        .map_err(|_| "liveshare relayUrl must be an absolute URL".to_owned())?;
     let origin = url.origin().unicode_serialization();
     Ok((origin, url.path().trim_end_matches('/').to_owned()))
 }
@@ -72,7 +73,10 @@ pub struct RetryBackoff {
 }
 
 /// Schedule of a connection that has not yet proven itself stable.
-pub const INITIAL_RETRY_BACKOFF: RetryBackoff = RetryBackoff { delay_ms: 500, attempt: 0 };
+pub const INITIAL_RETRY_BACKOFF: RetryBackoff = RetryBackoff {
+    delay_ms: 500,
+    attempt: 0,
+};
 /// Ceiling for the doubling delay: a failing peer is retried, never hammered.
 pub const RETRY_BACKOFF_MAX_MS: u64 = 10_000;
 /// A connection that stays up this long is healthy, so the next failure starts over.
@@ -96,13 +100,17 @@ pub const RELAY_REFUSAL_STATUSES: [u16; 4] = [401, 403, 410, 426];
 
 /// Read one handshake status as a decision about the registration it carried.
 pub fn relay_refusal(status: Option<u16>) -> Option<String> {
-    status.filter(|status| RELAY_REFUSAL_STATUSES.contains(status))
+    status
+        .filter(|status| RELAY_REFUSAL_STATUSES.contains(status))
         .map(|status| format!("relay refused registration status={status}"))
 }
 
 /// Read one reported registration failure as the Relay status that decided it.
 pub fn relay_refusal_status(message: &str) -> Option<u16> {
-    let status = message.strip_prefix("relay refused registration status=")?.parse::<u16>().ok()?;
+    let status = message
+        .strip_prefix("relay refused registration status=")?
+        .parse::<u16>()
+        .ok()?;
     RELAY_REFUSAL_STATUSES.contains(&status).then_some(status)
 }
 
@@ -119,22 +127,35 @@ pub fn registration_url(spec: &TunnelShareSpec) -> Result<reqwest::Url, String> 
     let mut url = reqwest::Url::parse(&format!("{origin}{base_path}/__tunnel_gateway__"))
         .map_err(|_| "liveshare relayUrl must be an absolute URL".to_owned())?;
     let websocket_scheme = if url.scheme() == "https" { "wss" } else { "ws" };
-    url.set_scheme(websocket_scheme).map_err(|_| "liveshare relayUrl must use http or https".to_owned())?;
+    url.set_scheme(websocket_scheme)
+        .map_err(|_| "liveshare relayUrl must use http or https".to_owned())?;
     append_query(&mut url, "shareId", &spec.share_id);
     append_query(&mut url, "sessionId", &spec.session_id);
     append_query(&mut url, "sessionTitle", &spec.session_title);
     append_query(&mut url, "accessMode", spec.access_mode.as_str());
     append_query(&mut url, "ownerDisplayName", &spec.owner_display_name);
-    if let Some(version) = spec.dsh_version.as_deref().filter(|value| !value.is_empty()) {
+    if let Some(version) = spec
+        .dsh_version
+        .as_deref()
+        .filter(|value| !value.is_empty())
+    {
         append_query(&mut url, "dshVersion", version);
     }
     if let Some(platform) = spec.platform {
         append_query(&mut url, "platform", platform.as_str());
     }
-    if let Some(id) = spec.owner_instance_id.as_deref().filter(|value| !value.is_empty()) {
+    if let Some(id) = spec
+        .owner_instance_id
+        .as_deref()
+        .filter(|value| !value.is_empty())
+    {
         append_query(&mut url, "ownerInstanceId", id);
     }
-    append_query(&mut url, "protocolVersion", &LIVESHARE_PROTOCOL_VERSION.to_string());
+    append_query(
+        &mut url,
+        "protocolVersion",
+        &LIVESHARE_PROTOCOL_VERSION.to_string(),
+    );
     append_query(&mut url, "capabilities", &LIVESHARE_CAPABILITIES.join(","));
     if spec.allows_fork == Some(true) {
         append_query(&mut url, "allowsFork", "1");
@@ -142,10 +163,18 @@ pub fn registration_url(spec: &TunnelShareSpec) -> Result<reqwest::Url, String> 
     if let Some(mode) = spec.session_mode {
         append_query(&mut url, "sessionMode", mode.as_str());
     }
-    if let Some(provider) = spec.owner_provider_id.as_deref().filter(|value| !value.is_empty()) {
+    if let Some(provider) = spec
+        .owner_provider_id
+        .as_deref()
+        .filter(|value| !value.is_empty())
+    {
         append_query(&mut url, "ownerProviderId", provider);
     }
-    if let Some(tenant) = spec.owner_tenant_id.as_deref().filter(|value| !value.is_empty()) {
+    if let Some(tenant) = spec
+        .owner_tenant_id
+        .as_deref()
+        .filter(|value| !value.is_empty())
+    {
         append_query(&mut url, "ownerTenantId", tenant);
     }
     for subject in &spec.allowed_subject_ids {
@@ -209,9 +238,17 @@ mod tests {
     #[test]
     fn backoff_doubles_to_ceiling_and_settles() {
         let first = retry_backoff_next(INITIAL_RETRY_BACKOFF);
-        assert_eq!(first, RetryBackoff { delay_ms: 1_000, attempt: 1 });
+        assert_eq!(
+            first,
+            RetryBackoff {
+                delay_ms: 1_000,
+                attempt: 1
+            }
+        );
         let mut state = first;
-        for _ in 0..20 { state = retry_backoff_next(state); }
+        for _ in 0..20 {
+            state = retry_backoff_next(state);
+        }
         assert_eq!(state.delay_ms, RETRY_BACKOFF_MAX_MS);
         assert_eq!(retry_backoff_settled(), INITIAL_RETRY_BACKOFF);
     }

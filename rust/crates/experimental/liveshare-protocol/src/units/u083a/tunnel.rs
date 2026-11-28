@@ -105,7 +105,9 @@ pub enum ShareConnectionMode {
 
 impl Default for ShareConnection {
     fn default() -> Self {
-        Self { mode: ShareConnectionMode::Relay }
+        Self {
+            mode: ShareConnectionMode::Relay,
+        }
     }
 }
 
@@ -199,7 +201,12 @@ pub struct ShareRpcKind;
 
 impl ShareRpcFrame {
     pub fn new(id: u64, body: Value, actor: ShareRpcActor) -> Self {
-        Self { kind: ShareRpcKind, id, body, actor }
+        Self {
+            kind: ShareRpcKind,
+            id,
+            body,
+            actor,
+        }
     }
 }
 
@@ -221,7 +228,12 @@ pub struct ShareRpcResKind;
 
 impl ShareRpcResFrame {
     pub fn new(id: u64, status: u16, body: Option<Value>) -> Self {
-        Self { kind: ShareRpcResKind, id, status, body }
+        Self {
+            kind: ShareRpcResKind,
+            id,
+            status,
+            body,
+        }
     }
 }
 
@@ -240,7 +252,10 @@ pub struct ShareRpcCancelKind;
 
 impl ShareRpcCancelFrame {
     pub fn new(id: u64) -> Self {
-        Self { kind: ShareRpcCancelKind, id }
+        Self {
+            kind: ShareRpcCancelKind,
+            id,
+        }
     }
 }
 
@@ -360,7 +375,10 @@ pub enum TunnelWorkerEvent {
         expires_at: Option<String>,
     },
     #[serde(rename = "share-connected", rename_all = "camelCase")]
-    ShareConnected { registration_token: TunnelRegistrationToken, share_id: String },
+    ShareConnected {
+        registration_token: TunnelRegistrationToken,
+        share_id: String,
+    },
     #[serde(rename = "share-error", rename_all = "camelCase")]
     ShareError {
         registration_token: TunnelRegistrationToken,
@@ -368,7 +386,10 @@ pub enum TunnelWorkerEvent {
         message: String,
     },
     #[serde(rename = "share-closed", rename_all = "camelCase")]
-    ShareClosed { registration_token: TunnelRegistrationToken, share_id: String },
+    ShareClosed {
+        registration_token: TunnelRegistrationToken,
+        share_id: String,
+    },
 }
 
 /// The part of a socket [`send_frame`] needs.
@@ -454,7 +475,8 @@ fn parse_relay_value(value: &Value) -> Option<RelayFrame> {
             if !is_share_rpc_actor(actor_value) {
                 return None;
             }
-            let actor: ShareRpcActor = dsh_prelude::serde_json::from_value(actor_value.clone()).ok()?;
+            let actor: ShareRpcActor =
+                dsh_prelude::serde_json::from_value(actor_value.clone()).ok()?;
             Some(RelayFrame::Rpc(ShareRpcFrame::new(id, body, actor)))
         }
         "share-rpc-cancel" => Some(RelayFrame::RpcCancel(ShareRpcCancelFrame::new(id))),
@@ -477,17 +499,29 @@ pub fn unsupported_frame_refusal(text: &str) -> Option<ShareRpcResFrame> {
     let (object, id) = envelope(&value)?;
     let frame_type = object.get("type")?.as_str()?;
     if frame_type == "share-rpc" {
-        return Some(ShareRpcResFrame::new(id, 400, Some(json!({ "error": "invalid-request" }))));
+        return Some(ShareRpcResFrame::new(
+            id,
+            400,
+            Some(json!({ "error": "invalid-request" })),
+        ));
     }
     if frame_type == "share-rpc-res" || frame_type == "share-rpc-cancel" || frame_type.is_empty() {
         return None;
     }
-    Some(ShareRpcResFrame::new(id, 501, Some(json!({ "error": "unsupported-frame" }))))
+    Some(ShareRpcResFrame::new(
+        id,
+        501,
+        Some(json!({ "error": "unsupported-frame" })),
+    ))
 }
 
 /// The share one rejected IPC command names, so its host learns the command was refused.
 pub fn rejected_command_share_id(value: &Value) -> Option<String> {
-    if let Some(share_id) = value.get("shareId").and_then(Value::as_str).filter(|id| !id.is_empty()) {
+    if let Some(share_id) = value
+        .get("shareId")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+    {
         return Some(share_id.to_owned());
     }
     value
@@ -503,9 +537,16 @@ fn is_iso_time(value: &str) -> bool {
 }
 
 fn is_registration_token(value: &Value) -> bool {
-    let Some(text) = value.as_str() else { return false };
+    let Some(text) = value.as_str() else {
+        return false;
+    };
     let bytes = text.as_bytes();
-    if bytes.len() != 36 || bytes[8] != b'-' || bytes[13] != b'-' || bytes[18] != b'-' || bytes[23] != b'-' {
+    if bytes.len() != 36
+        || bytes[8] != b'-'
+        || bytes[13] != b'-'
+        || bytes[18] != b'-'
+        || bytes[23] != b'-'
+    {
         return false;
     }
     for (index, byte) in bytes.iter().enumerate() {
@@ -520,55 +561,94 @@ fn is_registration_token(value: &Value) -> bool {
 }
 
 fn non_empty_strings(value: &Value) -> bool {
-    value.as_array().is_some_and(|items| items.iter().all(|item| item.as_str().is_some_and(|s| !s.is_empty())))
+    value.as_array().is_some_and(|items| {
+        items
+            .iter()
+            .all(|item| item.as_str().is_some_and(|s| !s.is_empty()))
+    })
 }
 
 fn is_share_rpc_actor(value: &Value) -> bool {
-    let Some(actor) = value.as_object() else { return false };
-    let required_nonempty = |key| actor.get(key).and_then(Value::as_str).is_some_and(|s| !s.is_empty());
+    let Some(actor) = value.as_object() else {
+        return false;
+    };
+    let required_nonempty = |key| {
+        actor
+            .get(key)
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.is_empty())
+    };
     required_nonempty("providerId")
         && required_nonempty("tenantId")
         && required_nonempty("subjectId")
-        && actor.get("displayName").is_none_or(|v| v.as_str().is_some_and(|s| !s.is_empty()))
+        && actor
+            .get("displayName")
+            .is_none_or(|v| v.as_str().is_some_and(|s| !s.is_empty()))
         && actor.get("credential").is_none_or(|v| v.is_string())
 }
 
 fn is_tunnel_share_spec(value: &Value) -> bool {
-    let Some(spec) = value.as_object() else { return false };
-    let nonempty = |key| spec.get(key).and_then(Value::as_str).is_some_and(|s| !s.is_empty());
+    let Some(spec) = value.as_object() else {
+        return false;
+    };
+    let nonempty = |key| {
+        spec.get(key)
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.is_empty())
+    };
     let optional_string = |key| spec.get(key).is_none_or(|v| v.is_string());
     let mode = spec.get("sessionMode").and_then(Value::as_str);
     nonempty("shareId")
         && spec.get("sessionId").is_some_and(Value::is_string)
         && spec.get("sessionTitle").is_some_and(Value::is_string)
-        && spec.get("accessMode").and_then(Value::as_str).is_some_and(|m| m == "open" || m == "selected")
+        && spec
+            .get("accessMode")
+            .and_then(Value::as_str)
+            .is_some_and(|m| m == "open" || m == "selected")
         && spec.get("relay").is_some_and(Value::is_string)
         && spec.get("gatewayToken").is_some_and(Value::is_string)
         && spec.get("ownerDisplayName").is_some_and(Value::is_string)
         && optional_string("ownerProviderId")
         && optional_string("ownerTenantId")
         && optional_string("dshVersion")
-        && spec.get("platform").is_none_or(|v| v.as_str().is_some_and(|p| LIVESHARE_OWNER_PLATFORMS.contains(&p)))
+        && spec.get("platform").is_none_or(|v| {
+            v.as_str()
+                .is_some_and(|p| LIVESHARE_OWNER_PLATFORMS.contains(&p))
+        })
         && optional_string("ownerInstanceId")
         && spec.get("allowsFork").is_none_or(Value::is_boolean)
         && mode.is_none_or(|m| m == "view" || m == "write")
         && spec.get("connection").is_none_or(|v| {
-            v.get("mode").and_then(Value::as_str).is_some_and(|m| m == "relay" || m == "direct")
+            v.get("mode")
+                .and_then(Value::as_str)
+                .is_some_and(|m| m == "relay" || m == "direct")
         })
         && optional_string("ownerCredential")
         && spec.get("allowedSubjectIds").is_some_and(non_empty_strings)
-        && spec.get("expiresAt").is_none_or(|v| v.as_str().is_some_and(is_iso_time))
+        && spec
+            .get("expiresAt")
+            .is_none_or(|v| v.as_str().is_some_and(is_iso_time))
 }
 
 fn tunnel_registration_identity(value: &Value) -> bool {
-    value.get("registrationToken").is_some_and(is_registration_token)
-        && value.get("shareId").and_then(Value::as_str).is_some_and(|id| !id.is_empty())
+    value
+        .get("registrationToken")
+        .is_some_and(is_registration_token)
+        && value
+            .get("shareId")
+            .and_then(Value::as_str)
+            .is_some_and(|id| !id.is_empty())
 }
 
 fn tunnel_request_identity(value: &Value) -> bool {
     tunnel_registration_identity(value)
-        && value.get("token").and_then(Value::as_str).is_some_and(|token| !token.is_empty())
-        && value.get("id").is_some_and(|id| positive_safe_integer(id).is_some())
+        && value
+            .get("token")
+            .and_then(Value::as_str)
+            .is_some_and(|token| !token.is_empty())
+        && value
+            .get("id")
+            .is_some_and(|id| positive_safe_integer(id).is_some())
 }
 
 fn required_string(object: &Map<String, Value>, key: &str) -> Option<String> {
@@ -598,13 +678,20 @@ fn parse_spec(value: &Value) -> Option<TunnelShareSpec> {
         Some("write") => Some(ViewerSessionMode::Write),
         Some(_) => return None,
     };
-    let platform = object.get("platform").and_then(Value::as_str).and_then(LiveshareOwnerPlatform::parse);
+    let platform = object
+        .get("platform")
+        .and_then(Value::as_str)
+        .and_then(LiveshareOwnerPlatform::parse);
     let connection = object
         .get("connection")
         .and_then(|connection| connection.get("mode"))
         .and_then(Value::as_str)
         .map(|mode| ShareConnection {
-            mode: if mode == "direct" { ShareConnectionMode::Direct } else { ShareConnectionMode::Relay },
+            mode: if mode == "direct" {
+                ShareConnectionMode::Direct
+            } else {
+                ShareConnectionMode::Relay
+            },
         })
         .unwrap_or_default();
     let allowed_subject_ids = object
@@ -647,7 +734,10 @@ pub fn parse_tunnel_worker_command(value: &Value) -> Option<TunnelWorkerCommand>
             (!share_id.is_empty()).then_some(TunnelWorkerCommand::RemoveShare { share_id })
         }
         "add-share" => {
-            if !value.get("registrationToken").is_some_and(is_registration_token) {
+            if !value
+                .get("registrationToken")
+                .is_some_and(is_registration_token)
+            {
                 return None;
             }
             let share = parse_spec(value.get("share")?)?;
@@ -691,9 +781,15 @@ pub fn parse_tunnel_worker_event(value: &Value) -> Option<TunnelWorkerEvent> {
             let registration_token = value.get("registrationToken")?.as_str()?.to_owned();
             let share_id = value.get("shareId")?.as_str()?.to_owned();
             if value.get("type")?.as_str()? == "share-connected" {
-                Some(TunnelWorkerEvent::ShareConnected { registration_token, share_id })
+                Some(TunnelWorkerEvent::ShareConnected {
+                    registration_token,
+                    share_id,
+                })
             } else {
-                Some(TunnelWorkerEvent::ShareClosed { registration_token, share_id })
+                Some(TunnelWorkerEvent::ShareClosed {
+                    registration_token,
+                    share_id,
+                })
             }
         }
         "share-access-state" => {
@@ -713,7 +809,9 @@ pub fn parse_tunnel_worker_event(value: &Value) -> Option<TunnelWorkerEvent> {
             })
         }
         "share-error" => {
-            if !tunnel_registration_identity(value) || !value.get("message").is_some_and(Value::is_string) {
+            if !tunnel_registration_identity(value)
+                || !value.get("message").is_some_and(Value::is_string)
+            {
                 return None;
             }
             Some(TunnelWorkerEvent::ShareError {
@@ -740,7 +838,8 @@ pub fn parse_tunnel_worker_event(value: &Value) -> Option<TunnelWorkerEvent> {
             {
                 return None;
             }
-            let actor: ShareRpcActor = dsh_prelude::serde_json::from_value(value.get("actor")?.clone()).ok()?;
+            let actor: ShareRpcActor =
+                dsh_prelude::serde_json::from_value(value.get("actor")?.clone()).ok()?;
             Some(TunnelWorkerEvent::ShareRpcRequest {
                 registration_token: value.get("registrationToken")?.as_str()?.to_owned(),
                 token: value.get("token")?.as_str()?.to_owned(),
@@ -769,7 +868,10 @@ pub fn parse_share_access_state(value: &Value) -> Option<ShareAccessStateFrame> 
         "selected" => AccessMode::Selected,
         _ => return None,
     };
-    if !object.get("allowedSubjectIds").is_some_and(non_empty_strings) {
+    if !object
+        .get("allowedSubjectIds")
+        .is_some_and(non_empty_strings)
+    {
         return None;
     }
     let session_mode = match object.get("sessionMode")?.as_str()? {
@@ -780,7 +882,10 @@ pub fn parse_share_access_state(value: &Value) -> Option<ShareAccessStateFrame> 
     if object.get("allowsFork").is_some_and(|v| !v.is_boolean()) {
         return None;
     }
-    if object.get("expiresAt").is_some_and(|v| !v.as_str().is_some_and(is_iso_time)) {
+    if object
+        .get("expiresAt")
+        .is_some_and(|v| !v.as_str().is_some_and(is_iso_time))
+    {
         return None;
     }
     Some(ShareAccessStateFrame {
@@ -795,7 +900,10 @@ pub fn parse_share_access_state(value: &Value) -> Option<ShareAccessStateFrame> 
             .collect(),
         session_mode,
         allows_fork: object.get("allowsFork").and_then(Value::as_bool),
-        expires_at: object.get("expiresAt").and_then(Value::as_str).map(str::to_owned),
+        expires_at: object
+            .get("expiresAt")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
     })
 }
 
@@ -804,7 +912,11 @@ pub fn viewer_request_fields(body: &Value) -> (String, String) {
     let Some(object) = body.as_object() else {
         return ("unknown".to_owned(), "-".to_owned());
     };
-    let op = object.get("op").and_then(Value::as_str).unwrap_or("unknown").to_owned();
+    let op = object
+        .get("op")
+        .and_then(Value::as_str)
+        .unwrap_or("unknown")
+        .to_owned();
     let stream_id = object
         .get("id")
         .and_then(Value::as_u64)
@@ -821,8 +933,12 @@ mod tests {
     #[test]
     fn relay_rpc_requires_actor_and_positive_id() {
         let actor = json!({"providerId":"p","tenantId":"t","subjectId":"s"});
-        let valid = json!({"type":"share-rpc","id":1,"body":{"op":"call"},"actor":actor}).to_string();
-        assert!(matches!(parse_relay_frame(&valid), Some(RelayFrame::Rpc(_))));
+        let valid =
+            json!({"type":"share-rpc","id":1,"body":{"op":"call"},"actor":actor}).to_string();
+        assert!(matches!(
+            parse_relay_frame(&valid),
+            Some(RelayFrame::Rpc(_))
+        ));
         let bad = valid.replace("\"id\":1", "\"id\":0");
         assert_eq!(parse_relay_frame(&bad), None);
     }
@@ -832,9 +948,16 @@ mod tests {
         let text = json!({
             "type":"share-access-state","version":2,"accessMode":"open",
             "allowedSubjectIds":[],"sessionMode":"view"
-        }).to_string();
-        assert!(matches!(parse_relay_frame(&text), Some(RelayFrame::AccessState(_))));
-        let invalid = text.replace("\"sessionMode\":\"view\"", "\"sessionMode\":\"fork-readonly\"");
+        })
+        .to_string();
+        assert!(matches!(
+            parse_relay_frame(&text),
+            Some(RelayFrame::AccessState(_))
+        ));
+        let invalid = text.replace(
+            "\"sessionMode\":\"view\"",
+            "\"sessionMode\":\"fork-readonly\"",
+        );
         assert_eq!(parse_relay_frame(&invalid), None);
     }
 
@@ -855,7 +978,10 @@ mod tests {
             "share":{"shareId":"sh","sessionId":"se","sessionTitle":"t","accessMode":"open",
             "relay":"https://relay","gatewayToken":"g","ownerDisplayName":"o","allowedSubjectIds":[]}
         });
-        assert!(matches!(parse_tunnel_worker_command(&spec), Some(TunnelWorkerCommand::AddShare { .. })));
+        assert!(matches!(
+            parse_tunnel_worker_command(&spec),
+            Some(TunnelWorkerCommand::AddShare { .. })
+        ));
         let bad = spec.to_string().replace("42d3", "12d3");
         let bad_value: Value = dsh_prelude::serde_json::from_str(&bad).unwrap();
         assert_eq!(parse_tunnel_worker_command(&bad_value), None);
