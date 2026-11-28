@@ -528,7 +528,7 @@ impl SessionPersistence for SqliteSessionPersistence {
         }
         let marker = decode_routing_marker(&std::fs::read_to_string(marker_path)?)?;
         verify_routing_marker(&marker, id, &self.layout.database)?;
-        let Some((trace_uuid, header, inherited, segment_uuid)) = self.load_trace(id)? else {
+        let Some((_trace_uuid, header, inherited, segment_uuid)) = self.load_trace(id)? else {
             return Err(SessionPersistenceError::NotFound {
                 session_id: id.clone(),
             });
