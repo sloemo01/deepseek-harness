@@ -1,0 +1,3360 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:23.726Z",
+  "fileCount": 8,
+  "files": [
+    {
+      "path": "packages/deliverables/workspace-changes/src/capture.ts",
+      "bytes": 3699,
+      "lines": 85,
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createHash",
+                "local": "createHash"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "open",
+                "local": "open"
+              },
+              {
+                "imported": "writeFile",
+                "local": "writeFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Capture",
+        "captureFile",
+        "sameCapture"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BINARY_PROBE_BYTES = 8000",
+          "variables": [
+            {
+              "name": "BINARY_PROBE_BYTES",
+              "type": null,
+              "initializer": "8000"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Capture",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Capture =\n  /** No file at the path. */\n  | { kind: 'absent' }\n  /** A regular file larger than the configured cap; its content is not stored. */\n  | { kind: 'oversized' }\n  /** A stored copy, named by the SHA-1 of its bytes. */\n  | { kind: 'file'; file: string; binary: boolean }",
+          "aliasType": "| { kind: 'absent' }\n  /** A regular file larger than the configured cap; its content is not stored. */\n  | { kind: 'oversized' }\n  /** A stored copy, named by the SHA-1 of its bytes. */\n  | { kind: 'file'; file: string; binary: boolean }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isMissing",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isMissing(error: unknown): boolean {\n  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ENOENT'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ENOENT'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "captureFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function captureFile(absolute: string, directory: string, maxBytes: number): Promise<Capture | undefined> {\n  let handle\n  try {\n    handle = await open(absolute, 'r')\n  } catch (error: unknown) {\n    /* v8 ignore next -- an unopenable present file needs permissions the tests cannot revoke on every host. */\n    if (!isMissing(error)) throw error\n    return { kind: 'absent' }\n  }\n  let bytes: Buffer\n  try {\n    if (!(await handle.stat()).isFile()) return undefined\n    const probe = Buffer.allocUnsafe(maxBytes + 1)\n    let length = 0\n    while (length < probe.length) {\n      const { bytesRead } = await handle.read(probe, length, probe.length - length, length)\n      if (bytesRead === 0) break\n      length += bytesRead\n    }\n    if (length > maxBytes) return { kind: 'oversized' }\n    bytes = probe.subarray(0, length)\n  } finally {\n    await handle.close()\n  }\n  const file = join(directory, createHash('sha1').update(bytes).digest('hex'))\n  await mkdir(directory, { recursive: true })\n  // Identical content across paths and turns shares one copy; `wx` keeps an existing copy as is.\n  await writeFile(file, bytes, { flag: 'wx' }).catch((error: unknown) => {\n    /* v8 ignore next -- a copy that cannot be written needs a directory the tests cannot make unwritable on every host. */\n    if ((error as { code?: unknown }).code !== 'EEXIST') throw error\n  })\n  return { kind: 'file', file, binary: bytes.subarray(0, BINARY_PROBE_BYTES).includes(0) }\n}",
+          "params": [
+            {
+              "name": "absolute",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "directory",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Capture | undefined>",
+          "body": "{\n  let handle\n  try {\n    handle = await open(absolute, 'r')\n  } catch (error: unknown) {\n    /* v8 ignore next -- an unopenable present file needs permissions the tests cannot revoke on every host. */\n    if (!isMissing(error)) throw error\n    return { kind: 'absent' }\n  }\n  let bytes: Buffer\n  try {\n    if (!(await handle.stat()).isFile()) return undefined\n    const probe = Buffer.allocUnsafe(maxBytes + 1)\n    let length = 0\n    while (length < probe.length) {\n      const { bytesRead } = await handle.read(probe, length, probe.length - length, length)\n      if (bytesRead === 0) break\n      length += bytesRead\n    }\n    if (length > maxBytes) return { kind: 'oversized' }\n    bytes = probe.subarray(0, length)\n  } finally {\n    await handle.close()\n  }\n  const file = join(directory, createHash('sha1').update(bytes).digest('hex'))\n  await mkdir(directory, { recursive: true })\n  // Identical content across paths and turns shares one copy; `wx` keeps an existing copy as is.\n  await writeFile(file, bytes, { flag: 'wx' }).catch((error: unknown) => {\n    /* v8 ignore next -- a copy that cannot be written needs a directory the tests cannot make unwritable on every host. */\n    if ((error as { code?: unknown }).code !== 'EEXIST') throw error\n  })\n  return { kind: 'file', file, binary: bytes.subarray(0, BINARY_PROBE_BYTES).includes(0) }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameCapture",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function sameCapture(a: Capture, b: Capture): boolean {\n  if (a.kind === 'absent' || b.kind === 'absent') return a.kind === b.kind\n  return a.kind === 'file' && b.kind === 'file' && a.file === b.file\n}",
+          "params": [
+            {
+              "name": "a",
+              "type": "Capture",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "b",
+              "type": "Capture",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (a.kind === 'absent' || b.kind === 'absent') return a.kind === b.kind\n  return a.kind === 'file' && b.kind === 'file' && a.file === b.file\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/compare.ts",
+      "bytes": 2483,
+      "lines": 67,
+      "imports": [
+        {
+          "module": "diff",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "structuredPatch",
+                "local": "structuredPatch"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceDiffHunk",
+                "local": "WorkspaceDiffHunk"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Comparison",
+        "compareText"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONTEXT_LINES = 3",
+          "variables": [
+            {
+              "name": "CONTEXT_LINES",
+              "type": null,
+              "initializer": "3"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Comparison",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Comparison {\n  hunks: WorkspaceDiffHunk[]\n  coarse: boolean\n  added: number\n  deleted: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hunks",
+              "modifiers": [],
+              "type": "WorkspaceDiffHunk[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "coarse",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "added",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "deleted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "terminated",
+          "exported": false,
+          "modifiers": [],
+          "text": "function terminated(text: string): string {\n  return text === '' || text.endsWith('\\n') ? text : `${text}\\n`\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return text === '' || text.endsWith('\\n') ? text : `${text}\\n`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lines",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lines(text: string): string[] {\n  return text === '' ? [] : text.slice(0, -1).split('\\n')\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  return text === '' ? [] : text.slice(0, -1).split('\\n')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compareText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function compareText(before: string | null, after: string | null, timeoutMs: number): Comparison {\n  const oldText = terminated(before ?? '')\n  const newText = terminated(after ?? '')\n  const patch = structuredPatch('', '', oldText, newText, undefined, undefined, { context: CONTEXT_LINES, timeout: timeoutMs })\n  let hunks: WorkspaceDiffHunk[]\n  let coarse = false\n  if (patch === undefined) {\n    coarse = true\n    const oldLines = lines(oldText)\n    const newLines = lines(newText)\n    hunks = [{\n      oldStart: 1, oldLines: oldLines.length,\n      newStart: 1, newLines: newLines.length,\n      lines: [...oldLines.map(line => `-${line}`), ...newLines.map(line => `+${line}`)],\n    }]\n  } else {\n    hunks = patch.hunks.map(({ oldStart, oldLines, newStart, newLines, lines: body }) =>\n      ({ oldStart, oldLines, newStart, newLines, lines: body }))\n  }\n  let added = 0\n  let deleted = 0\n  for (const hunk of hunks) {\n    for (const line of hunk.lines) {\n      if (line.startsWith('+')) added += 1\n      else if (line.startsWith('-')) deleted += 1\n    }\n  }\n  return { hunks, coarse, added, deleted }\n}",
+          "params": [
+            {
+              "name": "before",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "after",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "timeoutMs",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Comparison",
+          "body": "{\n  const oldText = terminated(before ?? '')\n  const newText = terminated(after ?? '')\n  const patch = structuredPatch('', '', oldText, newText, undefined, undefined, { context: CONTEXT_LINES, timeout: timeoutMs })\n  let hunks: WorkspaceDiffHunk[]\n  let coarse = false\n  if (patch === undefined) {\n    coarse = true\n    const oldLines = lines(oldText)\n    const newLines = lines(newText)\n    hunks = [{\n      oldStart: 1, oldLines: oldLines.length,\n      newStart: 1, newLines: newLines.length,\n      lines: [...oldLines.map(line => `-${line}`), ...newLines.map(line => `+${line}`)],\n    }]\n  } else {\n    hunks = patch.hunks.map(({ oldStart, oldLines, newStart, newLines, lines: body }) =>\n      ({ oldStart, oldLines, newStart, newLines, lines: body }))\n  }\n  let added = 0\n  let deleted = 0\n  for (const hunk of hunks) {\n    for (const line of hunk.lines) {\n      if (line.startsWith('+')) added += 1\n      else if (line.startsWith('-')) deleted += 1\n    }\n  }\n  return { hunks, coarse, added, deleted }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/git.ts",
+      "bytes": 13003,
+      "lines": 280,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "copyFile",
+                "local": "copyFile"
+              },
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubprocessRuntime",
+                "local": "SubprocessRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./numstat.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseNumstat",
+                "local": "parseNumstat"
+              },
+              {
+                "imported": "NumstatEntry",
+                "local": "NumstatEntry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./paths.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "canonicalPath",
+                "local": "canonicalPath"
+              },
+              {
+                "imported": "isInside",
+                "local": "isInside"
+              },
+              {
+                "imported": "toPosix",
+                "local": "toPosix"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "GitRunResult",
+        "GitRunOptions",
+        "GitLimits",
+        "GitRunner",
+        "GitWorkspace",
+        "locateGitWorkspace",
+        "snapshotTree",
+        "TreeBlob",
+        "treeBlob",
+        "blobText",
+        "diffTrees",
+        "gitlinkPaths",
+        "ignoredPaths"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const TERMINATE_GRACE_MS = 2_000",
+          "variables": [
+            {
+              "name": "TERMINATE_GRACE_MS",
+              "type": null,
+              "initializer": "2_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const STDERR_TAIL_BYTES = 16 * 1024",
+          "variables": [
+            {
+              "name": "STDERR_TAIL_BYTES",
+              "type": null,
+              "initializer": "16 * 1024"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GitRunResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GitRunResult {\n  exitCode: number | null\n  stdout: string\n  stderr: string\n  /** True when stdout exceeded the output cap and lost its head. */\n  truncated: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [],
+              "type": "number | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdout",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stderr",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GitRunOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GitRunOptions {\n  cwd: string\n  env?: Readonly<Record<string, string>> | undefined\n  stdin?: string | undefined\n  /** In-memory stdout cap for this command, replacing the runner's `outputMaxBytes`. */\n  maxBytes?: number | undefined\n  signal: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "Readonly<Record<string, string>> | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stdin",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxBytes",
+              "modifiers": [],
+              "type": "number | undefined",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GitLimits",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GitLimits {\n  /** Milliseconds before a command is terminated. */\n  timeoutMs: number\n  /** In-memory stdout cap in bytes. */\n  outputMaxBytes: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputMaxBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "GitRunner",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class GitRunner {\n  constructor(\n    private readonly subprocess: SubprocessRuntime,\n    private readonly executable: string,\n    private readonly limits: GitLimits,\n  ) {}\n\n  /**\n   * Run `git <args>` to completion.\n   * @param args - git arguments; never shell-interpreted.\n   * @param options - working directory, extra environment, stdin data, and cancellation.\n   * @returns exit facts and collected output.\n   * @throws when the command times out, is aborted, or cannot spawn.\n   */\n  async run(args: readonly string[], options: GitRunOptions): Promise<GitRunResult> {\n    const timeout = AbortSignal.timeout(this.limits.timeoutMs)\n    const signal = AbortSignal.any([options.signal, timeout])\n    const handle = this.subprocess.spawn({\n      argv: [this.executable, ...args],\n      cwd: options.cwd,\n      stdio: {\n        stdin: options.stdin === undefined ? 'ignore' : { data: options.stdin },\n        stdout: { maxBytes: options.maxBytes ?? this.limits.outputMaxBytes },\n        stderr: { maxBytes: STDERR_TAIL_BYTES },\n      },\n      graceMs: TERMINATE_GRACE_MS,\n      signal,\n      // The subprocess credential scrub removes ambient GIT_CONFIG_KEY_n entries.\n      env: { GIT_CONFIG_COUNT: '0', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', ...options.env },\n    })\n    const outcome = await handle.done\n    if (signal.aborted) {\n      throw new Error(`git ${args.join(' ')} ${timeout.aborted ? `timed out after ${this.limits.timeoutMs}ms` : 'was aborted'}`)\n    }\n    /* v8 ignore start -- collect-mode stdio always yields both readers. */\n    const stdout = handle.collected.stdout?.readFrom(0) ?? { text: '', lossy: false }\n    const stderr = handle.collected.stderr?.readFrom(0).text ?? ''\n    /* v8 ignore stop */\n    return { exitCode: outcome.exitCode, stdout: stdout.text, stderr, truncated: stdout.lossy }\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "subprocess",
+                  "type": "SubprocessRuntime",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "executable",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "limits",
+                  "type": "GitLimits",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<GitRunResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "args",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "GitRunOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<GitRunResult>",
+              "body": "{\n    const timeout = AbortSignal.timeout(this.limits.timeoutMs)\n    const signal = AbortSignal.any([options.signal, timeout])\n    const handle = this.subprocess.spawn({\n      argv: [this.executable, ...args],\n      cwd: options.cwd,\n      stdio: {\n        stdin: options.stdin === undefined ? 'ignore' : { data: options.stdin },\n        stdout: { maxBytes: options.maxBytes ?? this.limits.outputMaxBytes },\n        stderr: { maxBytes: STDERR_TAIL_BYTES },\n      },\n      graceMs: TERMINATE_GRACE_MS,\n      signal,\n      // The subprocess credential scrub removes ambient GIT_CONFIG_KEY_n entries.\n      env: { GIT_CONFIG_COUNT: '0', GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C', ...options.env },\n    })\n    const outcome = await handle.done\n    if (signal.aborted) {\n      throw new Error(`git ${args.join(' ')} ${timeout.aborted ? `timed out after ${this.limits.timeoutMs}ms` : 'was aborted'}`)\n    }\n    /* v8 ignore start -- collect-mode stdio always yields both readers. */\n    const stdout = handle.collected.stdout?.readFrom(0) ?? { text: '', lossy: false }\n    const stderr = handle.collected.stderr?.readFrom(0).text ?? ''\n    /* v8 ignore stop */\n    return { exitCode: outcome.exitCode, stdout: stdout.text, stderr, truncated: stdout.lossy }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ok",
+          "exported": false,
+          "modifiers": [],
+          "text": "function ok(result: GitRunResult, what: string): GitRunResult {\n  if (result.exitCode !== 0) throw new Error(`${what} failed: ${result.stderr.trim()}`)\n  return result\n}",
+          "params": [
+            {
+              "name": "result",
+              "type": "GitRunResult",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "what",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GitRunResult",
+          "body": "{\n  if (result.exitCode !== 0) throw new Error(`${what} failed: ${result.stderr.trim()}`)\n  return result\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GitWorkspace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GitWorkspace {\n  /** Repository top-level directory, the root every diff path is relative to. */\n  root: string\n  /** Absolute git directory holding the repository's index. */\n  gitDir: string\n  /** Private directory holding the snapshot object store and each snapshot's scratch index. */\n  scratch: string\n  /** Environment that routes object writes to the private store and object reads through the repository's store. */\n  env: Readonly<Record<string, string>>\n  /** Work-tree paths a snapshot must skip: the private directory when a temporary root lies inside the work tree. */\n  excludes: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "root",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "gitDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "scratch",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "Readonly<Record<string, string>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "excludes",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isMissing",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isMissing(error: unknown): boolean {\n  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ENOENT'\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 'ENOENT'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "locateGitWorkspace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function locateGitWorkspace(\n  git: GitRunner, cwd: string, scratch: () => Promise<string>, signal: AbortSignal,\n): Promise<GitWorkspace | null> {\n  const found = await git.run(['rev-parse', '--show-toplevel', '--absolute-git-dir', '--git-path', 'objects'], { cwd, signal })\n  if (found.exitCode === 128 && /not a git repository/i.test(found.stderr)) return null\n  const lines = ok(found, 'git rev-parse').stdout.split('\\n').map(line => resolve(cwd, line))\n  const [root, gitDir, repositoryObjects] = lines as [string, string, string]\n  // git reports the canonical root; compare the private directory in the same spelling.\n  const directory = await canonicalPath(await scratch())\n  const objects = join(directory, 'objects')\n  await mkdir(objects, { recursive: true })\n  const excludes = isInside(root, directory) ? [toPosix(relative(root, directory))] : []\n  const env = { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: repositoryObjects }\n  return { root, gitDir, scratch: directory, env, excludes }\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "scratch",
+              "type": "() => Promise<string>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<GitWorkspace | null>",
+          "body": "{\n  const found = await git.run(['rev-parse', '--show-toplevel', '--absolute-git-dir', '--git-path', 'objects'], { cwd, signal })\n  if (found.exitCode === 128 && /not a git repository/i.test(found.stderr)) return null\n  const lines = ok(found, 'git rev-parse').stdout.split('\\n').map(line => resolve(cwd, line))\n  const [root, gitDir, repositoryObjects] = lines as [string, string, string]\n  // git reports the canonical root; compare the private directory in the same spelling.\n  const directory = await canonicalPath(await scratch())\n  const objects = join(directory, 'objects')\n  await mkdir(objects, { recursive: true })\n  const excludes = isInside(root, directory) ? [toPosix(relative(root, directory))] : []\n  const env = { GIT_OBJECT_DIRECTORY: objects, GIT_ALTERNATE_OBJECT_DIRECTORIES: repositoryObjects }\n  return { root, gitDir, scratch: directory, env, excludes }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "snapshotTree",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function snapshotTree(git: GitRunner, workspace: GitWorkspace, signal: AbortSignal): Promise<string> {\n  const scratch = await mkdtemp(join(workspace.scratch, 'index-'))\n  try {\n    const index = join(scratch, 'index')\n    // A repository without an index yet (fresh `git init`) starts from scratch.\n    await copyFile(join(workspace.gitDir, 'index'), index).catch((error: unknown) => {\n      if (!isMissing(error)) throw error\n    })\n    const env = { ...workspace.env, GIT_INDEX_FILE: index }\n    // `--ignore-errors` skips unreadable files and reports them through exit code 1; the index is still complete.\n    const pathspec = workspace.excludes.length === 0 ? [] : ['--', '.', ...workspace.excludes.map(path => `:(exclude)${path}`)]\n    const added = await git.run(['add', '--all', '--ignore-errors', ...pathspec], { cwd: workspace.root, env, signal })\n    /* v8 ignore next -- git reports a skipped unreadable file only on hosts whose permissions the tests can revoke. */\n    if (added.exitCode !== 1) ok(added, `git add in ${workspace.root}`)\n    return ok(await git.run(['write-tree'], { cwd: workspace.root, env, signal }), 'git write-tree').stdout.trim()\n  } finally {\n    await rm(scratch, { recursive: true, force: true })\n  }\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspace",
+              "type": "GitWorkspace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const scratch = await mkdtemp(join(workspace.scratch, 'index-'))\n  try {\n    const index = join(scratch, 'index')\n    // A repository without an index yet (fresh `git init`) starts from scratch.\n    await copyFile(join(workspace.gitDir, 'index'), index).catch((error: unknown) => {\n      if (!isMissing(error)) throw error\n    })\n    const env = { ...workspace.env, GIT_INDEX_FILE: index }\n    // `--ignore-errors` skips unreadable files and reports them through exit code 1; the index is still complete.\n    const pathspec = workspace.excludes.length === 0 ? [] : ['--', '.', ...workspace.excludes.map(path => `:(exclude)${path}`)]\n    const added = await git.run(['add', '--all', '--ignore-errors', ...pathspec], { cwd: workspace.root, env, signal })\n    /* v8 ignore next -- git reports a skipped unreadable file only on hosts whose permissions the tests can revoke. */\n    if (added.exitCode !== 1) ok(added, `git add in ${workspace.root}`)\n    return ok(await git.run(['write-tree'], { cwd: workspace.root, env, signal }), 'git write-tree').stdout.trim()\n  } finally {\n    await rm(scratch, { recursive: true, force: true })\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TreeBlob",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface TreeBlob {\n  oid: string\n  /** Object size in bytes. */\n  size: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "oid",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "size",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "treeBlob",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function treeBlob(\n  git: GitRunner, workspace: GitWorkspace, tree: string, path: string, signal: AbortSignal,\n): Promise<TreeBlob | null> {\n  // The path is a pathspec; literal matching keeps `*`, `?`, and `[` in a file name from selecting another entry.\n  const result = ok(await git.run(['ls-tree', '-z', '-l', tree, '--', path], {\n    cwd: workspace.root, env: { ...workspace.env, GIT_LITERAL_PATHSPECS: '1' }, signal,\n  }), 'git ls-tree')\n  const entry = result.stdout.split('\\0')[0] as string\n  const match = /^\\d+ (\\S+) ([0-9a-f]+) +(\\d+)\\t/.exec(entry)\n  if (match === null || match[1] !== 'blob') return null\n  return { oid: match[2] as string, size: Number(match[3]) }\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspace",
+              "type": "GitWorkspace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "tree",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<TreeBlob | null>",
+          "body": "{\n  // The path is a pathspec; literal matching keeps `*`, `?`, and `[` in a file name from selecting another entry.\n  const result = ok(await git.run(['ls-tree', '-z', '-l', tree, '--', path], {\n    cwd: workspace.root, env: { ...workspace.env, GIT_LITERAL_PATHSPECS: '1' }, signal,\n  }), 'git ls-tree')\n  const entry = result.stdout.split('\\0')[0] as string\n  const match = /^\\d+ (\\S+) ([0-9a-f]+) +(\\d+)\\t/.exec(entry)\n  if (match === null || match[1] !== 'blob') return null\n  return { oid: match[2] as string, size: Number(match[3]) }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "blobText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function blobText(\n  git: GitRunner, workspace: GitWorkspace, oid: string, maxBytes: number, signal: AbortSignal,\n): Promise<string> {\n  const result = ok(await git.run(['cat-file', 'blob', oid], { cwd: workspace.root, env: workspace.env, maxBytes, signal }), 'git cat-file')\n  /* v8 ignore next -- callers size the blob with treeBlob first; a blob is immutable, so the cap cannot be exceeded here. */\n  if (result.truncated) throw new Error(`blob ${oid} exceeds ${maxBytes} bytes`)\n  return result.stdout\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspace",
+              "type": "GitWorkspace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "oid",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxBytes",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const result = ok(await git.run(['cat-file', 'blob', oid], { cwd: workspace.root, env: workspace.env, maxBytes, signal }), 'git cat-file')\n  /* v8 ignore next -- callers size the blob with treeBlob first; a blob is immutable, so the cap cannot be exceeded here. */\n  if (result.truncated) throw new Error(`blob ${oid} exceeds ${maxBytes} bytes`)\n  return result.stdout\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "diffTrees",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function diffTrees(\n  git: GitRunner, workspace: GitWorkspace, before: string, after: string, signal: AbortSignal,\n): Promise<NumstatEntry[]> {\n  if (before === after) return []\n  const result = ok(await git.run(['diff-tree', '-r', '-M', '-z', '--numstat', before, after], {\n    cwd: workspace.root, env: workspace.env, signal,\n  }), 'git diff-tree')\n  if (result.truncated) throw new Error('git diff-tree output exceeded the configured cap')\n  return parseNumstat(result.stdout)\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspace",
+              "type": "GitWorkspace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "before",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "after",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<NumstatEntry[]>",
+          "body": "{\n  if (before === after) return []\n  const result = ok(await git.run(['diff-tree', '-r', '-M', '-z', '--numstat', before, after], {\n    cwd: workspace.root, env: workspace.env, signal,\n  }), 'git diff-tree')\n  if (result.truncated) throw new Error('git diff-tree output exceeded the configured cap')\n  return parseNumstat(result.stdout)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "gitlinkPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function gitlinkPaths(git: GitRunner, workspace: GitWorkspace, signal: AbortSignal): Promise<Set<string>> {\n  const result = ok(await git.run(['ls-files', '-z', '--stage'], { cwd: workspace.root, env: workspace.env, signal }), 'git ls-files')\n  const links = new Set<string>()\n  for (const entry of result.stdout.split('\\0')) {\n    if (entry.startsWith('160000 ')) links.add(entry.slice(entry.indexOf('\\t') + 1))\n  }\n  return links\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspace",
+              "type": "GitWorkspace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Set<string>>",
+          "body": "{\n  const result = ok(await git.run(['ls-files', '-z', '--stage'], { cwd: workspace.root, env: workspace.env, signal }), 'git ls-files')\n  const links = new Set<string>()\n  for (const entry of result.stdout.split('\\0')) {\n    if (entry.startsWith('160000 ')) links.add(entry.slice(entry.indexOf('\\t') + 1))\n  }\n  return links\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ignoredPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function ignoredPaths(\n  git: GitRunner, workspace: GitWorkspace, paths: readonly string[], signal: AbortSignal,\n): Promise<Set<string>> {\n  if (paths.length === 0) return new Set()\n  const result = await git.run(['check-ignore', '-z', '--stdin'], {\n    cwd: workspace.root, env: workspace.env, stdin: `${paths.join('\\0')}\\0`, signal,\n  })\n  if (result.exitCode === 1) return new Set()\n  return new Set(ok(result, 'git check-ignore').stdout.split('\\0').filter(path => path !== ''))\n}",
+          "params": [
+            {
+              "name": "git",
+              "type": "GitRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "workspace",
+              "type": "GitWorkspace",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "paths",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<Set<string>>",
+          "body": "{\n  if (paths.length === 0) return new Set()\n  const result = await git.run(['check-ignore', '-z', '--stdin'], {\n    cwd: workspace.root, env: workspace.env, stdin: `${paths.join('\\0')}\\0`, signal,\n  })\n  if (result.exitCode === 1) return new Set()\n  return new Set(ok(result, 'git check-ignore').stdout.split('\\0').filter(path => path !== ''))\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/index.ts",
+      "bytes": 8431,
+      "lines": 193,
+      "imports": [
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "homedir",
+                "local": "homedir"
+              },
+              {
+                "imported": "tmpdir",
+                "local": "tmpdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-working-directory",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FsTarget",
+                "local": "FsTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./git.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GitRunner",
+                "local": "GitRunner"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./recorder.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TurnRecorder",
+                "local": "TurnRecorder"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceChanges",
+                "local": "WorkspaceChanges"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  WorkspaceChangedFile, WorkspaceChanges, WorkspaceChangesSummary, WorkspaceDiffHunk, WorkspaceFileDiff,\n} from './types.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'workspace-changes'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'workspace-changes'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['subprocess', 'fs']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['subprocess', 'fs']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Milliseconds one git command may run before the turn's record is abandoned. */\n  timeoutMs: number\n  /** Bytes of git output retained per command; a larger diff listing abandons the record. */\n  outputMaxBytes: number\n  /** Maximum files carried by one summary; `total` still reports the complete count. */\n  maxFiles: number\n  /**\n   * Bytes a file may hold to be captured around a file-tool edit or read from a snapshot for its comparison.\n   * A larger file gets no comparison; one captured around a file-tool edit is also listed without counts.\n   */\n  maxFileBytes: number\n  /** Milliseconds a line comparison may run before it degrades to whole-file replacement. */\n  diffTimeoutMs: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputMaxBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxFiles",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxFileBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "diffTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  timeoutMs: z.number().default(30_000),\n  outputMaxBytes: z.number().default(8 * 1024 * 1024),\n  maxFiles: z.number().default(500),\n  maxFileBytes: z.number().default(2 * 1024 * 1024),\n  diffTimeoutMs: z.number().default(100),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  timeoutMs: z.number().default(30_000),\n  outputMaxBytes: z.number().default(8 * 1024 * 1024),\n  maxFiles: z.number().default(500),\n  maxFileBytes: z.number().default(2 * 1024 * 1024),\n  diffTimeoutMs: z.number().default(100),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "eligible",
+          "exported": false,
+          "modifiers": [],
+          "text": "function eligible(session: Session): string | undefined {\n  const { cwd, origin, delegationDepth } = session.header\n  return origin === 'subagent' || (delegationDepth ?? 0) > 0 ? undefined : cwd\n}",
+          "params": [
+            {
+              "name": "session",
+              "type": "Session",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const { cwd, origin, delegationDepth } = session.header\n  return origin === 'subagent' || (delegationDepth ?? 0) > 0 ? undefined : cwd\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveGit",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function resolveGit(ctx: Context, signal: AbortSignal): Promise<string | null> {\n  let executable: string\n  try {\n    executable = await ctx.subprocess.resolveExecutable('git', undefined, signal)\n  } catch {\n    return null\n  }\n  if (process.platform !== 'darwin' || executable !== '/usr/bin/git') return executable\n  const probe = ctx.subprocess.spawn({\n    argv: ['/usr/bin/xcode-select', '-p'], cwd: homedir(),\n    stdio: { stdin: 'ignore', stdout: { maxBytes: 4096 }, stderr: { maxBytes: 4096 } }, graceMs: 1_000, signal,\n  })\n  const outcome = await probe.done.catch(() => ({ exitCode: null }))\n  return outcome.exitCode === 0 ? executable : null\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string | null>",
+          "body": "{\n  let executable: string\n  try {\n    executable = await ctx.subprocess.resolveExecutable('git', undefined, signal)\n  } catch {\n    return null\n  }\n  if (process.platform !== 'darwin' || executable !== '/usr/bin/git') return executable\n  const probe = ctx.subprocess.spawn({\n    argv: ['/usr/bin/xcode-select', '-p'], cwd: homedir(),\n    stdio: { stdin: 'ignore', stdout: { maxBytes: 4096 }, stderr: { maxBytes: 4096 } }, graceMs: 1_000, signal,\n  })\n  const outcome = await probe.done.catch(() => ({ exitCode: null }))\n  return outcome.exitCode === 0 ? executable : null\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  for (const [field, value] of [\n    ['timeoutMs', config.timeoutMs], ['outputMaxBytes', config.outputMaxBytes], ['maxFiles', config.maxFiles],\n    ['maxFileBytes', config.maxFileBytes], ['diffTimeoutMs', config.diffTimeoutMs],\n  ] as const) {\n    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`workspace-changes requires a positive integer ${field}`)\n  }\n  const lifetime = new AbortController()\n  const recorders = new Map<Session, TurnRecorder>()\n  const mutations = new WeakMap<object, TurnRecorder>()\n  const byId = new Map<SessionId, TurnRecorder>()\n  const forget = (session: Session): Promise<void> => {\n    const recorder = recorders.get(session)\n    recorders.delete(session)\n    byId.delete(session.id)\n    return recorder?.dispose() ?? Promise.resolve()\n  }\n  ctx.effect(() => async () => {\n    lifetime.abort()\n    await Promise.all([...recorders.keys()].map(forget))\n  })\n  const service: WorkspaceChanges = {\n    summary: (sessionId, seq) => byId.get(sessionId)?.summary(seq),\n    diff: (sessionId, seq, index, signal) => byId.get(sessionId)?.diff(seq, index, signal) ?? Promise.resolve(undefined),\n  }\n  ctx.provide('workspaceChanges', service)\n  let runner: Promise<GitRunner | null> | undefined\n  const gitRunner = (): Promise<GitRunner | null> => {\n    runner ??= resolveGit(ctx, lifetime.signal).then((executable) => {\n      if (executable === null) {\n        ctx.logger.info('workspace-changes: git is unavailable; only file-tool edits are summarized')\n        return null\n      }\n      return new GitRunner(ctx.subprocess, executable, { timeoutMs: config.timeoutMs, outputMaxBytes: config.outputMaxBytes })\n    })\n    return runner\n  }\n  const recorderFor = (session: Session, original: string): TurnRecorder => {\n    let recorder = recorders.get(session)\n    if (recorder === undefined) {\n      // The Session's directory now; `workspace-root/change` events report later moves.\n      recorder = new TurnRecorder(session, ctx.get('workingDirectory')?.get(session) ?? original, {\n        git: gitRunner(), tempRoot: tmpdir(), maxFiles: config.maxFiles,\n        maxFileBytes: config.maxFileBytes, diffTimeoutMs: config.diffTimeoutMs,\n        warn: (message) => { ctx.logger.warn(message) },\n      })\n      recorders.set(session, recorder)\n      byId.set(session.id, recorder)\n    }\n    return recorder\n  }\n  ctx.on('session/event', (session, event) => {\n    if (event.type === 'turn/start') {\n      const original = eligible(session)\n      if (original !== undefined) recorderFor(session, original).start(event.data.turn)\n      return\n    }\n    if (event.type === 'workspace-root/change') recorders.get(session)?.moveTo(event.data.cwd)\n    else if (event.type === 'tool/result') recorders.get(session)?.observe(event)\n    else if (event.type === 'turn/end') recorders.get(session)?.end(event.data.turn)\n  })\n  ctx.on('session/disposed', (session) => { void forget(session) })\n  ctx.on('agent/turn-stopping', async ({ agent, turn }) => {\n    await recorders.get(agent.session)?.stopping(turn)\n  })\n  const capture = async (target: FsTarget, actor: object | undefined): Promise<void> => {\n    const recorder = actor === undefined ? undefined : mutations.get(actor)\n    if (recorder === undefined) return\n    recorder.capture(ctx.fs.processPath(target))\n    await recorder.settled()\n  }\n  ctx.on('fs/write-intent', async (target, actor, next) => {\n    const intent = await next()\n    await capture(target, actor)\n    return intent\n  }, { prepend: true })\n  ctx.on('fs/edit-intent', async (target, actor, next) => {\n    const intent = await next()\n    await capture(target, actor)\n    return intent\n  }, { prepend: true })\n  ctx.on('fs/delete-intent', async (target, actor, next) => {\n    const intent = await next()\n    await capture(target, actor)\n    return intent\n  }, { prepend: true })\n  ctx.on('tools/pre-execute', async (exec, next) => {\n    const session = exec.agent?.session\n    const recorder = session === undefined ? undefined : recorders.get(session)\n    if (recorder !== undefined) {\n      mutations.set(exec, recorder)\n      await recorder.settled()\n    }\n    return next()\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  for (const [field, value] of [\n    ['timeoutMs', config.timeoutMs], ['outputMaxBytes', config.outputMaxBytes], ['maxFiles', config.maxFiles],\n    ['maxFileBytes', config.maxFileBytes], ['diffTimeoutMs', config.diffTimeoutMs],\n  ] as const) {\n    if (!Number.isSafeInteger(value) || value < 1) throw new Error(`workspace-changes requires a positive integer ${field}`)\n  }\n  const lifetime = new AbortController()\n  const recorders = new Map<Session, TurnRecorder>()\n  const mutations = new WeakMap<object, TurnRecorder>()\n  const byId = new Map<SessionId, TurnRecorder>()\n  const forget = (session: Session): Promise<void> => {\n    const recorder = recorders.get(session)\n    recorders.delete(session)\n    byId.delete(session.id)\n    return recorder?.dispose() ?? Promise.resolve()\n  }\n  ctx.effect(() => async () => {\n    lifetime.abort()\n    await Promise.all([...recorders.keys()].map(forget))\n  })\n  const service: WorkspaceChanges = {\n    summary: (sessionId, seq) => byId.get(sessionId)?.summary(seq),\n    diff: (sessionId, seq, index, signal) => byId.get(sessionId)?.diff(seq, index, signal) ?? Promise.resolve(undefined),\n  }\n  ctx.provide('workspaceChanges', service)\n  let runner: Promise<GitRunner | null> | undefined\n  const gitRunner = (): Promise<GitRunner | null> => {\n    runner ??= resolveGit(ctx, lifetime.signal).then((executable) => {\n      if (executable === null) {\n        ctx.logger.info('workspace-changes: git is unavailable; only file-tool edits are summarized')\n        return null\n      }\n      return new GitRunner(ctx.subprocess, executable, { timeoutMs: config.timeoutMs, outputMaxBytes: config.outputMaxBytes })\n    })\n    return runner\n  }\n  const recorderFor = (session: Session, original: string): TurnRecorder => {\n    let recorder = recorders.get(session)\n    if (recorder === undefined) {\n      // The Session's directory now; `workspace-root/change` events report later moves.\n      recorder = new TurnRecorder(session, ctx.get('workingDirectory')?.get(session) ?? original, {\n        git: gitRunner(), tempRoot: tmpdir(), maxFiles: config.maxFiles,\n        maxFileBytes: config.maxFileBytes, diffTimeoutMs: config.diffTimeoutMs,\n        warn: (message) => { ctx.logger.warn(message) },\n      })\n      recorders.set(session, recorder)\n      byId.set(session.id, recorder)\n    }\n    return recorder\n  }\n  ctx.on('session/event', (session, event) => {\n    if (event.type === 'turn/start') {\n      const original = eligible(session)\n      if (original !== undefined) recorderFor(session, original).start(event.data.turn)\n      return\n    }\n    if (event.type === 'workspace-root/change') recorders.get(session)?.moveTo(event.data.cwd)\n    else if (event.type === 'tool/result') recorders.get(session)?.observe(event)\n    else if (event.type === 'turn/end') recorders.get(session)?.end(event.data.turn)\n  })\n  ctx.on('session/disposed', (session) => { void forget(session) })\n  ctx.on('agent/turn-stopping', async ({ agent, turn }) => {\n    await recorders.get(agent.session)?.stopping(turn)\n  })\n  const capture = async (target: FsTarget, actor: object | undefined): Promise<void> => {\n    const recorder = actor === undefined ? undefined : mutations.get(actor)\n    if (recorder === undefined) return\n    recorder.capture(ctx.fs.processPath(target))\n    await recorder.settled()\n  }\n  ctx.on('fs/write-intent', async (target, actor, next) => {\n    const intent = await next()\n    await capture(target, actor)\n    return intent\n  }, { prepend: true })\n  ctx.on('fs/edit-intent', async (target, actor, next) => {\n    const intent = await next()\n    await capture(target, actor)\n    return intent\n  }, { prepend: true })\n  ctx.on('fs/delete-intent', async (target, actor, next) => {\n    const intent = await next()\n    await capture(target, actor)\n    return intent\n  }, { prepend: true })\n  ctx.on('tools/pre-execute', async (exec, next) => {\n    const session = exec.agent?.session\n    const recorder = session === undefined ? undefined : recorders.get(session)\n    if (recorder !== undefined) {\n      mutations.set(exec, recorder)\n      await recorder.settled()\n    }\n    return next()\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/numstat.ts",
+      "bytes": 1909,
+      "lines": 53,
+      "imports": [],
+      "exports": [
+        "NumstatEntry",
+        "parseNumstat"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NumstatEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface NumstatEntry {\n  path: string\n  /** The path before a detected rename; absent for a file that kept its path. */\n  oldPath?: string\n  added: number\n  deleted: number\n  binary: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "oldPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "added",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "deleted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "binary",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseNumstat",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseNumstat(output: string): NumstatEntry[] {\n  const queue = output.split('\\0')\n  if (queue.at(-1) !== '') throw new Error('numstat output is not NUL-terminated')\n  queue.pop()\n  const entries: NumstatEntry[] = []\n  while (queue.length > 0) {\n    const record = queue.shift() as string\n    // Only the first two tabs separate fields; a file name keeps its own tabs.\n    const first = record.indexOf('\\t')\n    const second = first < 0 ? -1 : record.indexOf('\\t', first + 1)\n    if (second < 0) throw new Error(`malformed numstat record: ${record}`)\n    const added = record.slice(0, first)\n    const deleted = record.slice(first + 1, second)\n    const path = record.slice(second + 1)\n    let target = path\n    let oldPath: string | undefined\n    if (target === '') {\n      oldPath = queue.shift()\n      const renamed = queue.shift()\n      if (oldPath === undefined || renamed === undefined) throw new Error('malformed numstat rename record')\n      target = renamed\n    }\n    const binary = added === '-'\n    entries.push({\n      path: target,\n      ...oldPath === undefined ? {} : { oldPath },\n      added: binary ? 0 : Number(added),\n      deleted: binary ? 0 : Number(deleted),\n      binary,\n    })\n  }\n  return entries\n}",
+          "params": [
+            {
+              "name": "output",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NumstatEntry[]",
+          "body": "{\n  const queue = output.split('\\0')\n  if (queue.at(-1) !== '') throw new Error('numstat output is not NUL-terminated')\n  queue.pop()\n  const entries: NumstatEntry[] = []\n  while (queue.length > 0) {\n    const record = queue.shift() as string\n    // Only the first two tabs separate fields; a file name keeps its own tabs.\n    const first = record.indexOf('\\t')\n    const second = first < 0 ? -1 : record.indexOf('\\t', first + 1)\n    if (second < 0) throw new Error(`malformed numstat record: ${record}`)\n    const added = record.slice(0, first)\n    const deleted = record.slice(first + 1, second)\n    const path = record.slice(second + 1)\n    let target = path\n    let oldPath: string | undefined\n    if (target === '') {\n      oldPath = queue.shift()\n      const renamed = queue.shift()\n      if (oldPath === undefined || renamed === undefined) throw new Error('malformed numstat rename record')\n      target = renamed\n    }\n    const binary = added === '-'\n    entries.push({\n      path: target,\n      ...oldPath === undefined ? {} : { oldPath },\n      added: binary ? 0 : Number(added),\n      deleted: binary ? 0 : Number(deleted),\n      binary,\n    })\n  }\n  return entries\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/paths.ts",
+      "bytes": 4192,
+      "lines": 110,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "realpath",
+                "local": "realpath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tmpdir",
+                "local": "tmpdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "basename",
+                "local": "basename"
+              },
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "toPosix",
+        "isInside",
+        "temporaryRoots",
+        "canonicalPath",
+        "isTemporaryPath",
+        "displayPathOf",
+        "durablePathOf",
+        "compareDisplay"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "toPosix",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function toPosix(path: string): string {\n  return path.split(sep).join('/')\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return path.split(sep).join('/')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isInside",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isInside(root: string, path: string): boolean {\n  const rel = relative(root, path)\n  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const rel = relative(root, path)\n  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "temporaryRoots",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function temporaryRoots(candidates: readonly string[] = ['/tmp', tmpdir()]): Promise<string[]> {\n  const roots = new Set<string>()\n  for (const root of candidates) {\n    roots.add(root)\n    roots.add(await canonicalPath(root))\n  }\n  return [...roots]\n}",
+          "params": [
+            {
+              "name": "candidates",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": "['/tmp', tmpdir()]"
+            }
+          ],
+          "returnType": "Promise<string[]>",
+          "body": "{\n  const roots = new Set<string>()\n  for (const root of candidates) {\n    roots.add(root)\n    roots.add(await canonicalPath(root))\n  }\n  return [...roots]\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canonicalPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function canonicalPath(path: string): Promise<string> {\n  const missing: string[] = []\n  let head = path\n  while (true) {\n    try {\n      return join(await realpath(head), ...missing)\n    } catch {\n      // A missing or unreadable component is kept lexically under its nearest resolvable ancestor;\n      // a path with no existing ancestor but the root keeps its spelling entirely.\n      const parent = dirname(head)\n      if (parent === head || dirname(parent) === parent) return path\n      missing.unshift(basename(head))\n      head = parent\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const missing: string[] = []\n  let head = path\n  while (true) {\n    try {\n      return join(await realpath(head), ...missing)\n    } catch {\n      // A missing or unreadable component is kept lexically under its nearest resolvable ancestor;\n      // a path with no existing ancestor but the root keeps its spelling entirely.\n      const parent = dirname(head)\n      if (parent === head || dirname(parent) === parent) return path\n      missing.unshift(basename(head))\n      head = parent\n    }\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isTemporaryPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isTemporaryPath(path: string, roots: readonly string[]): boolean {\n  return roots.some(root => isInside(root, path))\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "roots",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return roots.some(root => isInside(root, path))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "displayPathOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function displayPathOf(absolute: string, cwd: string, root: string, home: string): string {\n  if (isInside(cwd, absolute) || isInside(root, absolute)) return toPosix(relative(cwd, absolute))\n  if (home !== '' && isInside(home, absolute)) return `~/${toPosix(relative(home, absolute))}`\n  return toPosix(absolute)\n}",
+          "params": [
+            {
+              "name": "absolute",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "home",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (isInside(cwd, absolute) || isInside(root, absolute)) return toPosix(relative(cwd, absolute))\n  if (home !== '' && isInside(home, absolute)) return `~/${toPosix(relative(home, absolute))}`\n  return toPosix(absolute)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "durablePathOf",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function durablePathOf(absolute: string, cwd: string): string {\n  return isInside(cwd, absolute) ? toPosix(relative(cwd, absolute)) : absolute\n}",
+          "params": [
+            {
+              "name": "absolute",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return isInside(cwd, absolute) ? toPosix(relative(cwd, absolute)) : absolute\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compareDisplay",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function compareDisplay(a: { display: string }, b: { display: string }): number {\n  return a.display < b.display ? -1 : a.display > b.display ? 1 : 0\n}",
+          "params": [
+            {
+              "name": "a",
+              "type": "{ display: string }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "b",
+              "type": "{ display: string }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return a.display < b.display ? -1 : a.display > b.display ? 1 : 0\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/recorder.ts",
+      "bytes": 19631,
+      "lines": 424,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "realpath",
+                "local": "realpath"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "homedir",
+                "local": "homedir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./capture.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "captureFile",
+                "local": "captureFile"
+              },
+              {
+                "imported": "sameCapture",
+                "local": "sameCapture"
+              },
+              {
+                "imported": "Capture",
+                "local": "Capture"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./compare.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "compareText",
+                "local": "compareText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./git.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "blobText",
+                "local": "blobText"
+              },
+              {
+                "imported": "diffTrees",
+                "local": "diffTrees"
+              },
+              {
+                "imported": "gitlinkPaths",
+                "local": "gitlinkPaths"
+              },
+              {
+                "imported": "ignoredPaths",
+                "local": "ignoredPaths"
+              },
+              {
+                "imported": "locateGitWorkspace",
+                "local": "locateGitWorkspace"
+              },
+              {
+                "imported": "snapshotTree",
+                "local": "snapshotTree"
+              },
+              {
+                "imported": "treeBlob",
+                "local": "treeBlob"
+              },
+              {
+                "imported": "GitRunner",
+                "local": "GitRunner"
+              },
+              {
+                "imported": "GitWorkspace",
+                "local": "GitWorkspace"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./paths.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "canonicalPath",
+                "local": "canonicalPath"
+              },
+              {
+                "imported": "compareDisplay",
+                "local": "compareDisplay"
+              },
+              {
+                "imported": "displayPathOf",
+                "local": "displayPathOf"
+              },
+              {
+                "imported": "durablePathOf",
+                "local": "durablePathOf"
+              },
+              {
+                "imported": "isInside",
+                "local": "isInside"
+              },
+              {
+                "imported": "isTemporaryPath",
+                "local": "isTemporaryPath"
+              },
+              {
+                "imported": "temporaryRoots",
+                "local": "temporaryRoots"
+              },
+              {
+                "imported": "toPosix",
+                "local": "toPosix"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceChangedFile",
+                "local": "WorkspaceChangedFile"
+              },
+              {
+                "imported": "WorkspaceChangesSummary",
+                "local": "WorkspaceChangesSummary"
+              },
+              {
+                "imported": "WorkspaceFileDiff",
+                "local": "WorkspaceFileDiff"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "RecorderEnvironment",
+        "TurnRecorder"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RecorderEnvironment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RecorderEnvironment {\n  /** Resolves to the runner, or null when git is unavailable and no snapshot is taken. */\n  git: Promise<GitRunner | null>\n  /** Directory that receives each Session's temporary directory. */\n  tempRoot: string\n  /** Maximum files carried by one summary. */\n  maxFiles: number\n  /** Inclusive byte cap on a captured copy and on a snapshot blob read for a comparison. */\n  maxFileBytes: number\n  /** Milliseconds a line comparison may run before it degrades to whole-file replacement. */\n  diffTimeoutMs: number\n  /** Failure reporter; a failed turn records nothing and the next turn retries. */\n  warn: (message: string) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "git",
+              "modifiers": [],
+              "type": "Promise<GitRunner | null>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tempRoot",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxFiles",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxFileBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "diffTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "warn",
+              "modifiers": [],
+              "type": "(message: string) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Paths",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Paths {\n  /** Canonical Session directory for repository discovery and display paths. */\n  cwd: string\n  /** Canonical home directory abbreviated as `~` in display paths. */\n  home: string\n  /** Temporary roots whose files outside the workspace never enter a summary. */\n  temporaryRoots: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "home",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "temporaryRoots",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Repository",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Repository {\n  git: GitRunner\n  workspace: GitWorkspace\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "git",
+              "modifiers": [],
+              "type": "GitRunner",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "workspace",
+              "modifiers": [],
+              "type": "GitWorkspace",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Baseline",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Baseline extends Repository { tree: string }",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Repository"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "tree",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ContentSource",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ContentSource =\n  /** A path in a snapshot tree; absence, size, and text are read from git when asked for. */\n  | { kind: 'snapshot'; repository: Repository; tree: string; path: string }\n  | Exclude<Capture, { kind: 'oversized' }>",
+          "aliasType": "| { kind: 'snapshot'; repository: Repository; tree: string; path: string }\n  | Exclude<Capture, { kind: 'oversized' }>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FileSources",
+          "exported": false,
+          "modifiers": [],
+          "text": "type FileSources =\n  | { refusal: 'binary' | 'oversized' }\n  | { refusal?: undefined; before: ContentSource; after: ContentSource }",
+          "aliasType": "| { refusal: 'binary' | 'oversized' }\n  | { refusal?: undefined; before: ContentSource; after: ContentSource }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface TurnRecord {\n  summary: WorkspaceChangesSummary\n  sources: FileSources[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "summary",
+              "modifiers": [],
+              "type": "WorkspaceChangesSummary",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sources",
+              "modifiers": [],
+              "type": "FileSources[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "TurnState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface TurnState {\n  readonly turn: number\n  /** The Session directory the turn started in, as the directory service spells it. */\n  readonly cwd: string\n  /** Canonical paths of that directory, resolved by the turn's baseline; undefined until then. */\n  paths: Paths | undefined\n  /**\n   * The turn-start snapshot once it exists. `null` means no repository or no git, so the turn summarizes file-tool\n   * captures only; `'failed'` means the repository exists but its snapshot failed, so the turn records nothing.\n   */\n  baseline: Baseline | null | 'failed'\n  /** Content of each file-tool-mutated path before the turn's first mutation of it, by canonical absolute path. */\n  readonly captures: Map<string, Capture>\n  lastToolResultSeq: number\n  /** Log length when the latest record attempt started; `end()` skips a turn already attempted after its last tool result. */\n  attemptedAfterSeq: number\n  /** Sequence of the latest appended event, or -1. */\n  recordedAfterSeq: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "turn",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "paths",
+              "modifiers": [],
+              "type": "Paths | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "baseline",
+              "modifiers": [],
+              "type": "Baseline | null | 'failed'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "captures",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Map<string, Capture>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lastToolResultSeq",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "attemptedAfterSeq",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "recordedAfterSeq",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "freshState",
+          "exported": false,
+          "modifiers": [],
+          "text": "function freshState(turn: number, cwd: string): TurnState {\n  return {\n    turn, cwd, paths: undefined, baseline: null, captures: new Map(), lastToolResultSeq: -1, attemptedAfterSeq: -1, recordedAfterSeq: -1,\n  }\n}",
+          "params": [
+            {
+              "name": "turn",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "TurnState",
+          "body": "{\n  return {\n    turn, cwd, paths: undefined, baseline: null, captures: new Map(), lastToolResultSeq: -1, attemptedAfterSeq: -1, recordedAfterSeq: -1,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Listed",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Listed { file: WorkspaceChangedFile; sources: FileSources }",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "file",
+              "modifiers": [],
+              "type": "WorkspaceChangedFile",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sources",
+              "modifiers": [],
+              "type": "FileSources",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const OVERSIZED = Symbol('oversized')",
+          "variables": [
+            {
+              "name": "OVERSIZED",
+              "type": null,
+              "initializer": "Symbol('oversized')"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "TurnRecorder",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class TurnRecorder {\n  private chain: Promise<void> = Promise.resolve()\n  /** The open turn; before the first `turn/start` it is an empty placeholder no event can match. */\n  private state = freshState(0, '')\n  /** Host facts shared by every turn, resolved by the first. */\n  private host: Pick<Paths, 'home' | 'temporaryRoots'> | undefined\n  /** Located repositories by canonical Session directory, reused across turns; an absent entry keeps retrying each turn. */\n  private readonly repositories = new Map<string, Repository>()\n  /** Temporary directory holding this Session's snapshot objects, scratch indexes, and captured copies. */\n  private scratch: Promise<string> | undefined\n  /** Records by the sequence of the event that announced them. */\n  private readonly records = new Map<number, TurnRecord>()\n  private readonly lifetime = new AbortController()\n\n  constructor(\n    private readonly session: Session,\n    private cwd: string,\n    private readonly env: RecorderEnvironment,\n  ) {}\n\n  /**\n   * Record that the Session works in another directory from now on. Turns that\n   * start afterwards use it; the open turn keeps the directory it started in,\n   * where its baseline snapshot was taken.\n   * @param cwd - the Session's directory after the move.\n   */\n  moveTo(cwd: string): void {\n    this.cwd = cwd\n  }\n\n  /**\n   * Open a turn with fresh per-turn state and queue its baseline snapshot.\n   * @param turn - the turn number from `turn/start`.\n   */\n  start(turn: number): void {\n    const cwd = this.cwd\n    const state = freshState(turn, cwd)\n    this.state = state\n    void this.enqueue(async (signal) => {\n      try {\n        this.host ??= { home: await canonicalPath(homedir()), temporaryRoots: await temporaryRoots() }\n        state.paths = { cwd: await realpath(cwd), ...this.host }\n        const repository = await this.locate(state.paths.cwd, signal)\n        if (repository === null) return\n        const tree = await snapshotTree(repository.git, repository.workspace, signal)\n        state.baseline = { ...repository, tree }\n      } catch (error: unknown) {\n        // A repository whose snapshot failed must not be summarized as if it had none.\n        state.baseline = 'failed'\n        throw error\n      }\n    })\n  }\n\n  /**\n   * Queue the capture of the path a file tool is about to mutate, before the\n   * tool runs; only the turn's first mutation of a path captures it. Await\n   * {@link settled} afterwards so the tool cannot overtake the capture.\n   * @param path - absolute process path of the filesystem provider's resolved mutation target.\n   */\n  capture(path: string): void {\n    const state = this.state\n    void this.enqueue(async () => {\n      if (state.paths === undefined) return\n      const absolute = await canonicalPath(path)\n      if (state.captures.has(absolute)) return\n      const capture = await captureFile(absolute, join(await this.scratchDir(), 'captures'), this.env.maxFileBytes)\n      if (capture !== undefined) state.captures.set(absolute, capture)\n    })\n  }\n\n  /**\n   * Remember a settled tool result, so a record after `turn/end` covers it.\n   * @param event - the appended `tool/result` event.\n   */\n  observe(event: SessionEvent<'tool/result'>): void {\n    const state = this.state\n    if (event.data.turn === state.turn) state.lastToolResultSeq = event.seq\n  }\n\n  /**\n   * Record the turn's changes inside the turn, before `turn/end` commits.\n   * @param turn - the stopping turn.\n   * @returns after the event is appended or the attempt failed.\n   */\n  stopping(turn: number): Promise<void> {\n    const state = this.state\n    if (turn !== state.turn) return Promise.resolve()\n    return this.enqueue(signal => this.record(state, signal))\n  }\n\n  /**\n   * Record after `turn/end` unless a record was already attempted after the turn's last tool result.\n   * @param turn - the turn number from `turn/end`.\n   */\n  end(turn: number): void {\n    const state = this.state\n    if (turn !== state.turn || state.attemptedAfterSeq >= state.lastToolResultSeq) return\n    void this.enqueue(signal => this.record(state, signal))\n  }\n\n  /** Resolves once every queued snapshot, capture, and record has settled. */\n  settled(): Promise<void> {\n    return this.chain\n  }\n\n  /**\n   * The summary announced by one `workspace/changes` event of this Session.\n   * @param seq - the event's sequence number.\n   * @returns the summary, or undefined for a sequence this recorder did not announce.\n   */\n  summary(seq: number): WorkspaceChangesSummary | undefined {\n    return this.records.get(seq)?.summary\n  }\n\n  /**\n   * Compare one listed file's contents at turn start and turn end.\n   * @param seq - the announcing event's sequence number.\n   * @param index - the file's index in the summary's `files`.\n   * @param signal - cancels the reads.\n   * @returns the comparison, or undefined for an unknown sequence or index, or once disposed.\n   * @throws when a read fails while the recorder lives.\n   */\n  async diff(seq: number, index: number, signal: AbortSignal): Promise<WorkspaceFileDiff | undefined> {\n    const record = this.records.get(seq)\n    const file = record?.summary.files[index]\n    const sources = record?.sources[index]\n    if (file === undefined || sources === undefined) return undefined\n    const { path, display } = file\n    if (sources.refusal !== undefined) return { kind: sources.refusal, path, display }\n    const combined = AbortSignal.any([signal, this.lifetime.signal])\n    try {\n      const [before, after] = await Promise.all([this.readSide(sources.before, combined), this.readSide(sources.after, combined)])\n      if (before === OVERSIZED || after === OVERSIZED) return { kind: 'oversized', path, display }\n      const { hunks, coarse } = compareText(before, after, this.env.diffTimeoutMs)\n      return { kind: 'text', path, display, before: before !== null, after: after !== null, hunks, coarse }\n    } catch (error: unknown) {\n      // Disposal removes the temporary directory under a running read; the Session is gone either way.\n      if (this.lifetime.signal.aborted) return undefined\n      throw error\n    }\n  }\n\n  /**\n   * Abort queued work, forget every record, and remove the temporary directory.\n   * @returns once the temporary directory is gone.\n   */\n  async dispose(): Promise<void> {\n    this.lifetime.abort()\n    this.records.clear()\n    await this.chain\n    if (this.scratch !== undefined) await rm(await this.scratch, { recursive: true, force: true })\n  }\n\n  private enqueue(task: (signal: AbortSignal) => Promise<void>): Promise<void> {\n    const run = this.chain.then(async () => {\n      if (this.lifetime.signal.aborted) return\n      try {\n        await task(this.lifetime.signal)\n      } catch (error: unknown) {\n        this.warnUnlessDisposed(error)\n      }\n    })\n    this.chain = run\n    return run\n  }\n\n  /** A failure after disposal is expected cancellation and stays silent. */\n  private warnUnlessDisposed(error: unknown): void {\n    if (!this.lifetime.signal.aborted) this.env.warn(`workspace-changes: ${String(error)}`)\n  }\n\n  /** This Session's temporary directory, created on first use. */\n  private scratchDir(): Promise<string> {\n    this.scratch ??= mkdtemp(join(this.env.tempRoot, 'dsh-workspace-changes-'))\n    return this.scratch\n  }\n\n  /** The repository enclosing one Session directory, located once per directory; null keeps retrying each turn. */\n  private async locate(cwd: string, signal: AbortSignal): Promise<Repository | null> {\n    const located = this.repositories.get(cwd)\n    if (located !== undefined) return located\n    const git = await this.env.git\n    if (git === null) return null\n    const workspace = await locateGitWorkspace(git, cwd, () => this.scratchDir(), signal)\n    if (workspace === null) return null\n    const repository = { git, workspace }\n    this.repositories.set(cwd, repository)\n    return repository\n  }\n\n  /** One side's text, null for an absent file, or {@link OVERSIZED} for a snapshot side beyond the byte cap. */\n  private async readSide(source: ContentSource, signal: AbortSignal): Promise<string | null | typeof OVERSIZED> {\n    switch (source.kind) {\n      case 'absent': return null\n      case 'file': return readFile(source.file, { encoding: 'utf8', signal })\n      case 'snapshot': {\n        const { git, workspace } = source.repository\n        const blob = await treeBlob(git, workspace, source.tree, source.path, signal)\n        if (blob === null) return null\n        if (blob.size > this.env.maxFileBytes) return OVERSIZED\n        return blobText(git, workspace, blob.oid, this.env.maxFileBytes, signal)\n      }\n    }\n  }\n\n  private async record(state: TurnState, signal: AbortSignal): Promise<void> {\n    const { paths } = state\n    const { baseline } = state\n    if (paths === undefined || baseline === 'failed' || state.lastToolResultSeq < 0) return\n    state.attemptedAfterSeq = state.lastToolResultSeq\n    // Without a snapshot the working directory itself bounds the workspace.\n    const root = baseline?.workspace.root ?? paths.cwd\n    const listed = new Map<string, Listed>()\n    let snapshot: WorkspaceChangesSummary['snapshot']\n    if (baseline !== null) {\n      const after = await snapshotTree(baseline.git, baseline.workspace, signal)\n      snapshot = { before: baseline.tree, after }\n      const repository: Repository = { git: baseline.git, workspace: baseline.workspace }\n      for (const entry of await diffTrees(baseline.git, baseline.workspace, baseline.tree, after, signal)) {\n        const absolute = resolve(root, entry.path)\n        listed.set(absolute, {\n          file: changedFile(paths, root, absolute, entry),\n          sources: entry.binary ? { refusal: 'binary' } : {\n            before: { kind: 'snapshot', repository, tree: baseline.tree, path: entry.oldPath ?? entry.path },\n            after: { kind: 'snapshot', repository, tree: after, path: entry.path },\n          },\n        })\n      }\n    }\n    // Captured paths the snapshots do not cover are compared from their copies.\n    const captured = [...state.captures.keys()].filter(absolute => !listed.has(absolute))\n    const workTreePath = (absolute: string): string => toPosix(relative(root, absolute))\n    let inWorkspace = captured.filter(absolute => isInside(root, absolute))\n    if (baseline !== null && inWorkspace.length > 0) {\n      // Nested repositories and submodules are gitlinks: their contents never enter the summary.\n      const gitlinks = await gitlinkPaths(baseline.git, baseline.workspace, signal)\n      inWorkspace = inWorkspace.filter(absolute => ![...gitlinks].some(link => isInside(resolve(root, link), absolute)))\n    }\n    // A snapshot covers every workspace file except the ignored ones; without one, every file-tool edit counts.\n    const uncoveredInWorkspace = baseline === null\n      ? new Set(inWorkspace.map(workTreePath))\n      : await ignoredPaths(baseline.git, baseline.workspace, inWorkspace.map(workTreePath), signal)\n    for (const absolute of captured) {\n      // Outside the workspace, scratch files under a temporary root stay out.\n      const uncovered = isInside(root, absolute)\n        ? uncoveredInWorkspace.has(workTreePath(absolute))\n        : !isTemporaryPath(absolute, paths.temporaryRoots)\n      if (!uncovered) continue\n      const before = state.captures.get(absolute) as Capture\n      const after = await captureFile(absolute, join(await this.scratchDir(), 'captures'), this.env.maxFileBytes)\n      if (after === undefined || sameCapture(before, after)) continue\n      listed.set(absolute, await this.compared(paths, root, absolute, before, after))\n    }\n    const sorted = [...listed.values()].sort((a, b) => compareDisplay(a.file, b.file))\n    // An empty list after an earlier in-turn record supersedes that record.\n    if (sorted.length === 0 && state.recordedAfterSeq < 0) return\n    const event = this.session.append('workspace/changes', { turn: state.turn })\n    const kept = sorted.slice(0, this.env.maxFiles)\n    this.records.set(event.seq, {\n      summary: {\n        turn: state.turn,\n        cwd: state.cwd,\n        files: kept.map(entry => entry.file),\n        total: sorted.length,\n        added: sorted.reduce((sum, entry) => sum + entry.file.added, 0),\n        deleted: sorted.reduce((sum, entry) => sum + entry.file.deleted, 0),\n        ...snapshot === undefined ? {} : { snapshot },\n      },\n      sources: kept.map(entry => entry.sources),\n    })\n    state.recordedAfterSeq = event.seq\n  }\n\n  /**\n   * The listing of a captured pair: an oversized side lists the file without\n   * counts and refuses its comparison, a binary side likewise, and two text\n   * sides carry the counts of their line comparison.\n   */\n  private async compared(paths: Paths, root: string, absolute: string, before: Capture, after: Capture): Promise<Listed> {\n    const list = (counts: Counts, sources: FileSources): Listed => ({ file: changedFile(paths, root, absolute, counts), sources })\n    if (before.kind === 'oversized' || after.kind === 'oversized') {\n      return list({ added: 0, deleted: 0, binary: false, oversized: true }, { refusal: 'oversized' })\n    }\n    if (isBinary(before) || isBinary(after)) return list({ added: 0, deleted: 0, binary: true }, { refusal: 'binary' })\n    const text = async (side: typeof before): Promise<string | null> => side.kind === 'file' ? readFile(side.file, 'utf8') : null\n    const { added, deleted } = compareText(await text(before), await text(after), this.env.diffTimeoutMs)\n    return list({ added, deleted, binary: false }, { before, after })\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "chain",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "Promise.resolve()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "state",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "freshState(0, '')"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "host",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Pick<Paths, 'home' | 'temporaryRoots'> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "repositories",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Repository>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "scratch",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<string> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "records",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<number, TurnRecord>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cwd",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "env",
+                  "type": "RecorderEnvironment",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "moveTo",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "cwd",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.cwd = cwd\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "turn",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const cwd = this.cwd\n    const state = freshState(turn, cwd)\n    this.state = state\n    void this.enqueue(async (signal) => {\n      try {\n        this.host ??= { home: await canonicalPath(homedir()), temporaryRoots: await temporaryRoots() }\n        state.paths = { cwd: await realpath(cwd), ...this.host }\n        const repository = await this.locate(state.paths.cwd, signal)\n        if (repository === null) return\n        const tree = await snapshotTree(repository.git, repository.workspace, signal)\n        state.baseline = { ...repository, tree }\n      } catch (error: unknown) {\n        // A repository whose snapshot failed must not be summarized as if it had none.\n        state.baseline = 'failed'\n        throw error\n      }\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "capture",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const state = this.state\n    void this.enqueue(async () => {\n      if (state.paths === undefined) return\n      const absolute = await canonicalPath(path)\n      if (state.captures.has(absolute)) return\n      const capture = await captureFile(absolute, join(await this.scratchDir(), 'captures'), this.env.maxFileBytes)\n      if (capture !== undefined) state.captures.set(absolute, capture)\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observe",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "event",
+                  "type": "SessionEvent<'tool/result'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const state = this.state\n    if (event.data.turn === state.turn) state.lastToolResultSeq = event.seq\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stopping",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "turn",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const state = this.state\n    if (turn !== state.turn) return Promise.resolve()\n    return this.enqueue(signal => this.record(state, signal))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "end",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "turn",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const state = this.state\n    if (turn !== state.turn || state.attemptedAfterSeq >= state.lastToolResultSeq) return\n    void this.enqueue(signal => this.record(state, signal))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "settled",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.chain\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "summary",
+              "modifiers": [],
+              "type": "WorkspaceChangesSummary | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "seq",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "WorkspaceChangesSummary | undefined",
+              "body": "{\n    return this.records.get(seq)?.summary\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "diff",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WorkspaceFileDiff | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "seq",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "index",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WorkspaceFileDiff | undefined>",
+              "body": "{\n    const record = this.records.get(seq)\n    const file = record?.summary.files[index]\n    const sources = record?.sources[index]\n    if (file === undefined || sources === undefined) return undefined\n    const { path, display } = file\n    if (sources.refusal !== undefined) return { kind: sources.refusal, path, display }\n    const combined = AbortSignal.any([signal, this.lifetime.signal])\n    try {\n      const [before, after] = await Promise.all([this.readSide(sources.before, combined), this.readSide(sources.after, combined)])\n      if (before === OVERSIZED || after === OVERSIZED) return { kind: 'oversized', path, display }\n      const { hunks, coarse } = compareText(before, after, this.env.diffTimeoutMs)\n      return { kind: 'text', path, display, before: before !== null, after: after !== null, hunks, coarse }\n    } catch (error: unknown) {\n      // Disposal removes the temporary directory under a running read; the Session is gone either way.\n      if (this.lifetime.signal.aborted) return undefined\n      throw error\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.lifetime.abort()\n    this.records.clear()\n    await this.chain\n    if (this.scratch !== undefined) await rm(await this.scratch, { recursive: true, force: true })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enqueue",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "task",
+                  "type": "(signal: AbortSignal) => Promise<void>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const run = this.chain.then(async () => {\n      if (this.lifetime.signal.aborted) return\n      try {\n        await task(this.lifetime.signal)\n      } catch (error: unknown) {\n        this.warnUnlessDisposed(error)\n      }\n    })\n    this.chain = run\n    return run\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "warnUnlessDisposed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "error",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (!this.lifetime.signal.aborted) this.env.warn(`workspace-changes: ${String(error)}`)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "scratchDir",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<string>",
+              "body": "{\n    this.scratch ??= mkdtemp(join(this.env.tempRoot, 'dsh-workspace-changes-'))\n    return this.scratch\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "locate",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<Repository | null>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "cwd",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Repository | null>",
+              "body": "{\n    const located = this.repositories.get(cwd)\n    if (located !== undefined) return located\n    const git = await this.env.git\n    if (git === null) return null\n    const workspace = await locateGitWorkspace(git, cwd, () => this.scratchDir(), signal)\n    if (workspace === null) return null\n    const repository = { git, workspace }\n    this.repositories.set(cwd, repository)\n    return repository\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readSide",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<string | null | typeof OVERSIZED>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "source",
+                  "type": "ContentSource",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string | null | typeof OVERSIZED>",
+              "body": "{\n    switch (source.kind) {\n      case 'absent': return null\n      case 'file': return readFile(source.file, { encoding: 'utf8', signal })\n      case 'snapshot': {\n        const { git, workspace } = source.repository\n        const blob = await treeBlob(git, workspace, source.tree, source.path, signal)\n        if (blob === null) return null\n        if (blob.size > this.env.maxFileBytes) return OVERSIZED\n        return blobText(git, workspace, blob.oid, this.env.maxFileBytes, signal)\n      }\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "record",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "TurnState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const { paths } = state\n    const { baseline } = state\n    if (paths === undefined || baseline === 'failed' || state.lastToolResultSeq < 0) return\n    state.attemptedAfterSeq = state.lastToolResultSeq\n    // Without a snapshot the working directory itself bounds the workspace.\n    const root = baseline?.workspace.root ?? paths.cwd\n    const listed = new Map<string, Listed>()\n    let snapshot: WorkspaceChangesSummary['snapshot']\n    if (baseline !== null) {\n      const after = await snapshotTree(baseline.git, baseline.workspace, signal)\n      snapshot = { before: baseline.tree, after }\n      const repository: Repository = { git: baseline.git, workspace: baseline.workspace }\n      for (const entry of await diffTrees(baseline.git, baseline.workspace, baseline.tree, after, signal)) {\n        const absolute = resolve(root, entry.path)\n        listed.set(absolute, {\n          file: changedFile(paths, root, absolute, entry),\n          sources: entry.binary ? { refusal: 'binary' } : {\n            before: { kind: 'snapshot', repository, tree: baseline.tree, path: entry.oldPath ?? entry.path },\n            after: { kind: 'snapshot', repository, tree: after, path: entry.path },\n          },\n        })\n      }\n    }\n    // Captured paths the snapshots do not cover are compared from their copies.\n    const captured = [...state.captures.keys()].filter(absolute => !listed.has(absolute))\n    const workTreePath = (absolute: string): string => toPosix(relative(root, absolute))\n    let inWorkspace = captured.filter(absolute => isInside(root, absolute))\n    if (baseline !== null && inWorkspace.length > 0) {\n      // Nested repositories and submodules are gitlinks: their contents never enter the summary.\n      const gitlinks = await gitlinkPaths(baseline.git, baseline.workspace, signal)\n      inWorkspace = inWorkspace.filter(absolute => ![...gitlinks].some(link => isInside(resolve(root, link), absolute)))\n    }\n    // A snapshot covers every workspace file except the ignored ones; without one, every file-tool edit counts.\n    const uncoveredInWorkspace = baseline === null\n      ? new Set(inWorkspace.map(workTreePath))\n      : await ignoredPaths(baseline.git, baseline.workspace, inWorkspace.map(workTreePath), signal)\n    for (const absolute of captured) {\n      // Outside the workspace, scratch files under a temporary root stay out.\n      const uncovered = isInside(root, absolute)\n        ? uncoveredInWorkspace.has(workTreePath(absolute))\n        : !isTemporaryPath(absolute, paths.temporaryRoots)\n      if (!uncovered) continue\n      const before = state.captures.get(absolute) as Capture\n      const after = await captureFile(absolute, join(await this.scratchDir(), 'captures'), this.env.maxFileBytes)\n      if (after === undefined || sameCapture(before, after)) continue\n      listed.set(absolute, await this.compared(paths, root, absolute, before, after))\n    }\n    const sorted = [...listed.values()].sort((a, b) => compareDisplay(a.file, b.file))\n    // An empty list after an earlier in-turn record supersedes that record.\n    if (sorted.length === 0 && state.recordedAfterSeq < 0) return\n    const event = this.session.append('workspace/changes', { turn: state.turn })\n    const kept = sorted.slice(0, this.env.maxFiles)\n    this.records.set(event.seq, {\n      summary: {\n        turn: state.turn,\n        cwd: state.cwd,\n        files: kept.map(entry => entry.file),\n        total: sorted.length,\n        added: sorted.reduce((sum, entry) => sum + entry.file.added, 0),\n        deleted: sorted.reduce((sum, entry) => sum + entry.file.deleted, 0),\n        ...snapshot === undefined ? {} : { snapshot },\n      },\n      sources: kept.map(entry => entry.sources),\n    })\n    state.recordedAfterSeq = event.seq\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "compared",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<Listed>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "paths",
+                  "type": "Paths",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "root",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "absolute",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "before",
+                  "type": "Capture",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "after",
+                  "type": "Capture",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Listed>",
+              "body": "{\n    const list = (counts: Counts, sources: FileSources): Listed => ({ file: changedFile(paths, root, absolute, counts), sources })\n    if (before.kind === 'oversized' || after.kind === 'oversized') {\n      return list({ added: 0, deleted: 0, binary: false, oversized: true }, { refusal: 'oversized' })\n    }\n    if (isBinary(before) || isBinary(after)) return list({ added: 0, deleted: 0, binary: true }, { refusal: 'binary' })\n    const text = async (side: typeof before): Promise<string | null> => side.kind === 'file' ? readFile(side.file, 'utf8') : null\n    const { added, deleted } = compareText(await text(before), await text(after), this.env.diffTimeoutMs)\n    return list({ added, deleted, binary: false }, { before, after })\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isBinary",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isBinary(capture: Capture): boolean {\n  return capture.kind === 'file' && capture.binary\n}",
+          "params": [
+            {
+              "name": "capture",
+              "type": "Capture",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return capture.kind === 'file' && capture.binary\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Counts",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface Counts { added: number; deleted: number; binary: boolean; oversized?: boolean }",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "added",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "deleted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "binary",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "oversized",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "changedFile",
+          "exported": false,
+          "modifiers": [],
+          "text": "function changedFile({ cwd, home }: Paths, root: string, absolute: string, counts: Counts): WorkspaceChangedFile {\n  return {\n    path: durablePathOf(absolute, cwd),\n    display: displayPathOf(absolute, cwd, root, home),\n    added: counts.added,\n    deleted: counts.deleted,\n    ...counts.binary ? { binary: true as const } : {},\n    ...counts.oversized === true ? { oversized: true as const } : {},\n  }\n}",
+          "params": [
+            {
+              "name": "{ cwd, home }",
+              "type": "Paths",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "absolute",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "counts",
+              "type": "Counts",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkspaceChangedFile",
+          "body": "{\n  return {\n    path: durablePathOf(absolute, cwd),\n    display: displayPathOf(absolute, cwd, root, home),\n    added: counts.added,\n    deleted: counts.deleted,\n    ...counts.binary ? { binary: true as const } : {},\n    ...counts.oversized === true ? { oversized: true as const } : {},\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/deliverables/workspace-changes/src/types.ts",
+      "bytes": 5318,
+      "lines": 116,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkspaceChangedFile",
+        "WorkspaceChangesSummary",
+        "WorkspaceDiffHunk",
+        "WorkspaceFileDiff",
+        "WorkspaceChanges"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceChangedFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceChangedFile {\n  /** Path relative to the Session working directory, or an absolute Host path outside it. */\n  path: string\n  /**\n   * Sort key and label: the relative path inside the working directory, a\n   * `../` path for repository files above it, a `~` path under the home\n   * directory, otherwise the absolute path. Always slash-separated.\n   */\n  display: string\n  /** Lines added; zero for a binary or oversized file. */\n  added: number\n  /** Lines deleted; zero for a binary or oversized file. */\n  deleted: number\n  /** Present when git reported the file as binary, or when a captured side holds a NUL byte. */\n  binary?: true\n  /** Present when a captured side exceeded the plugin's `maxFileBytes`; the file is listed without counts or comparison. */\n  oversized?: true\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "display",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "added",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "deleted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "binary",
+              "modifiers": [],
+              "type": "true",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "oversized",
+              "modifiers": [],
+              "type": "true",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceChangesSummary",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceChangesSummary {\n  /** The turn whose file changes this summary describes. */\n  turn: number\n  /** The Session working directory `path` values are relative to, as it stood when the turn started. */\n  cwd: string\n  /** Changed files in `display` order, capped at the plugin's `maxFiles`. */\n  files: WorkspaceChangedFile[]\n  /** Complete changed-file count, including files omitted by the cap. */\n  total: number\n  /** Lines added over every changed file, including files omitted by the cap. */\n  added: number\n  /** Lines deleted over every changed file, including files omitted by the cap. */\n  deleted: number\n  /** Git tree ids of the turn-start and turn-end snapshots; absent when no snapshot was taken. */\n  snapshot?: { before: string; after: string }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "turn",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "files",
+              "modifiers": [],
+              "type": "WorkspaceChangedFile[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "total",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "added",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "deleted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "snapshot",
+              "modifiers": [],
+              "type": "{ before: string; after: string }",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceDiffHunk",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceDiffHunk {\n  /** First line of the hunk in the turn-start content, 1-based; a side without lines starts at 1 with zero lines. */\n  oldStart: number\n  /** Lines of the hunk taken from the turn-start content. */\n  oldLines: number\n  /** First line of the hunk in the turn-end content, 1-based; a side without lines starts at 1 with zero lines. */\n  newStart: number\n  /** Lines of the hunk taken from the turn-end content. */\n  newLines: number\n  /** Hunk body in order, each line prefixed with `+`, `-`, or a space. */\n  lines: string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "oldStart",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "oldLines",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "newStart",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "newLines",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lines",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceFileDiff",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceFileDiff =\n  | {\n    kind: 'text'\n    /** The listed file's `path`. */\n    path: string\n    /** The listed file's `display`. */\n    display: string\n    /** Whether the file existed at turn start. */\n    before: boolean\n    /** Whether the file existed at turn end. */\n    after: boolean\n    /** Hunks in file order; empty when both sides hold the same lines. */\n    hunks: WorkspaceDiffHunk[]\n    /** True when the line comparison exceeded the plugin's `diffTimeoutMs` and every line is shown as replaced. */\n    coarse: boolean\n  }\n  /** A side git reported as binary or that holds a NUL byte; no lines are served. */\n  | { kind: 'binary'; path: string; display: string }\n  /** A side larger than the plugin's `maxFileBytes`; no lines are served. */\n  | { kind: 'oversized'; path: string; display: string }",
+          "aliasType": "| {\n    kind: 'text'\n    /** The listed file's `path`. */\n    path: string\n    /** The listed file's `display`. */\n    display: string\n    /** Whether the file existed at turn start. */\n    before: boolean\n    /** Whether the file existed at turn end. */\n    after: boolean\n    /** Hunks in file order; empty when both sides hold the same lines. */\n    hunks: WorkspaceDiffHunk[]\n    /** True when the line comparison exceeded the plugin's `diffTimeoutMs` and every line is shown as replaced. */\n    coarse: boolean\n  }\n  /** A side git reported as binary or that holds a NUL byte; no lines are served. */\n  | { kind: 'binary'; path: string; display: string }\n  /** A side larger than the plugin's `maxFileBytes`; no lines are served. */\n  | { kind: 'oversized'; path: string; display: string }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceChanges",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceChanges {\n  /**\n   * The summary announced by one `workspace/changes` event.\n   * @param sessionId - the Session that appended the event.\n   * @param seq - the event's sequence number.\n   * @returns the summary, or undefined once its Session was disposed or when this Host never recorded it.\n   */\n  summary(sessionId: SessionId, seq: number): WorkspaceChangesSummary | undefined\n  /**\n   * Compare one listed file's contents at turn start and turn end.\n   * @param sessionId - the Session that appended the event.\n   * @param seq - the event's sequence number.\n   * @param index - the file's index in the summary's `files`.\n   * @param signal - cancels the reads.\n   * @returns the comparison, or undefined once its Session was disposed, when this Host never recorded it, or when no file has that index.\n   * @throws when a snapshot read fails for a live Session.\n   */\n  diff(sessionId: SessionId, seq: number, index: number, signal: AbortSignal): Promise<WorkspaceFileDiff | undefined>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "summary",
+              "modifiers": [],
+              "type": "WorkspaceChangesSummary | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "diff",
+              "modifiers": [],
+              "type": "Promise<WorkspaceFileDiff | undefined>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-session/types'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-session/types' {\n  interface SessionEventMap {\n    /**\n     * A completed top-level turn's changed files were summarized; the summary itself stays on the\n     * Host and is served by `workspaceChanges.summary` for the event's sequence while the Session\n     * lives. The latest event for one turn replaces earlier ones.\n     */\n    'workspace/changes': { turn: number }\n  }\n}",
+          "moduleBody": "{\n  interface SessionEventMap {\n    /**\n     * A completed top-level turn's changed files were summarized; the summary itself stays on the\n     * Host and is served by `workspaceChanges.summary` for the event's sequence while the Session\n     * lives. The latest event for one turn replaces earlier ones.\n     */\n    'workspace/changes': { turn: number }\n  }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Per-turn changed-file summaries and comparisons of live Sessions. */\n    workspaceChanges: WorkspaceChanges\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Per-turn changed-file summaries and comparisons of live Sessions. */\n    workspaceChanges: WorkspaceChanges\n  }\n}"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
