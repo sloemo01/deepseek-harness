@@ -9,8 +9,8 @@
 
 use dsh_boot_app_boot::units::u093a::{
     self as app_boot, Booted, ComposeProfile, Composition, LaunchEnvironment, LegacyModule,
-    LegacyResolver, Platform, Registry, boot_with, compose_profile, environment,
-    load_overlay_patches, report_skipped_bundles, required_startup_entry_ids,
+    LegacyResolver, Platform, Registry, boot_with, compose_profile, embedded_bundle_patches,
+    environment, load_overlay_patches, required_startup_entry_ids,
 };
 use dsh_boot_cmdline::units::u100a::{AppExit, AppReady, Launcher};
 use dsh_boot_plugin_manager::units::u094b::manager::{
@@ -325,7 +325,8 @@ fn compose_directory_profile(
 ) -> Result<Composition> {
     let profile = app_boot::profile::load_profile_directory("dsh", dir, install_anchor, true)
         .map_err(|message| anyhow!(message))?;
-    report_skipped_bundles("dsh", &profile);
+    let manifest =
+        app_boot::read_profile_manifest("dsh", dir).map_err(|message| anyhow!(message))?;
     std::fs::write(profile.dir.join("cordis.yml"), PROFILE_ROOT_CONFIG)
         .with_context(|| format!("write {}", profile.dir.join("cordis.yml").display()))?;
 
@@ -335,8 +336,26 @@ fn compose_directory_profile(
         labels.extend(std::iter::repeat_n(label, values.len()));
         patches.extend(values);
     };
-    for layer in &profile.layers {
-        push(layer.package_name.clone(), layer.patches.clone());
+    let mut layers = profile
+        .layers
+        .iter()
+        .map(|layer| (layer.package_name.clone(), layer.patches.clone()))
+        .collect::<HashMap<_, _>>();
+    for bundle in manifest.bundles() {
+        if let Some(data) = embedded_bundle_patches(&bundle) {
+            layers.remove(&bundle);
+            for (file, content) in data {
+                let path = install_anchor.join(&bundle).join(file);
+                push(bundle.clone(), include::parse_patch(content, &path)?);
+            }
+        } else if let Some(values) = layers.remove(&bundle) {
+            push(bundle, values);
+        } else {
+            eprintln!(
+                "dsh: skipping profile bundle {}: package is not installed and no native embedded bundle exists",
+                dsh_prelude::serde_json::to_string(&bundle).unwrap_or_default()
+            );
+        }
     }
     push(
         profile.patch_path.display().to_string(),
@@ -373,6 +392,7 @@ fn compose_directory_profile(
         skipped_bundles: profile
             .skipped_bundles
             .into_iter()
+            .filter(|skipped| embedded_bundle_patches(&skipped.package_name).is_none())
             .map(|skipped| app_boot::SkippedBundle {
                 package_name: skipped.package_name,
                 reason: skipped.reason,
@@ -627,5 +647,46 @@ mod tests {
             Some("plain".to_owned())
         );
         assert!(valid_package_root("../escape").is_none());
+    }
+
+    #[test]
+    fn explicit_profile_composition_uses_embedded_bundles() {
+        let root =
+            std::env::temp_dir().join(format!("dsh-runtime-compose-test-{}", uuid::Uuid::new_v4()));
+        let install = root.join("install");
+        let home = root.join("home");
+        let project = root.join("project");
+        dsh_host::desktop_runtime::ensure_project_profile(&project).unwrap();
+        let composition = compose_directory_profile(&project, &install, &home, &[], &project)
+            .expect("embedded desktop profile composes");
+        for id in [
+            "webserver",
+            "web-runtime",
+            "modules",
+            "connection",
+            "agent-loop",
+        ] {
+            assert!(
+                composition
+                    .tree
+                    .entries
+                    .iter()
+                    .any(|entry| entry["id"] == id),
+                "embedded composition is missing {id}"
+            );
+        }
+        assert!(
+            composition.skipped_bundles.iter().all(|skipped| !matches!(
+                skipped.package_name.as_str(),
+                "@deepseek-ai/dsh-base" | "@deepseek-ai/dsh-web-app"
+            )),
+            "embedded bundles must not be reported as skipped: {:?}",
+            composition
+                .skipped_bundles
+                .iter()
+                .map(|skipped| skipped.package_name.as_str())
+                .collect::<Vec<_>>()
+        );
+        let _ = std::fs::remove_dir_all(root);
     }
 }

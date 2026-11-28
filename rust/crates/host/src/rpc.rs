@@ -3,6 +3,7 @@
 use crate::{HostState, Phase};
 use axum::{
     body::Bytes,
+    extract::ws::{CloseFrame, Message as AxumMessage, WebSocket, WebSocketUpgrade},
     extract::{DefaultBodyLimit, FromRequest, Request, State},
     http::{HeaderMap, Method, StatusCode, Uri, header},
     response::{IntoResponse, Response},
@@ -11,13 +12,27 @@ use dsh_api_gateway::unary::{
     API_PATH, RpcResult as WireRpcResult, ServerResponse, ServerResponseBody, check_unary_http,
     parse_body, parse_client_request,
 };
+use dsh_api_gateway::units::u001::host_api::TypertGatewayRuntime;
+use dsh_api_gateway::units::u001::stream_server::{
+    RemoteStreamMuxServerOptions, serve_remote_stream_mux_framed,
+};
+use dsh_api_gateway::units::u001::types::{
+    CancelToken, Interactions, PeerScope, Principal, PrincipalKind,
+};
 use dsh_core::{PeerId, RpcId};
 use dsh_prelude::{
     async_trait,
     serde_json::{Map, Value},
 };
-use std::{collections::HashMap, sync::Arc};
+use futures::{Sink, Stream};
+use std::{
+    collections::HashMap,
+    pin::Pin,
+    sync::Arc,
+    task::{Context as TaskContext, Poll},
+};
 use tokio::sync::watch;
+use tokio_tungstenite::tungstenite::{self, Message as WireMessage};
 
 pub const REMOTE_STREAM_MUX_PATH: &str = "/api/remote.mux";
 // packages/client/connection/src/http-bridge.ts
@@ -81,6 +96,7 @@ pub trait RemoteEndpoint: Send + Sync {
 pub struct RpcRouter {
     admission: Option<Arc<dyn Admission>>,
     endpoints: HashMap<String, Arc<dyn RemoteEndpoint>>,
+    gateway: Option<Arc<TypertGatewayRuntime>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -112,6 +128,18 @@ impl RpcRouter {
             admission: Some(admission),
             ..Self::default()
         }
+    }
+
+    /// Attach the canonical Typert gateway owner used by `/api/remote.mux`.
+    /// Unary endpoints remain explicit registrations; this attachment owns only
+    /// the WebSocket stream carrier.
+    pub fn with_gateway(mut self, gateway: Arc<TypertGatewayRuntime>) -> Self {
+        self.gateway = Some(gateway);
+        self
+    }
+
+    pub fn gateway(&self) -> Option<&Arc<TypertGatewayRuntime>> {
+        self.gateway.as_ref()
     }
 
     pub fn register(
@@ -222,6 +250,138 @@ pub(crate) async fn handle(State(state): State<Arc<HostState>>, request: Request
         )
         .await;
     response(id, result)
+}
+
+fn incoming_ws(message: AxumMessage) -> Option<WireMessage> {
+    match message {
+        AxumMessage::Text(text) => Some(WireMessage::Text(text.as_str().into())),
+        AxumMessage::Binary(bytes) => Some(WireMessage::Binary(bytes)),
+        AxumMessage::Ping(bytes) => Some(WireMessage::Ping(bytes)),
+        AxumMessage::Pong(bytes) => Some(WireMessage::Pong(bytes)),
+        AxumMessage::Close(frame) => Some(WireMessage::Close(frame.map(|frame| {
+            tungstenite::protocol::CloseFrame {
+                code: tungstenite::protocol::frame::coding::CloseCode::from(frame.code),
+                reason: frame.reason.as_str().into(),
+            }
+        }))),
+    }
+}
+
+fn outgoing_ws(message: WireMessage) -> Option<AxumMessage> {
+    match message {
+        WireMessage::Text(text) => Some(AxumMessage::Text(text.as_str().into())),
+        WireMessage::Binary(bytes) => Some(AxumMessage::Binary(bytes)),
+        WireMessage::Ping(bytes) => Some(AxumMessage::Ping(bytes)),
+        WireMessage::Pong(bytes) => Some(AxumMessage::Pong(bytes)),
+        WireMessage::Close(frame) => Some(AxumMessage::Close(frame.map(|frame| CloseFrame {
+            code: frame.code.into(),
+            reason: frame.reason.as_str().into(),
+        }))),
+        WireMessage::Frame(_) => None,
+    }
+}
+
+struct AxumMuxSocket {
+    socket: WebSocket,
+}
+
+impl Unpin for AxumMuxSocket {}
+
+impl Stream for AxumMuxSocket {
+    type Item = Result<WireMessage, axum::Error>;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut TaskContext<'_>) -> Poll<Option<Self::Item>> {
+        loop {
+            return match Pin::new(&mut self.socket).poll_next(cx) {
+                Poll::Ready(Some(Ok(message))) => match incoming_ws(message) {
+                    Some(message) => Poll::Ready(Some(Ok(message))),
+                    None => continue,
+                },
+                Poll::Ready(Some(Err(error))) => Poll::Ready(Some(Err(error))),
+                Poll::Ready(None) => Poll::Ready(None),
+                Poll::Pending => Poll::Pending,
+            };
+        }
+    }
+}
+
+impl Sink<WireMessage> for AxumMuxSocket {
+    type Error = axum::Error;
+
+    fn poll_ready(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+    ) -> Poll<Result<(), Self::Error>> {
+        Pin::new(&mut self.socket).poll_ready(cx)
+    }
+
+    fn start_send(mut self: Pin<&mut Self>, item: WireMessage) -> Result<(), Self::Error> {
+        let Some(item) = outgoing_ws(item) else {
+            return Ok(());
+        };
+        Pin::new(&mut self.socket).start_send(item)
+    }
+
+    fn poll_flush(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+    ) -> Poll<Result<(), Self::Error>> {
+        Pin::new(&mut self.socket).poll_flush(cx)
+    }
+
+    fn poll_close(
+        mut self: Pin<&mut Self>,
+        cx: &mut TaskContext<'_>,
+    ) -> Poll<Result<(), Self::Error>> {
+        Pin::new(&mut self.socket).poll_close(cx)
+    }
+}
+
+/// Serve the canonical Remote stream mux for the desktop shell's authenticated
+/// owner Peer. The unary route owns endpoint registration; this upgrade owns
+/// only long-lived streams such as `session/follow`, `session/control`, and
+/// `$events` fan-out.
+pub(crate) async fn handle_remote_mux(
+    State(state): State<Arc<HostState>>,
+    method: Method,
+    headers: HeaderMap,
+    uri: Uri,
+    ws: WebSocketUpgrade,
+) -> Response {
+    let Some(gateway) = state.remote.gateway().cloned() else {
+        return (StatusCode::NOT_FOUND, "not found").into_response();
+    };
+    let peer = match &state.remote.admission {
+        Some(admission) => admission.admit(&headers, &method, &uri),
+        None => Err(Rejection::Unauthorized),
+    };
+    let peer = match peer {
+        Ok(peer) => peer,
+        Err(Rejection::Unauthorized) => {
+            return (StatusCode::UNAUTHORIZED, "unauthorized").into_response();
+        }
+        Err(Rejection::Forbidden) => return (StatusCode::FORBIDDEN, "forbidden").into_response(),
+        Err(Rejection::Unavailable) => {
+            return (StatusCode::SERVICE_UNAVAILABLE, "service unavailable").into_response();
+        }
+    };
+    let peer = PeerScope::with_id(
+        peer.as_str().to_owned(),
+        Principal {
+            kind: PrincipalKind::Owner,
+            id: None,
+        },
+        Interactions::Answer,
+        CancelToken::new(),
+    );
+    let mut options = RemoteStreamMuxServerOptions::default();
+    options.compression = false;
+    ws.write_buffer_size(128 * 1024)
+        .max_write_buffer_size(options.stream_outbox_bytes + 128 * 1024)
+        .on_upgrade(move |socket| async move {
+            serve_remote_stream_mux_framed(AxumMuxSocket { socket }, gateway, peer, options).await;
+        })
+        .into_response()
 }
 
 fn response(id: RpcId, result: RemoteResult) -> Response {

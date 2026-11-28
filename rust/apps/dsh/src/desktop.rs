@@ -5,6 +5,7 @@
 //! over its owned loopback HTTP listener, authenticated by the private
 //! credential received on the inherited control socket.
 
+use crate::desktop_remote::install_desktop_remote;
 use crate::runtime_boot::{
     RuntimeBoot, RuntimeBootOptions, boot_profile, discover_install_directory, harness_home,
 };
@@ -144,6 +145,11 @@ pub async fn run(
 
     let mut signals = signals;
     let options = boot_options(runtime_dir, project_dir)?;
+    let backend_state_root = options
+        .profile_directory
+        .as_ref()
+        .map(|directory| directory.join("desktop-backend"))
+        .unwrap_or_else(|| options.home.join("desktop-backend"));
     let boot = tokio::spawn(boot_profile(options));
     let runtime = match wait_for_boot(boot, &mut reader, &events, &mut signals).await? {
         Ok(runtime) => runtime,
@@ -155,7 +161,24 @@ pub async fn run(
     runtime.log_composition_diff();
 
     let admission = DesktopAdmission::new(secret, DESKTOP_PEER.into());
-    let state = Arc::new(HostState::new(RpcRouter::new(Arc::new(admission))));
+    let mut router = RpcRouter::new(Arc::new(admission));
+    let gateway = match install_desktop_remote(&mut router, &backend_state_root).await {
+        Ok(gateway) => gateway,
+        Err(error) => {
+            runtime.mark_transport_failed();
+            let message = format!("dsh desktop host Remote composition failed: {error:#}");
+            runtime.shutdown().await;
+            events
+                .send(HostEvent::Fatal {
+                    message,
+                    diagnostic: None,
+                })
+                .await?;
+            return Ok(ExitCode::FAILURE);
+        }
+    };
+    let router = router.with_gateway(gateway);
+    let state = Arc::new(HostState::new(router));
     let (stop, stopped) = oneshot::channel::<()>();
     let server = tokio::spawn(serve_until(
         HostOptions::desktop(),
@@ -165,7 +188,17 @@ pub async fn run(
         },
     ));
     let address = match state.lifecycle().ready().await {
-        Ok(address) => address,
+        Ok(address) => {
+            if let Some(webserver) =
+                runtime
+                    .booted
+                    .runtime
+                    .get::<dsh_host_webserver::units::u007c::WebServer>("webServer")
+            {
+                webserver.set_listened_port(address.port());
+            }
+            address
+        }
         Err(_) => {
             runtime.mark_transport_failed();
             let message = match server.await {
