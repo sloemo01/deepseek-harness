@@ -1,7 +1,6 @@
 //! Host task decoding, timing validation, occurrence selection, and reminder
 //! framing, ported from `packages/schedule/schedule/src/domain.ts`.
 
-use dsh_prelude::serde_json;
 use crate::units::u024a::cron::Cron;
 use crate::units::u024a::instant::{
     InstantRejection, InstantResult, LocalCalendarResult, LocalCalendarTime,
@@ -20,6 +19,7 @@ use crate::units::u024a::zone::{
     TimeZoneRejection, TimeZoneResult, canonicalize_time_zone as canonicalize_shared, local_date,
     resolve_local_instant,
 };
+use dsh_prelude::serde_json;
 
 /// Minimum supported fixed-rate interval.
 pub const MIN_EVERY_INTERVAL_SECONDS: i64 = 60;

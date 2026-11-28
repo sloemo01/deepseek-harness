@@ -5,13 +5,13 @@
 //! saved destination, backfills receipt targets, and maps the retired
 //! `inactive` status onto `ended` without ever writing during a read.
 
-use dsh_prelude::serde_json;
 use crate::units::u024a::domain::{ScheduleFailure, decode_schedule_record};
 use crate::units::u024a::sha256::sha256_hex;
 use crate::units::u024a::types::ScheduleDeliveryRecord;
 use crate::units::u024a::types::{
     ScheduleDeliveryReceipt, ScheduleRecord, ScheduleSessionCreateSpec, ScheduleTarget,
 };
+use dsh_prelude::serde_json;
 
 /// Saved deliveries of one task with retention provenance.
 #[derive(Debug, Clone, PartialEq)]

@@ -10,6 +10,7 @@ pub mod cron;
 pub mod delivery_history;
 pub mod domain;
 pub mod instant;
+pub mod management;
 pub mod recurrence;
 pub mod rrule;
 pub mod sha256;

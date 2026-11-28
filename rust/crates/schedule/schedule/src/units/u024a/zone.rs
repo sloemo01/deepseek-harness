@@ -303,7 +303,8 @@ fn parse_posix_footer(text: &str) -> Option<PosixRule> {
     if !after.starts_with(|c: char| c.is_ascii_alphabetic()) {
         return None;
     }
-    let dst_name_end = after.find(|c: char| c.is_ascii_digit() || c == '+' || c == '-' || c == ',')?;
+    let dst_name_end =
+        after.find(|c: char| c.is_ascii_digit() || c == '+' || c == '-' || c == ',')?;
     let mut tail = &after[dst_name_end..];
     let mut dst_offset_ms = std_offset_ms + 3_600_000;
     if !tail.starts_with(',') {

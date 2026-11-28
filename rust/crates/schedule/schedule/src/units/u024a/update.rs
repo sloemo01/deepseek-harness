@@ -1,16 +1,15 @@
 //! Typed timing construction and edits shared by all Schedule management
 //! callers, ported from `packages/schedule/schedule/src/update.ts`.
 
-use dsh_prelude::serde_json;
 use crate::units::u024a::domain::{
-    ScheduleFailure, create_after_schedule_record,
-    create_at_schedule_record, create_cron_schedule_record, create_daily_schedule_record,
-    create_every_schedule_record, create_rrule_schedule_record, create_weekly_schedule_record,
-    has_exact_keys, is_record, normalize_rrule, normalized_prompt_check, parse_at_input,
-    parse_cron_input, parse_daily_input, parse_weekly_input, schedule_title,
-    update_rrule_schedule_record,
+    ScheduleFailure, create_after_schedule_record, create_at_schedule_record,
+    create_cron_schedule_record, create_daily_schedule_record, create_every_schedule_record,
+    create_rrule_schedule_record, create_weekly_schedule_record, has_exact_keys, is_record,
+    normalize_rrule, normalized_prompt_check, parse_at_input, parse_cron_input, parse_daily_input,
+    parse_weekly_input, schedule_title, update_rrule_schedule_record,
 };
 use crate::units::u024a::types::{ScheduleInputErrorCode, ScheduleRecord};
+use dsh_prelude::serde_json;
 
 const SELECTORS: [(&str, &str); 7] = [
     ("after", "after_seconds"),
@@ -23,7 +22,9 @@ const SELECTORS: [(&str, &str); 7] = [
 ];
 
 /// Read exactly one matching timing payload at the untrusted management boundary.
-fn validate_timing(value: &serde_json::Value) -> Result<(&'static str, serde_json::Value), ScheduleFailure> {
+fn validate_timing(
+    value: &serde_json::Value,
+) -> Result<(&'static str, serde_json::Value), ScheduleFailure> {
     let invalid = || {
         ScheduleFailure::input(
             ScheduleInputErrorCode::InvalidRule,
@@ -35,7 +36,10 @@ fn validate_timing(value: &serde_json::Value) -> Result<(&'static str, serde_jso
     }
     let empty = serde_json::Map::new();
     let object = value.as_object().unwrap_or(&empty);
-    let kind = object.get("kind").and_then(|kind| kind.as_str()).unwrap_or("");
+    let kind = object
+        .get("kind")
+        .and_then(|kind| kind.as_str())
+        .unwrap_or("");
     let Some(&(kind_name, selector)) = SELECTORS.iter().find(|(name, _)| *name == kind) else {
         return Err(invalid());
     };
@@ -44,7 +48,10 @@ fn validate_timing(value: &serde_json::Value) -> Result<(&'static str, serde_jso
     }
     Ok((
         kind_name,
-        object.get(selector).cloned().unwrap_or(serde_json::Value::Null),
+        object
+            .get(selector)
+            .cloned()
+            .unwrap_or(serde_json::Value::Null),
     ))
 }
 

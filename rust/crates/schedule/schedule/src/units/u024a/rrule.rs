@@ -151,7 +151,10 @@ fn basic_time(field: &str, text: &str) -> Result<i64, RecurrenceInputError> {
         format!("{field} must be a real calendar date and time in years 0100 through 9999.");
     let digit_shape = text.len() == 15
         && text.as_bytes().get(8) == Some(&b'T')
-        && text.bytes().enumerate().all(|(index, byte)| index == 8 || byte.is_ascii_digit());
+        && text
+            .bytes()
+            .enumerate()
+            .all(|(index, byte)| index == 8 || byte.is_ascii_digit());
     if !digit_shape {
         return Err(syntax(message));
     }
