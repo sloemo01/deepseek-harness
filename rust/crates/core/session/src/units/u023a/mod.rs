@@ -39,6 +39,8 @@ pub use surface::{
 };
 pub use tool_history::{ToolHistoryProjection, ToolHistorySnapshot, ToolHistoryUpdate};
 
+use crate::units::u023b::types::{EpochHeader, RequestContext};
+
 /// Release callback owned by a session provider while its prepared session is unpublished.
 pub type SessionPreparationRelease = Box<dyn FnOnce() + Send + Sync + 'static>;
 
@@ -396,6 +398,10 @@ struct SessionInner {
     cached_messages: Option<Vec<Value>>,
     tool_history_projection: ToolHistoryProjection,
     tool_history_seq: usize,
+    header_fold: Option<EpochHeader>,
+    header_fold_seq: usize,
+    context_fold: Option<RequestContext>,
+    context_fold_seq: usize,
     publishing: bool,
     observers: Vec<(u64, SessionObserver)>,
     next_observer_id: u64,
@@ -440,6 +446,10 @@ impl LiveSession {
                 cached_messages: None,
                 tool_history_projection,
                 tool_history_seq,
+                header_fold: None,
+                header_fold_seq: 0,
+                context_fold: None,
+                context_fold_seq: 0,
                 publishing: false,
                 observers: Vec::new(),
                 next_observer_id: 1,
@@ -621,6 +631,39 @@ impl LiveSession {
             guard.tool_history_seq += 1;
         }
         Ok(guard.tool_history_projection.snapshot())
+    }
+
+    /// The canonical request header in force for the next request, folded
+    /// incrementally and validated into the precise [`EpochHeader`] contract.
+    pub fn request_header(&self) -> Result<Option<EpochHeader>, SessionRuntimeError> {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        if guard.header_fold_seq < guard.events.len() {
+            let unseen = guard.events[guard.header_fold_seq..].to_vec();
+            guard.header_fold = fold_request_header(&unseen, guard.header_fold.clone())
+                .map_err(SessionRuntimeError::Validation)?;
+            guard.header_fold_seq = guard.events.len();
+        }
+        Ok(guard.header_fold.clone())
+    }
+
+    /// Latest request-route metadata, folded once per committed event as in the oracle.
+    pub fn request_context(&self) -> Result<Option<RequestContext>, SessionRuntimeError> {
+        let mut guard = self.inner.write().expect("session lock poisoned");
+        while guard.context_fold_seq < guard.events.len() {
+            let event = guard.events[guard.context_fold_seq].clone();
+            if event.kind == "request/context" {
+                let context: RequestContext =
+                    dsh_prelude::serde_json::from_value(event.data.clone()).map_err(|error| {
+                        SessionRuntimeError::Validation(format!(
+                            "invalid request/context payload at seq {}: {error}",
+                            event.seq.get()
+                        ))
+                    })?;
+                guard.context_fold = Some(context);
+            }
+            guard.context_fold_seq += 1;
+        }
+        Ok(guard.context_fold.clone())
     }
 
     pub fn fork(
