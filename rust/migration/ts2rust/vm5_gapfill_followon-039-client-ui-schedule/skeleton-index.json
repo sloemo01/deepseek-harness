@@ -1,0 +1,228 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-schedule/src/client/CalendarIcon.tsx",
+      "lines": 36,
+      "bytes": 1166
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/CatalogFeedback.tsx",
+      "lines": 48,
+      "bytes": 2330
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/DeleteToast.tsx",
+      "lines": 119,
+      "bytes": 5003
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/NewSessionLimit.tsx",
+      "lines": 35,
+      "bytes": 1937
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/PickerPopover.tsx",
+      "lines": 58,
+      "bytes": 2387
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/RecommendationArtwork.tsx",
+      "lines": 155,
+      "bytes": 4901
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/RuleSelectRow.tsx",
+      "lines": 88,
+      "bytes": 5143
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/ScheduleCreateCard.tsx",
+      "lines": 87,
+      "bytes": 3594
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/ScheduleEmptyIllustration.tsx",
+      "lines": 38,
+      "bytes": 6345
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/ScheduleRecommendations.tsx",
+      "lines": 76,
+      "bytes": 3414
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/ScheduleTaskTab.tsx",
+      "lines": 138,
+      "bytes": 7468
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/ScheduleTaskTabTitle.tsx",
+      "lines": 40,
+      "bytes": 2055
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/ScheduleTurnCard.tsx",
+      "lines": 118,
+      "bytes": 5261
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/SessionScheduleHover.tsx",
+      "lines": 80,
+      "bytes": 3751
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/SessionScheduleMark.tsx",
+      "lines": 60,
+      "bytes": 2631
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/TaskManagerIcon.tsx",
+      "lines": 17,
+      "bytes": 853
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/TaskRuleControls.tsx",
+      "lines": 121,
+      "bytes": 4651
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/clear-ended.ts",
+      "lines": 46,
+      "bytes": 2000
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/definition.ts",
+      "lines": 54,
+      "bytes": 2261
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/editor-store.ts",
+      "lines": 42,
+      "bytes": 1600
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/recent-time-zones.ts",
+      "lines": 47,
+      "bytes": 1766
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/relative-clock.ts",
+      "lines": 52,
+      "bytes": 2469
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/session-link.ts",
+      "lines": 28,
+      "bytes": 1499
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/session-schedule-state.ts",
+      "lines": 80,
+      "bytes": 3495
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/task-record.ts",
+      "lines": 59,
+      "bytes": 3425
+    },
+    {
+      "path": "packages/client/ui-schedule/src/client/task-tab-target.ts",
+      "lines": 61,
+      "bytes": 3086
+    }
+  ],
+  "interfaces": [
+    "CalendarIconProps",
+    "DeleteToastSource",
+    "PickerPopoverProps",
+    "TileGlyphProps",
+    "ScheduleCreateCardInjected",
+    "ScheduleEmptyIllustrationProps",
+    "ScheduleRecommendationsProps",
+    "ScheduleTaskCatalogInjected",
+    "ScheduleTaskBindingInjected",
+    "ScheduleTaskTabInjected",
+    "ScheduleTurnCardInjected",
+    "CurrentScheduleCardsProps",
+    "SessionScheduleHoverInjected",
+    "SessionScheduleMarkInjected",
+    "RuleStepperProps",
+    "ClearEndedDependencies",
+    "EditorDraft",
+    "EditorState",
+    "SessionScheduleFacts",
+    "TaskTabSource",
+    "TaskTabTargetResolution"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "CatalogFeedbackProps",
+    "DeleteToastState",
+    "ScheduleDeleteToastProps",
+    "ScheduleCreateCardProps",
+    "ScheduleCreateCardInput",
+    "ScheduleTaskTabProps",
+    "ScheduleTaskTabTitleProps",
+    "ScheduleTurnCardProps",
+    "SessionScheduleHoverProps",
+    "SessionScheduleMarkProps",
+    "Weekday",
+    "ClearEndedOutcome",
+    "EditorFailure",
+    "TaskEditorStoreProps",
+    "SessionLinkState",
+    "SessionScheduleCatalogHook",
+    "SessionScheduleCatalogObservable"
+  ],
+  "functions": [
+    "IconCalendarOutlineRegular",
+    "CatalogFeedback",
+    "createDeleteToastSource",
+    "ScheduleDeleteToast",
+    "NewSessionLimit",
+    "PickerPopover",
+    "Glyph",
+    "SunriseGlyph",
+    "CalendarCheckGlyph",
+    "IssueGlyph",
+    "PluginCheckGlyph",
+    "NewspaperGlyph",
+    "BranchGlyph",
+    "CloudSunGlyph",
+    "DumbbellGlyph",
+    "RuleSelectRow",
+    "RuleZoneRow",
+    "ScheduleCreateCard",
+    "ScheduleEmptyIllustration",
+    "ScheduleRecommendations",
+    "ScheduleTaskTab",
+    "ScheduleTaskTabTitle",
+    "cardProps",
+    "CurrentScheduleCards",
+    "ScheduleTurnCard",
+    "SessionScheduleHover",
+    "SessionScheduleMark",
+    "TaskManagerIcon",
+    "RuleWeekdayRow",
+    "RuleStepper",
+    "createClearEnded",
+    "scheduleTaskDefinition",
+    "scheduleTaskParams",
+    "createEditorStore",
+    "defaults",
+    "loadRecentTimeZones",
+    "rememberTimeZone",
+    "useRelativeClock",
+    "sessionLinkState",
+    "selectSessionScheduleFacts",
+    "sameSessionScheduleFacts",
+    "useSessionScheduleFacts",
+    "taskNextRunAt",
+    "taskSessionId",
+    "ruleFields",
+    "hostFrequencyKind",
+    "useTaskTabTarget"
+  ],
+  "jsxRoots": 35
+}
