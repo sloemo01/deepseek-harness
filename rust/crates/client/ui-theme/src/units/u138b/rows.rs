@@ -14,7 +14,7 @@ use dsh_ui_prelude::{
 use crate::units::u138a::{
     locales,
     runtime::ThemeRuntime,
-    settings::{FontRole, ThemePreference, normalize_font_family},
+    settings::{FontFamilies, FontRole, ThemePreference, normalize_font_family},
 };
 use crate::units::u138b::input::{FamilyFieldEvent, FamilyFieldInput};
 
@@ -168,6 +168,7 @@ pub struct FontSettingsGroup {
     writable: bool,
     focus: FocusHandle,
     inputs: Vec<(FontRole, Entity<FamilyFieldInput>)>,
+    synced_families: FontFamilies,
     synced_revision: u64,
     _subscriptions: Vec<Subscription>,
 }
@@ -210,6 +211,7 @@ impl FontSettingsGroup {
             writable: false,
             focus: cx.focus_handle().tab_stop(true),
             inputs,
+            synced_families: snapshot.font_families.clone(),
             synced_revision: snapshot.revision,
             _subscriptions: subscriptions,
         }
@@ -225,9 +227,19 @@ impl FontSettingsGroup {
     pub fn set_locale(&mut self, locale: impl Into<String>, cx: &mut Context<Self>) {
         let locale = locale.into();
         if self.locale != locale {
+            let placeholder = locales::t(&locale, "fontFamily.placeholder");
+            for (_, input) in &self.inputs {
+                input.update(cx, |input, cx| {
+                    input.set_placeholder(placeholder.clone(), cx);
+                });
+            }
             self.locale = locale;
             cx.notify();
         }
+    }
+
+    pub fn sync(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
     }
 
     pub fn contains_focus(&self, window: &Window, cx: &gpui::App) -> bool {
@@ -273,6 +285,10 @@ impl FontSettingsGroup {
         self.synced_revision = snapshot.revision;
         for role in FontRole::ALL {
             let value = snapshot.font_families.get(role).to_owned();
+            if self.synced_families.get(role) == value {
+                continue;
+            }
+            self.synced_families = self.synced_families.with(role, value.clone());
             let input = self.input(role).clone();
             input.update(cx, |input, cx| {
                 input.set_value(&value, cx);
@@ -364,7 +380,9 @@ impl FontSettingsGroup {
                                             .when(value >= spec.max || !writable, |style| {
                                                 style.opacity(0.35)
                                             })
-                                            .when(writable, |style| style.cursor_pointer())
+                                            .when(writable && value < spec.max, |style| {
+                                                style.cursor_pointer()
+                                            })
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 if this.writable
                                                     && this.runtime.snapshot().font_sizes.get(role)
@@ -381,7 +399,9 @@ impl FontSettingsGroup {
                                             .when(value <= spec.min || !writable, |style| {
                                                 style.opacity(0.35)
                                             })
-                                            .when(writable, |style| style.cursor_pointer())
+                                            .when(writable && value > spec.min, |style| {
+                                                style.cursor_pointer()
+                                            })
                                             .on_click(cx.listener(move |this, _, _, cx| {
                                                 if this.writable
                                                     && this.runtime.snapshot().font_sizes.get(role)

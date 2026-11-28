@@ -1434,6 +1434,7 @@ impl HarnessShell {
                                 self.theme_snapshot = snapshot.clone();
                                 self.apply_theme_snapshot(&snapshot, cx);
                                 self.appearance_row.update(cx, |row, cx| row.sync(cx));
+                                self.font_settings_group.update(cx, |row, cx| row.sync(cx));
                             }
                         }
                     }
@@ -1540,6 +1541,7 @@ impl HarnessShell {
         });
         self.font_settings_group.update(cx, |row, cx| {
             row.set_writable(writable, cx);
+            row.sync(cx);
         });
         if let Some(enabled) = self
             .setting("ui-settings", "enabled")
