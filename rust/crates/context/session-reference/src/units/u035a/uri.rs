@@ -177,6 +177,11 @@ fn line_terminator(char: char) -> bool {
     matches!(char, '\n' | '\r' | '\u{2028}' | '\u{2029}')
 }
 
+/// JavaScript `\s`: Unicode White_Space plus U+FEFF.
+fn javascript_whitespace(char: char) -> bool {
+    char.is_whitespace() || char == '\u{feff}'
+}
+
 /// Parse the markdown alternative beginning at `start` (which must index `@`).
 /// Returns `(end, raw_label, uri)` when the complete regexp alternative matches.
 fn markdown_match(text: &str, start: usize) -> Option<(usize, String, String)> {
@@ -191,9 +196,6 @@ fn markdown_match(text: &str, start: usize) -> Option<(usize, String, String)> {
         if char == ']' {
             label_end = Some(cursor);
             break;
-        }
-        if line_terminator(char) {
-            return None;
         }
         if char == '\\' {
             cursor += char.len_utf8();
@@ -220,7 +222,7 @@ fn markdown_match(text: &str, start: usize) -> Option<(usize, String, String)> {
             uri_end = Some(cursor);
             break;
         }
-        if char.is_whitespace() {
+        if javascript_whitespace(char) {
             return None;
         }
         cursor += char.len_utf8();

@@ -107,12 +107,14 @@ fn assert_not_cancelled(signal: Option<&CancellationToken>) -> Result<(), Sessio
     }
 }
 
-async fn settle_with_cancellation<T, E>(
-    work: impl std::future::Future<Output = Result<T, E>>,
+async fn settle_with_cancellation<T, E, F>(
+    work: F,
     signal: Option<&CancellationToken>,
 ) -> Result<T, SessionReferenceFailure>
 where
-    E: Into<SessionReferenceFailure>,
+    F: std::future::Future<Output = Result<T, E>> + Send + 'static,
+    T: Send + 'static,
+    E: Into<SessionReferenceFailure> + Send + 'static,
 {
     let Some(signal) = signal else {
         return work.await.map_err(Into::into);
@@ -120,8 +122,16 @@ where
     if signal.is_aborted() {
         return Err(SessionReferenceFailure::Reference(cancelled(signal)));
     }
+    // JavaScript promises do not cancel their underlying operation when a race
+    // is lost. Spawning and dropping the join handle preserves that resource
+    // lifecycle: storage and exact reads may finish in the background, but
+    // their results are never published after cancellation.
+    let mut task = dsh_prelude::tokio::spawn(work);
     dsh_prelude::tokio::select! {
-        result = work => result.map_err(Into::into),
+        result = &mut task => match result {
+            Ok(inner) => inner.map_err(Into::into),
+            Err(error) => panic!("session-reference background operation panicked: {error}"),
+        },
         _ = signal.notified() => Err(SessionReferenceFailure::Reference(cancelled(signal))),
     }
 }
@@ -200,6 +210,7 @@ pub trait LlmPort: Send + Sync {
         &self,
         provider: &str,
         model: &str,
+        signal: Option<CancellationToken>,
     ) -> Result<LlmResolvedModelInfo, LlmResolutionError>;
 }
 
@@ -387,8 +398,10 @@ impl SessionReferenceResolver {
             .into());
         }
         assert_not_cancelled(signal).map_err(SessionReferenceFailure::Reference)?;
+        let session_query = self.session_query()?.clone();
         let records =
-            settle_with_cancellation(self.session_query()?.list_sessions(), signal).await?;
+            settle_with_cancellation(async move { session_query.list_sessions().await }, signal)
+                .await?;
         let labelled = self.projected_labels(
             records
                 .into_iter()
@@ -464,14 +477,21 @@ impl SessionReferenceResolver {
         let Some(llm) = self.dependencies.llm.clone() else {
             return Ok(DEFAULT_MAX_REFERENCE_BYTES);
         };
-        let info =
-            match settle_with_cancellation(llm.resolve_model_info(provider, model), signal).await {
-                Ok(info) => info,
-                Err(SessionReferenceFailure::Llm(error)) if error.code == "NO_ADAPTER" => {
-                    return Ok(DEFAULT_MAX_REFERENCE_BYTES);
-                }
-                Err(error) => return Err(error),
-            };
+        let provider = provider.to_owned();
+        let model = model.to_owned();
+        let token = signal.cloned();
+        let info = match settle_with_cancellation(
+            async move { llm.resolve_model_info(&provider, &model, token).await },
+            signal,
+        )
+        .await
+        {
+            Ok(info) => info,
+            Err(SessionReferenceFailure::Llm(error)) if error.code == "NO_ADAPTER" => {
+                return Ok(DEFAULT_MAX_REFERENCE_BYTES);
+            }
+            Err(error) => return Err(error),
+        };
         let Some(context) = info.context else {
             return Ok(DEFAULT_MAX_REFERENCE_BYTES);
         };
@@ -536,11 +556,14 @@ impl SessionReferenceResolver {
         assert_not_cancelled(signal).map_err(SessionReferenceFailure::Reference)?;
 
         let query = self.session_query()?.clone();
-        let reads = inputs.iter().map(|input| {
-            let query = query.clone();
-            let session_id = input.session_id.clone();
-            async move { query.read_surface(&session_id).await }
-        });
+        let reads: Vec<_> = inputs
+            .iter()
+            .map(|input| {
+                let query = query.clone();
+                let session_id = input.session_id.clone();
+                async move { query.read_surface(&session_id).await }
+            })
+            .collect();
         let snapshots = match settle_with_cancellation(try_join_all(reads), signal).await {
             Ok(snapshots) => snapshots,
             Err(SessionReferenceFailure::Reference(error))
@@ -577,23 +600,30 @@ impl SessionReferenceResolver {
             .render_sources(prepared, max_reference_bytes as usize)
             .map_err(SessionReferenceFailure::Reference)?;
         let store = self.dependencies.spill_store.clone();
-        let omission_work = rendered.iter().enumerate().map(|(index, source)| {
-            let store = store.clone();
-            let owner = agent.session_id.clone();
-            async move {
-                prepare_reference_omission(
-                    store.as_deref(),
-                    &owner,
-                    ReferenceCapture {
-                        full_data: &source.full_data,
-                        stats: &source.stats,
-                        captured_format_version: source.captured_format_version,
-                    },
-                    index,
-                )
-                .await
-            }
-        });
+        let omission_work: Vec<_> = rendered
+            .iter()
+            .enumerate()
+            .map(|(index, source)| {
+                let store = store.clone();
+                let owner = agent.session_id.clone();
+                let full_data = source.full_data.clone();
+                let stats = source.stats;
+                let captured_format_version = source.captured_format_version;
+                async move {
+                    prepare_reference_omission(
+                        store.as_deref(),
+                        &owner,
+                        ReferenceCapture {
+                            full_data: &full_data,
+                            stats: &stats,
+                            captured_format_version,
+                        },
+                        index,
+                    )
+                    .await
+                }
+            })
+            .collect();
         let omissions: Vec<Option<ReferenceOmission>> = settle_with_cancellation(
             async move { Ok::<Vec<_>, SessionReferenceError>(join_all(omission_work).await) },
             signal,
@@ -760,7 +790,7 @@ pub fn normalize_reference_values(
 ) -> Result<Vec<SessionReferenceInput>, SessionReferenceError> {
     let mut typed = Vec::with_capacity(references.len());
     for candidate in references {
-        if !candidate.is_object() {
+        if !(candidate.is_object() || candidate.is_array()) {
             return Err(SessionReferenceError::new(
                 "session reference must be an object",
                 SessionReferenceErrorCode::InvalidReference,

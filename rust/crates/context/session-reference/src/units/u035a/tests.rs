@@ -110,6 +110,14 @@ fn canonical_uris_and_mentions_match_the_oracle_contract() {
             .text,
         "see dsh-session:%%%"
     );
+
+    let newline_label = format!("@[line one\nline two]({uri})");
+    let parsed_newline = parse_session_reference_text(&newline_label).unwrap();
+    assert_eq!(parsed_newline.text, "@line one\nline two");
+    assert_eq!(
+        parsed_newline.references[0].label.as_deref(),
+        Some("line one\nline two")
+    );
 }
 
 #[test]
@@ -215,6 +223,31 @@ fn retention_bounds_complete_serialized_objects_and_reports_exact_omission() {
 }
 
 #[test]
+fn retention_matches_oracle_exact_truncation_fixture() {
+    let surface = snapshot(
+        "source",
+        vec![user_event(0, &"alpha-é".repeat(30), json!({"kind":"user"}))],
+    );
+    let retained = retain_referenced_session(&surface, "Label", 160).unwrap();
+    assert_eq!(retained.data.conversation.len(), 1);
+    assert_eq!(
+        retained.data.conversation[0].text,
+        "alph-é
+[… omitted 233 UTF-8 bytes …]"
+    );
+    assert_eq!(
+        retained.full_data.conversation[0].text,
+        "alpha-é".repeat(30)
+    );
+    assert_eq!(retained.stats.original_messages, 1);
+    assert_eq!(retained.stats.retained_messages, 1);
+    assert_eq!(retained.stats.omitted_messages, 0);
+    assert_eq!(retained.stats.omitted_bytes, 233);
+    assert!(retained.stats.truncated);
+    assert!(stringify_tag_safe_json(&retained.data).unwrap().len() <= 160);
+}
+
+#[test]
 fn transcript_uses_exact_warning_metadata_and_unicode_chunks() {
     let data = ReferencedSessionData {
         session_id: id("source"),
@@ -291,6 +324,11 @@ fn normalize_deduplicates_before_cap_and_preserves_empty_labels() {
         normalize_reference_values(&id("target"), &[json!({"sessionId":"one","label":null})], 3)
             .unwrap_err();
     assert_eq!(malformed.code, SessionReferenceErrorCode::InvalidReference);
+    let array = normalize_reference_values(&id("target"), &[json!([])], 3).unwrap_err();
+    assert_eq!(
+        array.message,
+        "session reference must contain a string sessionId and optional string label"
+    );
 }
 
 struct FakeQuery {
