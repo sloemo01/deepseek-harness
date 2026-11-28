@@ -5,6 +5,7 @@
 //! Rust behavior in this module.
 
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use dsh_prelude::async_trait;
@@ -428,6 +429,37 @@ async fn write_private_file(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     dsh_prelude::tokio::io::AsyncWriteExt::flush(&mut file).await
 }
 
+#[derive(Debug)]
+struct RemoteRequestSet {
+    count: AtomicUsize,
+    notify: dsh_prelude::tokio::sync::Notify,
+}
+
+impl RemoteRequestSet {
+    fn new() -> Self {
+        Self {
+            count: AtomicUsize::new(0),
+            notify: dsh_prelude::tokio::sync::Notify::new(),
+        }
+    }
+
+    fn enter(&self) {
+        self.count.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn leave(&self) {
+        if self.count.fetch_sub(1, Ordering::SeqCst) == 1 {
+            self.notify.notify_waiters();
+        }
+    }
+
+    async fn wait(&self) {
+        while self.count.load(Ordering::SeqCst) != 0 {
+            self.notify.notified().await;
+        }
+    }
+}
+
 /// A provider lifetime owns all converters, queued calls, temporary files, and output files.
 pub struct OfficeKit {
     /// Changes whenever engine, font, or conversion configuration is replaced.
@@ -439,6 +471,7 @@ pub struct OfficeKit {
     runner: Arc<EngineRunner>,
     file_access: Mutex<Option<OfficeFileAccess>>,
     remote_lifetime: CancellationToken,
+    remote_requests: RemoteRequestSet,
 }
 
 impl OfficeKit {
@@ -474,6 +507,7 @@ impl OfficeKit {
             runner,
             file_access: Mutex::new(None),
             remote_lifetime: CancellationToken::new(),
+            remote_requests: RemoteRequestSet::new(),
         })
     }
 
@@ -531,6 +565,7 @@ impl OfficeKit {
             });
         };
         let linked = linked_cancellation(&signal, &self.remote_lifetime);
+        self.remote_requests.enter();
         let result = render_workspace_file(
             access,
             workspace_file_scope,
@@ -540,6 +575,7 @@ impl OfficeKit {
             |request, token| self.convert(request, Some(token)),
         )
         .await;
+        self.remote_requests.leave();
         linked.cancel();
         result
     }
@@ -699,6 +735,7 @@ impl OfficeKit {
         self.remote_lifetime.cancel();
         self.queue.dispose().await;
         self.outputs.dispose().await;
+        self.remote_requests.wait().await;
         let converters: Vec<Arc<dyn OfficeConverter>> = self
             .runner
             .slots
