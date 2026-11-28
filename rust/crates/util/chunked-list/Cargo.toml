@@ -7,3 +7,4 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+serde = { version = "1", features = ["derive", "rc"] }

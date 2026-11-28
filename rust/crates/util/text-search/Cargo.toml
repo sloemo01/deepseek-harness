@@ -7,3 +7,5 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-util-package-manifest = { path = "../package-manifest" }
+unicode-normalization = "0.1"
