@@ -10,8 +10,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, ClipboardItem, Context, FontWeight, Render, SharedString, Timer, Window, div,
-    prelude::*, px,
+    AnyElement, App, ClipboardItem, Context, FontWeight, Render, SharedString, Timer, Window,
+    deferred, div, prelude::*, px,
 };
 use dsh_ui_prelude::{ActiveTheme, icon};
 
@@ -262,7 +262,7 @@ impl Render for CordisDefineRowView {
                                     .border_b(px(0.5))
                                     .border_color(p.alias_border_l2)
                                     .child(source_tab(
-                                        "client",
+                                        format!("{}-client", self.call_id),
                                         tr(language, "body.clientCode"),
                                         active == SourceTab::Client,
                                         self.card.client_code.is_some(),
@@ -270,7 +270,7 @@ impl Render for CordisDefineRowView {
                                         |this| this.selected_source = SourceTab::Client,
                                     ))
                                     .child(source_tab(
-                                        "host",
+                                        format!("{}-host", self.call_id),
                                         tr(language, "body.hostCode"),
                                         active == SourceTab::Host,
                                         self.card.host_code.is_some(),
@@ -489,7 +489,7 @@ impl Render for CordisDefineRowView {
 }
 
 fn source_tab(
-    id: &'static str,
+    id: String,
     label: SharedString,
     active: bool,
     available: bool,
@@ -591,6 +591,18 @@ impl CordisRunRowView {
             failure_message: None,
             business_view: None,
             on_inspect: None,
+        }
+    }
+
+    /// Publish this successful result into the session-local ownership index.
+    /// The card model is immutable, so one builder-time publication is the
+    /// native equivalent of the React mount/update effect.
+    pub fn observe_run_card(
+        &self,
+        observe: impl FnOnce(super::run_card_index::CordisRunCardPointer),
+    ) {
+        if let Some(pointer) = super::readings::run_card_pointer(&self.card, &self.call_id) {
+            observe(pointer);
         }
     }
 }
@@ -1132,7 +1144,7 @@ impl Render for CordisPanelView {
                 }
             }));
         if self.open {
-            root = root.child(
+            root = root.child(deferred(
                 div()
                     .absolute()
                     .left(px(0.0))
@@ -1203,7 +1215,7 @@ impl Render for CordisPanelView {
                             .children(current_group)
                             .children(other_group),
                     ),
-            );
+            ));
         }
         root.child(
             div()

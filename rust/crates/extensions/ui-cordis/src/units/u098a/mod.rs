@@ -32,7 +32,7 @@ pub use inventory::{
     CordisActionResult, CordisDynamicPort, CordisInventory, CordisInventoryRow,
     CordisInventorySnapshot, InventoryReadFailure, create_cordis_inventory,
 };
-pub use locales::{CordisLanguage, interpolate, translate};
+pub use locales::{CordisLanguage, common_translate, interpolate, translate};
 pub use ordered_map::OrderedMap;
 pub use panel::{
     PanelActionKind, PanelRowModel, PanelStatus, RowView, StateDotState, blocking_first,
@@ -56,5 +56,5 @@ pub use status::{CordisVisibleStatus, cordis_visible_status, package_of};
 pub use ui::{
     BusinessViewRenderer, CordisActionRowView, CordisDefineRowView, CordisPanelView,
     CordisPreparingRowView, CordisRunRowView, PanelAction, PanelIntent, SourceTab,
-    panel_actions_for_model,
+    configure_panel_view, panel_actions_for_model,
 };
