@@ -1,0 +1,158 @@
+//! Typed browser copy keys and locale selection.
+//!
+//! Feature crates register their dictionaries in the shared catalog. Shell code
+//! addresses copy through this closed key set instead of embedding product text
+//! at render sites; interpolation and fallback remain owned by the catalog.
+
+use dsh_ui_prelude::{Catalog, Locale, gpui::SharedString};
+
+/// Typed copy keys consumed by browser shell presentation and accessibility metadata.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BrowserCopyKey {
+    ChatView,
+    ImageOpen,
+    ImageLoading,
+    ImageFailed,
+    ImageDialog,
+    ImageClose,
+    LoadingHistory,
+    LoadOlder,
+    LoadingOlder,
+    ProcessingOlder,
+    RetryOlder,
+    HistoryStart,
+    ToBottom,
+    TurnNavigationLabel,
+    TurnNavigationJump,
+    TurnNavigationJumpLoad,
+}
+
+impl BrowserCopyKey {
+    /// `(namespace, key)` in the generated client dictionaries.
+    pub const fn dictionary_key(self) -> (&'static str, &'static str) {
+        use BrowserCopyKey::*;
+        match self {
+            ChatView => ("chat", "view.chat"),
+            ImageOpen => ("chat", "image.open"),
+            ImageLoading => ("chat", "image.loading"),
+            ImageFailed => ("chat", "image.failed"),
+            ImageDialog => ("chat", "image.dialog"),
+            ImageClose => ("chat", "image.close"),
+            LoadingHistory => ("chat", "chat.loadingHistory"),
+            LoadOlder => ("chat", "chat.loadOlder"),
+            LoadingOlder => ("chat", "chat.loadingOlder"),
+            ProcessingOlder => ("chat", "chat.processingOlder"),
+            RetryOlder => ("chat", "chat.retryOlder"),
+            HistoryStart => ("chat", "chat.historyStart"),
+            ToBottom => ("chat", "chat.toBottom"),
+            TurnNavigationLabel => ("chat", "chat.turnNavigation.label"),
+            TurnNavigationJump => ("chat", "chat.turnNavigation.jump"),
+            TurnNavigationJumpLoad => ("chat", "chat.turnNavigation.jumpLoad"),
+        }
+    }
+}
+
+/// Browser-shell localization owner. The catalog is value state, so locale
+/// changes are explicit and testable without a toolkit application global.
+pub struct BrowserLocalizer {
+    catalog: Catalog,
+}
+
+impl Clone for BrowserLocalizer {
+    fn clone(&self) -> Self {
+        Self::new(self.locale())
+    }
+}
+
+impl BrowserLocalizer {
+    pub fn new(locale: Locale) -> Self {
+        Self {
+            catalog: Catalog::new(locale),
+        }
+    }
+
+    pub fn detect() -> Self {
+        Self::new(Locale::detect())
+    }
+
+    pub fn locale(&self) -> Locale {
+        self.catalog.locale()
+    }
+
+    pub fn set_locale(&mut self, locale: Locale) {
+        self.catalog.set_locale(locale);
+    }
+
+    /// Resolve typed product copy. Missing-key fallback intentionally stays the
+    /// catalog contract (the key itself), never an English string copied here.
+    pub fn text(&self, key: BrowserCopyKey) -> SharedString {
+        let (namespace, key) = key.dictionary_key();
+        self.catalog.t(namespace, key)
+    }
+
+    /// Resolve typed product copy with `{name}` substitutions.
+    pub fn text_with(&self, key: BrowserCopyKey, args: &[(&str, &str)]) -> SharedString {
+        let (namespace, key) = key.dictionary_key();
+        self.catalog.t_with(namespace, key, args)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typed_copy_resolves_in_the_selected_locale() {
+        let mut localizer = BrowserLocalizer::new(Locale::En);
+        assert_eq!(localizer.text(BrowserCopyKey::ChatView), "Chat");
+        assert_eq!(
+            localizer.text(BrowserCopyKey::TurnNavigationLabel),
+            "Turn navigation"
+        );
+        localizer.set_locale(Locale::Zh);
+        assert_eq!(localizer.text(BrowserCopyKey::ChatView), "对话");
+        assert_eq!(
+            localizer.text(BrowserCopyKey::TurnNavigationLabel),
+            "轮次导航"
+        );
+        assert_eq!(
+            localizer.text_with(BrowserCopyKey::TurnNavigationJump, &[("turn", "3")]),
+            "跳转到第 3 轮"
+        );
+    }
+
+    #[test]
+    fn every_typed_key_exists_in_every_shipped_locale() {
+        const KEYS: &[BrowserCopyKey] = &[
+            BrowserCopyKey::ChatView,
+            BrowserCopyKey::ImageOpen,
+            BrowserCopyKey::ImageLoading,
+            BrowserCopyKey::ImageFailed,
+            BrowserCopyKey::ImageDialog,
+            BrowserCopyKey::ImageClose,
+            BrowserCopyKey::LoadingHistory,
+            BrowserCopyKey::LoadOlder,
+            BrowserCopyKey::LoadingOlder,
+            BrowserCopyKey::ProcessingOlder,
+            BrowserCopyKey::RetryOlder,
+            BrowserCopyKey::HistoryStart,
+            BrowserCopyKey::ToBottom,
+            BrowserCopyKey::TurnNavigationLabel,
+            BrowserCopyKey::TurnNavigationJump,
+            BrowserCopyKey::TurnNavigationJumpLoad,
+        ];
+        for key in KEYS {
+            let (namespace, dictionary_key) = key.dictionary_key();
+            for locale in Locale::ALL {
+                let localizer = BrowserLocalizer::new(locale);
+                let resolved = localizer.catalog.t(namespace, dictionary_key);
+                assert_ne!(
+                    resolved,
+                    dictionary_key,
+                    "missing {namespace}:{dictionary_key} for {}",
+                    locale.code()
+                );
+            }
+        }
+    }
+}

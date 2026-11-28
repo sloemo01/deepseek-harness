@@ -1,0 +1,23 @@
+//! Idiomatic browser-shell presentation seam used by the migration units.
+//!
+//! The module keeps localization, semantic accessibility, theme class tokens,
+//! and stylesheet security platform-neutral. Toolkit-specific adapters consume
+//! these projections rather than embedding copy, inline style, or hardcoded
+//! color values in renderers.
+
+pub mod accessibility;
+pub mod app;
+pub mod boot;
+pub mod locale;
+pub mod styling;
+pub mod theme;
+
+pub use accessibility::{AccessibilityAdapter, AccessibilityNode, LiveRegion, SemanticRole};
+pub use app::{boot_accessibility, navigation_accessibility};
+pub use boot::validate_product_injections;
+pub use locale::{BrowserCopyKey, BrowserLocalizer};
+pub use styling::{
+    BASE_STYLESHEET, BRAND_FONT_STYLESHEET, InlineStyleViolation, REQUIRED_STYLESHEETS,
+    StylesheetAsset, validate_no_inline_styles, validate_stylesheet_inputs,
+};
+pub use theme::{BrowserThemeClasses, ThemeClass};
