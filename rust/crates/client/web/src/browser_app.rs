@@ -15,7 +15,6 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 use wasm_bindgen::{JsCast, closure::Closure, prelude::wasm_bindgen};
 
-const STYLE: &str = include_str!("browser_shell.css");
 const FISH_PATH: &str = "M22.9168 1.43018C22.6713 1.31018 22.5658 1.53918 22.4223 1.65519C22.3733 1.69269 22.3318 1.74169 22.2903 1.78669C21.9317 2.1697 21.5127 2.42121 20.9657 2.39121C20.1657 2.34621 19.4827 2.59771 18.8787 3.20973C18.7502 2.45521 18.3236 2.0047 17.6746 1.71569C17.3351 1.56568 16.9916 1.41518 16.7536 1.08867C16.5876 0.856163 16.5421 0.597155 16.4591 0.341647C16.4061 0.187643 16.3536 0.0301382 16.1761 0.00363739C15.9836 -0.0263635 15.9081 0.135141 15.8326 0.270145C15.5306 0.822162 15.4136 1.43018 15.4251 2.0462C15.4516 3.43174 16.0366 4.53527 17.1991 5.3203C17.3311 5.4103 17.3651 5.5003 17.3236 5.63181C17.2441 5.90231 17.1501 6.16482 17.0671 6.43533C17.0141 6.60784 16.9351 6.64584 16.7501 6.57033C16.1121 6.30383 15.5611 5.90931 15.074 5.4328C14.2475 4.63328 13.5 3.75075 12.568 3.05973C12.349 2.89822 12.13 2.74822 11.9034 2.60522C10.9524 1.68169 12.028 0.923165 12.277 0.833162C12.5375 0.739159 12.3675 0.41615 11.5259 0.42015C10.6844 0.42365 9.91439 0.705658 8.93286 1.08117C8.78935 1.13767 8.63835 1.17867 8.48384 1.21267C7.59332 1.04367 6.66829 1.00617 5.70226 1.11517C3.88321 1.31768 2.43016 2.1777 1.36213 3.64575C0.0790928 5.4103 -0.222916 7.41536 0.146595 9.50642C0.535106 11.7105 1.66014 13.535 3.38869 14.9616C5.18125 16.4406 7.24581 17.1657 9.60138 17.0266C11.0319 16.9441 12.6245 16.7526 14.421 15.2321C14.874 15.4576 15.3496 15.5476 16.1381 15.6151C16.7456 15.6716 17.3306 15.5851 17.7836 15.4911C18.4931 15.3411 18.4441 14.6841 18.1876 14.5636C16.1081 13.595 16.5646 13.9891 16.1496 13.67C17.2061 12.42 18.8202 10.1979 19.3182 7.17235C19.3672 6.83834 19.4297 6.36783 19.4222 6.09732C19.4182 5.93231 19.4562 5.86831 19.6447 5.84931C20.1657 5.78931 20.6712 5.64681 21.1357 5.3913C22.4833 4.65528 23.0268 3.44624 23.1548 1.9972C23.1738 1.77569 23.1508 1.54668 22.9168 1.43018ZM11.1749 14.4736C9.15936 12.889 8.18184 12.3675 7.77832 12.39C7.40081 12.4125 7.46881 12.8445 7.55182 13.126C7.63882 13.404 7.75182 13.5955 7.91033 13.8396C8.01983 14.0011 8.09533 14.2411 7.80083 14.4216C7.15181 14.8231 6.02327 14.2866 5.97027 14.2601C4.65673 13.4865 3.5587 12.4655 2.78467 11.069C2.03715 9.72493 1.60314 8.28289 1.53164 6.74384C1.51264 6.37233 1.62214 6.24082 1.99215 6.17332C2.47916 6.08332 2.98118 6.06432 3.46769 6.13582C5.52476 6.43633 7.27581 7.35586 8.74385 8.8129C9.58188 9.64243 10.2159 10.634 10.8689 11.6025C11.5634 12.631 12.3105 13.611 13.262 14.4146C13.598 14.6961 13.866 14.9101 14.1225 15.0681C13.349 15.1546 12.058 15.1731 11.1749 14.4746L11.1749 14.4736ZM12.141 8.25988C12.141 8.09488 12.273 7.96338 12.439 7.96338C12.4765 7.96338 12.5105 7.97088 12.541 7.98188C12.5825 7.99688 12.6205 8.01938 12.6505 8.05338C12.7035 8.10588 12.7335 8.18088 12.7335 8.25988C12.7335 8.42489 12.6015 8.55639 12.4355 8.55639C12.2695 8.55639 12.141 8.42489 12.141 8.25988ZM15.1415 9.79893C14.949 9.87793 14.7565 9.94544 14.5715 9.95294C14.2845 9.96794 13.9715 9.85143 13.8015 9.70893C13.5375 9.48742 13.3485 9.36342 13.2695 8.97691C13.2355 8.8119 13.2545 8.55639 13.2845 8.40989C13.3525 8.09438 13.277 7.89187 13.0545 7.70787C12.8735 7.55786 12.643 7.51636 12.39 7.51636C12.2955 7.51636 12.209 7.47486 12.1445 7.44136C12.039 7.38886 11.9519 7.25735 12.035 7.09585C12.0615 7.04335 12.19 6.91584 12.22 6.89334C12.5635 6.69784 12.9595 6.76184 13.326 6.90834C13.6655 7.04735 13.9225 7.30236 14.292 7.66287C14.6695 8.09838 14.7375 8.21838 14.9525 8.54539C15.1225 8.8009 15.277 9.06341 15.3831 9.36392C15.4471 9.55142 15.3641 9.70493 15.1415 9.79893Z";
 
 fn panel_icon(size: u32) -> impl IntoView {
@@ -64,7 +63,7 @@ fn state_dot(state: &'static str) -> impl IntoView {
     if state == "ongoing" {
         view! { <svg class="sd-spinner" data-state="ongoing" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><g class="sd-spinnerMotion"><circle class="sd-spinnerTrack" cx="12" cy="12" r="9.5"></circle><circle class="sd-spinnerArc" cx="12" cy="12" r="9.5"></circle></g></svg> }.into_any()
     } else {
-        view! { <span class="sd-dot" data-state=state style="width:10px;height:10px" aria-hidden="true"></span> }.into_any()
+        view! { <span class="sd-dot" data-state=state aria-hidden="true"></span> }.into_any()
     }
 }
 fn folder_icon(size: u32) -> impl IntoView {
@@ -1140,8 +1139,8 @@ fn Composer(state: ShellState) -> impl IntoView {
             <Show when=empty><div class="ib-placeholder">{move || copy_value(&locale.get(), "conversation:placeholder.hero")}</div></Show>
           </div></div>
           <div class="ib-row">
-            <div class="ib-tools"><button type="button" class="ib-add" aria-label=move || copy_value(&locale.get(), "conversation:input.commands") aria-haspopup="listbox">{plus_icon(14)}</button><div class="ib-modes"><span data-menu-root style="position:relative;display:inline-flex"><button type="button" class="ps-trigger" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("permission")).to_string() aria-label=move || format!("Access mode, current: {}", permission_label(&state.current_permission.get(), &locale.get())) on:click=move |_| open_menu(state, "permission")><span class="ps-triggerIcon">{workspace_write_icon(16)}</span><span class="ps-triggerLabel">{move || permission_label(&state.current_permission.get(), &locale.get())}</span><span class=move || if state.active_menu.get() == Some("permission") { "ps-chevron ps-chevronOpen" } else { "ps-chevron" }>{chevron_icon(14)}</span></button>
-              <Show when=move || state.active_menu.get() == Some("permission")><div class="dsh-workspace-menu" data-menu="permission" role="menu" style="bottom:34px;top:auto;min-width:260px" on:keydown=menu_keydown>
+            <div class="ib-tools"><button type="button" class="ib-add" aria-label=move || copy_value(&locale.get(), "conversation:input.commands") aria-haspopup="listbox">{plus_icon(14)}</button><div class="ib-modes"><span class="dsh-menuAnchor" data-menu-root><button type="button" class="ps-trigger" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("permission")).to_string() aria-label=move || format!("Access mode, current: {}", permission_label(&state.current_permission.get(), &locale.get())) on:click=move |_| open_menu(state, "permission")><span class="ps-triggerIcon">{workspace_write_icon(16)}</span><span class="ps-triggerLabel">{move || permission_label(&state.current_permission.get(), &locale.get())}</span><span class=move || if state.active_menu.get() == Some("permission") { "ps-chevron ps-chevronOpen" } else { "ps-chevron" }>{chevron_icon(14)}</span></button>
+              <Show when=move || state.active_menu.get() == Some("permission")><div class="dsh-workspace-menu dsh-menuComposerPermission" data-menu="permission" role="menu" on:keydown=menu_keydown>
                 {move || state.permissions.get().into_iter().map(|row| {
                   let value = row.value.clone();
                   let select_value = row.value.clone();
@@ -1158,8 +1157,8 @@ fn Composer(state: ShellState) -> impl IntoView {
               </div></Show>
             </span></div></div>
             <div class="ib-trailing"><div class="ib-standardControls"><div class="ms-root" data-menu-root><button type="button" class="ms-trigger" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("model")).to_string() aria-label=move || copy_value(&locale.get(), "model:trigger.selectAria") on:click=move |_| open_menu(state, "model")><span class="ms-triggerIcon">{data_icon(16)}</span><span class="ms-triggerLabel">{move || state.selected_model.get().map(|(_, label)| label).unwrap_or_else(|| copy_value(&locale.get(), "model:trigger.fallback"))}</span><span class=move || if state.active_menu.get() == Some("model") { "ms-chevron ms-chevronOpen" } else { "ms-chevron" }>{chevron_icon(14)}</span></button>
-              <Show when=move || state.active_menu.get() == Some("model")><div class="dsh-workspace-menu" data-menu="model" role="menu" style="position:absolute;right:0;bottom:34px;top:auto;width:320px;max-height:320px;overflow:auto" on:keydown=menu_keydown>
-                <input class="hs-modalInput" style="height:32px;margin:4px;width:calc(100% - 8px)" placeholder=move || copy_value(&locale.get(), "model:search.placeholder") on:input=move |event| {
+              <Show when=move || state.active_menu.get() == Some("model")><div class="dsh-workspace-menu dsh-menuComposerModel" data-menu="model" role="menu" on:keydown=menu_keydown>
+                <input class="hs-modalInput hs-modalInputMenu" placeholder=move || copy_value(&locale.get(), "model:search.placeholder") on:input=move |event| {
                   if let Some(target) = event.target() { model_query.set(target.unchecked_into::<web_sys::HtmlInputElement>().value()); }
                 }/>
                 {move || {
@@ -1181,7 +1180,7 @@ fn Composer(state: ShellState) -> impl IntoView {
                 }}
                 <Show when=move || state.models.get().is_empty()><div class="ms-empty">{move || copy_value(&locale.get(), "model:empty.models")}</div></Show>
               </div></Show>
-            </div></div><div class="ib-activity"><div style="display: contents"></div></div><button type="button" class="ib-primary" aria-label=move || copy_value(&locale.get(), if state.sending.get() { "conversation:input.sending" } else { "conversation:input.send" }) disabled=move || empty() || state.sending.get() on:click=move |_| wasm_bindgen_futures::spawn_local(send_prompt(state))>{send_icon(16)}</button></div>
+            </div></div><div class="ib-activity"><div class="dsh-displayContents"></div></div><button type="button" class="ib-primary" aria-label=move || copy_value(&locale.get(), if state.sending.get() { "conversation:input.sending" } else { "conversation:input.send" }) disabled=move || empty() || state.sending.get() on:click=move |_| wasm_bindgen_futures::spawn_local(send_prompt(state))>{send_icon(16)}</button></div>
           </div>
         </div>
         <Show when=move || permission_confirmation.get().is_some()><div class="dsh-riskBackdrop"><div class="dsh-riskModal" role="dialog" aria-modal="true">
@@ -1217,7 +1216,7 @@ fn Hero(state: ShellState) -> impl IntoView {
           <div class="hs-body"></div>
         </div></div>
         <div class="cr-heroWorkspaceRow">
-          <span data-menu-root style="position:relative;display:inline-flex;min-width:0">
+          <span class="dsh-menuAnchor" data-menu-root>
           <button type="button" class="hs-workspace" aria-label=move || copy_value(&locale.get(), "conversation:hero.chooseWorkspace") aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("workspace")).to_string() on:click=move |_| open_menu(state, "workspace")>
             <span class="hs-folder">{folder_icon(16)}</span><span class="hs-workspaceLabel">{move || {
               let selected = state.selected_workspace.get();
@@ -1225,7 +1224,7 @@ fn Hero(state: ShellState) -> impl IntoView {
               rows.iter().find(|row| Some(&row.id) == selected.as_ref()).or_else(|| rows.first()).map(|row| workspace_label_copy(row, &locale.get())).unwrap_or_else(|| copy_value(&locale.get(), "conversation:hero.chooseWorkspace"))
             }}</span><span class="hs-chevron">{chevron_icon(12)}</span>
           </button>
-          <Show when=move || state.active_menu.get() == Some("workspace")><div class="dsh-workspace-menu" data-menu="workspace" role="menu" style="top:30px" on:keydown=menu_keydown>
+          <Show when=move || state.active_menu.get() == Some("workspace")><div class="dsh-workspace-menu dsh-menuWorkspace" data-menu="workspace" role="menu" on:keydown=menu_keydown>
             {move || state.workspaces.get().into_iter().map(|row| {
               let id = row.id.clone();
               view! { <button type="button" role="menuitem" data-selected=move || (state.selected_workspace.get().as_deref() == Some(id.as_str())).then_some("true") on:click=move |_| {
@@ -1240,11 +1239,11 @@ fn Hero(state: ShellState) -> impl IntoView {
             }>{move || copy_value(&locale.get(), "workspace:menu.addWorkspace")}</button>
           </div></Show>
           </span>
-          <span class="ap-menuAnchor" data-menu-root style="position:relative"><button type="button" class="ap-seat" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("preset")).to_string() title=move || state.selected_preset.get() on:click=move |_| open_menu(state, "preset")><span class="ap-seatIcon">{agent_preset_icon(16)}</span><span class="ap-seatLabel">{move || {
+          <span class="ap-menuAnchor" data-menu-root><button type="button" class="ap-seat" aria-haspopup="menu" aria-expanded=move || (state.active_menu.get() == Some("preset")).to_string() title=move || state.selected_preset.get() on:click=move |_| open_menu(state, "preset")><span class="ap-seatIcon">{agent_preset_icon(16)}</span><span class="ap-seatLabel">{move || {
             let id = state.selected_preset.get();
             state.presets.get().into_iter().find(|preset| preset.id == id).map(|preset| preset_name_copy(&preset.id, &preset.label, &locale.get())).unwrap_or_else(|| copy_value(&locale.get(), "settings.agentPreset:presetStandardName"))
           }}</span><span class="ap-chevron">{chevron_icon(14)}</span></button>
-          <Show when=move || state.active_menu.get() == Some("preset")><div class="dsh-workspace-menu" data-menu="preset" role="menu" style="top:30px;right:0;left:auto;width:300px" on:keydown=menu_keydown>
+          <Show when=move || state.active_menu.get() == Some("preset")><div class="dsh-workspace-menu dsh-menuPreset" data-menu="preset" role="menu" on:keydown=menu_keydown>
             {move || state.presets.get().into_iter().map(|preset| {
               let id = preset.id.clone();
               let unavailable = preset.broken.is_some();
@@ -1413,20 +1412,15 @@ fn BrowserApp() -> impl IntoView {
         }
     });
     view! {
-      <style>{STYLE}</style>
       <div class="dsh-wasm-root">
-        <div class="af-frame" data-sidebar-drawer=move || (viewport_width.get() < 768.0).then_some("") data-sidebar-collapsed=move || collapsed.get().then_some("") style=move || {
-          let drawer = viewport_width.get() < 768.0;
-          let sidebar = if drawer { 0 } else if collapsed.get() { 56 } else { 280 };
-          format!("grid-template-columns: {sidebar}px minmax(0px, 1fr) minmax(0px, 0px);")
-        }>
-          <div class="af-sidebarCol" style=move || (viewport_width.get() < 768.0).then(|| "width:280px".to_string())><Sidebar collapsed=collapsed state=state/></div>
+        <div class="af-frame" data-sidebar-drawer=move || (viewport_width.get() < 768.0).then_some("") data-sidebar-collapsed=move || collapsed.get().then_some("")>
+          <div class="af-sidebarCol"><Sidebar collapsed=collapsed state=state/></div>
           <div class="af-drawerMask" on:click=move |_| collapsed.set(true)></div>
           <Show when=move || collapsed.get()><div class="af-leadingSeat"><button type="button" class="sb-iconButton" aria-label=move || copy_value(&state.locale.get(), "sidebar:toggle.open") on:click=move |_| collapsed.set(false)>{panel_icon(16)}</button></div></Show>
           <div class="af-centerCol"><div class="af-mainPanel">
             <div class="cr-root" data-phase=move || if state.sending.get() || !state.transcript.get().is_empty() { "active" } else { "hero" }>
               <div class="cr-header cr-headerBlank"><div class="cr-titleRow"><div class="cr-titleCluster"></div><div class="cr-headerUtilities"></div><div class="cr-headerCorner"></div></div></div>
-              <div class="cr-body" style=move || format!("--dsh-conversation-column-width: calc(100vw - {}px);", if viewport_width.get() < 768.0 { 0 } else if collapsed.get() { 56 } else { 280 })><div class="cr-scrollBody">
+              <div class="cr-body"><div class="cr-scrollBody">
                 {move || (!state.transcript.get().is_empty()).then(|| view! {
                   <div class="cr-viewArea"><div class="tm-column">
                     {state.transcript.get().into_iter().map(|message| {
@@ -1451,7 +1445,7 @@ fn BrowserApp() -> impl IntoView {
           <div class="af-bottomRow"></div><div class="af-overlayLayer"></div>
         </div>
         {move || state.connection_error.get().map(|error| view! { <div class="dsh-connection-banner" role="status">{format!("Host connection is unavailable: {error}")}</div> })}
-        {move || state.notice.get().map(|notice| view! { <div class="dsh-connection-banner" role="status" style="top:auto;bottom:12px">{notice}</div> })}
+        {move || state.notice.get().map(|notice| view! { <div class="dsh-connection-banner dsh-connection-bannerNotice" role="status">{notice}</div> })}
       </div>
     }
 }

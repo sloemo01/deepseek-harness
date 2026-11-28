@@ -937,6 +937,7 @@ mod tests {
                 id: "w".into(),
                 title: "<bad>".into(),
                 path: None,
+                session_ids: vec!["s".into()],
                 created_at: 1,
                 updated_at: 1,
             }],
@@ -955,6 +956,8 @@ mod tests {
                 running: false,
                 continuation_of: None,
             }],
+            archived_session_ids: vec![],
+            pinned_session_ids: vec![],
         });
         let input = BrowserRendererInput {
             slot: "shell.sidebar".into(),

@@ -94,6 +94,12 @@ pub const LEPTOS_SHELL_STYLESHEET: StylesheetAsset = stylesheet!(
     "dsh-client-ui-leptos"
 );
 
+pub const BROWSER_SHELL_STYLESHEET: StylesheetAsset = stylesheet!(
+    "crates/client/web/src/browser_shell.css",
+    "crates/client/web/src/browser_shell.css",
+    "dsh-client-web"
+);
+
 /// Inputs in the same cascade order as the oracle entry/module graph, followed
 /// by the native component-only sheets. The table is closed and immutable.
 pub const REQUIRED_STYLESHEETS: &[StylesheetAsset] = &[
@@ -109,6 +115,7 @@ pub const REQUIRED_STYLESHEETS: &[StylesheetAsset] = &[
     THEME_SHIKI_STYLESHEET,
     LEPTOS_FOUNDATION_STYLESHEET,
     LEPTOS_SHELL_STYLESHEET,
+    BROWSER_SHELL_STYLESHEET,
 ];
 
 /// Validate that a boot table contains no runtime `style` rows. The generic

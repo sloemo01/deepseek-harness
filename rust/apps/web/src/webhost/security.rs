@@ -24,7 +24,7 @@ pub const CONTENT_SECURITY_POLICY: &str = concat!(
     "worker-src 'self' blob:; ",
     "manifest-src 'self'; ",
     "object-src 'none'; ",
-    "base-uri 'none'; ",
+    "base-uri 'self'; ",
     "form-action 'none'; ",
     "frame-ancestors 'none'"
 );

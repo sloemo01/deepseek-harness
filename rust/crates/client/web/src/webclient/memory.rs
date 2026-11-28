@@ -19,7 +19,7 @@ pub const MAX_THEME_CLASS_TOKENS: usize = 4;
 pub const MAX_BOOT_ACCESSIBILITY_NODES: usize = 1;
 /// The product shell declares a closed compile-time stylesheet input set:
 /// oracle shell/theme sheets plus the two native Leptos component sheets.
-pub const MAX_EXTERNAL_STYLESHEETS: usize = 12;
+pub const MAX_EXTERNAL_STYLESHEETS: usize = 13;
 /// Shipped locales are a closed generated set.
 pub const MAX_SHIPPED_LOCALES: usize = 8;
 /// Browser shell copy keys are closed and typed.
