@@ -7,6 +7,8 @@
 //! native patch executor without widening the core `dsh-fs-fs` trait before
 //! remote providers have the same capability.
 
+pub use crate::LocalFileSystem;
+
 use dsh_fs_fs::{
     DirEntry, EditOutcome, EditRequest, FileSystem, FsError, FsErrorCode, FsInfo, FsResult,
     FsTarget, FsVersion, WriteIntent, WriteOutcome,
