@@ -5000,7 +5000,13 @@ dependencies = [
 name = "dsh-session-session-projection"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-core-session",
+ "dsh-experimental-timeline",
  "dsh-prelude",
+ "dsh-session-session-stats",
+ "dsh-session-session-turn-outline",
+ "dsh-todo-tool-todo",
  "serde",
  "serde_json",
 ]
