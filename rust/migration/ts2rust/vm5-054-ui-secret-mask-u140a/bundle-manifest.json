@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-054-ui-secret-mask-u140a",
+  "file_count": 11,
+  "files": [
+    "packages/client/ui-secret-mask/src/client/SecretText.tsx",
+    "packages/client/ui-secret-mask/src/client/credential-formats.ts",
+    "packages/client/ui-secret-mask/src/client/credential-masks.ts",
+    "packages/client/ui-secret-mask/src/client/credential-scanner.ts",
+    "packages/client/ui-secret-mask/src/client/format-tables.ts",
+    "packages/client/ui-secret-mask/src/client/index.ts",
+    "packages/client/ui-secret-mask/src/client/locales.ts",
+    "packages/client/ui-secret-mask/src/client/secret-rule.ts",
+    "packages/client/ui-secret-mask/src/css-modules.d.ts",
+    "packages/client/ui-secret-mask/src/index.ts",
+    "packages/client/ui-secret-mask/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
