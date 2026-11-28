@@ -817,9 +817,62 @@ fn replace_spill_matches(content: &str, matches: &[SpillMatch]) -> String {
     output
 }
 
+/// Insertion-ordered snapshot spill path map.
+///
+/// Like a JavaScript `Map`, setting an existing filename replaces its path
+/// without moving the filename's original iteration position.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SnapshotSpillPaths {
+    entries: Vec<(String, String)>,
+}
+
+impl SnapshotSpillPaths {
+    /// Look up one spill filename.
+    pub fn get(&self, name: &str) -> Option<&str> {
+        self.entries
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, path)| path.as_str())
+    }
+
+    /// Iterate in first-insertion order.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.entries
+            .iter()
+            .map(|(name, path)| (name.as_str(), path.as_str()))
+    }
+
+    /// Number of distinct spill filenames.
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// Whether no spill filenames were extracted.
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    fn insert(&mut self, name: String, path: String) {
+        if let Some((_, existing)) = self.entries.iter_mut().find(|(key, _)| *key == name) {
+            *existing = path;
+        } else {
+            self.entries.push((name, path));
+        }
+    }
+}
+
+impl IntoIterator for SnapshotSpillPaths {
+    type Item = (String, String);
+    type IntoIter = std::vec::IntoIter<(String, String)>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.entries.into_iter()
+    }
+}
+
 /// Extract every snapshot-mode spill path from a session log, keyed by spill filename.
-pub fn extract_snapshot_spill_paths(content: &str) -> HashMap<String, String> {
-    let mut result = HashMap::new();
+pub fn extract_snapshot_spill_paths(content: &str) -> SnapshotSpillPaths {
+    let mut result = SnapshotSpillPaths::default();
     for found in scan_spill_matches(content, snapshot_spill_match_at) {
         result.insert(found.name, content[found.start..found.end].to_string());
     }
@@ -2174,7 +2227,12 @@ fn parse_canonical_identity_token(value: &str) -> Option<(IdentityKind, u64)> {
     {
         return None;
     }
-    Some((kind, ordinal.parse().ok()?))
+    let ordinal = ordinal.bytes().fold(0_u64, |value, digit| {
+        value
+            .saturating_mul(10)
+            .saturating_add(u64::from(digit - b'0'))
+    });
+    Some((kind, ordinal))
 }
 
 fn legacy_identity_token(value: &str) -> bool {
@@ -2190,6 +2248,7 @@ fn redacted_identity_candidate(value: &str) -> bool {
 
 struct IdentityRedactor {
     token_by_value: BTreeMap<String, String>,
+    token_sequence: Vec<(String, String)>,
     next_by_kind: BTreeMap<IdentityKind, u64>,
 }
 
@@ -2197,6 +2256,7 @@ impl IdentityRedactor {
     fn new() -> Self {
         Self {
             token_by_value: BTreeMap::new(),
+            token_sequence: Vec::new(),
             next_by_kind: BTreeMap::new(),
         }
     }
@@ -2216,14 +2276,15 @@ impl IdentityRedactor {
             self.next_by_kind.insert(canonical_kind, next.max(ordinal));
             self.token_by_value
                 .insert(text.to_string(), text.to_string());
+            self.token_sequence
+                .push((text.to_string(), text.to_string()));
             return;
         }
         let next = self.next_by_kind.get(&kind).copied().unwrap_or(0) + 1;
         self.next_by_kind.insert(kind, next);
-        self.token_by_value.insert(
-            text.to_string(),
-            format!("{{{{{}:{next}}}}}", kind.as_str()),
-        );
+        let token = format!("{{{{{}:{next}}}}}", kind.as_str());
+        self.token_by_value.insert(text.to_string(), token.clone());
+        self.token_sequence.push((text.to_string(), token));
     }
 }
 
@@ -2270,10 +2331,47 @@ fn identified_message_id(value: &Value) -> Option<&str> {
     }
 }
 
+fn ordered_object_entries<'a>(
+    object: &'a Map<String, Value>,
+    order: Option<&'a KeyOrderNode>,
+) -> Vec<(&'a String, &'a Value, Option<&'a KeyOrderNode>)> {
+    let mut entries = Vec::new();
+    let mut seen = HashSet::new();
+    if let Some(node) = order {
+        for key in js_object_key_order(node.object_keys.iter()) {
+            if !seen.insert(key.as_str()) {
+                continue;
+            }
+            if let Some(item) = object.get(key) {
+                entries.push((key, item, node.object_children.get(key)));
+            }
+        }
+    }
+    let mut fallback = object
+        .iter()
+        .filter(|(key, _)| !seen.contains(key.as_str()))
+        .map(|(key, item)| (key, item, None))
+        .collect::<Vec<_>>();
+    fallback.sort_by_key(|(key, _, _)| {
+        if key
+            .parse::<u32>()
+            .ok()
+            .is_some_and(|index| index.to_string() == key.as_str() && index != u32::MAX)
+        {
+            (0, key.parse::<u64>().unwrap_or(0), (*key).clone())
+        } else {
+            (1, 0, (*key).clone())
+        }
+    });
+    entries.extend(fallback);
+    entries
+}
+
 fn collect_identity_values(
     value: &Value,
     record_type: Option<&str>,
     redactor: &mut IdentityRedactor,
+    order: Option<&KeyOrderNode>,
 ) {
     match value {
         Value::String(text) => {
@@ -2281,15 +2379,20 @@ fn collect_identity_values(
             collect_prefixed_uuid_claims(text, "anonymous user: ", IdentityKind::Id, redactor);
         }
         Value::Array(items) => {
-            for item in items {
-                collect_identity_values(item, record_type, redactor);
+            for (index, item) in items.iter().enumerate() {
+                collect_identity_values(
+                    item,
+                    record_type,
+                    redactor,
+                    order.and_then(|node| node.array_children.get(index)),
+                );
             }
         }
         Value::Object(object) => {
             if let Some(message_id) = identified_message_id(value) {
                 redactor.claim(&json!(message_id), IdentityKind::Message, false);
             }
-            for (key, item) in object {
+            for (key, item, child_order) in ordered_object_entries(object, order) {
                 if matches!(record_type, Some("approval/asked" | "approval/decided")) && key == "id"
                 {
                     redactor.claim(item, IdentityKind::Approval, false);
@@ -2304,7 +2407,7 @@ fn collect_identity_values(
                 } else if key == "id" || key.ends_with("Id") || key.ends_with("Ids") {
                     redactor.claim(item, IdentityKind::Id, false);
                 }
-                collect_identity_values(item, record_type, redactor);
+                collect_identity_values(item, record_type, redactor, child_order);
             }
         }
         _ => {}
@@ -2376,7 +2479,7 @@ fn redact_session_snapshot_ids(logs: &[String]) -> NormalizeResult<Vec<String>> 
         }
     }
     for (records, _) in &parsed {
-        for (record, _) in records {
+        for (record, line) in records {
             if record_type(record) == Some("feedback/message-put")
                 && let Some(version) = record
                     .get("data")
@@ -2387,14 +2490,11 @@ fn redact_session_snapshot_ids(logs: &[String]) -> NormalizeResult<Vec<String>> 
             {
                 redactor.claim(version, IdentityKind::Id, false);
             }
-            collect_identity_values(record, record_type(record), &mut redactor);
+            let order = key_order_for_line(line);
+            collect_identity_values(record, record_type(record), &mut redactor, Some(&order));
         }
     }
-    let mut replacements = redactor
-        .token_by_value
-        .iter()
-        .map(|(source, token)| (source.clone(), token.clone()))
-        .collect::<Vec<_>>();
+    let mut replacements = redactor.token_sequence.clone();
     replacements.sort_by_key(|(source, _)| std::cmp::Reverse(source.len()));
 
     let mut output = Vec::with_capacity(parsed.len());

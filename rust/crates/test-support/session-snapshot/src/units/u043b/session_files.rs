@@ -298,8 +298,9 @@ fn canonical_session_format_name(version: u64) -> Option<String> {
 /// Return the canonical persistence basename for one generation and compression.
 pub fn persisted_session_filename(
     version: u64,
-    compression: SessionCompression,
+    compression: impl Into<Option<SessionCompression>>,
 ) -> SessionFilesResult<String> {
+    let compression = compression.into().unwrap_or_default();
     non_negative_safe_integer(version, "Session log generation version")?;
     let base = canonical_session_format_name(version).ok_or_else(|| {
         "Session log generation version must be a non-negative safe integer".to_string()
@@ -357,8 +358,9 @@ fn dirname(path: &str) -> String {
 /// Select one highest-generation persistence path per physical Session directory.
 pub fn latest_persisted_session_paths(
     paths: &[impl AsRef<str>],
-    compression: SessionCompression,
+    compression: impl Into<Option<SessionCompression>>,
 ) -> Vec<String> {
+    let compression = compression.into().unwrap_or_default();
     let mut selected = BTreeMap::<String, (String, u64)>::new();
     for path in paths {
         let path = path.as_ref();
@@ -424,6 +426,46 @@ mod tests {
             ])
             .unwrap(),
             ["session.v2.jsonl", "session.1.v3.jsonl", "session.2.jsonl"]
+        );
+    }
+
+    #[test]
+    fn rejects_noncanonical_names_and_selects_latest_persistence_paths() {
+        for name in [
+            "session.0.jsonl",
+            "session.01.jsonl",
+            "session.v0.jsonl",
+            "session.v01.jsonl",
+            "session.1.v0.jsonl",
+        ] {
+            assert!(
+                parse_session_fixture_name(name)
+                    .unwrap_err()
+                    .contains("invalid session fixture name")
+            );
+        }
+        assert_eq!(
+            persisted_session_filename(2, None).unwrap(),
+            "session.v2.jsonl"
+        );
+        assert_eq!(
+            parse_persisted_session_filename("session.v2.jsonl.zstd")
+                .unwrap()
+                .compression,
+            SessionCompression::Zstd
+        );
+        assert_eq!(
+            latest_persisted_session_paths(
+                &[
+                    "b/session.v1.jsonl",
+                    "a/session.jsonl",
+                    "b/session.v2.jsonl",
+                    "b/session.v3.jsonl.zstd",
+                    "noise.txt",
+                ],
+                SessionCompression::Raw,
+            ),
+            ["a/session.jsonl", "b/session.v2.jsonl"]
         );
     }
 
