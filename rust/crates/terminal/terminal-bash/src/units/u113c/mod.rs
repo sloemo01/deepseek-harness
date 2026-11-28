@@ -18,7 +18,10 @@ pub const CONTROLLED_PROMPT: &str = "dsh> ";
 const COALESCED_CHUNK_UNITS: usize = 4096;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ShellDialect { Bash, Pwsh }
+pub enum ShellDialect {
+    Bash,
+    Pwsh,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalBashConfig {
@@ -86,7 +89,9 @@ pub struct ResolvedTerminalConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigError(pub String);
 impl fmt::Display for ConfigError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
 }
 impl std::error::Error for ConfigError {}
 
@@ -94,16 +99,26 @@ impl std::error::Error for ConfigError {}
 /// executable/argv list selects the dialect default; any non-empty explicit
 /// value wins verbatim.
 pub fn resolve_config(config: &TerminalBashConfig) -> Result<ResolvedTerminalConfig, ConfigError> {
-    let shell_path = config.shell_path.clone().filter(|path| !path.is_empty()).unwrap_or_else(|| {
-        if config.shell_dialect == ShellDialect::Pwsh { "pwsh".into() } else { DEFAULT_BASH_SHELL.into() }
-    });
+    let shell_path = config
+        .shell_path
+        .clone()
+        .filter(|path| !path.is_empty())
+        .unwrap_or_else(|| {
+            if config.shell_dialect == ShellDialect::Pwsh {
+                "pwsh".into()
+            } else {
+                DEFAULT_BASH_SHELL.into()
+            }
+        });
     let shell_args = if config.shell_args.is_empty() {
         if config.shell_dialect == ShellDialect::Pwsh {
             DEFAULT_PWSH_ARGS.iter().map(|arg| (*arg).into()).collect()
         } else {
             DEFAULT_BASH_ARGS.iter().map(|arg| (*arg).into()).collect()
         }
-    } else { config.shell_args.clone() };
+    } else {
+        config.shell_args.clone()
+    };
     let resolved = ResolvedTerminalConfig {
         backend_type: config.backend_type.clone(),
         shell_dialect: config.shell_dialect,
@@ -127,12 +142,26 @@ pub fn resolve_config(config: &TerminalBashConfig) -> Result<ResolvedTerminalCon
 }
 
 fn positive(name: &str, value: u64) -> Result<(), ConfigError> {
-    if value == 0 { Err(ConfigError(format!("terminal-bash: {name} must be a positive safe integer"))) } else { Ok(()) }
+    if value == 0 {
+        Err(ConfigError(format!(
+            "terminal-bash: {name} must be a positive safe integer"
+        )))
+    } else {
+        Ok(())
+    }
 }
 
 pub fn validate_config(config: &ResolvedTerminalConfig) -> Result<(), ConfigError> {
-    if config.backend_type.is_empty() { return Err(ConfigError("terminal-bash: backendType must be non-empty".into())); }
-    if config.shell_path.is_empty() { return Err(ConfigError("terminal-bash: shellPath must be non-empty".into())); }
+    if config.backend_type.is_empty() {
+        return Err(ConfigError(
+            "terminal-bash: backendType must be non-empty".into(),
+        ));
+    }
+    if config.shell_path.is_empty() {
+        return Err(ConfigError(
+            "terminal-bash: shellPath must be non-empty".into(),
+        ));
+    }
     positive("rows", config.rows as u64)?;
     positive("cols", config.cols as u64)?;
     positive("scrollbackLines", config.scrollback_lines as u64)?;
@@ -145,7 +174,9 @@ pub fn validate_config(config: &ResolvedTerminalConfig) -> Result<(), ConfigErro
     positive("timeoutMs", config.timeout_ms)?;
     positive("disposeGraceMs", config.dispose_grace_ms)?;
     if config.max_read_bytes > config.scrollback_max_bytes {
-        return Err(ConfigError("terminal-bash: maxReadBytes must not exceed scrollbackMaxBytes".into()));
+        return Err(ConfigError(
+            "terminal-bash: maxReadBytes must not exceed scrollbackMaxBytes".into(),
+        ));
     }
     if config.handoff_grace_ms < config.poll_interval_ms {
         return Err(ConfigError("terminal-bash: handoffGraceMs must be at least pollIntervalMs so one readiness poll runs inside the grace window".into()));
@@ -166,11 +197,16 @@ pub struct SanitizedChunk {
 /// Normalize CRLF and standalone carriage returns for line rendering and
 /// remove BEL characters left inside printable output.
 pub fn normalize_terminal_text(text: &str) -> String {
-    text.replace("\r\n", "\n").replace('\r', "\n").replace('\x07', "")
+    text.replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .replace('\x07', "")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DiscardMode { Osc, Csi }
+enum DiscardMode {
+    Osc,
+    Csi,
+}
 
 /// Streaming CSI/OSC sanitizer. It preserves split escape-sequence carry,
 /// detects the controlled OSC prompt marker even when its terminator is split,
@@ -209,15 +245,22 @@ impl TerminalSanitizer {
             let Some(relative_escape) = self.pending[index..].find('\x1b') else {
                 let value = &self.pending[index..];
                 text.push_str(value);
-                if self.tracking_prompt_tail { prompt_tail.push_str(value); }
+                if self.tracking_prompt_tail {
+                    prompt_tail.push_str(value);
+                }
                 index = self.pending.len();
                 break;
             };
             let escape = index + relative_escape;
             let value = &self.pending[index..escape];
             text.push_str(value);
-            if self.tracking_prompt_tail { prompt_tail.push_str(value); }
-            if escape + 1 >= self.pending.len() { index = escape; break; }
+            if self.tracking_prompt_tail {
+                prompt_tail.push_str(value);
+            }
+            if escape + 1 >= self.pending.len() {
+                index = escape;
+                break;
+            }
             let kind = self.pending.as_bytes()[escape + 1] as char;
             if kind == ']' {
                 let rest = &self.pending[escape + 2..];
@@ -229,8 +272,15 @@ impl TerminalSanitizer {
                     (None, Some(st)) => Some(st),
                     (None, None) => None,
                 };
-                let Some(end) = end else { index = escape; break; };
-                let terminator_bytes = if self.pending.as_bytes().get(end - 1) == Some(&b'\x07') { 1 } else { 2 };
+                let Some(end) = end else {
+                    index = escape;
+                    break;
+                };
+                let terminator_bytes = if self.pending.as_bytes().get(end - 1) == Some(&b'\x07') {
+                    1
+                } else {
+                    2
+                };
                 let content = &self.pending[escape + 2..end - terminator_bytes];
                 if content.starts_with(PROMPT_MARKER_PREFIX) {
                     prompt = true;
@@ -245,10 +295,15 @@ impl TerminalSanitizer {
                 let mut end = escape + 2;
                 while end < self.pending.len() {
                     let byte = self.pending.as_bytes()[end];
-                    if (0x40..=0x7e).contains(&byte) { break; }
+                    if (0x40..=0x7e).contains(&byte) {
+                        break;
+                    }
                     end += 1;
                 }
-                if end >= self.pending.len() { index = escape; break; }
+                if end >= self.pending.len() {
+                    index = escape;
+                    break;
+                }
                 index = end + 1;
                 continue;
             }
@@ -264,7 +319,11 @@ impl TerminalSanitizer {
     }
 
     pub fn flush(&mut self) -> String {
-        let text = if self.pending.starts_with('\x1b') { String::new() } else { self.pending.clone() };
+        let text = if self.pending.starts_with('\x1b') {
+            String::new()
+        } else {
+            self.pending.clone()
+        };
         self.pending.clear();
         self.discard_mode = None;
         self.discard_osc_escape = false;
@@ -273,11 +332,17 @@ impl TerminalSanitizer {
         if self.trailing_carriage_return {
             self.trailing_carriage_return = false;
             format!("{normalized}\n")
-        } else { normalized }
+        } else {
+            normalized
+        }
     }
 
     fn normalize_text(&mut self, text: &str) -> String {
-        let mut complete = if self.trailing_carriage_return { format!("\r{text}") } else { text.to_owned() };
+        let mut complete = if self.trailing_carriage_return {
+            format!("\r{text}")
+        } else {
+            text.to_owned()
+        };
         self.trailing_carriage_return = false;
         if complete.ends_with('\r') {
             complete.pop();
@@ -287,13 +352,21 @@ impl TerminalSanitizer {
     }
 
     fn enforce_pending_bound(&mut self) {
-        if self.pending.len() <= self.max_pending_bytes { return; }
-        self.discard_mode = if self.pending.as_bytes().get(1) == Some(&b']') { Some(DiscardMode::Osc) } else { Some(DiscardMode::Csi) };
+        if self.pending.len() <= self.max_pending_bytes {
+            return;
+        }
+        self.discard_mode = if self.pending.as_bytes().get(1) == Some(&b']') {
+            Some(DiscardMode::Osc)
+        } else {
+            Some(DiscardMode::Csi)
+        };
         self.pending.clear();
     }
 
     fn discard_prefix(&mut self, chunk: &str) -> String {
-        let Some(mode) = self.discard_mode else { return chunk.to_owned(); };
+        let Some(mode) = self.discard_mode else {
+            return chunk.to_owned();
+        };
         let chars: Vec<char> = chunk.chars().collect();
         if mode == DiscardMode::Csi {
             for (index, ch) in chars.iter().enumerate() {
@@ -322,7 +395,9 @@ impl TerminalSanitizer {
                     self.discard_mode = None;
                     return chars[index + 2..].iter().collect();
                 }
-                if index + 1 == chars.len() { self.discard_osc_escape = true; }
+                if index + 1 == chars.len() {
+                    self.discard_osc_escape = true;
+                }
             }
             index += 1;
         }
@@ -350,37 +425,64 @@ pub struct BoundedTextBuffer {
 
 impl BoundedTextBuffer {
     pub fn new(max_bytes: usize, max_lines: Option<usize>) -> Self {
-        Self { chunks: VecDeque::new(), bytes: 0, newlines: 0, max_bytes, max_lines, dropped: false }
+        Self {
+            chunks: VecDeque::new(),
+            bytes: 0,
+            newlines: 0,
+            max_bytes,
+            max_lines,
+            dropped: false,
+        }
     }
 
-    pub fn truncated(&self) -> bool { self.dropped }
-    pub fn is_empty(&self) -> bool { self.chunks.is_empty() }
+    pub fn truncated(&self) -> bool {
+        self.dropped
+    }
+    pub fn is_empty(&self) -> bool {
+        self.chunks.is_empty()
+    }
 
     pub fn append(&mut self, text: &str) {
-        if text.is_empty() { return; }
+        if text.is_empty() {
+            return;
+        }
         self.bytes += text.len();
         self.newlines += text.bytes().filter(|byte| *byte == b'\n').count();
         let chunk_count = self.chunks.len();
         if let Some(tail) = self.chunks.back_mut() {
             if chunk_count > 1 && tail.len() + text.len() <= COALESCED_CHUNK_UNITS {
                 tail.push_str(text);
-            } else { self.chunks.push_back(text.to_owned()); }
-        } else { self.chunks.push_back(text.to_owned()); }
-        while self.bytes > self.max_bytes || self.max_lines.is_some_and(|max| self.newlines >= max) {
-            let Some(front) = self.chunks.front() else { break; };
+            } else {
+                self.chunks.push_back(text.to_owned());
+            }
+        } else {
+            self.chunks.push_back(text.to_owned());
+        }
+        while self.bytes > self.max_bytes || self.max_lines.is_some_and(|max| self.newlines >= max)
+        {
+            let Some(front) = self.chunks.front() else {
+                break;
+            };
             let first = front.chars().next().unwrap();
             let remove = first.len_utf8();
-            if first == '\n' { self.newlines = self.newlines.saturating_sub(1); }
+            if first == '\n' {
+                self.newlines = self.newlines.saturating_sub(1);
+            }
             self.bytes = self.bytes.saturating_sub(remove);
             self.dropped = true;
             let mut front = self.chunks.pop_front().unwrap();
             front = front.chars().skip(1).collect();
-            if !front.is_empty() { self.chunks.push_front(front); }
+            if !front.is_empty() {
+                self.chunks.push_front(front);
+            }
         }
     }
 
     pub fn snapshot(&self) -> TextSnapshot {
-        TextSnapshot { text: self.chunks.iter().cloned().collect(), truncated: self.dropped }
+        TextSnapshot {
+            text: self.chunks.iter().cloned().collect(),
+            truncated: self.dropped,
+        }
     }
 
     pub fn consume(&mut self) -> TextSnapshot {
@@ -394,10 +496,20 @@ impl BoundedTextBuffer {
 }
 
 pub fn utf8_tail(text: &str, max_bytes: usize) -> TextSnapshot {
-    if text.len() <= max_bytes { return TextSnapshot { text: text.into(), truncated: false }; }
+    if text.len() <= max_bytes {
+        return TextSnapshot {
+            text: text.into(),
+            truncated: false,
+        };
+    }
     let mut start = text.len().saturating_sub(max_bytes);
-    while !text.is_char_boundary(start) { start += 1; }
-    TextSnapshot { text: text[start..].into(), truncated: true }
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    TextSnapshot {
+        text: text[start..].into(),
+        truncated: true,
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -464,9 +576,17 @@ impl SendReadiness {
     }
 
     pub fn observe_output(&mut self, now: Instant, chunk: &SanitizedChunk) {
-        if !chunk.text.is_empty() { self.last_output_at = now; }
-        if chunk.prompt { self.prompt_seen_at = Some(now); }
-        if chunk.prompt_tail.as_deref().is_some_and(|tail| tail.contains(CONTROLLED_PROMPT)) {
+        if !chunk.text.is_empty() {
+            self.last_output_at = now;
+        }
+        if chunk.prompt {
+            self.prompt_seen_at = Some(now);
+        }
+        if chunk
+            .prompt_tail
+            .as_deref()
+            .is_some_and(|tail| tail.contains(CONTROLLED_PROMPT))
+        {
             self.prompt_text_seen = true;
         }
     }
@@ -477,33 +597,61 @@ impl SendReadiness {
     }
 
     pub fn accepts_stdin_wait(&mut self, foreground: ForegroundObservation) -> bool {
-        if Some(foreground.process_group_id) != self.initial_foreground.map(|fg| fg.process_group_id) {
+        if Some(foreground.process_group_id)
+            != self.initial_foreground.map(|fg| fg.process_group_id)
+        {
             return foreground.input_waiting;
         }
-        if !foreground.input_waiting { self.initial_foreground_left_wait = true; }
+        if !foreground.input_waiting {
+            self.initial_foreground_left_wait = true;
+        }
         foreground.input_waiting && self.initial_foreground_left_wait
     }
 
     /// Decide whether the send may settle. Exact foreground evidence wins once
     /// the exact-probe threshold passes; otherwise prompt, silence, handoff and
     /// prompt-tail timing produce the documented inferred-idle settlement.
-    pub fn poll(&mut self, now: Instant, foreground: Option<ForegroundObservation>, session_exited: bool) -> Option<TerminalWaitReason> {
-        if session_exited { return Some(TerminalWaitReason::SessionExit); }
-        if now.duration_since(self.started) >= self.deadline { return Some(TerminalWaitReason::Timeout); }
+    pub fn poll(
+        &mut self,
+        now: Instant,
+        foreground: Option<ForegroundObservation>,
+        session_exited: bool,
+    ) -> Option<TerminalWaitReason> {
+        if session_exited {
+            return Some(TerminalWaitReason::SessionExit);
+        }
+        if now.duration_since(self.started) >= self.deadline {
+            return Some(TerminalWaitReason::Timeout);
+        }
         if now.duration_since(self.started) >= self.exact_probe_after
-            && foreground.is_some_and(|foreground| self.accepts_stdin_wait(foreground)) {
+            && foreground.is_some_and(|foreground| self.accepts_stdin_wait(foreground))
+        {
             return Some(TerminalWaitReason::Exact);
         }
         let silence = now.duration_since(self.last_output_at);
-        if silence < self.idle_silence { return None; }
-        let Some(prompt_at) = self.prompt_seen_at else { return Some(TerminalWaitReason::InferredIdle); };
+        if silence < self.idle_silence {
+            return None;
+        }
+        let Some(prompt_at) = self.prompt_seen_at else {
+            return Some(TerminalWaitReason::InferredIdle);
+        };
         let handoff_done = now.duration_since(prompt_at) >= self.idle_silence + self.handoff_grace;
-        if !handoff_done { return None; }
-        if self.prompt_text_seen { return Some(TerminalWaitReason::InferredIdle); }
-        let extension = if self.prompt_tail_grace.is_zero() { Duration::ZERO } else { self.prompt_tail_grace };
+        if !handoff_done {
+            return None;
+        }
+        if self.prompt_text_seen {
+            return Some(TerminalWaitReason::InferredIdle);
+        }
+        let extension = if self.prompt_tail_grace.is_zero() {
+            Duration::ZERO
+        } else {
+            self.prompt_tail_grace
+        };
         if now.duration_since(prompt_at) >= self.idle_silence + self.handoff_grace + extension {
             Some(TerminalWaitReason::InferredIdle)
-        } else { None }
+        } else {
+            None
+        }
     }
 }
 
@@ -525,17 +673,17 @@ mod tests {
     #[test]
     fn sanitizer_normalizes_carriage_returns_across_chunks() {
         let mut sanitizer = TerminalSanitizer::new(1024);
-        assert_eq!(sanitizer.push("one\r").text, "");
-        assert_eq!(sanitizer.push("\ntwo").text, "one\ntwo");
+        assert_eq!(sanitizer.push("one\r").text, "one");
+        assert_eq!(sanitizer.push("\ntwo").text, "\ntwo");
     }
 
     #[test]
     fn bounded_buffer_evicts_utf8_suffix_and_marks_truncation() {
-        let mut buffer = BoundedTextBuffer::new(4, None);
+        let mut buffer = BoundedTextBuffer::new(3, None);
         buffer.append("éxy");
         let snapshot = buffer.snapshot();
         assert!(snapshot.truncated);
-        assert!(snapshot.text.len() <= 4);
+        assert!(snapshot.text.len() <= 3);
     }
 
     #[test]

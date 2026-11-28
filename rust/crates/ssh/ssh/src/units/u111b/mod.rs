@@ -21,11 +21,15 @@ pub const SSH_ABSOLUTE_FRAME_LIMIT: usize = 64 * 1024 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProtocolError(pub String);
 impl fmt::Display for ProtocolError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
 }
 impl std::error::Error for ProtocolError {}
 type PResult<T> = Result<T, ProtocolError>;
-fn error(message: impl Into<String>) -> ProtocolError { ProtocolError(message.into()) }
+fn error(message: impl Into<String>) -> ProtocolError {
+    ProtocolError(message.into())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum RequestClass {
@@ -67,14 +71,19 @@ pub struct RequestBudget {
 
 impl RequestBudget {
     pub fn new(ordinary_limit: usize) -> Self {
-        Self { ordinary_limit, active: HashMap::new() }
+        Self {
+            ordinary_limit,
+            active: HashMap::new(),
+        }
     }
 
     pub fn admit(&mut self, method: &str) -> PResult<RequestClass> {
         let class = request_class(method);
         let limit = request_class_limit(class, self.ordinary_limit);
         let count = self.active.get(&class).copied().unwrap_or(0);
-        if count >= limit { return Err(error("SSH helper pending request limit reached")); }
+        if count >= limit {
+            return Err(error("SSH helper pending request limit reached"));
+        }
         self.active.insert(class, count + 1);
         Ok(class)
     }
@@ -82,11 +91,15 @@ impl RequestBudget {
     pub fn release(&mut self, class: RequestClass) {
         if let Some(count) = self.active.get_mut(&class) {
             *count = count.saturating_sub(1);
-            if *count == 0 { self.active.remove(&class); }
+            if *count == 0 {
+                self.active.remove(&class);
+            }
         }
     }
 
-    pub fn count(&self, class: RequestClass) -> usize { self.active.get(&class).copied().unwrap_or(0) }
+    pub fn count(&self, class: RequestClass) -> usize {
+        self.active.get(&class).copied().unwrap_or(0)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -100,10 +113,22 @@ pub struct RemoteErrorBody {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum SshFrame {
-    Request { id: String, method: String, params: Value },
-    Result { id: String, value: Value },
-    Error { id: String, error: RemoteErrorBody },
-    Cancel { id: String },
+    Request {
+        id: String,
+        method: String,
+        params: Value,
+    },
+    Result {
+        id: String,
+        value: Value,
+    },
+    Error {
+        id: String,
+        error: RemoteErrorBody,
+    },
+    Cancel {
+        id: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -112,7 +137,9 @@ pub struct RemoteOperationError {
     pub code: Option<String>,
 }
 impl fmt::Display for RemoteOperationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.message) }
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
 }
 impl std::error::Error for RemoteOperationError {}
 
@@ -124,14 +151,21 @@ fn valid_uuid(value: &str) -> bool {
         && parts[2].len() == 4
         && parts[3].len() == 4
         && parts[4].len() == 12
-        && value.bytes().all(|byte| byte.is_ascii_hexdigit() || byte == b'-')
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() || byte == b'-')
 }
 
 fn validate_frame(frame: &SshFrame) -> PResult<()> {
     let id = match frame {
-        SshFrame::Request { id, .. } | SshFrame::Result { id, .. } | SshFrame::Error { id, .. } | SshFrame::Cancel { id } => id,
+        SshFrame::Request { id, .. }
+        | SshFrame::Result { id, .. }
+        | SshFrame::Error { id, .. }
+        | SshFrame::Cancel { id } => id,
     };
-    if !valid_uuid(id) { return Err(error("SSH helper frame id must be a UUID")); }
+    if !valid_uuid(id) {
+        return Err(error("SSH helper frame id must be a UUID"));
+    }
     if let SshFrame::Request { method, .. } = frame {
         if method.is_empty() || method.bytes().any(|byte| byte == 0) {
             return Err(error("SSH helper method must be non-empty and NUL-free"));
@@ -144,7 +178,8 @@ fn validate_frame(frame: &SshFrame) -> PResult<()> {
 /// over the peer's configured bound is rejected before any byte is emitted.
 pub fn encode_frame(frame: &SshFrame, max_frame_bytes: usize) -> PResult<Vec<u8>> {
     validate_frame(frame)?;
-    let body = serde_json::to_vec(frame).map_err(|err| error(format!("SSH frame is not serializable: {err}")))?;
+    let body = serde_json::to_vec(frame)
+        .map_err(|err| error(format!("SSH frame is not serializable: {err}")))?;
     if body.is_empty() || body.len() > max_frame_bytes {
         return Err(error("SSH helper frame exceeds its byte limit"));
     }
@@ -165,19 +200,28 @@ pub struct FrameDecoder {
 
 impl FrameDecoder {
     pub fn new(max_frame_bytes: usize) -> Self {
-        Self { max_frame_bytes, bytes: Vec::new() }
+        Self {
+            max_frame_bytes,
+            bytes: Vec::new(),
+        }
     }
 
     pub fn push(&mut self, bytes: &[u8]) -> PResult<Vec<SshFrame>> {
         self.bytes.extend_from_slice(bytes);
         let mut frames = Vec::new();
         loop {
-            if self.bytes.len() < 4 { break; }
-            let size = u32::from_be_bytes([self.bytes[0], self.bytes[1], self.bytes[2], self.bytes[3]]) as usize;
+            if self.bytes.len() < 4 {
+                break;
+            }
+            let size =
+                u32::from_be_bytes([self.bytes[0], self.bytes[1], self.bytes[2], self.bytes[3]])
+                    as usize;
             if size == 0 || size > self.max_frame_bytes {
                 return Err(error("SSH helper sent an invalid frame length"));
             }
-            if self.bytes.len() < size + 4 { break; }
+            if self.bytes.len() < size + 4 {
+                break;
+            }
             let payload: Vec<u8> = self.bytes.drain(..size + 4).skip(4).collect();
             let frame: SshFrame = serde_json::from_slice(&payload)
                 .map_err(|_| error("SSH helper sent malformed frame JSON"))?;
@@ -188,8 +232,13 @@ impl FrameDecoder {
     }
 
     pub fn finish(self) -> PResult<()> {
-        if self.bytes.is_empty() { Ok(()) }
-        else { Err(error("SSH helper disconnected during a frame; outcome is unknown")) }
+        if self.bytes.is_empty() {
+            Ok(())
+        } else {
+            Err(error(
+                "SSH helper disconnected during a frame; outcome is unknown",
+            ))
+        }
     }
 }
 
@@ -198,7 +247,10 @@ impl FrameDecoder {
 pub fn response_outcome(frame: SshFrame) -> Option<Result<Value, RemoteOperationError>> {
     match frame {
         SshFrame::Result { value, .. } => Some(Ok(value)),
-        SshFrame::Error { error, .. } => Some(Err(RemoteOperationError { message: error.message, code: error.code })),
+        SshFrame::Error { error, .. } => Some(Err(RemoteOperationError {
+            message: error.message,
+            code: error.code,
+        })),
         _ => None,
     }
 }
@@ -206,21 +258,39 @@ pub fn response_outcome(frame: SshFrame) -> Option<Result<Value, RemoteOperation
 pub fn validate_remote_path(path: &str) -> PResult<()> {
     if path.len() < 1 || !path.starts_with('/') || path.contains('\0') {
         Err(error("expected an absolute POSIX path"))
-    } else { Ok(()) }
+    } else {
+        Ok(())
+    }
 }
 
 pub fn validate_hex_256(value: &str) -> PResult<()> {
-    if value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase()) { Ok(()) }
-    else { Err(error("expected a lowercase hexadecimal SHA-256 value")) }
+    if value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+    {
+        Ok(())
+    } else {
+        Err(error("expected a lowercase hexadecimal SHA-256 value"))
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum RemoteEntryType { File, Directory, Symlink, Other }
+pub enum RemoteEntryType {
+    File,
+    Directory,
+    Symlink,
+    Other,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum SandboxMode { ReadOnly, WorkspaceWrite, DangerFullAccess }
+pub enum SandboxMode {
+    ReadOnly,
+    WorkspaceWrite,
+    DangerFullAccess,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RemoteTarget {
@@ -230,7 +300,9 @@ pub struct RemoteTarget {
     pub display_path: String,
 }
 impl RemoteTarget {
-    pub fn validate(&self) -> PResult<()> { validate_remote_path(&self.target_key) }
+    pub fn validate(&self) -> PResult<()> {
+        validate_remote_path(&self.target_key)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -247,7 +319,10 @@ pub struct FilePolicy {
     pub mode: SandboxMode,
     #[serde(rename = "workspaceRoot")]
     pub workspace_root: String,
-    #[serde(rename = "additionalWritableRoots", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "additionalWritableRoots",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub additional_writable_roots: Option<Vec<String>>,
     #[serde(rename = "sessionId", skip_serializing_if = "Option::is_none")]
     pub session_id: Option<String>,
@@ -256,7 +331,9 @@ impl FilePolicy {
     pub fn validate(&self) -> PResult<()> {
         validate_remote_path(&self.workspace_root)?;
         if let Some(roots) = &self.additional_writable_roots {
-            for root in roots { validate_remote_path(root)?; }
+            for root in roots {
+                validate_remote_path(root)?;
+            }
         }
         Ok(())
     }
@@ -309,7 +386,11 @@ pub struct PatchHunkWire {
 }
 impl PatchHunkWire {
     pub fn validate(&self) -> PResult<()> {
-        if self.line_number == 0 { Err(error("patch hunk lineNumber must be positive")) } else { Ok(()) }
+        if self.line_number == 0 {
+            Err(error("patch hunk lineNumber must be positive"))
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -324,14 +405,21 @@ pub struct MoveOptionsWire {
     pub hunks: Option<Vec<PatchHunkWire>>,
     #[serde(rename = "expectedSource", skip_serializing_if = "Option::is_none")]
     pub expected_source: Option<VersionGuard>,
-    #[serde(rename = "expectedDestination", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "expectedDestination",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub expected_destination: Option<WriteIntentWire>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum MoveResultWire {
-    Complete { sourceBefore: Option<String>, destination: WriteResultWire, sourceDeleted: bool },
+    Complete {
+        sourceBefore: Option<String>,
+        destination: WriteResultWire,
+        sourceDeleted: bool,
+    },
     Partial {
         sourceBefore: Option<String>,
         destination: WriteResultWire,
@@ -406,13 +494,17 @@ impl SpawnRequestWire {
             return Err(error("spawn argv must be non-empty and NUL-free"));
         }
         validate_remote_path(&self.cwd)?;
-        if self.grace_ms == 0 { return Err(error("graceMs must be positive")); }
+        if self.grace_ms == 0 {
+            return Err(error("graceMs must be positive"));
+        }
         if self.stdio.is_some() == self.terminal.is_some() {
             return Err(error("select ordinary or terminal execution"));
         }
         if let Some(terminal) = &self.terminal {
             if terminal.terminal_type.is_empty() || terminal.rows == 0 || terminal.cols == 0 {
-                return Err(error("terminal type, rows, and cols must be non-empty positive values"));
+                return Err(error(
+                    "terminal type, rows, and cols must be non-empty positive values",
+                ));
             }
         }
         Ok(())
@@ -435,11 +527,19 @@ pub struct HelperHello {
 }
 impl HelperHello {
     pub fn validate(&self) -> PResult<()> {
-        if self.protocol != SSH_PROTOCOL_VERSION { return Err(error("SSH helper protocol version mismatch")); }
+        if self.protocol != SSH_PROTOCOL_VERSION {
+            return Err(error("SSH helper protocol version mismatch"));
+        }
         validate_hex_256(&self.hash)?;
-        if let Some(hash) = &self.bootstrap_hash { validate_hex_256(hash)?; }
-        if self.kind != "node-script" && self.kind != "executable" { return Err(error("unknown SSH helper kind")); }
-        if self.platform != "linux" && self.platform != "darwin" { return Err(error("unsupported SSH helper platform")); }
+        if let Some(hash) = &self.bootstrap_hash {
+            validate_hex_256(hash)?;
+        }
+        if self.kind != "node-script" && self.kind != "executable" {
+            return Err(error("unknown SSH helper kind"));
+        }
+        if self.platform != "linux" && self.platform != "darwin" {
+            return Err(error("unsupported SSH helper platform"));
+        }
         validate_remote_path(&self.executable)?;
         validate_remote_path(&self.root)?;
         validate_remote_path(&self.workspace)
@@ -493,9 +593,15 @@ pub struct TerminalActivity {
 impl TerminalActivity {
     pub fn validate(&self) -> PResult<()> {
         if !matches!(self.state.as_str(), "idle" | "busy" | "unknown") {
-            return Err(error("terminal activity state must be idle, busy, or unknown"));
+            return Err(error(
+                "terminal activity state must be idle, busy, or unknown",
+            ));
         }
-        if self.revision > 9_007_199_254_740_991 { return Err(error("terminal activity revision exceeds the safe integer range")); }
+        if self.revision > 9_007_199_254_740_991 {
+            return Err(error(
+                "terminal activity revision exceeds the safe integer range",
+            ));
+        }
         Ok(())
     }
 }
@@ -528,11 +634,17 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn id() -> String { "123e4567-e89b-42d3-a456-426614174000".into() }
+    fn id() -> String {
+        "123e4567-e89b-42d3-a456-426614174000".into()
+    }
 
     #[test]
     fn frames_round_trip_through_incremental_decoder() {
-        let frame = SshFrame::Request { id: id(), method: "heartbeat".into(), params: json!(null) };
+        let frame = SshFrame::Request {
+            id: id(),
+            method: "heartbeat".into(),
+            params: json!(null),
+        };
         let encoded = encode_frame(&frame, 1024).unwrap();
         let mut decoder = FrameDecoder::new(1024);
         assert!(decoder.push(&encoded[..3]).unwrap().is_empty());
@@ -560,8 +672,12 @@ mod tests {
     #[test]
     fn spawn_requires_exactly_one_execution_kind() {
         let spawn = SpawnRequestWire {
-            argv: vec!["/bin/sh".into()], cwd: "/tmp".into(), env: None, grace_ms: 1000,
-            stdio: None, terminal: None,
+            argv: vec!["/bin/sh".into()],
+            cwd: "/tmp".into(),
+            env: None,
+            grace_ms: 1000,
+            stdio: None,
+            terminal: None,
         };
         assert!(spawn.validate().is_err());
     }

@@ -47,7 +47,10 @@ fn diff_ops(before: &[&str], after: &[&str]) -> Vec<(Op, usize, usize)> {
     }
     let mut before_end = before.len();
     let mut after_end = after.len();
-    while before_end > prefix && after_end > prefix && before[before_end - 1] == after[after_end - 1] {
+    while before_end > prefix
+        && after_end > prefix
+        && before[before_end - 1] == after[after_end - 1]
+    {
         before_end -= 1;
         after_end -= 1;
     }

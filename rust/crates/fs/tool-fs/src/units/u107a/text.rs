@@ -365,7 +365,9 @@ pub fn parse_edit_args(
 
 pub fn format_edit_output(display_path: &str, replace_all: bool) -> String {
     if replace_all {
-        format!("The file {display_path} has been updated. All occurrences were successfully replaced.")
+        format!(
+            "The file {display_path} has been updated. All occurrences were successfully replaced."
+        )
     } else {
         format!("The file {display_path} has been updated successfully.")
     }

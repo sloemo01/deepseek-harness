@@ -229,7 +229,11 @@ pub trait PatchMutationBackend {
         hunks: &[PatchHunk],
         expected: Option<&FsVersion>,
     ) -> FsResult<dsh_fs_fs::EditOutcome>;
-    fn delete_file(&self, target: &FsTarget, expected: Option<&FsVersion>) -> FsResult<Option<String>>;
+    fn delete_file(
+        &self,
+        target: &FsTarget,
+        expected: Option<&FsVersion>,
+    ) -> FsResult<Option<String>>;
     fn move_file(
         &self,
         source: &FsTarget,
@@ -261,10 +265,14 @@ impl PatchMutationBackend for FileSystemPatchBackend<'_> {
         hunks: &[PatchHunk],
         expected: Option<&FsVersion>,
     ) -> FsResult<dsh_fs_fs::EditOutcome> {
-        let metadata = self
-            .fs
-            .stat(target)?
-            .ok_or_else(|| FsError::at(FsErrorCode::NotFound, "patch", &target.display_path, "not found"))?;
+        let metadata = self.fs.stat(target)?.ok_or_else(|| {
+            FsError::at(
+                FsErrorCode::NotFound,
+                "patch",
+                &target.display_path,
+                "not found",
+            )
+        })?;
         if expected.is_some_and(|expected| *expected != metadata.version) {
             return Err(FsError::at(
                 FsErrorCode::StaleVersion,
@@ -328,11 +336,19 @@ impl PatchMutationBackend for FileSystemPatchBackend<'_> {
         })
     }
 
-    fn delete_file(&self, target: &FsTarget, expected: Option<&FsVersion>) -> FsResult<Option<String>> {
-        let metadata = self
-            .fs
-            .stat(target)?
-            .ok_or_else(|| FsError::at(FsErrorCode::NotFound, "delete", &target.display_path, "not found"))?;
+    fn delete_file(
+        &self,
+        target: &FsTarget,
+        expected: Option<&FsVersion>,
+    ) -> FsResult<Option<String>> {
+        let metadata = self.fs.stat(target)?.ok_or_else(|| {
+            FsError::at(
+                FsErrorCode::NotFound,
+                "delete",
+                &target.display_path,
+                "not found",
+            )
+        })?;
         if metadata.kind != EntryKind::File {
             return Err(FsError::at(
                 FsErrorCode::NotRegularFile,
@@ -349,7 +365,11 @@ impl PatchMutationBackend for FileSystemPatchBackend<'_> {
                 "file changed since it was read",
             ));
         }
-        let before = self.fs.read_text(target).ok().map(|text| dsh_fs_fs::normalize_line_endings(&text));
+        let before = self
+            .fs
+            .read_text(target)
+            .ok()
+            .map(|text| dsh_fs_fs::normalize_line_endings(&text));
         std::fs::remove_file(&target.key)
             .map_err(|error| FsError::from_io("delete", &target.display_path, error))?;
         Ok(before)
@@ -362,10 +382,14 @@ impl PatchMutationBackend for FileSystemPatchBackend<'_> {
         hunks: &[PatchHunk],
         expected_source: Option<&FsVersion>,
     ) -> FsResult<MoveOutcome> {
-        let source_info = self
-            .fs
-            .stat(source)?
-            .ok_or_else(|| FsError::at(FsErrorCode::NotFound, "move", &source.display_path, "not found"))?;
+        let source_info = self.fs.stat(source)?.ok_or_else(|| {
+            FsError::at(
+                FsErrorCode::NotFound,
+                "move",
+                &source.display_path,
+                "not found",
+            )
+        })?;
         if expected_source.is_some_and(|expected| *expected != source_info.version) {
             return Err(FsError::at(
                 FsErrorCode::StaleVersion,
@@ -411,10 +435,17 @@ impl PatchMutationBackend for FileSystemPatchBackend<'_> {
 
 #[derive(Debug, Clone)]
 enum PlannedKind {
-    Add { content: String },
-    Update { hunks: Vec<PatchHunk> },
+    Add {
+        content: String,
+    },
+    Update {
+        hunks: Vec<PatchHunk>,
+    },
     Delete,
-    Move { destination: FsTarget, hunks: Vec<PatchHunk> },
+    Move {
+        destination: FsTarget,
+        hunks: Vec<PatchHunk>,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -466,7 +497,12 @@ fn resolve_operations(
         };
         let record_path = target.display_path.display().to_string();
         let (kind, destination_display) = match operation {
-            PatchOperation::Add { content, .. } => (PlannedKind::Add { content: content.clone() }, None),
+            PatchOperation::Add { content, .. } => (
+                PlannedKind::Add {
+                    content: content.clone(),
+                },
+                None,
+            ),
             PatchOperation::Delete { .. } => (PlannedKind::Delete, None),
             PatchOperation::Update { hunks, move_to, .. } => {
                 if let Some(move_to) = move_to {
@@ -497,7 +533,12 @@ fn resolve_operations(
                         }
                     }
                 } else {
-                    (PlannedKind::Update { hunks: hunks.clone() }, None)
+                    (
+                        PlannedKind::Update {
+                            hunks: hunks.clone(),
+                        },
+                        None,
+                    )
                 }
             }
         };
@@ -535,9 +576,7 @@ fn simulate_preflight(
     for operation in operations {
         let result: Result<(), PatchFailure> = (|| {
             if matches!(operation.kind, PlannedKind::Move { .. })
-                && operation
-                    .target
-                    .key
+                && operation.target.key
                     == match &operation.kind {
                         PlannedKind::Move { destination, .. } => destination.key.clone(),
                         _ => unreachable!(),
@@ -612,7 +651,11 @@ fn simulate_preflight(
                             code: "FS_NOT_FOUND".into(),
                             message: format!(
                                 "cannot {} \"{}\": not found",
-                                if matches!(operation.kind, PlannedKind::Move { .. }) { "move" } else { "update" },
+                                if matches!(operation.kind, PlannedKind::Move { .. }) {
+                                    "move"
+                                } else {
+                                    "update"
+                                },
                                 operation.target.display_path.display()
                             ),
                             hunk_line: None,
@@ -621,11 +664,13 @@ fn simulate_preflight(
                     let content = match state.content {
                         Some(content) => content,
                         None => {
-                            let text = fs.read_text(&operation.target).map_err(|error| PatchFailure {
-                                code: error.code.as_str().into(),
-                                message: error.to_string(),
-                                hunk_line: None,
-                            })?;
+                            let text =
+                                fs.read_text(&operation.target)
+                                    .map_err(|error| PatchFailure {
+                                        code: error.code.as_str().into(),
+                                        message: error.to_string(),
+                                        hunk_line: None,
+                                    })?;
                             if text.contains('\0') {
                                 return Err(PatchFailure {
                                     code: "FS_NOT_TEXT".into(),
@@ -645,7 +690,11 @@ fn simulate_preflight(
                             let first = failure.pattern.first().cloned().unwrap_or_default();
                             let mut chars = first.chars();
                             let preview: String = chars.by_ref().take(80).collect();
-                            let preview = if chars.next().is_some() { format!("{preview}…") } else { preview };
+                            let preview = if chars.next().is_some() {
+                                format!("{preview}…")
+                            } else {
+                                preview
+                            };
                             return Err(PatchFailure {
                                 code: "FS_PATCH_MISMATCH".into(),
                                 message: format!(
@@ -732,18 +781,16 @@ fn failure_outcome(
 
 fn mutation_targets(operation: &PlannedOperation) -> Vec<FsTarget> {
     match &operation.kind {
-        PlannedKind::Move { destination, .. } => vec![destination.clone(), operation.target.clone()],
+        PlannedKind::Move { destination, .. } => {
+            vec![destination.clone(), operation.target.clone()]
+        }
         _ => vec![operation.target.clone()],
     }
 }
 
 fn unchanged(fs: &dyn FileSystem, before: &[(FsTarget, Option<FsVersion>)]) -> bool {
     before.iter().all(|(target, version)| {
-        fs.stat(target)
-            .ok()
-            .flatten()
-            .map(|info| info.version)
-            == *version
+        fs.stat(target).ok().flatten().map(|info| info.version) == *version
     })
 }
 
@@ -797,34 +844,43 @@ pub fn execute_patch_report(
                 (target, version)
             })
             .collect();
-        let result: Result<(String, Option<Vec<PatchFileChange>>), FsError> = (|| {
-            match &operation.kind {
+        let result: Result<(String, Option<Vec<PatchFileChange>>), FsError> =
+            (|| match &operation.kind {
                 PlannedKind::Add { content } => {
                     let result = fs.write_text(&operation.target, content, None)?;
                     affected_paths.push(operation.target.key.display().to_string());
-                    Ok(("completed".into(), Some(vec![PatchFileChange {
-                        path: operation.target.key.display().to_string(),
-                        before: result.before,
-                        after: Some(result.after),
-                    }])))
+                    Ok((
+                        "completed".into(),
+                        Some(vec![PatchFileChange {
+                            path: operation.target.key.display().to_string(),
+                            before: result.before,
+                            after: Some(result.after),
+                        }]),
+                    ))
                 }
                 PlannedKind::Update { hunks } => {
                     let result = backend.patch_text(&operation.target, hunks, None)?;
                     affected_paths.push(operation.target.key.display().to_string());
-                    Ok(("completed".into(), Some(vec![PatchFileChange {
-                        path: operation.target.key.display().to_string(),
-                        before: Some(result.before),
-                        after: Some(result.after),
-                    }])))
+                    Ok((
+                        "completed".into(),
+                        Some(vec![PatchFileChange {
+                            path: operation.target.key.display().to_string(),
+                            before: Some(result.before),
+                            after: Some(result.after),
+                        }]),
+                    ))
                 }
                 PlannedKind::Delete => {
                     let before_text = backend.delete_file(&operation.target, None)?;
                     affected_paths.push(operation.target.key.display().to_string());
-                    Ok(("completed".into(), Some(vec![PatchFileChange {
-                        path: operation.target.key.display().to_string(),
-                        before: before_text,
-                        after: None,
-                    }])))
+                    Ok((
+                        "completed".into(),
+                        Some(vec![PatchFileChange {
+                            path: operation.target.key.display().to_string(),
+                            before: before_text,
+                            after: None,
+                        }]),
+                    ))
                 }
                 PlannedKind::Move { destination, hunks } => {
                     let result = backend.move_file(&operation.target, destination, hunks, None)?;
@@ -848,8 +904,7 @@ pub fn execute_patch_report(
                         Ok(("completed".into(), Some(changes)))
                     }
                 }
-            }
-        })();
+            })();
         match result {
             Ok((status, changes)) => {
                 outcomes[index] = PatchOperationOutcome {
@@ -862,7 +917,11 @@ pub fn execute_patch_report(
                 };
             }
             Err(error) => {
-                let status = if unchanged(fs, &before) { "failed" } else { "unknown" };
+                let status = if unchanged(fs, &before) {
+                    "failed"
+                } else {
+                    "unknown"
+                };
                 outcomes[index] = failure_outcome(operation, status, &error, None);
                 break;
             }

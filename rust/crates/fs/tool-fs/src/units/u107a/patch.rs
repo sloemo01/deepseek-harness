@@ -34,7 +34,11 @@ impl PatchParseError {
 
 impl fmt::Display for PatchParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Invalid patch at line {}: {}", self.line_number, self.reason)
+        write!(
+            f,
+            "Invalid patch at line {}: {}",
+            self.line_number, self.reason
+        )
     }
 }
 
@@ -161,10 +165,7 @@ fn new_hunk(line_number: usize) -> PatchHunk {
     }
 }
 
-fn ensure_update(
-    operations: &[PatchOperation],
-    line_number: usize,
-) -> Result<(), PatchParseError> {
+fn ensure_update(operations: &[PatchOperation], line_number: usize) -> Result<(), PatchParseError> {
     let Some(PatchOperation::Update {
         path,
         line_number: operation_line,
@@ -189,14 +190,8 @@ fn ensure_update(
     Ok(())
 }
 
-fn read_update(
-    operation: &mut PatchOperation,
-    line: &InputLine,
-) -> Result<(), PatchParseError> {
-    let PatchOperation::Update {
-        hunks, move_to, ..
-    } = operation
-    else {
+fn read_update(operation: &mut PatchOperation, line: &InputLine) -> Result<(), PatchParseError> {
+    let PatchOperation::Update { hunks, move_to, .. } = operation else {
         return Ok(());
     };
     let text = trim_end_ws(&line.text);
@@ -391,7 +386,10 @@ fn seek_sequence(lines: &[String], pattern: &[String], start: usize, eof: bool) 
     let last = lines.len() - pattern.len();
     let first = if eof { last } else { start };
     for pass in 0..4 {
-        let expected: Vec<String> = pattern.iter().map(|line| match_passes(line)[pass].clone()).collect();
+        let expected: Vec<String> = pattern
+            .iter()
+            .map(|line| match_passes(line)[pass].clone())
+            .collect();
         for index in first..=last {
             if expected.iter().enumerate().all(|(offset, line)| {
                 lines
@@ -566,8 +564,12 @@ pub struct PatchToolValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PatchExecutionReport {
-    Syntax { failure: PatchFailure },
-    Preflight { refusals: Vec<PatchRefusal> },
+    Syntax {
+        failure: PatchFailure,
+    },
+    Preflight {
+        refusals: Vec<PatchRefusal>,
+    },
     Commit {
         outcomes: Vec<PatchOperationOutcome>,
         affected_paths: Vec<String>,
@@ -629,7 +631,9 @@ pub fn patch_tool_value(report: PatchExecutionReport) -> Result<PatchToolValue, 
             if let Some(first) = outcomes.first() {
                 if first.status == "failed"
                     && first.changes.as_ref().is_none_or(Vec::is_empty)
-                    && outcomes[1..].iter().all(|outcome| outcome.status == "skipped")
+                    && outcomes[1..]
+                        .iter()
+                        .all(|outcome| outcome.status == "skipped")
                 {
                     return Err(refusal_error(&[PatchRefusal {
                         operation: first.operation.clone(),
@@ -677,7 +681,11 @@ fn completed_lines(operations: &[PatchOperationOutcome]) -> Vec<String> {
             };
             lines.push(format!(
                 "{marker} {}",
-                operation.operation.destination.as_ref().unwrap_or(&operation.operation.path)
+                operation
+                    .operation
+                    .destination
+                    .as_ref()
+                    .unwrap_or(&operation.operation.path)
             ));
         }
     }
@@ -736,7 +744,8 @@ pub fn render_patch(value: &PatchToolValue) -> String {
                 continue;
             }
             let destination = operation
-                .operation.destination
+                .operation
+                .destination
                 .as_ref()
                 .map_or(String::new(), |destination| format!(" -> {destination}"));
             lines.push(format!(
@@ -746,7 +755,10 @@ pub fn render_patch(value: &PatchToolValue) -> String {
             ));
             if status == "failed"
                 && operation.operation.kind == "move"
-                && operation.changes.as_ref().is_some_and(|changes| !changes.is_empty())
+                && operation
+                    .changes
+                    .as_ref()
+                    .is_some_and(|changes| !changes.is_empty())
             {
                 lines.push(format!(
                     "  destination {} was written; source {} remains",

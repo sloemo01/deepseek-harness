@@ -80,7 +80,11 @@ pub struct ImageReadImage {
     pub height: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    #[serde(rename = "originalDimensions", default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "originalDimensions",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
     pub original_dimensions: Option<ImageDimensions>,
 }
 
@@ -126,9 +130,15 @@ mod tests {
 
     #[test]
     fn sniffs_supported_signatures() {
-        assert_eq!(sniff_image_media_type(&[0xff, 0xd8, 0xff, 0]), Some(ImageMediaType::Jpeg));
+        assert_eq!(
+            sniff_image_media_type(&[0xff, 0xd8, 0xff, 0]),
+            Some(ImageMediaType::Jpeg)
+        );
         assert_eq!(sniff_image_media_type(b"GIF89a"), Some(ImageMediaType::Gif));
-        assert_eq!(sniff_image_media_type(b"RIFF\0\0\0\0WEBP"), Some(ImageMediaType::Webp));
+        assert_eq!(
+            sniff_image_media_type(b"RIFF\0\0\0\0WEBP"),
+            Some(ImageMediaType::Webp)
+        );
         assert_eq!(sniff_image_media_type(b"plain"), None);
     }
 }

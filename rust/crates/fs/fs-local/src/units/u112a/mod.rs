@@ -35,7 +35,12 @@ fn require_current_version(
     verb: &str,
 ) -> FsResult<FsInfo> {
     let info = provider.stat(target)?.ok_or_else(|| {
-        FsError::at(FsErrorCode::NotFound, verb, &target.display_path, "not found")
+        FsError::at(
+            FsErrorCode::NotFound,
+            verb,
+            &target.display_path,
+            "not found",
+        )
     })?;
     if info.kind != dsh_fs_fs::EntryKind::File {
         return Err(FsError::at(
@@ -104,12 +109,20 @@ pub struct ExactLocalFileSystem {
 
 impl ExactLocalFileSystem {
     pub fn new(cwd: &Path) -> FsResult<Self> {
-        Ok(Self { inner: create_local_file_system(cwd)? })
+        Ok(Self {
+            inner: create_local_file_system(cwd)?,
+        })
     }
 
-    pub fn inner(&self) -> &LocalFileSystem { &self.inner }
+    pub fn inner(&self) -> &LocalFileSystem {
+        &self.inner
+    }
 
-    pub fn delete_file(&self, target: &FsTarget, expected: Option<&FsVersion>) -> FsResult<Option<String>> {
+    pub fn delete_file(
+        &self,
+        target: &FsTarget,
+        expected: Option<&FsVersion>,
+    ) -> FsResult<Option<String>> {
         delete_local_file(&self.inner, target, expected)
     }
 
@@ -120,23 +133,49 @@ impl ExactLocalFileSystem {
         new_content: Option<&str>,
         expected_source: Option<&FsVersion>,
     ) -> FsResult<()> {
-        move_local_file(&self.inner, source, destination, new_content, expected_source)
+        move_local_file(
+            &self.inner,
+            source,
+            destination,
+            new_content,
+            expected_source,
+        )
     }
 }
 
 impl FileSystem for ExactLocalFileSystem {
-    fn resolve(&self, path: &Path) -> FsResult<FsTarget> { self.inner.resolve(path) }
-    fn stat(&self, target: &FsTarget) -> FsResult<Option<FsInfo>> { self.inner.stat(target) }
-    fn lstat(&self, path: &Path) -> FsResult<Option<FsInfo>> { self.inner.lstat(path) }
-    fn list_dir(&self, target: &FsTarget) -> FsResult<Vec<DirEntry>> { self.inner.list_dir(target) }
-    fn read_text(&self, target: &FsTarget) -> FsResult<String> { self.inner.read_text(target) }
+    fn resolve(&self, path: &Path) -> FsResult<FsTarget> {
+        self.inner.resolve(path)
+    }
+    fn stat(&self, target: &FsTarget) -> FsResult<Option<FsInfo>> {
+        self.inner.stat(target)
+    }
+    fn lstat(&self, path: &Path) -> FsResult<Option<FsInfo>> {
+        self.inner.lstat(path)
+    }
+    fn list_dir(&self, target: &FsTarget) -> FsResult<Vec<DirEntry>> {
+        self.inner.list_dir(target)
+    }
+    fn read_text(&self, target: &FsTarget) -> FsResult<String> {
+        self.inner.read_text(target)
+    }
     fn read_bytes(&self, target: &FsTarget, max_bytes: u64) -> FsResult<Vec<u8>> {
         self.inner.read_bytes(target, max_bytes)
     }
-    fn write_text(&self, target: &FsTarget, content: &str, intent: Option<WriteIntent<'_>>) -> FsResult<WriteOutcome> {
+    fn write_text(
+        &self,
+        target: &FsTarget,
+        content: &str,
+        intent: Option<WriteIntent<'_>>,
+    ) -> FsResult<WriteOutcome> {
         self.inner.write_text(target, content, intent)
     }
-    fn edit_text(&self, target: &FsTarget, edit: EditRequest<'_>, expected: Option<&FsVersion>) -> FsResult<EditOutcome> {
+    fn edit_text(
+        &self,
+        target: &FsTarget,
+        edit: EditRequest<'_>,
+        expected: Option<&FsVersion>,
+    ) -> FsResult<EditOutcome> {
         self.inner.edit_text(target, edit, expected)
     }
 }
@@ -152,7 +191,8 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let fs = create_local_file_system(&dir).unwrap();
         let source = fs.resolve(Path::new("a.txt")).unwrap();
-        fs.write_text(&source, "alpha\n", Some(WriteIntent::CreateIfAbsent)).unwrap();
+        fs.write_text(&source, "alpha\n", Some(WriteIntent::CreateIfAbsent))
+            .unwrap();
         let observed = fs.stat(&source).unwrap().unwrap().version;
         let destination = fs.resolve(Path::new("b.txt")).unwrap();
         move_local_file(&fs, &source, &destination, None, Some(&observed)).unwrap();
