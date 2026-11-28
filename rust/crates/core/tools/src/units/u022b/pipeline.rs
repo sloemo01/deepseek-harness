@@ -20,7 +20,7 @@ use super::contracts::{
     ApprovalOutcome, BoxFuture, ContentBlock, HarnessError, PostToolDecision, PreToolDecision,
     ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolErrorInfo, ToolExecutionInput,
     ToolExecutionMode, ToolExecutionResult, ToolExecutionToken, ToolGuardDenial, ToolRunContext,
-    ToolSignal, UserMessage, create_execution_token, tool_not_found_error, tool_output_error,
+    ToolSignal, create_execution_token, tool_not_found_error, tool_output_error,
 };
 use super::contracts::{FinalizeContentFn, ProjectContentFn, ToolDefinition};
 
