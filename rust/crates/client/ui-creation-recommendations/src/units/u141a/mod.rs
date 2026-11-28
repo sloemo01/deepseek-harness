@@ -1,5 +1,9 @@
 //! Creator action-card placement and command selection.
 
+mod copy;
+mod view;
+pub use view::{CreatorCard, CreatorDetails, Preference};
+
 pub const ACTION: &str = "create_personalized_page";
 pub const LOCALE: &str = "creationRecommendations";
 pub const INFO_DISMISSED_KEY: &str = "dsh.creation-recommendations.info-dismissed";
