@@ -1,0 +1,237 @@
+{
+  "lanes": [
+    {
+      "defects": [
+        {
+          "area": "visual parity",
+          "confidence": "high",
+          "dependencies": [],
+          "estimatedLaneSize": "large",
+          "evidence": [
+            "Direct user/orchestrator live visual comparison: current Rust shell looks different and bad; exact sidebar/header/hero/composer/terminal/disconnected defects reported"
+          ],
+          "id": "VIS-WEB-001",
+          "oraclePaths": [
+            "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+            "packages/client/ui-conversation/src/client/skeleton/DefaultConversationViews.tsx",
+            "packages/client/ui-conversation/src/client/contract/slots.ts",
+            "packages/client/ui-theme/src/client/assets.ts"
+          ],
+          "remediationScope": "Reproduce side-by-side against oracle; implement exact layout, proportions, iconography, typography, spacing, blank-session hero, workspace picker, sidebar geometry, responsive collapse, and composer border/placement for the Rust browser WebUI. No simplified shell.",
+          "rustPaths": [
+            "rust/crates/client/web/src/webclient/app.rs",
+            "rust/crates/client/web/src/webclient/styling.rs",
+            "rust/crates/client/web/src/webclient/composition.rs",
+            "rust/crates/client/web/src/composition.rs"
+          ],
+          "severity": "critical",
+          "title": "Browser first-run shell/sidebar/hero/composer visual mismatch",
+          "userImpact": "The Rust rewrite is recognizably different from the oracle product rather than pixel/behavior parity."
+        }
+      ],
+      "dependencies": [],
+      "estimatedLaneSize": "large",
+      "executionNotes": [
+        "Treat visual mismatch as a blocking parity defect. Compare side-by-side with the TypeScript/React oracle before marking fixed.",
+        "Capture exact oracle geometry/assets/fonts/locale/CSS behavior and reproduce the Rust mismatch before editing.",
+        "Preserve memory-bounded behavior; do not implement unbounded transcript/media/catalog state."
+      ],
+      "files": [
+        "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+        "packages/client/ui-conversation/src/client/skeleton/DefaultConversationViews.tsx",
+        "packages/client/ui-conversation/src/client/contract/slots.ts"
+      ],
+      "lane": "VP-001-web-first-run-shell",
+      "objective": "Repair browser WebUI first-run/sidebar/hero/composer shell to exact TypeScript/React visual parity",
+      "owningCratePaths": [
+        "rust/crates/client/web"
+      ],
+      "packages": [
+        {
+          "source": "packages/client/ui-conversation"
+        },
+        {
+          "source": "packages/client/ui-theme"
+        },
+        {
+          "source": "packages/client/ui-primitives"
+        }
+      ],
+      "phase": 0,
+      "recommendedFleet": "vm5"
+    },
+    {
+      "defects": [
+        {
+          "area": "visual parity",
+          "confidence": "high",
+          "dependencies": [],
+          "estimatedLaneSize": "large",
+          "evidence": [
+            "Direct user/orchestrator live visual comparison: current Rust shell looks different and bad; exact sidebar/header/hero/composer/terminal/disconnected defects reported"
+          ],
+          "id": "VIS-CHAT-001",
+          "oraclePaths": [
+            "packages/client/ui-chat/src/client/conversation-nodes/README.md",
+            "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+            "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx",
+            "packages/client/ui-chat/src/client/locale.ts"
+          ],
+          "remediationScope": "Compare oracle transcript and composer dock side-by-side; implement exact row spacing/typography/icons/action rows, Completed in elapsed footer variants, running elapsed indicator, StatsPills/ContextMeter compact/detailed dialog geometry and popover behavior in platform-neutral models plus Web render adapters.",
+          "rustPaths": [
+            "rust/crates/client/ui-chat/src/units/u115a",
+            "rust/crates/client/ui-chat/src/units/u126a",
+            "rust/crates/client/ui-conversation/src"
+          ],
+          "severity": "critical",
+          "title": "Transcript/elapsed/stats visual and popover mismatch",
+          "userImpact": "The Rust rewrite is recognizably different from the oracle product rather than pixel/behavior parity."
+        }
+      ],
+      "dependencies": [],
+      "estimatedLaneSize": "large",
+      "executionNotes": [
+        "Treat visual mismatch as a blocking parity defect. Compare side-by-side with the TypeScript/React oracle before marking fixed.",
+        "Capture exact oracle geometry/assets/fonts/locale/CSS behavior and reproduce the Rust mismatch before editing.",
+        "Preserve memory-bounded behavior; do not implement unbounded transcript/media/catalog state."
+      ],
+      "files": [
+        "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+        "packages/client/ui-chat/src/client/conversation-nodes/README.md",
+        "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx"
+      ],
+      "lane": "VP-002-transcript-elapsed-stats-visual",
+      "objective": "Repair transcript, elapsed completion, StatsPills, popovers, and chat geometry visual parity",
+      "owningCratePaths": [
+        "rust/crates/client/ui-chat",
+        "rust/crates/client/ui-conversation"
+      ],
+      "packages": [
+        {
+          "source": "packages/client/ui-chat"
+        },
+        {
+          "source": "packages/client/ui-conversation"
+        }
+      ],
+      "phase": 0,
+      "recommendedFleet": "vm5"
+    },
+    {
+      "defects": [
+        {
+          "area": "visual parity",
+          "confidence": "high",
+          "dependencies": [],
+          "estimatedLaneSize": "large",
+          "evidence": [
+            "Direct user/orchestrator live visual comparison: current Rust shell looks different and bad; exact sidebar/header/hero/composer/terminal/disconnected defects reported"
+          ],
+          "id": "VIS-GPUI-001",
+          "oraclePaths": [
+            "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+            "packages/client/ui-conversation/src/client/skeleton/DefaultConversationViews.tsx",
+            "packages/client/ui-theme/src/client/assets.ts",
+            "packages/client/ui-primitives/src/icons/artwork.ts"
+          ],
+          "remediationScope": "Fix exact live defects: vertical/clipped left navigation labels/glyphs, wrong sidebar proportions, placeholder # header icons, hero/composer geometry/spacing mismatch, large blank central canvas. Compare side-by-side with oracle and use exact icon/font/asset/locale/geometry contracts.",
+          "rustPaths": [
+            "rust/apps/dsh-gpui/src/main.rs",
+            "rust/crates/client/ui-layout/src",
+            "rust/crates/client/ui-primitives/src"
+          ],
+          "severity": "critical",
+          "title": "Native GPUI first-run/navigation/header/hero/composer pixel mismatch",
+          "userImpact": "The Rust rewrite is recognizably different from the oracle product rather than pixel/behavior parity."
+        }
+      ],
+      "dependencies": [],
+      "estimatedLaneSize": "large",
+      "executionNotes": [
+        "Treat visual mismatch as a blocking parity defect. Compare side-by-side with the TypeScript/React oracle before marking fixed.",
+        "Capture exact oracle geometry/assets/fonts/locale/CSS behavior and reproduce the Rust mismatch before editing.",
+        "Preserve memory-bounded behavior; do not implement unbounded transcript/media/catalog state."
+      ],
+      "files": [
+        "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+        "packages/client/ui-theme/src/client/assets.ts",
+        "packages/client/ui-primitives/src/icons/artwork.ts"
+      ],
+      "lane": "VP-003-gpui-first-run-pixel",
+      "objective": "Repair native GPUI first-run/navigation/header/hero/composer pixel parity defects",
+      "owningCratePaths": [
+        "rust/apps/dsh-gpui",
+        "rust/crates/client/ui-layout",
+        "rust/crates/client/ui-primitives"
+      ],
+      "packages": [
+        {
+          "source": "packages/client/ui-conversation"
+        },
+        {
+          "source": "packages/client/ui-theme"
+        },
+        {
+          "source": "packages/client/ui-primitives"
+        }
+      ],
+      "phase": 0,
+      "recommendedFleet": "vm5"
+    },
+    {
+      "defects": [
+        {
+          "area": "visual parity",
+          "confidence": "high",
+          "dependencies": [],
+          "estimatedLaneSize": "large",
+          "evidence": [
+            "Direct user/orchestrator live visual comparison: current Rust shell looks different and bad; exact sidebar/header/hero/composer/terminal/disconnected defects reported"
+          ],
+          "id": "VIS-GPUI-002",
+          "oraclePaths": [
+            "packages/client/ui-sidebar-terminal/src/client",
+            "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx"
+          ],
+          "remediationScope": "Reproduce No shells available large empty right split and red Disconnected state. Audit legacy desktop-host composition missing agents/sessions/llm/tools/systemPrompt/sessionProjections/loader/webServer services. Implement product-side service composition/wiring owned by vm5 and report exact externally owned vm4/backend blockers rather than hiding them; terminal panel behavior/geometry must match oracle.",
+          "rustPaths": [
+            "rust/apps/dsh-gpui/src/main.rs",
+            "rust/crates/client/ui-sidebar-terminal/src",
+            "rust/crates/api/session-controller/src"
+          ],
+          "severity": "critical",
+          "title": "GPUI terminal empty right split and disconnected backend composition",
+          "userImpact": "The Rust rewrite is recognizably different from the oracle product rather than pixel/behavior parity."
+        }
+      ],
+      "dependencies": [],
+      "estimatedLaneSize": "large",
+      "executionNotes": [
+        "Treat visual mismatch as a blocking parity defect. Compare side-by-side with the TypeScript/React oracle before marking fixed.",
+        "Capture exact oracle geometry/assets/fonts/locale/CSS behavior and reproduce the Rust mismatch before editing.",
+        "Preserve memory-bounded behavior; do not implement unbounded transcript/media/catalog state."
+      ],
+      "files": [
+        "packages/client/ui-sidebar-terminal/src/client/index.ts",
+        "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx"
+      ],
+      "lane": "VP-004-gpui-terminal-backend-services",
+      "objective": "Repair GPUI terminal panel and disconnected backend-service composition surface",
+      "owningCratePaths": [
+        "rust/apps/dsh-gpui",
+        "rust/crates/client/ui-sidebar-terminal",
+        "rust/crates/api/session-controller"
+      ],
+      "packages": [
+        {
+          "source": "packages/client/ui-sidebar-terminal"
+        },
+        {
+          "source": "packages/client/ui-conversation"
+        }
+      ],
+      "phase": 0,
+      "recommendedFleet": "vm5"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VP-001-web-first-run-shell",
+  "file_count": 3,
+  "files": [
+    "packages/client/ui-conversation/src/client/contract/slots.ts",
+    "packages/client/ui-conversation/src/client/skeleton/ConversationSession.tsx",
+    "packages/client/ui-conversation/src/client/skeleton/DefaultConversationViews.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

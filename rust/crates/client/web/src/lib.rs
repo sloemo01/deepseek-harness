@@ -5,6 +5,8 @@
 //! layout with idiomatic crate modules after the behavior is available.
 
 pub mod boot_adapter;
+#[cfg(target_arch = "wasm32")]
+pub mod browser_app;
 pub mod chat_composition;
 pub mod composition;
 pub mod manifest;
