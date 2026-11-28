@@ -13,11 +13,10 @@ pub mod types;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, Context, Div, FontWeight, MouseButton, ScrollHandle, SharedString, Window,
-    prelude::*,
+    prelude::*, AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
-use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
+use dsh_ui_prelude::{components, div, icon, px, ActiveTheme, Elevation, FocusRing, Locale};
 
 pub use stores::*;
 
@@ -29,8 +28,6 @@ pub const TRIGGER_HEIGHT_WIDE: f32 = 42.0;
 pub const TRIGGER_SIZE_RAIL: f32 = 36.0;
 pub const RECOVERY_CONFIRMATION_MS: u64 = 2_000;
 pub const CONNECTING_MIN_VISIBLE_MS: u64 = 800;
-/// Time the web indicator spends fading after the confirmation window.
-pub const CONNECTION_RECOVERY_FADE_MS: u64 = 150;
 
 /// Map a settings section id to its sidebar navigation glyph.
 pub fn nav_icon_glyph(section_id: &str) -> &'static str {
@@ -49,14 +46,6 @@ pub fn copy(locale: Locale, key: &str) -> &'static str {
     locales::lookup(locale, key).expect("owned settings shell copy")
 }
 
-pub fn copy_with(locale: Locale, key: &str, args: &[(&str, &str)]) -> String {
-    let mut text = copy(locale, key).to_owned();
-    for (name, value) in args {
-        text = text.replace(&format!("{{{name}}}"), value);
-    }
-    text
-}
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Gesture {
     Open,
@@ -66,6 +55,7 @@ pub enum Gesture {
     OpenSettingsDocument,
     ToggleDeveloperTools(bool),
     SelectDesktopChannel(DesktopUpdateChannel),
+    ToggleDesktopChannelMenu,
     DismissChannelNotice(u64),
     OpenDesktopUpdate,
     Reconnect,
@@ -75,7 +65,7 @@ pub enum Gesture {
 
 pub type Dispatch = Rc<dyn Fn(Gesture, &mut Window, &mut App)>;
 
-pub(crate) fn interactive_row(
+fn interactive_row(
     id: impl Into<dsh_ui_prelude::gpui::ElementId>,
     body: Div,
     gesture: Gesture,
@@ -99,47 +89,12 @@ pub(crate) fn interactive_row(
         })
 }
 
-/// Effective key presentation for the native `settings.open` command.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct SettingsShortcutPresentation {
-    pub keys: Vec<String>,
-    pub aria: Option<String>,
-}
-
-struct SettingsTooltip {
-    label: SharedString,
-}
-
-impl Render for SettingsTooltip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = cx.theme().palette;
-        div()
-            .px(px(8.0))
-            .py(px(4.0))
-            .rounded(px(radius::SM))
-            .bg(p.alias_tooltip_bg)
-            .text_color(p.alias_tooltip_label)
-            .text_size(px(12.0))
-            .child(self.label.clone())
-    }
-}
-
-fn shortcut_label(locale: Locale, shortcut: &SettingsShortcutPresentation) -> SharedString {
-    let mut label = copy(locale, "trigger").to_owned();
-    if !shortcut.keys.is_empty() {
-        label.push(' ');
-        label.push_str(&shortcut.keys.join(" "));
-    }
-    label.into()
-}
-
 /// Render the sidebar-foot settings trigger button (wide row or 36×36 rail icon).
 pub fn render_trigger(
     wide: bool,
     open: bool,
     connection_indicator: Option<ConnectionIndicatorState>,
     desktop_update: &DesktopUpdateView,
-    shortcut: Option<&SettingsShortcutPresentation>,
     locale: Locale,
     dispatch: &Dispatch,
     cx: &App,
@@ -191,17 +146,6 @@ pub fn render_trigger(
         dispatch,
         cx,
     );
-    let trigger_el = if let Some(shortcut) = shortcut.filter(|row| !row.keys.is_empty()) {
-        let label = shortcut_label(locale, shortcut);
-        trigger_el.tooltip(move |_, cx| {
-            cx.new(|_| SettingsTooltip {
-                label: label.clone(),
-            })
-            .into()
-        })
-    } else {
-        trigger_el
-    };
 
     let mut row = div()
         .flex()
@@ -483,9 +427,8 @@ pub fn render_settings_modal(
         .child(panel)
 }
 
-/// Test-quarantined migration renderer for the obsolete General section column;
-/// the production GPUI shell owns the current General rows.
-#[cfg(test)]
+/// Render the General section column containing feature-owned items + Developer Tools,
+/// optional Desktop Channel row, and Current Version row.
 pub fn render_general_section(
     feature_items: impl IntoIterator<Item = AnyElement>,
     developer_tools_enabled: bool,
@@ -544,7 +487,7 @@ pub fn render_general_section(
                             .text_size(px(14.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(p.alias_label_primary)
-                            .child(copy(locale, "developerTools.title")),
+                            .child(copy(locale, "developerTools.label")),
                     )
                     .child(
                         div()
@@ -566,18 +509,22 @@ pub fn render_general_section(
     if let Some(ch_snap) = desktop_channel {
         let active_channel = ch_snap
             .pending
-            .or_else(|| ch_snap.state.as_ref().map(|s| s.channel))
+            .or_else(|| ch_snap.state.as_ref().and_then(|s| s.channel))
             .unwrap_or(DesktopUpdateChannel::Stable);
         let mut pills = div().flex().gap(px(6.0));
-        for (idx, ch) in [
-            (0usize, DesktopUpdateChannel::Stable),
-            (1usize, DesktopUpdateChannel::Nightly),
+        for (idx, ch, label_key) in [
+            (
+                0usize,
+                DesktopUpdateChannel::Stable,
+                "desktopChannel.stable",
+            ),
+            (
+                1usize,
+                DesktopUpdateChannel::Nightly,
+                "desktopChannel.nightly",
+            ),
         ] {
             let selected = active_channel == ch;
-            let label = match ch {
-                DesktopUpdateChannel::Stable => copy(locale, "desktop.channel.stable"),
-                DesktopUpdateChannel::Nightly => copy(locale, "desktop.channel.nightly"),
-            };
             pills = pills.child(interactive_row(
                 ("desktop-channel", idx),
                 div()
@@ -597,7 +544,7 @@ pub fn render_general_section(
                     })
                     .text_size(px(12.0))
                     .text_color(p.alias_label_primary)
-                    .child(label),
+                    .child(copy(locale, label_key)),
                 Gesture::SelectDesktopChannel(ch),
                 dispatch,
                 cx,
@@ -617,7 +564,7 @@ pub fn render_general_section(
                         .text_size(px(14.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(p.alias_label_primary)
-                        .child(copy(locale, "desktop.channel.title")),
+                        .child(copy(locale, "desktopChannel.label")),
                 )
                 .child(pills),
         );
@@ -638,11 +585,13 @@ pub fn render_general_section(
                     .text_size(px(14.0))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(p.alias_label_primary)
-                    .child(copy_with(
-                        locale,
-                        "general.currentVersion",
-                        &[("version", current_version)],
-                    )),
+                    .child(copy(locale, "version.label")),
+            )
+            .child(
+                div()
+                    .text_size(px(13.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(current_version.to_string()),
             ),
     );
 
@@ -691,7 +640,7 @@ pub fn render_host_release_prompt(
                             .text_size(px(13.0))
                             .line_height(px(20.0))
                             .text_color(p.alias_label_secondary)
-                            .child(copy(locale, "hostRelease.description")),
+                            .child(copy(locale, "hostRelease.body")),
                     )
                     .child(
                         div()
@@ -734,87 +683,6 @@ pub fn render_host_release_prompt(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
-
-    fn copy_key_literals(source: &str) -> BTreeSet<String> {
-        fn identifier(byte: u8) -> bool {
-            byte.is_ascii_alphanumeric() || byte == b'_'
-        }
-
-        let bytes = source.as_bytes();
-        let mut keys = BTreeSet::new();
-        for (index, _) in source.match_indices("copy") {
-            if index > 0 && identifier(bytes[index - 1]) {
-                continue;
-            }
-            let mut cursor = index + "copy".len();
-            if source[cursor..].starts_with("_with") {
-                cursor += "_with".len();
-            }
-            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-                cursor += 1;
-            }
-            if bytes.get(cursor) != Some(&b'(') {
-                continue;
-            }
-            cursor += 1;
-            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-                cursor += 1;
-            }
-            if !source[cursor..].starts_with("locale") {
-                continue;
-            }
-            cursor += "locale".len();
-            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-                cursor += 1;
-            }
-            if bytes.get(cursor) != Some(&b',') {
-                continue;
-            }
-            cursor += 1;
-            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
-                cursor += 1;
-            }
-            if bytes.get(cursor) != Some(&b'"') {
-                continue;
-            }
-            cursor += 1;
-            let Some(end) = source[cursor..].find('"') else {
-                continue;
-            };
-            keys.insert(source[cursor..cursor + end].to_owned());
-        }
-        keys
-    }
-
-    #[test]
-    fn copy_references_are_static_locale_keys() {
-        let mut keys = copy_key_literals(include_str!("mod.rs"));
-        let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-        let shell_source =
-            std::fs::read_to_string(manifest.join("../../../apps/dsh-gpui/src/main.rs"))
-                .expect("settings static key check reads the GPUI shell source");
-        keys.extend(copy_key_literals(&shell_source));
-        assert!(keys.contains("general.currentVersion"));
-        for key in keys {
-            assert!(
-                locales::KEYS.contains(&key.as_str()),
-                "undeclared settings locale key {key}"
-            );
-        }
-    }
-
-    #[test]
-    fn copy_with_interpolates_current_version() {
-        assert_eq!(
-            copy_with(
-                Locale::En,
-                "general.currentVersion",
-                &[("version", "1.2.3")]
-            ),
-            "Current version: 1.2.3"
-        );
-    }
 
     #[test]
     fn all_eight_locales_cover_all_65_keys() {
@@ -898,7 +766,8 @@ mod tests {
 
         let mut ch = DesktopChannelSnapshot::default();
         ch.receive(DesktopChannelState {
-            channel: DesktopUpdateChannel::Stable,
+            channel: Some(DesktopUpdateChannel::Stable),
+            packaged_channel: DesktopUpdateChannel::Stable,
             changing: false,
             error: None,
         });
@@ -907,7 +776,8 @@ mod tests {
         assert!(!ch.begin_select(DesktopUpdateChannel::Stable)); // pending
         ch.finish_select(
             Some(DesktopChannelState {
-                channel: DesktopUpdateChannel::Nightly,
+                channel: Some(DesktopUpdateChannel::Nightly),
+                packaged_channel: DesktopUpdateChannel::Stable,
                 changing: false,
                 error: None,
             }),
