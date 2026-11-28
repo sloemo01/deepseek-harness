@@ -420,6 +420,59 @@ mod tests {
     }
 
     #[test]
+    fn projections_preserve_oracle_key_order() {
+        // `preserve_order` serialization must emit the oracle's object literal
+        // key order byte-for-byte: it is the wire shape the model consumes.
+        let value = query_service_api(Some("tools"), service_api()).unwrap();
+        let keys: Vec<&str> = value
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(keys, ["mode", "service", "referencedTypes"]);
+        let service_keys: Vec<&str> = value["service"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(service_keys, ["key", "description", "access", "methods"]);
+        let access_keys: Vec<&str> = value["service"]["access"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(access_keys, ["optional", "hardDependency"]);
+        let method_keys: Vec<&str> = value["service"]["methods"][0]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(method_keys.first(), Some(&"signature"));
+        let event = query_event_api(Some("agent/status"), event_api()).unwrap();
+        let event_keys: Vec<&str> = event
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(event_keys, ["mode", "event", "referencedTypes"]);
+        let inner_keys: Vec<&str> = event["event"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            inner_keys,
+            ["name", "description", "mode", "signature", "parameters"]
+        );
+    }
+
+    #[test]
     fn type_matching_uses_word_boundaries() {
         assert!(contains_word("x: ShellRunResult", "ShellRunResult"));
         assert!(!contains_word("ShellRunResultExtra", "ShellRunResult"));
