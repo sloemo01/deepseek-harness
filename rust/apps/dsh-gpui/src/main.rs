@@ -649,7 +649,7 @@ fn install_session_runtime(
 
     let weak = entity.downgrade();
     let ready_reference = Arc::clone(&reference);
-    let task = cx.spawn(async move |_, cx| match ready_reference.ready().await {
+    let task = cx.spawn(async move |cx| match ready_reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial_window = source.snapshot();
@@ -679,7 +679,7 @@ fn install_session_runtime(
 
             let session = binding.session.clone();
             let watched_session_id = session_id.clone();
-            cx.spawn(async move |_, cx| {
+            cx.spawn(async move |cx| {
                 // Coalesce synchronous event/projection publication into one
                 // bounded notification. The latest window is reread once per
                 // generation instead of cloning it on a fixed polling timer.
@@ -2912,7 +2912,7 @@ impl HarnessShell {
                 let controller = agent_preset_seat_controller.clone();
                 Rc::new(move |_: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
-                    cx.spawn(async move |_, _| {
+                    cx.spawn(async move |_| {
                         controller.load().await;
                     })
                     .detach();
@@ -2929,7 +2929,7 @@ impl HarnessShell {
                     let coding_tools = coding_tools.clone();
                     let current_session = current_session.clone();
                     let id = id.to_owned();
-                    cx.spawn(async move |_, _| {
+                    cx.spawn(async move |_| {
                         let bound = current_session.borrow().is_some();
                         let from = controller.store().snapshot().current.clone();
                         let outcome = controller.select(&id).await;
@@ -3008,7 +3008,7 @@ impl HarnessShell {
                 let controller = controller.clone();
                 Rc::new(move |_: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
-                    cx.spawn(async move |_, _| {
+                    cx.spawn(async move |_| {
                         controller.load().await;
                     })
                     .detach();
@@ -3019,7 +3019,7 @@ impl HarnessShell {
                 Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
                     let id = id.to_owned();
-                    cx.spawn(async move |_, _| {
+                    cx.spawn(async move |_| {
                         controller.view(&id).await;
                     })
                     .detach();
@@ -3042,7 +3042,7 @@ impl HarnessShell {
                     let roster = roster.clone();
                     let form = form.clone();
                     let id = id.to_owned();
-                    cx.spawn(async move |_, _| {
+                    cx.spawn(async move |_| {
                         let sync = seat.blank_session_id().map(|expected| {
                             Rc::new(move |selected: String| {
                                 let seat = seat.clone();
@@ -3418,6 +3418,7 @@ impl HarnessShell {
             }))
         };
         let mut this = Self {
+            agent_presets: None,
             sidebar_open,
             sidebar_state,
             sidebar_panels,
@@ -3480,7 +3481,6 @@ impl HarnessShell {
             settings_account_section: None,
             _browser_settings_report: browser_settings_report,
             models_section,
-            browser_settings_report,
             account_ui,
             account_watch: None,
             notification_client,
@@ -3634,7 +3634,6 @@ impl HarnessShell {
                 session_rename_events,
                 archive_confirm_events,
                 workspace_toast_events,
-                rename_events,
                 runtime_subscription,
                 terminal_shutdown,
                 files_events,
@@ -4102,7 +4101,7 @@ impl HarnessShell {
                         && (self.settings_values.contains_key(&ns)
                             || self.settings_values.len() < 128)
                     {
-                        self.settings_values.insert(ns.clone(), value);
+                        self.settings_values.insert(ns.clone(), value.clone());
                         if ns == "locale" {
                             self.adopt_locale_preference(cx);
                         } else if ns == "ui-theme" {
@@ -7680,7 +7679,14 @@ impl HarnessShell {
             {
                 Ok(child_id) => {
                     let _ = cx.update(|cx| {
-                        install_session_runtime(runtime_entity, sessions, terminals, child_id, cx)
+                        install_session_runtime(
+                            runtime_entity,
+                            sessions,
+                            terminals,
+                            child_id,
+                            None,
+                            cx,
+                        )
                     });
                 }
                 Err(error) => {
@@ -7709,9 +7715,6 @@ impl HarnessShell {
         &mut self,
         workspace_id: String,
         anchor: Option<String>,
-        workspace_snapshot: &workspace_api::WorkspaceSnapshot,
-        sessions: &api::SessionListState,
-        active_session_id: Option<&api::SessionId>,
         cx: &mut Context<Self>,
     ) {
         let Some(workspaces) = self.runtime.read(cx).workspaces.clone() else {
@@ -7959,7 +7962,7 @@ impl HarnessShell {
         current_title: &str,
         cx: &mut Context<Self>,
     ) {
-        self.session_rename.update(cx, |dialog, cx| {
+        self.session_rename_dialog.update(cx, |dialog, cx| {
             dialog.open(
                 &SessionRenameTarget {
                     session_id: session_id.to_owned(),
@@ -8842,7 +8845,7 @@ impl HarnessShell {
                         .copied()
                         .unwrap_or("personalization-outline");
                     icon(panel_icon)
-                        .size(f32::from(request.size))
+                        .size(request.size as f32)
                         .color(if request.active {
                             p.alias_brand_primary
                         } else {
@@ -9124,7 +9127,7 @@ impl HarnessShell {
                                 .child(self.workspace_browser.clone()),
                         ),
                 )
-                .child(self.settings_trigger(true, window, cx))
+                .child(self.settings_trigger(true, cx))
         } else {
             div()
                 .flex()
@@ -9145,7 +9148,7 @@ impl HarnessShell {
                 .child(self.new_session_button(false, cx))
                 .child(self.panel_navigation(false, window, cx))
                 .child(div().flex_1())
-                .child(self.settings_trigger(false, window, cx))
+                .child(self.settings_trigger(false, cx))
         };
         root.child(content)
     }
@@ -9555,8 +9558,8 @@ impl HarnessShell {
                             this.child(
                                 div()
                                     .absolute()
-                                    .left(px(8.0 + f32::from(cursor_col) * terminal_cell_width))
-                                    .top(px(8.0 + f32::from(cursor_row) * terminal_line_height))
+                                    .left(px(8.0 + cursor_col as f32 * terminal_cell_width))
+                                    .top(px(8.0 + cursor_row as f32 * terminal_line_height))
                                     .w(px(terminal_cell_width.max(4.0)))
                                     .h(px((terminal_line_height - 1.0).max(4.0)))
                                     .rounded(px(1.0))
@@ -9760,7 +9763,7 @@ impl HarnessShell {
         if !self.remote_connection_available
             || rows
                 .iter()
-                .any(|row| row.id.as_ref() == "remote-connection")
+                .any(|row| row.id.as_str() == "remote-connection")
         {
             return rows;
         }
@@ -11328,32 +11331,6 @@ impl HarnessShell {
             )
     }
 
-    /// Composer-dock statistics readings: every figure rides the durable
-    /// whole-log projections, with the window-scoped fold as the exact oracle
-    /// fallback while no `sessionStats` value is served.
-    fn stat_pill_models(&self, cx: &App) -> (Option<StatPillModel>, Option<StatPillModel>) {
-        let runtime = self.runtime.read(cx);
-        let Some(session) = runtime.session.clone() else {
-            return (None, None);
-        };
-        let mode = self
-            .setting("chat", "performanceUsage")
-            .and_then(Value::as_str)
-            .and_then(PerformanceUsageMode::parse)
-            .unwrap_or_default();
-        let locale = cx
-            .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale());
-        let stats = session_stats_projection(|key| session.projections.get(key))
-            .map(WindowStats::from)
-            .unwrap_or(runtime.window_stats);
-        let usage = token_usage_projection(|key| session.projections.get(key));
-        (
-            activity_pill_model(stats, mode, locale),
-            usage_pill_model(usage.as_ref(), mode, locale),
-        )
-    }
-
     fn composer(
         &mut self,
         hero: bool,
@@ -11514,7 +11491,7 @@ impl HarnessShell {
         root
     }
 
-    fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn terminal_header_button(&self, cx: &mut Context<Self>) -> gpui::AnyElement {
         let p = cx.theme().palette;
         let label = terminal_copy(cx, "title", &[]);
         div()
@@ -11533,10 +11510,11 @@ impl HarnessShell {
                 }),
             )
             .child(icon("code-outline").size(16.0).color(p.alias_label_primary))
+            .into_any_element()
     }
 
     fn conversation(
-        &self,
+        &mut self,
         column: f32,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -11546,9 +11524,30 @@ impl HarnessShell {
         let platform = theme.platform;
         let typography = theme.typography.clone();
         let terminal_header_button = self.terminal_header_button(cx);
-        let runtime_state = self.runtime.read(cx);
-        let snapshot = runtime_state.snapshot();
-        let runtime_error = runtime_state.error.clone();
+        let (
+            snapshot,
+            runtime_error,
+            turn_statuses,
+            session_running,
+            running_turn_start_ms,
+            compaction_session,
+            compaction_available,
+        ) = {
+            let runtime_state = self.runtime.read(cx);
+            (
+                runtime_state.snapshot(),
+                runtime_state.error.clone(),
+                runtime_state.turn_statuses.clone(),
+                runtime_state
+                    .session
+                    .as_ref()
+                    .map(|session| session.snapshot().running)
+                    .unwrap_or(false),
+                runtime_state.running_turn_start_ms,
+                runtime_state.active_session_id.clone(),
+                runtime_state.session_client.is_some() && runtime_state.sessions.is_some(),
+            )
+        };
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
@@ -11588,10 +11587,10 @@ impl HarnessShell {
             })
             .detach();
         }
-        let chat_language = cx
+        let chat_locale = cx
             .try_global::<Catalog>()
-            .map_or(Locale::En, |catalog| catalog.locale())
-            .code();
+            .map_or(Locale::En, |catalog| catalog.locale());
+        let chat_language = chat_locale.code();
         let right_expanded = self.right_sidebar.read(cx).controller.is_expanded();
         let clearance = if self.sidebar_open {
             0.0
@@ -11729,8 +11728,7 @@ impl HarnessShell {
             let width = conv::chat_content_width(column);
             let mut transcript_rows = Vec::new();
             let mut resident_bytes = 0usize;
-            let mut terminal_rows =
-                completed_turn_rows(&runtime_state.turn_statuses, chat_language);
+            let mut terminal_rows = completed_turn_rows(&turn_statuses, chat_locale);
             for row in &mut terminal_rows {
                 if let Row::TurnStatus { seq, .. } = row {
                     *seq *= 1024;
@@ -11748,22 +11746,19 @@ impl HarnessShell {
                 | Row::Reasoning { seq, .. }
                 | Row::Process { seq, .. }
                 | Row::Tool { seq, .. }
+                | Row::Compaction { seq, .. }
+                | Row::Command { seq, .. }
                 | Row::Notice { seq, .. }
                 | Row::Error { seq, .. }
                 | Row::TurnStatus { seq, .. }
                 | Row::TurnTail { seq, .. } => *seq,
                 Row::RunningStatus { .. } => 0,
             });
-            let session_running = runtime_state
-                .session
-                .as_ref()
-                .map(|session| session.snapshot().running)
-                .unwrap_or(false);
-            if session_running || runtime_state.running_turn_start_ms.is_some() {
+            if session_running || running_turn_start_ms.is_some() {
                 visible_rows.push(Row::RunningStatus {
-                    start_time_ms: runtime_state.running_turn_start_ms,
+                    start_time_ms: running_turn_start_ms,
                     now_ms: chrono::Utc::now().timestamp_millis(),
-                    holding: !session_running && runtime_state.running_turn_start_ms.is_some(),
+                    holding: !session_running && running_turn_start_ms.is_some(),
                 });
             }
             for row in visible_rows.into_iter().rev() {
@@ -11777,10 +11772,7 @@ impl HarnessShell {
                 transcript_rows.push(row);
             }
             transcript_rows.reverse();
-            let compaction_session = runtime_state.active_session_id.clone();
-            let compaction_available = runtime_state.session_client.is_some()
-                && runtime_state.sessions.is_some()
-                && compaction_session.is_some();
+            let compaction_available = compaction_available && compaction_session.is_some();
             if let Some(session) = compaction_session.as_ref() {
                 let prefix = format!("{}:", session.as_str());
                 let mut retired = Vec::new();
@@ -11886,7 +11878,7 @@ impl HarnessShell {
             // holding slot after a stop belongs to the Turn actions row, whose
             // data path is not yet assembled in this shell.
             let running_tail = usize::from(snapshot.running);
-            let turn_start_ms = runtime_state.turn_start_ms;
+            let turn_start_ms = running_turn_start_ms;
             let row_count = chat_row_count + workflow_row_count + running_tail;
             if self.transcript_list.item_count() != row_count {
                 self.transcript_list.reset(row_count);
@@ -12495,7 +12487,7 @@ fn main() {
             let launch = launch.clone();
             cx.on_action(move |_: &Quit, cx| {
                 let stopped = launch.quit();
-                cx.spawn(async move |_, cx| {
+                cx.spawn(async move |cx| {
                     stopped.await;
                     let _ = cx.update(|cx| cx.quit());
                 })
@@ -12506,7 +12498,7 @@ fn main() {
             let launch = launch.clone();
             let runtime = runtime.clone();
             let host_bridge = host_bridge.clone();
-            cx.spawn(async move |_, cx| {
+            cx.spawn(async move |cx| {
                 while activations.recv().await.is_some() {
                     let launch = launch.clone();
                     let runtime = runtime.clone();
@@ -12528,7 +12520,7 @@ fn main() {
             let (created_tx, mut created_rx) = tokio::sync::mpsc::unbounded_channel();
             let (workspace_changed_tx, mut workspace_changed_rx) =
                 tokio::sync::mpsc::unbounded_channel::<()>();
-            cx.spawn(async move |_, cx| {
+            cx.spawn(async move |cx| {
                 let mut connecting = false;
                 loop {
                     tokio::select! {
@@ -12673,7 +12665,7 @@ fn main() {
                                         cx.notify();
                                     });
                                     let runtime_for_invalidations = runtime.clone();
-                                    cx.spawn(async move |_, cx| {
+                                    cx.spawn(async move |cx| {
                                         loop {
                                             let workspace_changed = workspace_invalidations.changed();
                                             let sessions_changed = session_list_invalidations.changed();

@@ -23,8 +23,7 @@ use dsh_api_terminal_controller::units::u004b::types::{
     TerminalShell, WebTerminalId, WebTerminalInfo,
 };
 use dsh_api_terminal_controller::units::u004c::remote::{
-    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TERMINAL_STREAM_QUEUE_CAPACITY,
-    TerminalAttachmentStream, TerminalRemote,
+    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TerminalAttachmentStream, TerminalRemote,
 };
 use dsh_api_workspace_controller::units::u005a::{
     self as workspace_api, WorkspaceFollowSink, WorkspaceRemote,
@@ -1011,7 +1010,6 @@ impl NativeTerminalRemote {
         Down: DeserializeOwned + Send + 'static,
         Up: Serialize + Send + 'static,
     {
-        let (output, receiver) = tokio::sync::mpsc::channel(TERMINAL_STREAM_QUEUE_CAPACITY);
         let (output, receiver) = tokio::sync::mpsc::channel(TERMINAL_STREAM_CHANNEL_FRAMES);
         let client = self.client.clone();
         let endpoint = endpoint.to_owned();
@@ -1088,7 +1086,6 @@ async fn run_mux_stream<Down, Up>(
         let _ = output
             .send(Err(format!(
                 "gateway/carrier-lost: Remote stream open failed: {error}"
-                "gateway/internal: Remote stream open failed: {error}"
             )))
             .await;
         return;
@@ -1619,7 +1616,8 @@ async fn account_watch_generation_inner(
                     .and_then(Value::as_str)
                     .filter(|kind| matches!(*kind, "snapshot" | "credentials-changed"))
                     .ok_or(())?;
-                let state = sanitize_account_view(update.get("state").ok_or(())?)?;
+                let state =
+                    sanitize_account_view(update.get("state").ok_or(())?).map_err(|_| ())?;
                 if events
                     .send(NativeAccountStreamEvent::Update {
                         credentials_changed: kind == "credentials-changed",
