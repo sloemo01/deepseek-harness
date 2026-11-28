@@ -21,6 +21,76 @@ use crate::units::u056c::forge::{
 /// Checks or reviewers a block lists before it folds the rest.
 pub const LISTED: usize = 5;
 
+use crate::units::u056c::forge::{ChecksRollup, Mergeability, ReviewDecision};
+
+/// Glyph tone of a change request: its lifecycle state, `blocked` for an open
+/// one, not a draft, that needs its author, or `unknown` before the first
+/// snapshot. Mirrors `toneOf` in the oracle's status module.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChangeRequestTone {
+    Open,
+    Blocked,
+    Draft,
+    Merged,
+    Closed,
+    Unknown,
+}
+
+/// Pick the glyph tone of a change request: an open draft is always `draft`;
+/// any other open one is `blocked` while its checks failed, changes were
+/// requested, or it conflicts with its base; running checks, a pending
+/// review, and an unknown mergeability only wait and keep it `open`.
+pub fn tone_of(snapshot: Option<&ChangeRequestSnapshot>) -> ChangeRequestTone {
+    let Some(snapshot) = snapshot else {
+        return ChangeRequestTone::Unknown;
+    };
+    tone_of_state(
+        snapshot.state,
+        snapshot.draft,
+        snapshot.checks_rollup,
+        snapshot.review_decision,
+        snapshot.mergeability,
+    )
+}
+
+/// The tone computation over individual facts, for readers that do not hold
+/// a whole snapshot.
+pub fn tone_of_state(
+    state: ChangeRequestState,
+    draft: bool,
+    checks_rollup: ChecksRollup,
+    review_decision: ReviewDecision,
+    mergeability: Mergeability,
+) -> ChangeRequestTone {
+    match state {
+        ChangeRequestState::Merged => return ChangeRequestTone::Merged,
+        ChangeRequestState::Closed => return ChangeRequestTone::Closed,
+        ChangeRequestState::Open => {}
+    }
+    if draft {
+        return ChangeRequestTone::Draft;
+    }
+    if checks_rollup == ChecksRollup::Failure
+        || review_decision == ReviewDecision::ChangesRequested
+        || mergeability == Mergeability::Conflicting
+    {
+        return ChangeRequestTone::Blocked;
+    }
+    ChangeRequestTone::Open
+}
+
+/// Dictionary key of each tone's state name, as the oracle's `TONE_LABEL`.
+pub fn tone_label_key(tone: ChangeRequestTone) -> &'static str {
+    match tone {
+        ChangeRequestTone::Open => "change.state.open",
+        ChangeRequestTone::Blocked => "change.state.blocked",
+        ChangeRequestTone::Draft => "change.state.draft",
+        ChangeRequestTone::Merged => "change.state.merged",
+        ChangeRequestTone::Closed => "change.state.closed",
+        ChangeRequestTone::Unknown => "change.state.unknown",
+    }
+}
+
 /// The check outcomes a block lists before folding: failed, running, and
 /// cancelled — the ones that need attention. Mirrors the oracle's
 /// `checkGroups(checks, 'attention')` ordering.
@@ -340,6 +410,77 @@ mod tests {
         view.observe_head("bbb");
         assert!(!view.checks.all);
         assert!(!view.reviewers.menu_open);
+    }
+
+    #[test]
+    fn tones() {
+        use crate::units::u056c::forge::{ChecksRollup, Mergeability, ReviewDecision};
+        let open = |rollup, decision, mergeability| {
+            tone_of_state(
+                ChangeRequestState::Open,
+                false,
+                rollup,
+                decision,
+                mergeability,
+            )
+        };
+        assert_eq!(tone_of(None), ChangeRequestTone::Unknown);
+        assert_eq!(
+            tone_of_state(
+                ChangeRequestState::Merged,
+                false,
+                ChecksRollup::None,
+                ReviewDecision::None,
+                Mergeability::Unknown
+            ),
+            ChangeRequestTone::Merged
+        );
+        assert_eq!(
+            tone_of_state(
+                ChangeRequestState::Open,
+                true,
+                ChecksRollup::Failure,
+                ReviewDecision::None,
+                Mergeability::Unknown
+            ),
+            ChangeRequestTone::Draft
+        );
+        assert_eq!(
+            open(
+                ChecksRollup::Failure,
+                ReviewDecision::None,
+                Mergeability::Unknown
+            ),
+            ChangeRequestTone::Blocked
+        );
+        assert_eq!(
+            open(
+                ChecksRollup::Success,
+                ReviewDecision::ChangesRequested,
+                Mergeability::Unknown
+            ),
+            ChangeRequestTone::Blocked
+        );
+        assert_eq!(
+            open(
+                ChecksRollup::Success,
+                ReviewDecision::Approved,
+                Mergeability::Conflicting
+            ),
+            ChangeRequestTone::Blocked
+        );
+        assert_eq!(
+            open(
+                ChecksRollup::Pending,
+                ReviewDecision::ReviewRequired,
+                Mergeability::Unknown
+            ),
+            ChangeRequestTone::Open
+        );
+        assert_eq!(
+            tone_label_key(ChangeRequestTone::Blocked),
+            "change.state.blocked"
+        );
     }
 
     #[test]

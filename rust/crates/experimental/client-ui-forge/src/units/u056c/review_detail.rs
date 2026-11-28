@@ -333,18 +333,92 @@ impl Render for ReviewDetailView {
                 .child(centered);
         }
 
-        // The frame's header: the bar, title, meta line, and the tab bar.
-        let url = self
-            .frame
-            .as_ref()
-            .map(|frame| frame.url.clone())
-            .unwrap_or_default();
-        let _ = url;
-        let header = div().flex().flex_col().child(render_detail_bar(
+        // The frame's header: the bar with the state chip and the repository
+        // link, then the title, the meta line, and the tab bar.
+        let snapshot = frame_snapshot.cloned();
+        let mut header = div().flex().flex_col().child(render_detail_bar(
             self.list_hidden,
             self.locale,
             palette,
         ));
+        if let Some(snapshot) = &snapshot {
+            use crate::units::u056c::review_status::{tone_label_key, tone_of};
+            let tone = tone_of(Some(snapshot));
+            let number = copy::t(
+                self.locale,
+                "change.number",
+                &[("number", snapshot.reference.number.to_string().as_str())],
+            );
+            let repo = format!(
+                "{}/{}",
+                snapshot.reference.repository.owner, snapshot.reference.repository.name
+            );
+            let mut bar_row = div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .px(px(12.0))
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .rounded(px(10.0))
+                        .px(px(8.0))
+                        .py(px(1.0))
+                        .bg(palette.alias_bg_layer_2)
+                        .text_size(px(11.0))
+                        .child(self.t(tone_label_key(tone))),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .text_color(palette.alias_brand_text)
+                        .cursor_pointer()
+                        .child(format!("{repo} {number}")),
+                );
+            if snapshot.state == crate::units::u056c::forge::ChangeRequestState::Open
+                && snapshot.draft
+            {
+                bar_row = bar_row.child(
+                    div()
+                        .px(px(10.0))
+                        .py(px(3.0))
+                        .rounded(px(6.0))
+                        .border(px(1.0))
+                        .border_color(palette.alias_border_l2)
+                        .cursor_pointer()
+                        .text_size(px(12.0))
+                        .child(self.t("change.markReady")),
+                );
+            }
+            header = header.child(bar_row);
+            header = header.child(
+                div()
+                    .px(px(12.0))
+                    .pt(px(2.0))
+                    .text_size(px(15.0))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(snapshot.title.clone()),
+            );
+            let mut meta = div()
+                .flex()
+                .flex_row()
+                .gap(px(6.0))
+                .px(px(12.0))
+                .pb(px(4.0))
+                .text_size(px(12.0))
+                .text_color(palette.alias_label_secondary);
+            if let Some(author) = &snapshot.author {
+                meta = meta.child(author.clone());
+            }
+            meta = meta.child(format!(
+                "{} → {}",
+                snapshot.head_branch, snapshot.base_branch
+            ));
+            header = header.child(meta);
+        }
         root = root.child(header);
 
         // The tab bar in copy order.
@@ -352,6 +426,11 @@ impl Render for ReviewDetailView {
         for value in ReviewTab::ORDER {
             let selected = self.tab == value;
             let mut label = copy::t(self.locale, value.label_key(), &[]);
+            if value == ReviewTab::Changes {
+                if let Some(snapshot) = &snapshot {
+                    label = format!("{label} +{} −{}", snapshot.additions, snapshot.deletions);
+                }
+            }
             if value == ReviewTab::Chat && self.unseen_quotes > 0 {
                 label = format!("{label} {}", self.unseen_quotes);
             }
