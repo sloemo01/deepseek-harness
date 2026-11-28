@@ -9,10 +9,6 @@
 //!
 //! Residual contract gaps versus the TypeScript oracle, by design:
 //!
-//! * There is no turn driver attached to this object: waking input is durably
-//!   recorded in the inbox and wake observers are notified, but no model
-//!   execution begins. Attaching the `dsh-core-agent-loop` driver is the
-//!   integration lane's work.
 //! * Cordis fiber scoped contexts do not exist in this tree; activation is
 //!   represented by the per-agent disposal flag, so `assert_active` is the
 //!   faithful `fiber.assertActive()` equivalent for consumers that validate
@@ -363,6 +359,28 @@ struct PhaseState {
     phase: Phase,
 }
 
+fn normalize_splice_start(start: f64, lane_len: usize) -> usize {
+    let truncated = start.trunc();
+    let resolved = if truncated.is_nan() {
+        0.0
+    } else if truncated < 0.0 {
+        (lane_len as f64 + truncated).max(0.0)
+    } else {
+        truncated.min(lane_len as f64)
+    };
+    resolved as usize
+}
+
+fn normalize_splice_delete_count(delete_count: f64, available: usize) -> usize {
+    let truncated = delete_count.trunc();
+    let resolved = if truncated.is_nan() {
+        0.0
+    } else {
+        truncated.max(0.0).min(available as f64)
+    };
+    resolved as usize
+}
+
 /// The identity-bearing live Agent object.
 ///
 /// Identity is object identity: consumers hold `Arc<Agent>` and the registry
@@ -613,9 +631,8 @@ impl Agent {
             .push(Box::new(observer));
     }
 
-    /// Subscribe to driver wake requests. With no turn driver attached in
-    /// this tree, observers are the integration point the loop driver will
-    /// consume; notifications fire after the waking splice commits.
+    /// Subscribe to driver wake requests. Notifications fire after the waking
+    /// splice commits; the production composer consumes them through this seam.
     pub fn observe_wake(&self, observer: impl Fn() + Send + Sync + 'static) {
         self.inner
             .wake_observers
@@ -638,6 +655,11 @@ impl Agent {
     /// against the live fold, the commit goes through `Session.append`, and
     /// the fold mutates only after a successful commit. Returns the removed
     /// messages.
+    ///
+    /// This unsigned convenience accepts the coordinates Rust callers already
+    /// hold. Use [`Agent::splice_inbox_numeric`] when porting a caller whose
+    /// coordinates use the oracle's JavaScript number domain (negative,
+    /// fractional, NaN, or infinite values).
     pub fn splice_inbox(
         &self,
         target: InboxTarget,
@@ -645,17 +667,77 @@ impl Agent {
         removed_count: usize,
         inserted: Vec<UserMessage>,
     ) -> Result<Vec<UserMessage>, AgentError> {
-        self.splice_inbox_inner(target, start, removed_count, inserted, false)
+        self.splice_inbox_numeric(target, start as f64, removed_count as f64, inserted)
+    }
+
+    /// Oracle-exact numeric splice coordinates: truncate toward zero, resolve
+    /// negative starts from the lane end, clamp both coordinates into range,
+    /// treat NaN as zero, and do not commit a no-op mutation.
+    pub fn splice_inbox_numeric(
+        &self,
+        target: InboxTarget,
+        start: f64,
+        removed_count: f64,
+        inserted: Vec<UserMessage>,
+    ) -> Result<Vec<UserMessage>, AgentError> {
+        self.splice_inbox_inner(target, start, removed_count, inserted, true)
+    }
+
+    /// Replace one pending message in place by identity, searching next-turn
+    /// before next-step exactly as the oracle does. Returns `false` when the
+    /// identity is no longer pending; duplicate identities introduced by the
+    /// replacement remain validation errors.
+    pub fn replace_inbox_message(
+        &self,
+        message_id: &str,
+        replacement: UserMessage,
+    ) -> Result<bool, AgentError> {
+        let Some((target, index)) = self.locate_inbox_message(message_id) else {
+            return Ok(false);
+        };
+        self.splice_inbox(target, index, 1, vec![replacement])?;
+        Ok(true)
+    }
+
+    /// Remove one pending message by identity. The durable splice carries the
+    /// oracle's cancellation outcome because user-visible removal withdraws
+    /// queued work.
+    pub fn remove_inbox_message(&self, message_id: &str) -> Result<bool, AgentError> {
+        let Some((target, index)) = self.locate_inbox_message(message_id) else {
+            return Ok(false);
+        };
+        self.splice_inbox(target, index, 1, Vec::new())?;
+        Ok(true)
+    }
+
+    fn locate_inbox_message(&self, message_id: &str) -> Option<(InboxTarget, usize)> {
+        let state = self.inbox_state();
+        for (target, lane) in [
+            (InboxTarget::NextTurn, &state.next_turn),
+            (InboxTarget::NextStep, &state.next_step),
+        ] {
+            if let Some(index) = lane.iter().position(|message| message.id() == message_id) {
+                return Some((target, index));
+            }
+        }
+        None
     }
 
     fn splice_inbox_inner(
         &self,
         target: InboxTarget,
-        start: usize,
-        removed_count: usize,
+        start: f64,
+        removed_count: f64,
         inserted: Vec<UserMessage>,
         outcome_canceled: bool,
     ) -> Result<Vec<UserMessage>, AgentError> {
+        let lane_len = self.inbox_state().lane(target).len();
+        let start = normalize_splice_start(start, lane_len);
+        let removed_count = normalize_splice_delete_count(removed_count, lane_len - start);
+        if removed_count == 0 && inserted.is_empty() {
+            return Ok(Vec::new());
+        }
+        let outcome_canceled = outcome_canceled && removed_count != 0;
         // Reentrancy guard: session append publishes synchronously, and an
         // observer re-entering this method must fail rather than deadlock,
         // matching the session's own ReentrantAppend semantics.
@@ -714,19 +796,11 @@ impl Agent {
         })?;
         *inbox = staged;
         drop(inbox);
-        let notifications: Vec<InboxNotification> = if outcome_canceled {
-            removed
-                .iter()
-                .cloned()
-                .map(InboxNotification::Discarded)
-                .collect()
-        } else {
-            inserted
-                .iter()
-                .cloned()
-                .map(InboxNotification::Inserted)
-                .collect()
-        };
+        let mut notifications = Vec::new();
+        if outcome_canceled {
+            notifications.extend(removed.iter().cloned().map(InboxNotification::Discarded));
+        }
+        notifications.extend(inserted.iter().cloned().map(InboxNotification::Inserted));
         self.emit_inbox(notifications);
         Ok(removed)
     }
@@ -754,8 +828,8 @@ impl Agent {
         if !state.next_step.is_empty() {
             self.splice_inbox_inner(
                 InboxTarget::NextStep,
-                0,
-                state.next_step.len(),
+                0.0,
+                state.next_step.len() as f64,
                 Vec::new(),
                 true,
             )?;
@@ -764,8 +838,8 @@ impl Agent {
         if !state.next_turn.is_empty() {
             self.splice_inbox_inner(
                 InboxTarget::NextTurn,
-                0,
-                state.next_turn.len(),
+                0.0,
+                state.next_turn.len() as f64,
                 Vec::new(),
                 true,
             )?;
@@ -779,8 +853,7 @@ impl Agent {
         target: InboxTarget,
         message: UserMessage,
     ) -> Result<(), AgentError> {
-        let len = self.inbox_state().lane(target).len();
-        self.splice_inbox(target, len, 0, vec![message])?;
+        self.splice_inbox_numeric(target, f64::INFINITY, 0.0, vec![message])?;
         Ok(())
     }
 
@@ -805,15 +878,22 @@ impl Agent {
         let mut claimed = Vec::new();
         let next_step_len = self.inbox_state().next_step.len();
         if next_step_len != 0 {
-            claimed.extend(self.splice_inbox(
+            claimed.extend(self.splice_inbox_inner(
                 InboxTarget::NextStep,
-                0,
-                next_step_len,
+                0.0,
+                next_step_len as f64,
                 Vec::new(),
+                false,
             )?);
         }
         if target == InboxTarget::NextTurn && !self.inbox_state().next_turn.is_empty() {
-            claimed.extend(self.splice_inbox(InboxTarget::NextTurn, 0, 1, Vec::new())?);
+            claimed.extend(self.splice_inbox_inner(
+                InboxTarget::NextTurn,
+                0.0,
+                1.0,
+                Vec::new(),
+                false,
+            )?);
         }
         self.emit_inbox(
             claimed
@@ -828,8 +908,7 @@ impl Agent {
     /// Route identified input to an inbox boundary and optionally wake the
     /// driver, mirroring oracle `Agent.send`. Waking input submitted after
     /// active cancellation is reclassified to the next-turn lane. The wake
-    /// itself is delivered to wake observers after the splice commits; no
-    /// turn driver exists in this tree yet.
+    /// itself is delivered to wake observers after the splice commits.
     pub fn send(
         &self,
         message: UserMessage,
@@ -1475,6 +1554,117 @@ mod tests {
             .unwrap();
         agent.cancel(CancelCause::User, true).unwrap();
         assert_eq!(agent.inbox_state().next_turn.len(), 1);
+    }
+
+    #[test]
+    fn splice_marks_removals_canceled_and_notifies_replacement_insertions() {
+        let agent = compose("splice-oracle");
+        let notifications = Arc::new(Mutex::new(Vec::new()));
+        let sink = notifications.clone();
+        agent.observe_inbox(move |notification| {
+            sink.lock().unwrap().push(notification);
+        });
+        let first = UserMessage::new_text("first", "user");
+        let second = UserMessage::new_text("second", "user");
+        let replacement = UserMessage::new_text("replacement", "user");
+        agent
+            .splice_inbox(InboxTarget::NextTurn, 0, 0, vec![first, second])
+            .unwrap();
+        let removed = agent
+            .splice_inbox(InboxTarget::NextTurn, 1, 1, vec![replacement.clone()])
+            .unwrap();
+
+        assert_eq!(removed.len(), 1);
+        let events = agent.events();
+        let replacement_event = events.last().unwrap();
+        assert_eq!(replacement_event.data["outcome"], "canceled");
+        let replacement_id = replacement.id().to_owned();
+        let removed_id = removed[0].id().to_owned();
+        let observed = notifications.lock().unwrap();
+        assert!(
+            observed
+                .iter()
+                .any(|notification| matches!(notification, InboxNotification::Discarded(message) if message.id() == removed_id))
+        );
+        assert!(
+            observed
+                .iter()
+                .any(|notification| matches!(notification, InboxNotification::Inserted(message) if message.id() == replacement_id))
+        );
+    }
+
+    #[test]
+    fn numeric_splice_coordinates_normalize_like_the_oracle() {
+        let agent = compose("splice-numeric");
+        let first = UserMessage::new_text("first", "user");
+        let second = UserMessage::new_text("second", "user");
+        agent
+            .splice_inbox_numeric(
+                InboxTarget::NextTurn,
+                f64::NAN,
+                f64::NAN,
+                vec![first.clone(), second.clone()],
+            )
+            .unwrap();
+        assert_eq!(agent.inbox_state().next_turn.len(), 2);
+
+        let removed = agent
+            .splice_inbox_numeric(InboxTarget::NextTurn, -1.0, 1.0, Vec::new())
+            .unwrap();
+        assert_eq!(removed, vec![second]);
+        assert_eq!(agent.inbox_state().next_turn, vec![first]);
+
+        let appended = UserMessage::new_text("appended", "user");
+        agent
+            .splice_inbox_numeric(
+                InboxTarget::NextTurn,
+                f64::INFINITY,
+                f64::INFINITY,
+                vec![appended.clone()],
+            )
+            .unwrap();
+        assert_eq!(agent.inbox_state().next_turn[1], appended);
+    }
+
+    #[test]
+    fn no_op_splice_does_not_commit_or_notify() {
+        let agent = compose("splice-noop");
+        let notifications = Arc::new(AtomicUsize::new(0));
+        let counter = notifications.clone();
+        agent.observe_inbox(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        });
+        let removed = agent
+            .splice_inbox(InboxTarget::NextTurn, 0, 0, Vec::new())
+            .unwrap();
+        assert!(removed.is_empty());
+        assert!(agent.events().is_empty());
+        assert_eq!(notifications.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn replace_and_remove_pending_messages_by_identity() {
+        let agent = compose("splice-identity");
+        let original = UserMessage::new_text("original", "user");
+        let replacement = UserMessage::new_text("replacement", "user");
+        agent
+            .inbox_append(InboxTarget::NextStep, original.clone())
+            .unwrap();
+
+        assert!(
+            agent
+                .replace_inbox_message(original.id(), replacement.clone())
+                .unwrap()
+        );
+        assert!(
+            !agent
+                .replace_inbox_message(original.id(), UserMessage::new_text("missing", "user"))
+                .unwrap()
+        );
+        assert_eq!(agent.inbox_state().next_step[0].id(), replacement.id());
+        assert!(agent.remove_inbox_message(replacement.id()).unwrap());
+        assert!(!agent.remove_inbox_message(replacement.id()).unwrap());
+        assert!(agent.inbox_state().next_step.is_empty());
     }
 
     #[test]

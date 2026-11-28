@@ -28,6 +28,7 @@ enum Observed {
 struct Fixture {
     observed: Mutex<Vec<Observed>>,
     streams: Mutex<VecDeque<ModelStream>>,
+    step_inputs: Mutex<VecDeque<Vec<Message>>>,
     fail_event: Option<&'static str>,
     block_tool: bool,
     tool_started: Notify,
@@ -62,6 +63,15 @@ impl TurnSession for Fixture {
                 Observed::Event(TurnEvent::RequestHeader { header, .. }) => Some(header.clone()),
                 _ => None,
             }))
+    }
+
+    async fn claim_step_input(&self, _position: StepPosition) -> Result<Vec<Message>, Failure> {
+        Ok(self
+            .step_inputs
+            .lock()
+            .unwrap()
+            .pop_front()
+            .unwrap_or_default())
     }
 
     async fn model_messages(&self) -> Result<Vec<ModelMessage>, Failure> {
@@ -344,6 +354,140 @@ fn tool_result_enters_the_next_committed_model_request() {
                 }, ..
             }) if seq.get() == 9
         ));
+    });
+}
+
+#[test]
+fn assistant_message_retains_compact_delta_runs_not_a_second_raw_chunk_log() {
+    run(async {
+        let fixture = Arc::new(Fixture::default());
+        fixture.queue([
+            text_delta("he"),
+            text_delta("llo"),
+            StreamChunk::Finish {
+                reason: FinishReason::Stop,
+                replay_state: None,
+            },
+        ]);
+        assert_eq!(
+            fixture.driver().run_turn(input()).await.unwrap(),
+            TurnEndReason::Completed
+        );
+        let observed = fixture.observed.lock().unwrap();
+        let message = observed
+            .iter()
+            .find_map(|entry| match entry {
+                Observed::Event(TurnEvent::AssistantMessage(message)) => Some(message),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            message.stream.len(),
+            2,
+            "same-index deltas must compact into one run plus the finish chunk"
+        );
+        assert!(matches!(
+            &message.stream[0],
+            AssistantStreamRecord::TextChunks { texts, dt, .. }
+                if texts == &["he".to_owned(), "llo".to_owned()] && dt.len() == 1
+        ));
+        assert!(matches!(
+            &message.stream[1],
+            AssistantStreamRecord::Chunk {
+                chunk: StreamChunk::Finish {
+                    reason: FinishReason::Stop,
+                    ..
+                },
+                ..
+            }
+        ));
+    });
+}
+
+#[test]
+fn externally_cancelled_signal_is_visible_before_turn_admission() {
+    run(async {
+        let fixture = Arc::new(Fixture::default());
+        fixture.queue([text_delta("must not run")]);
+        let driver = fixture.driver();
+        let (source, external) = dsh_core_agent::CancelSource::new();
+        assert!(source.cancel(CancelCause::User));
+
+        assert_eq!(
+            driver
+                .run_turn_with_cancellation(input(), Some(external))
+                .await
+                .unwrap(),
+            TurnEndReason::Aborted {
+                reason: CancelCause::User
+            }
+        );
+        let observed = fixture.observed.lock().unwrap();
+        assert!(
+            !observed
+                .iter()
+                .any(|entry| matches!(entry, Observed::ModelRequest(_)))
+        );
+    });
+}
+
+#[test]
+fn next_step_input_continues_a_completed_turn_without_a_new_turn_boundary() {
+    run(async {
+        let fixture = Arc::new(Fixture::default());
+        let steering = Message {
+            role: MessageRole::User,
+            content: json!("steering"),
+            id: None,
+            source: None,
+            name: None,
+        };
+        fixture
+            .step_inputs
+            .lock()
+            .unwrap()
+            .push_back(vec![steering]);
+        fixture.queue([
+            text_delta("first"),
+            StreamChunk::Finish {
+                reason: FinishReason::Stop,
+                replay_state: None,
+            },
+        ]);
+        fixture.queue([
+            text_delta("second"),
+            StreamChunk::Finish {
+                reason: FinishReason::Stop,
+                replay_state: None,
+            },
+        ]);
+
+        assert_eq!(
+            fixture.driver().run_turn(input()).await.unwrap(),
+            TurnEndReason::Completed
+        );
+        let observed = fixture.observed.lock().unwrap();
+        assert_eq!(
+            observed
+                .iter()
+                .filter(|entry| matches!(entry, Observed::Event(TurnEvent::StepStart(_))))
+                .count(),
+            2
+        );
+        assert_eq!(
+            observed
+                .iter()
+                .filter(|entry| matches!(entry, Observed::Event(TurnEvent::TurnStart { .. })))
+                .count(),
+            1
+        );
+        assert!(observed.iter().any(|entry| matches!(
+            entry,
+            Observed::Event(TurnEvent::Input {
+                position: StepPosition { turn: 1, step: 2 },
+                message,
+            }) if message.content == json!("steering")
+        )));
     });
 }
 

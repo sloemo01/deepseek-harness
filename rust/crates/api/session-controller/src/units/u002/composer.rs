@@ -21,8 +21,7 @@ use dsh_core_agent_loop::{
 };
 use dsh_core_tools::units::u022a::ToolRegistry;
 use dsh_core_tools::units::u022b::{
-    HarnessError, ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolExecutionInput,
-    ToolSignal,
+    ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolExecutionInput, ToolSignal,
 };
 use dsh_llm_llm::chat_completions::{
     ChatCompletions, ChatConfig, ChatEvent, FinishReason as ChatFinishReason, ProviderError,
@@ -30,13 +29,11 @@ use dsh_llm_llm::chat_completions::{
 };
 use dsh_prelude::async_trait;
 use dsh_prelude::futures::channel::mpsc;
-use dsh_prelude::futures::{StreamExt, stream};
+use dsh_prelude::futures::{SinkExt, StreamExt, stream};
 use dsh_prelude::serde_json::{Map, Value, json};
 use dsh_prelude::tokio;
 use dsh_prelude::uuid::Uuid;
 use tokio_util::sync::CancellationToken;
-
-use crate::units::u002::assistant_stream::{AssistantStreamAccumulator, TimedStreamChunk};
 
 fn failure(code: impl Into<String>, message: impl Into<String>) -> Failure {
     Failure::new(code, message)
@@ -105,23 +102,20 @@ pub fn loop_message_from_user(value: &Value) -> Result<LoopMessage, Failure> {
     })
 }
 
-fn compact_stream(stream: &[dsh_core_agent_loop::TimedChunk]) -> Result<Vec<Value>, Failure> {
-    let mut compact = AssistantStreamAccumulator::default();
-    for timed in stream {
-        let chunk = dsh_prelude::serde_json::to_value(&timed.chunk).map_err(|error| {
-            failure(
-                "STREAM_SERIALIZATION_FAILED",
-                format!("failed to serialize assistant stream chunk: {error}"),
-            )
-        })?;
-        compact
-            .push(TimedStreamChunk {
-                time: timed.time,
-                chunk,
+fn compact_stream(
+    stream: &[dsh_core_agent_loop::AssistantStreamRecord],
+) -> Result<Vec<Value>, Failure> {
+    stream
+        .iter()
+        .map(|record| {
+            dsh_prelude::serde_json::to_value(record).map_err(|error| {
+                failure(
+                    "STREAM_SERIALIZATION_FAILED",
+                    format!("failed to serialize assistant stream record: {error}"),
+                )
             })
-            .map_err(|error| failure("STREAM_COMPACTION_FAILED", error))?;
-    }
-    Ok(compact.snapshot())
+        })
+        .collect()
 }
 
 fn position(position: StepPosition) -> (u64, u64) {
@@ -505,6 +499,22 @@ impl TurnSession for LiveAgentTurnSession {
         Ok(None)
     }
 
+    async fn claim_step_input(&self, position: StepPosition) -> Result<Vec<LoopMessage>, Failure> {
+        let target = if position.step == 1 {
+            InboxTarget::NextTurn
+        } else {
+            InboxTarget::NextStep
+        };
+        let claimed = self
+            .agent
+            .claim_inbox(target, position.turn)
+            .map_err(session_failure)?;
+        claimed
+            .iter()
+            .map(|message| loop_message_from_user(message.as_value()))
+            .collect()
+    }
+
     async fn model_messages(&self) -> Result<Vec<dsh_core_agent_loop::ModelMessage>, Failure> {
         let messages = self
             .agent
@@ -785,9 +795,6 @@ impl PreparedModel for OpenAiPreparedModel {
         let worker_token = token.clone();
         tokio::spawn(async move {
             let mut tool_ids = BTreeMap::<u32, String>::new();
-            let send = |item: Result<StreamChunk, Failure>, sender: &mut mpsc::Sender<_>| {
-                sender.try_send(item).map_err(|_| ())
-            };
             let stream = client.stream(body, worker_token);
             tokio::pin!(stream);
             while let Some(item) = stream.next().await {
@@ -863,7 +870,7 @@ impl PreparedModel for OpenAiPreparedModel {
                     Err(error) => vec![Err(provider_failure(&error))],
                 };
                 for chunk in chunks {
-                    if send(chunk, &mut sender).is_err() {
+                    if sender.send(chunk).await.is_err() {
                         return;
                     }
                 }
@@ -967,24 +974,7 @@ impl StepTools for CanonicalStepTools {
             dsh_prelude::serde_json::from_str(&call.arguments)
                 .unwrap_or_else(|_| Value::String(call.arguments.clone()))
         };
-        let tool_signal = ToolSignal::new();
-        if let Some(cause) = signal.cause() {
-            tool_signal.abort(HarnessError::named(
-                "AbortError",
-                format!("tool call aborted: {cause:?}"),
-                TOOL_ABORTED,
-            ));
-        }
-        let bridge_signal = signal.clone();
-        let bridge_target = tool_signal.clone();
-        let bridge = tokio::spawn(async move {
-            let cause = bridge_signal.cancelled().await;
-            bridge_target.abort(HarnessError::named(
-                "AbortError",
-                format!("tool call aborted: {cause:?}"),
-                TOOL_ABORTED,
-            ));
-        });
+        let tool_signal = ToolSignal::linked_with(signal.clone());
         let input = ToolExecutionInput {
             call_id: call.id.as_str().to_owned(),
             root_call_id: None,
@@ -997,7 +987,6 @@ impl StepTools for CanonicalStepTools {
             signal: tool_signal,
         };
         let result = self.registry.execute_input(input).await;
-        bridge.abort();
         for context in result.additional_contexts {
             if let Ok(value) = dsh_prelude::serde_json::to_value(&context)
                 && let Ok(message) = UserMessage::from_value(value)
@@ -1167,48 +1156,6 @@ impl AgentTurnComposer {
                     return;
                 }
             };
-            let mut claimed = match self.agent.claim_inbox(InboxTarget::NextStep, turn) {
-                Ok(messages) => messages,
-                Err(error) => {
-                    self.agent.end_driver_turn(boundary.last_turn);
-                    *self
-                        .last_error
-                        .lock()
-                        .expect("composer error lock poisoned") = Some(error.to_string());
-                    return;
-                }
-            };
-            match self.agent.claim_inbox(InboxTarget::NextTurn, turn) {
-                Ok(messages) => claimed.extend(messages),
-                Err(error) => {
-                    self.agent.end_driver_turn(boundary.last_turn);
-                    *self
-                        .last_error
-                        .lock()
-                        .expect("composer error lock poisoned") = Some(error.to_string());
-                    return;
-                }
-            }
-            if claimed.is_empty() {
-                self.agent.end_driver_turn(boundary.last_turn);
-                return;
-            }
-            let mut messages = Vec::new();
-            let mut invalid = None;
-            for message in &claimed {
-                match loop_message_from_user(message.as_value()) {
-                    Ok(message) => messages.push(message),
-                    Err(error) => invalid = Some(error),
-                }
-            }
-            if let Some(error) = invalid {
-                self.agent.end_driver_turn(boundary.last_turn);
-                *self
-                    .last_error
-                    .lock()
-                    .expect("composer error lock poisoned") = Some(error.to_string());
-                return;
-            }
             let Some(selection) = self.agent.model_current() else {
                 self.agent.end_driver_turn(boundary.last_turn);
                 *self
@@ -1224,13 +1171,16 @@ impl AgentTurnComposer {
                 reasoning_effort: selection.reasoning_effort,
                 max_tokens: self.agent.options().max_tokens,
             };
-            let driver = self.driver.clone();
-            let cancellation_bridge = tokio::spawn(async move {
-                let cause = signal.cancelled().await;
-                driver.cancel(cause);
-            });
-            let result = self.driver.run_turn(TurnInput { route, messages }).await;
-            cancellation_bridge.abort();
+            let result = self
+                .driver
+                .run_turn_with_cancellation(
+                    TurnInput {
+                        route,
+                        messages: Vec::new(),
+                    },
+                    Some(signal),
+                )
+                .await;
             let committed_turn = self.agent.turn_boundary().last_turn;
             self.agent.end_driver_turn(committed_turn);
             match result {

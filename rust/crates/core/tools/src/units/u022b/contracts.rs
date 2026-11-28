@@ -11,7 +11,7 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use dsh_core_agent::Agent;
+use dsh_core_agent::{Agent, Cancellation};
 use dsh_core_scope::units::u041a::ScopeKey;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Map, Value};
@@ -251,6 +251,7 @@ struct SignalInner {
     aborted: AtomicBool,
     reason: Mutex<Option<HarnessError>>,
     updates: watch::Sender<bool>,
+    linked: Option<Cancellation>,
 }
 
 impl fmt::Debug for ToolSignal {
@@ -275,6 +276,22 @@ impl ToolSignal {
                 aborted: AtomicBool::new(false),
                 reason: Mutex::new(None),
                 updates,
+                linked: None,
+            }),
+        }
+    }
+
+    /// Share one loop cancellation authority without a forwarding task. The
+    /// link is a single bounded owner; cancellation is visible synchronously
+    /// through `aborted` exactly as an oracle AbortSignal would be.
+    pub fn linked_with(cancellation: Cancellation) -> Self {
+        let (updates, _) = watch::channel(false);
+        Self {
+            inner: Arc::new(SignalInner {
+                aborted: AtomicBool::new(false),
+                reason: Mutex::new(None),
+                updates,
+                linked: Some(cancellation),
             }),
         }
     }
@@ -295,6 +312,11 @@ impl ToolSignal {
 
     pub fn aborted(&self) -> bool {
         self.inner.aborted.load(Ordering::SeqCst)
+            || self
+                .inner
+                .linked
+                .as_ref()
+                .is_some_and(|linked| linked.cause().is_some())
     }
 
     pub fn reason(&self) -> Option<HarnessError> {
@@ -303,12 +325,34 @@ impl ToolSignal {
             .lock()
             .expect("signal reason poisoned")
             .clone()
+            .or_else(|| {
+                let cause = self.inner.linked.as_ref()?.cause()?;
+                Some(HarnessError::named(
+                    "AbortError",
+                    format!("tool call aborted: {cause:?}"),
+                    TOOL_ABORTED,
+                ))
+            })
     }
 
     pub async fn wait(&self) {
+        if self.aborted() {
+            return;
+        }
+        if let Some(linked) = self.inner.linked.clone() {
+            dsh_prelude::tokio::select! {
+                _ = linked.cancelled() => {},
+                _ = self.wait_local() => {},
+            }
+        } else {
+            self.wait_local().await;
+        }
+    }
+
+    async fn wait_local(&self) {
         let mut receiver = self.inner.updates.subscribe();
         loop {
-            if self.aborted() {
+            if self.inner.aborted.load(Ordering::SeqCst) {
                 return;
             }
             if receiver.changed().await.is_err() {
@@ -688,4 +732,22 @@ pub enum ApprovalOutcome {
     Rejected,
     Cancelled,
     Unavailable,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_core_agent::{CancelCause, CancelSource};
+
+    #[test]
+    fn linked_signal_observes_cancellation_without_a_forwarding_task() {
+        let (source, cancellation) = CancelSource::new();
+        let signal = ToolSignal::linked_with(cancellation);
+        assert!(!signal.aborted());
+        assert!(source.cancel(CancelCause::User));
+        assert!(signal.aborted());
+        let reason = signal.reason().expect("linked cancellation reason");
+        assert_eq!(reason.name.as_deref(), Some("AbortError"));
+        assert_eq!(reason.code.as_deref(), Some(TOOL_ABORTED));
+    }
 }
