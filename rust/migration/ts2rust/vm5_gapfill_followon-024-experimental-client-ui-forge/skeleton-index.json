@@ -1,0 +1,93 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx",
+      "lines": 235,
+      "bytes": 10831
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx",
+      "lines": 264,
+      "bytes": 11006
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/ReviewControls.tsx",
+      "lines": 248,
+      "bytes": 12115
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx",
+      "lines": 283,
+      "bytes": 13643
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/diff-rows.ts",
+      "lines": 284,
+      "bytes": 11103
+    }
+  ],
+  "interfaces": [
+    "ChangeRequestsSectionInjected",
+    "ChangeRequestsActionsInjected",
+    "SignInNeed",
+    "CheckoutRowInjected",
+    "LocalChangesRowInjected",
+    "ConnectionRowInjected",
+    "LensProps",
+    "Segment",
+    "WorktreeToggleInjected",
+    "BaseRow",
+    "SplitCell",
+    "SplitRow",
+    "GapReveal"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ChangeRequestsSectionProps",
+    "ChangeRequestsActionsProps",
+    "Translate",
+    "CheckoutRowProps",
+    "LocalChangesRowProps",
+    "ConnectionRowProps",
+    "WorktreeToggleProps",
+    "Translate",
+    "DiffRow",
+    "GapExpansion",
+    "GapEdge",
+    "DiffSegment"
+  ],
+  "functions": [
+    "signInNeedOf",
+    "SignInRow",
+    "ChangeRequestsSection",
+    "ChangeRequestsActions",
+    "CheckoutRow",
+    "ConnectionRow",
+    "LocalChangesRow",
+    "SegmentedChoice",
+    "LensControl",
+    "LensMenu",
+    "HideTestsSwitch",
+    "ViewedProgress",
+    "baseTextOf",
+    "namedTipOf",
+    "refOf",
+    "nameParts",
+    "BranchRows",
+    "WorktreeMenu",
+    "optionOf",
+    "WorktreeToggle",
+    "drawn",
+    "hunkRows",
+    "splitRows",
+    "textLines",
+    "matchesHunks",
+    "endsNewSide",
+    "segmentsOf",
+    "revealGap",
+    "hidesLine",
+    "drawnLines"
+  ],
+  "jsxRoots": 20
+}

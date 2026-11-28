@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-024-experimental-client-ui-forge",
+  "file_count": 5,
+  "files": [
+    "packages/experimental/client-ui-forge/src/client/ChangeRequestsSection.tsx",
+    "packages/experimental/client-ui-forge/src/client/EnvironmentRows.tsx",
+    "packages/experimental/client-ui-forge/src/client/ReviewControls.tsx",
+    "packages/experimental/client-ui-forge/src/client/WorktreeToggle.tsx",
+    "packages/experimental/client-ui-forge/src/client/diff-rows.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
