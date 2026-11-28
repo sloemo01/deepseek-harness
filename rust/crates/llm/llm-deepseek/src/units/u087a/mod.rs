@@ -14,6 +14,8 @@ use dsh_llm_llm::units::u085a::*;
 use dsh_llm_llm::units::u085b::types as canonical_types;
 use dsh_llm_llm::units::u085c as canonical_runtime;
 
+use crate::units::u087b::types::{BoxFutureSend, DeepSeekRequestAuth};
+
 pub const PUBLIC_BASE_URL: &str = "https://api.deepseek.com";
 pub const PROVIDER_ID: &str = "deepseek-official";
 pub const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
@@ -1139,6 +1141,14 @@ impl DeepSeekSseDecoder {
     }
 }
 
+/// Per-request credential hook. The input is the Messages endpoint the request
+/// targets; the output mirrors `resolveAuth` in the oracle's adapter
+/// dependencies: `None` means no credential is configured, which fails as the
+/// route's missing-credential diagnostic.
+pub type RequestAuthHook = Arc<
+    dyn Fn(String) -> BoxFutureSend<Result<Option<DeepSeekRequestAuth>, LlmError>> + Send + Sync,
+>;
+
 /// Native DeepSeek adapter. Credential acquisition is a narrow facade supplied by account/API-key planes.
 #[derive(Clone)]
 pub struct DeepSeekAdapter {
@@ -1146,6 +1156,13 @@ pub struct DeepSeekAdapter {
     pub display_name: String,
     pub base_url: String,
     pub api_key: Arc<dyn Fn() -> Option<String> + Send + Sync>,
+    /// Route-plugin credential resolution, taking precedence over `api_key`.
+    /// The released headers and error mapping mirror the oracle's
+    /// `DeepSeekRequestAuth` exactly.
+    pub request_auth: Option<RequestAuthHook>,
+    /// Route-owned missing-credential diagnostic, consulted when the credential
+    /// hook releases nothing; defaults to the legacy bearer-key message.
+    pub missing_credential: Option<Arc<dyn Fn() -> LlmError + Send + Sync>>,
     pub catalog: Vec<DeepSeekModelSpec>,
     pub routes: Vec<LlmConfigurableProvider>,
     pub user_agent: String,
@@ -1157,8 +1174,10 @@ impl DeepSeekAdapter {
         Self {
             provider: PROVIDER_ID.into(),
             display_name: "DeepSeek".into(),
-            base_url: PUBLIC_BASE_URL.into(),
+            base_url: crate::units::u087b::config::PUBLIC_BASE_URL.into(),
             api_key,
+            request_auth: None,
+            missing_credential: None,
             catalog: official_catalog(),
             routes: vec![LlmConfigurableProvider {
                 provider: PROVIDER_ID.into(),
@@ -1306,23 +1325,79 @@ impl LlmAdapter for DeepSeekAdapter {
         &self,
         options: GenerateOptions,
     ) -> Result<BoxStream<'static, StreamChunk>, LlmError> {
-        let key = (self.api_key)().ok_or_else(|| LlmError::new(format!("llm-deepseek: no API key for provider route \"{}\"; store a DeepSeek API key before using this provider.", self.provider), "MISSING_CREDENTIAL"))?;
+        // Credential resolution mirrors the oracle's adapter: the route plugin's
+        // `resolveAuth` releases request headers for this exact connection, or
+        // nothing, which fails as the route's missing-credential diagnostic.
+        let mut bearer_key: Option<String> = None;
+        let mut released: Option<DeepSeekRequestAuth> = None;
+        if let Some(hook) = &self.request_auth {
+            match (hook)(self.base_url.clone()).await {
+                Ok(Some(auth)) => released = Some(auth),
+                Ok(None) => {
+                    return Err(self.missing_credential.as_ref().map_or_else(
+                        || {
+                            LlmError::new(
+                                format!(
+                                    "llm-deepseek: no credential for provider route \"{}\"",
+                                    self.provider
+                                ),
+                                "MISSING_CREDENTIAL",
+                            )
+                        },
+                        |factory| factory(),
+                    ));
+                }
+                Err(error) => return Err(error),
+            }
+        } else {
+            bearer_key = Some((self.api_key)().ok_or_else(|| LlmError::new(format!("llm-deepseek: no API key for provider route \"{}\"; store a DeepSeek API key before using this provider.", self.provider), "MISSING_CREDENTIAL"))?);
+        }
+        let on_request_error = released
+            .as_ref()
+            .and_then(|auth| auth.on_request_error.clone());
+        async fn map_request_error(
+            error: LlmError,
+            on_request_error: &Option<
+                Arc<
+                    dyn Fn(LlmError) -> BoxFutureSend<LlmError> + Send + Sync,
+                >,
+            >,
+        ) -> LlmError {
+            match on_request_error {
+                Some(map) => (map)(error).await,
+                None => error,
+            }
+        }
         let body = serialize_request_body(&options)?;
         let root = messages_api_root(&self.base_url);
         let url = format!("{root}/messages");
-        let response = self
+        let mut request = self
             .client
             .post(url)
-            .bearer_auth(key)
             .header(reqwest::header::USER_AGENT, &self.user_agent)
             .header(reqwest::header::ACCEPT, "text/event-stream")
-            .header("anthropic-version", "2023-06-01")
+            .header("anthropic-version", "2023-06-01");
+        if let Some(auth) = &released {
+            for (name, value) in &auth.headers {
+                request = request.header(name.as_str(), value.as_str());
+            }
+        } else if let Some(key) = &bearer_key {
+            request = request.bearer_auth(key);
+        }
+        let response = request
             .json(&body)
             .send()
-            .await
-            .map_err(|error| {
-                LlmError::new(format!("DeepSeek request failed: {error}"), "TRANSPORT")
-            })?;
+            .await;
+        let response = match response {
+            Ok(response) => response,
+            Err(error) => {
+                return Err(map_request_error(
+                    LlmError::new(format!("DeepSeek request failed: {error}"), "TRANSPORT"),
+                    &on_request_error,
+                )
+                .await);
+            }
+        };
         if !response.status().is_success() {
             let status = response.status();
             let text = response.text().await.unwrap_or_default();
@@ -1333,15 +1408,19 @@ impl LlmAdapter for DeepSeekAdapter {
                 500..=599 => "SERVER",
                 _ => "TRANSPORT",
             };
-            return Err(LlmError::new(
-                format!("DeepSeek request failed with HTTP {status}: {text}"),
-                code,
+            return Err(map_request_error(
+                LlmError::new(
+                    format!("DeepSeek request failed with HTTP {status}: {text}"),
+                    code,
+                )
+                .status(status.as_u16()),
+                &on_request_error,
             )
-            .status(status.as_u16()));
+            .await);
         }
         let cancellation = options.signal.clone();
         let mut byte_stream = response.bytes_stream();
-        let stream = stream! {
+        let inner_stream = stream! {
             let mut decoder = DeepSeekSseDecoder::default();
             let mut finished = false;
             while let Some(item) = byte_stream.next().await {
@@ -1393,6 +1472,24 @@ impl LlmAdapter for DeepSeekAdapter {
                         }
                     }
                     Err(error) => yield StreamChunk::Finish { reason: FinishReason::Error { failure: error.failure }, replay_state: None },
+                }
+            }
+        };
+        // Terminal in-stream failures pass through the released credential's
+        // error mapping exactly as the oracle's `catch` maps them.
+        let mapping = on_request_error.clone();
+        let stream = stream! {
+            futures::pin_mut!(inner_stream);
+            while let Some(chunk) = inner_stream.next().await {
+                match chunk {
+                    StreamChunk::Finish { reason: FinishReason::Error { failure }, replay_state } => {
+                        let mapped = match &mapping {
+                            Some(map) => (map)(LlmError::with_failure(failure)).await,
+                            None => LlmError::with_failure(failure),
+                        };
+                        yield StreamChunk::Finish { reason: FinishReason::Error { failure: mapped.failure }, replay_state };
+                    }
+                    other => yield other,
                 }
             }
         };

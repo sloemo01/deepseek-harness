@@ -216,11 +216,24 @@ pub struct DeepSeekConnectionOptions {
 }
 
 /// Authentication released for one request and its file operations.
+///
+/// `on_request_error` mirrors the oracle's `DeepSeekAuthorization`-derived
+/// callback: it maps one terminal request failure to the failure the consumer
+/// reports, or returns it unchanged. The error plane is the legacy `u085a`
+/// [`LlmError`](dsh_llm_llm::units::u085a::LlmError) the adapter streams in.
 #[derive(Clone)]
 pub struct DeepSeekRequestAuth {
     pub headers: Headers,
     pub revoked: Option<CancellationToken>,
-    pub on_request_error: Option<Arc<dyn Fn(String) -> BoxFutureSend<String> + Send + Sync>>,
+    pub on_request_error: Option<
+        Arc<
+            dyn Fn(
+                    dsh_llm_llm::units::u085a::LlmError,
+                ) -> BoxFutureSend<dsh_llm_llm::units::u085a::LlmError>
+                + Send
+                + Sync,
+        >,
+    >,
 }
 
 /// Connection facts needed by file operations.

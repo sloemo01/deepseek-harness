@@ -24,6 +24,7 @@ dsh-util-home-paths = { path = "../../util/home-paths" }
 base64 = "0.22"
 chrono.workspace = true
 regex = "1"
+semver = "1"
 sha2 = "0.10"
 unicode-segmentation = "1"
 url = "2"

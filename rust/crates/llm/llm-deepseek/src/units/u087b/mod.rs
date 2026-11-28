@@ -3,6 +3,7 @@
 //! extension merging, and durable upload-index behavior.
 
 pub mod image_tokens;
+pub mod listed_catalog;
 pub mod listing;
 pub mod listing_cache;
 pub mod listing_config;
@@ -17,11 +18,13 @@ pub mod serialize;
 pub mod sse;
 pub mod translate;
 pub mod transport;
+pub mod config;
 pub mod types;
 pub mod upload_index;
 pub mod wire_types;
 
 pub use image_tokens::*;
+pub use listed_catalog::*;
 pub use listing::*;
 pub use listing_cache::*;
 pub use listing_config::*;
@@ -36,6 +39,7 @@ pub use serialize::*;
 pub use sse::*;
 pub use translate::*;
 pub use transport::*;
+pub use config::*;
 pub use types::*;
 pub use upload_index::*;
 pub use wire_types::*;
