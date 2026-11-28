@@ -1,0 +1,44 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/image.ts",
+      "lines": 24,
+      "bytes": 893
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/index.ts",
+      "lines": 168,
+      "bytes": 7631
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/inspectable-value.ts",
+      "lines": 23,
+      "bytes": 960
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/types.ts",
+      "lines": 180,
+      "bytes": 8704
+    }
+  ],
+  "interfaces": [
+    "PtcBindingErrorClass",
+    "PtcBindingNamespace",
+    "PtcRunRequest",
+    "PtcRunSpec",
+    "PtcRunSandbox",
+    "PtcRunFailure",
+    "PtcRunResult"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PtcRuntimeErrorCode",
+    "PtcOutput",
+    "PtcProgramFormat",
+    "PtcBindingFunction",
+    "PtcJsonValue"
+  ],
+  "functions": [],
+  "jsxRoots": 0
+}

@@ -1,3 +1,14 @@
+pub mod service;
+pub mod types;
+pub mod values;
+
+#[cfg(test)]
+mod contract_tests;
+
+pub use service::*;
+pub use types::*;
+pub use values::*;
+
 use dsh_fs_fs::units::u113a::tool_facade::CancellationToken;
 use dsh_prelude::async_trait;
 use serde_json::Value;
