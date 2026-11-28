@@ -6,7 +6,15 @@ use std::sync::{Arc, Mutex};
 
 use crate::units::u021a::depth::assert_subagent_max_depth;
 use crate::units::u021a::error::{SubagentError, SubagentErrorCode};
-use crate::units::u021a::types::{SubagentCapabilities, SubagentProvider, SubagentStartRequest};
+use crate::units::u021a::manager::SubagentManager;
+use crate::units::u021a::names::ROOT_AGENT_NAME;
+use crate::units::u021a::types::{
+    Agent, SubagentActivation, SubagentActivationSpec, SubagentCapabilities, SubagentCapacity,
+    SubagentInterruptAuthority, SubagentMemberNames, SubagentProvider, SubagentSendMessageOptions,
+    SubagentStartRequest,
+};
+use dsh_core::ids::SessionId;
+use dsh_llm_llm::units::u085a::types::{ContentBlock, MessageId};
 
 /// Host configuration for continuable subagent capacity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +88,7 @@ pub struct SubagentRuntime {
     config: Config,
     providers: ProviderMap,
     lifecycle: LifecycleEmitter,
+    manager: Mutex<Option<Arc<SubagentManager>>>,
 }
 
 impl Default for SubagentRuntime {
@@ -94,6 +103,7 @@ impl SubagentRuntime {
             config,
             providers: Arc::new(Mutex::new(HashMap::new())),
             lifecycle: LifecycleEmitter::default(),
+            manager: Mutex::new(None),
         }
     }
 
@@ -257,6 +267,147 @@ impl SubagentRuntime {
             }
         }
         Ok(())
+    }
+
+    /// Attach the composed activation manager. This is the integration edge the
+    /// Cordis service performs after the Agent service becomes available.
+    pub fn attach_manager(&self, manager: Arc<SubagentManager>) {
+        *self.manager.lock().expect("subagent manager poisoned") = Some(manager);
+    }
+
+    /// Resolve the activation manager or fail loud, matching the service's
+    /// continuation-unavailable boundary before Agents are injected.
+    pub fn require_manager(&self) -> Result<Arc<SubagentManager>, SubagentError> {
+        self.manager
+            .lock()
+            .expect("subagent manager poisoned")
+            .clone()
+            .ok_or_else(|| {
+                SubagentError::new(
+                    "continuable subagents require the agents service",
+                    SubagentErrorCode::ContinuationUnavailable,
+                )
+            })
+    }
+
+    /// Establish a managed child with backend-specific execution capabilities.
+    pub async fn start_activation(
+        &self,
+        spec: SubagentActivationSpec,
+    ) -> Result<Arc<dyn SubagentActivation>, SubagentError> {
+        let provider = self.expect_provider(&spec.provider)?;
+        if spec.child_id.is_some() && !provider.supports_prepare_continuable() {
+            return Err(SubagentError::new(
+                "reserved child ids require a local backend",
+                SubagentErrorCode::UnsupportedCapability,
+            ));
+        }
+        assert_subagent_max_depth(spec.max_depth)
+            .map_err(|message| SubagentError::new(message, SubagentErrorCode::InvalidDepth))?;
+        let capability_request = SubagentStartRequest {
+            cwd: spec.cwd.clone(),
+            agent_preset: spec.agent_preset.clone(),
+            label: Some(spec.label.clone()),
+            prompt: spec.prompt.clone(),
+            parent: spec.parent.clone(),
+            signal: spec.signal.clone(),
+            agent_options: spec.agent_options.clone(),
+            output_schema: spec.output_schema.clone(),
+            max_depth: spec.max_depth,
+        };
+        self.assert_capabilities(provider.as_ref(), &capability_request)?;
+        let manager = self.require_manager()?;
+        self.assert_provider_current(&provider)?;
+        if provider.supports_prepare_continuable() {
+            manager.start_local(spec, provider).await
+        } else {
+            manager.start_external(spec, provider).await
+        }
+    }
+
+    /// Resolve the root shared by an Agent and its other agents in its subagent tree.
+    pub fn root_of(&self, caller: &Agent) -> Result<Agent, SubagentError> {
+        self.require_manager()?.root_of(caller)
+    }
+
+    /// Observe the shared concurrency capacity of the caller's subagent tree.
+    pub fn capacity_of(&self, caller: &Agent) -> Result<SubagentCapacity, SubagentError> {
+        self.require_manager()?.capacity_of(caller)
+    }
+
+    /// Report model-facing names of a live tree member and its direct creator.
+    pub fn names_of(&self, agent: &Agent) -> Result<SubagentMemberNames, SubagentError> {
+        self.require_manager()?.names_of(agent)
+    }
+
+    /// Resolve `lead`, a slash-separated catalog path, or a single-token Session id.
+    pub async fn resolve_name(
+        &self,
+        caller: &Agent,
+        name: &str,
+        signal: crate::units::u021a::cancellation::AbortSignal,
+    ) -> Result<SessionId, SubagentError> {
+        let manager = self.require_manager()?;
+        let root = manager.root_of(caller)?;
+        if name == ROOT_AGENT_NAME {
+            return Ok(root.id);
+        }
+        if let Some(resolved) = manager.resolve_agent_path(&root, name, signal).await? {
+            return Ok(resolved);
+        }
+        if name.contains('/') {
+            return Err(SubagentError::new(
+                format!(
+                    "agent name {} was not found in this subagent tree; use list_agents to see the names",
+                    dsh_prelude::serde_json::to_string(name).unwrap_or_else(|_| "\"\"".to_owned())
+                ),
+                SubagentErrorCode::AgentNameNotFound,
+            ));
+        }
+        Ok(SessionId::from(name))
+    }
+
+    /// Steer one model-authored message to another member of the same subagent tree.
+    pub async fn send_message(
+        &self,
+        sender: Agent,
+        target_id: SessionId,
+        content: Vec<ContentBlock>,
+        options: SubagentSendMessageOptions,
+    ) -> Result<MessageId, SubagentError> {
+        self.require_manager()?
+            .send_message(sender, target_id, content, options)
+            .await
+    }
+
+    /// Interrupt one live child under trusted user or exact ancestor authority.
+    pub fn interrupt(
+        &self,
+        target_session_id: SessionId,
+        authority: SubagentInterruptAuthority,
+    ) -> Result<(), SubagentError> {
+        match self
+            .manager
+            .lock()
+            .expect("subagent manager poisoned")
+            .clone()
+        {
+            Some(manager) => manager.interrupt(&target_session_id, authority),
+            None => Ok(()),
+        }
+    }
+
+    /// Close admission and stop all instances in the selected subagent trees.
+    pub async fn drain_descendants(&self, parents: &[Agent]) -> Result<(), SubagentError> {
+        match self
+            .manager
+            .lock()
+            .expect("subagent manager poisoned")
+            .clone()
+        {
+            Some(manager) => manager.drain_descendants(parents).await,
+            None => Ok(()),
+        }
     }
 }
 

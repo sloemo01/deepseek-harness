@@ -29,7 +29,7 @@ impl AbortSignal {
 }
 
 /// Owner side of one cancellation signal.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AbortController {
     sender: watch::Sender<bool>,
 }

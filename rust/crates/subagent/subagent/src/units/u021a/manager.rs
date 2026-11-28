@@ -24,9 +24,8 @@ use crate::units::u021a::catalog::{
     catalog_names, establish_catalog_child_data, establish_external_catalog_child_data,
 };
 use crate::units::u021a::child_agent::{
-    ChildSessionMeta, DelegatedPolicyOverrides, capture_delegated_policy_overrides,
-    child_session_meta, delegated_policy_event_data, resolve_child_agent_options,
-    resolve_child_depth,
+    ChildSessionMeta, DelegatedPolicyOverrides, child_session_meta, delegated_policy_event_data,
+    resolve_child_agent_options, resolve_child_depth,
 };
 use crate::units::u021a::continuation_messages::{
     create_agent_message, create_settlement_message, with_result_delivery_guidance,
@@ -152,6 +151,18 @@ pub struct ResumeChildRequest {
 /// Integration seam supplied by the composed Agent/Session runtime.
 #[async_trait]
 pub trait ManagerAdapter: Send + Sync {
+    /// Capture the parent's current delegation-policy facts. The composed adapter
+    /// reads permission-preset, sandbox-policy, and approval services opportunistically.
+    fn capture_delegated_policies(&self, _parent: &Agent) -> DelegatedPolicyOverrides {
+        DelegatedPolicyOverrides::default()
+    }
+    /// Latest request-header route owned by the parent, when one exists.
+    fn delegation_request_config(
+        &self,
+        _parent: &Agent,
+    ) -> Option<crate::units::u021a::child_agent::DelegationRequestConfig> {
+        None
+    }
     /// Exact object identity check for a live Agent, not merely id equality.
     fn is_exact_live_agent(&self, agent: &Agent) -> bool;
     fn live_agent(&self, id: &SessionId) -> Option<Arc<dyn ManagedAgentHandle>>;
@@ -715,6 +726,7 @@ impl SubagentManager {
                 root,
                 ancestors,
                 path,
+                reserved_name,
                 startup_signal,
                 startup_id,
             )
@@ -733,6 +745,7 @@ impl SubagentManager {
         root: Agent,
         ancestors: Vec<SessionId>,
         path: Option<String>,
+        reserved_name: Option<String>,
         startup_signal: AbortSignal,
         _startup_id: u64,
     ) -> Result<Arc<dyn SubagentActivation>, SubagentError> {
@@ -757,6 +770,15 @@ impl SubagentManager {
                 max_depth: spec.max_depth,
             },
         };
+        let (controller, controller_signal) = AbortController::new();
+        let startup_cancel_signal = startup_signal.clone();
+        let cancellation_forwarder = controller.clone();
+        dsh_prelude::tokio::spawn(async move {
+            startup_cancel_signal.aborted_future().await;
+            cancellation_forwarder.abort();
+        });
+        let mut request = request;
+        request.inner.signal = controller_signal;
         let run = match provider.start(request).await {
             Ok(run) => run,
             Err(error) => {
@@ -776,13 +798,7 @@ impl SubagentManager {
             path.clone(),
             spec.provider.clone(),
             spec.delivery,
-            ActivationResource::External {
-                run,
-                controller: {
-                    let (controller, _) = AbortController::new();
-                    controller
-                },
-            },
+            ActivationResource::External { run, controller },
             slot,
         );
         if let Err(error) = self.assert_admitting(&parent) {
@@ -802,9 +818,7 @@ impl SubagentManager {
                 activation.child_id.clone(),
                 dsh_prelude::chrono::Utc::now().timestamp_millis().max(0) as u64,
                 label,
-                reservation_name(path.as_deref())
-                    .unwrap_or_default()
-                    .to_owned(),
+                reserved_name.clone().unwrap_or_default(),
             );
             self.adapter.append_parent_catalog(&parent, data)?;
         }
@@ -879,7 +893,7 @@ impl SubagentManager {
                     let result = run.result().await;
                     let _ = result;
                     if !activation.closing() {
-                        let _ = manager.finish_disposal(activation, false).await;
+                        let _ = manager.dispose_activation(activation, false).await;
                     }
                 }
                 ActivationResource::Local { .. } => {
@@ -1756,6 +1770,47 @@ impl SubagentManager {
         Ok(())
     }
 
+    /// Resolve a slash-separated agent path through catalog observations along the path.
+    pub async fn resolve_agent_path(
+        &self,
+        root: &Agent,
+        name: &str,
+        signal: AbortSignal,
+    ) -> Result<Option<SessionId>, SubagentError> {
+        if name == ROOT_AGENT_NAME {
+            return Ok(Some(root.id.clone()));
+        }
+        let adapter = Arc::clone(&self.adapter);
+        let read_signal = signal.clone();
+        crate::units::u021a::list_children::resolve_agent_path_with(
+            root.id.clone(),
+            name,
+            move |session_id| {
+                let adapter = Arc::clone(&adapter);
+                let read_signal = read_signal.clone();
+                async move {
+                    adapter
+                        .observe_session(&session_id, &read_signal)
+                        .await
+                        .map(|observation| observation.subagent_catalog.unwrap_or_default())
+                        .map_err(
+                            |error| crate::units::u021a::list_children::CatalogReadError {
+                                message: error.message,
+                                code: Some(error.code.as_str().to_owned()),
+                            },
+                        )
+                }
+            },
+        )
+        .await
+        .map_err(|error| {
+            SubagentError::new(
+                error.message,
+                SubagentErrorCode::SubagentControlQueryUnavailable,
+            )
+        })
+    }
+
     /// Start one continuable background child and resolve at initial inbox acceptance.
     pub async fn start_local(
         self: &Arc<Self>,
@@ -1839,7 +1894,7 @@ impl SubagentManager {
         let descriptor = snapshot_subagent_descriptor(descriptor_input)
             .map(SubagentDescriptorData::Continuable)
             .map_err(|error| SubagentError::new(error, SubagentErrorCode::UnsupportedCapability))?;
-        let delegated_policies = capture_delegated_policy_overrides(None, None, false);
+        let delegated_policies = self.adapter.capture_delegated_policies(&parent);
         let cwd = self
             .resolve_directory(&parent, spec.cwd.as_deref(), &startup_signal)
             .await?;
@@ -1980,11 +2035,6 @@ fn path_from_names(names: &[Option<String>]) -> Option<String> {
         }
     }
     path
-}
-
-fn reservation_name(path: Option<&str>) -> Option<&str> {
-    path.and_then(|path| path.rsplit('/').next())
-        .filter(|name| !name.is_empty())
 }
 
 /// Event payloads a create-child adapter must append, in source order, after the descriptor.
