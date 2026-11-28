@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 // Canonical unary Remote endpoints. The string values are wire contracts; the
 // browser client must not invent REST aliases for them.
@@ -55,7 +55,7 @@ pub const MAX_PROVIDER_ROWS: usize = 128;
 pub const MAX_PANEL_FAILURE_BYTES: usize = 16 * 1024;
 
 fn json_size(value: &Value) -> usize {
-    serde_json::to_string(value).map_or(usize::MAX, String::len)
+    serde_json::to_string(value).map_or(usize::MAX, |text| text.len())
 }
 
 fn bounded_failure(kind: &str, limit: usize, actual: usize) -> SettingsPanelError {
@@ -715,7 +715,7 @@ impl SettingsSectionId {
 
 /// Snapshot for the composable settings browser panels. Every field is either
 /// bounded by validation above or small scalar state.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct BrowserSettingsSnapshot {
     pub open: bool,
     pub active_section: Option<SettingsSectionId>,
@@ -950,7 +950,7 @@ pub fn render_model_catalog_panel(snapshot: &BrowserSettingsSnapshot) -> String 
         })
         .collect::<String>();
     format!(
-        "<section class=\"dsh-model-catalog-panel\" data-panel=\"model-catalog\" data-endpoint=\"{SESSION_MODEL_CATALOG_ENDPOINT}\"><header><h2>Model</h2><p>Choose the provider and model for this session.</p></header><label>Session model <select name=\"model-selection\" data-endpoint=\"{SESSION_SELECT_MODEL_ENDPOINT}\" data-provider=\"{}\" data-model=\"{}{}>{}</select></label>{failure_list}{error}</section>",
+        "<section class=\"dsh-model-catalog-panel\" data-panel=\"model-catalog\" data-endpoint=\"{SESSION_MODEL_CATALOG_ENDPOINT}\"><header><h2>Model</h2><p>Choose the provider and model for this session.</p></header><label>Session model <select name=\"model-selection\" data-endpoint=\"{SESSION_SELECT_MODEL_ENDPOINT}\" data-provider=\"{selected_provider}\" data-model=\"{selected_model}\"{reasoning}>{groups}</select></label>{failure_list}{error}</section>",
         groups = groups,
         selected_provider = escape_html(&selected.provider),
         selected_model = escape_html(&selected.model),
@@ -1003,7 +1003,7 @@ pub fn render_credentials_account_panel(snapshot: &BrowserSettingsSnapshot) -> S
         .and_then(Value::as_str)
         .unwrap_or("none");
     format!(
-        "<section class=\"dsh-credentials-account-panel\" data-panel=\"credentials-account\"><header><h2>Credentials and account</h2><p data-account-status=\"{}\">{}</p></header><div class=\"dsh-account-actions\" data-account-attempt=\"{}\"><button type=\"button\" data-action=\"account-sign-in\" data-endpoint=\"{}\"{}>Sign in</button><button type=\"button\" data-action=\"account-sign-out\" data-endpoint=\"{}\"{}>Sign out</button><a href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">Account usage</a></div><ul class=\"dsh-credential-list\">{}</ul>{credential_error}{account_error}</section>",
+        "<section class=\"dsh-credentials-account-panel\" data-panel=\"credentials-account\" data-endpoint=\"{CREDENTIALS_DESCRIBE_ENDPOINT}\"><header><h2>Credentials and account</h2><p data-account-status=\"{}\">{}</p></header><div class=\"dsh-account-actions\" data-account-attempt=\"{}\"><button type=\"button\" data-action=\"account-sign-in\" data-endpoint=\"{}\"{}>Sign in</button><button type=\"button\" data-action=\"account-sign-out\" data-endpoint=\"{}\"{}>Sign out</button><a href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">Account usage</a></div><ul class=\"dsh-credential-list\">{}</ul>{credential_error}{account_error}</section>",
         escape_html(&account.status),
         if signed_in {
             "Signed in with DeepSeek account."
