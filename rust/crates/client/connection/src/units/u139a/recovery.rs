@@ -1,4 +1,8 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+/// Milliseconds on the embedding platform's monotonic clock. Browser and
+/// native drivers own clock conversion so this controller remains wasm-safe.
+pub type MonotonicMillis = u64;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Timing {
@@ -90,8 +94,8 @@ pub enum Effect {
 #[derive(Clone, Copy)]
 enum Phase {
     Waiting {
-        warn: Option<Instant>,
-        timeout: Instant,
+        warn: Option<MonotonicMillis>,
+        timeout: MonotonicMillis,
     },
     Ready,
     Draining,
@@ -104,7 +108,7 @@ pub struct Controller {
     online: bool,
     active: Option<(GenerationId, Phase)>,
     immediate: bool,
-    retry_at: Option<Instant>,
+    retry_at: Option<MonotonicMillis>,
     attempt: u32,
     state: Option<State>,
 }
@@ -127,7 +131,7 @@ impl Controller {
         })
     }
 
-    pub fn deadline(&self) -> Option<Instant> {
+    pub fn deadline(&self) -> Option<MonotonicMillis> {
         match self.active {
             Some((_, Phase::Waiting { warn, timeout })) => {
                 Some(warn.map_or(timeout, |warn| warn.min(timeout)))
@@ -136,7 +140,7 @@ impl Controller {
         }
     }
 
-    pub fn start(&mut self, now: Instant) -> Vec<Effect> {
+    pub fn start(&mut self, now: MonotonicMillis) -> Vec<Effect> {
         if self.running {
             return vec![];
         }
@@ -162,7 +166,7 @@ impl Controller {
         effects
     }
 
-    pub fn reconnect(&mut self, now: Instant) -> Vec<Effect> {
+    pub fn reconnect(&mut self, now: MonotonicMillis) -> Vec<Effect> {
         if !self.running {
             return vec![];
         }
@@ -179,7 +183,7 @@ impl Controller {
         effects
     }
 
-    pub fn network_available(&mut self, online: bool, now: Instant, jitter: f64) -> Vec<Effect> {
+    pub fn network_available(&mut self, online: bool, now: MonotonicMillis, jitter: f64) -> Vec<Effect> {
         if self.online == online {
             return vec![];
         }
@@ -203,7 +207,7 @@ impl Controller {
         effects
     }
 
-    pub fn ready(&mut self, id: GenerationId, host: HostInfo, now: Instant) -> Vec<Effect> {
+    pub fn ready(&mut self, id: GenerationId, host: HostInfo, now: MonotonicMillis) -> Vec<Effect> {
         if !matches!(self.active, Some((active, Phase::Waiting { .. })) if id == active) {
             return vec![];
         }
@@ -218,7 +222,7 @@ impl Controller {
         effects
     }
 
-    pub fn ended(&mut self, id: GenerationId, now: Instant, jitter: f64) -> Vec<Effect> {
+    pub fn ended(&mut self, id: GenerationId, now: MonotonicMillis, jitter: f64) -> Vec<Effect> {
         if !matches!(self.active, Some((active, _)) if id == active) {
             return vec![];
         }
@@ -236,7 +240,7 @@ impl Controller {
         effects
     }
 
-    pub fn tick(&mut self, now: Instant) -> Vec<Effect> {
+    pub fn tick(&mut self, now: MonotonicMillis) -> Vec<Effect> {
         let mut effects = vec![];
         if let Some((id, Phase::Waiting { warn, timeout })) = self.active {
             if now >= timeout {
@@ -265,14 +269,14 @@ impl Controller {
         }
     }
 
-    fn open(&mut self, now: Instant, retry: bool, effects: &mut Vec<Effect>) {
+    fn open(&mut self, now: MonotonicMillis, retry: bool, effects: &mut Vec<Effect>) {
         self.next_id += 1;
         let id = GenerationId(self.next_id);
         self.active = Some((
             id,
             Phase::Waiting {
-                warn: Some(now + Duration::from_millis(self.timing.ready_warn_ms.into())),
-                timeout: now + Duration::from_millis(self.timing.ready_timeout_ms.into()),
+                warn: Some(now.saturating_add(u64::from(self.timing.ready_warn_ms))),
+                timeout: now.saturating_add(u64::from(self.timing.ready_timeout_ms)),
             },
         ));
         effects.push(Effect::Start { id, retry });
@@ -285,9 +289,11 @@ impl Controller {
         }
     }
 
-    fn schedule_retry(&mut self, now: Instant, jitter: f64, effects: &mut Vec<Effect>) {
+    fn schedule_retry(&mut self, now: MonotonicMillis, jitter: f64, effects: &mut Vec<Effect>) {
         self.attempt = self.attempt.saturating_add(1);
-        self.retry_at = Some(now + self.timing.delay(self.attempt, jitter));
+        self.retry_at = Some(
+            now.saturating_add(self.timing.delay(self.attempt, jitter).as_millis() as u64),
+        );
         self.emit(State::Connecting, effects);
     }
 }
@@ -298,16 +304,16 @@ mod tests {
 
     #[test]
     fn timeout_warns_once_and_waits_for_quiescence_before_retry() {
-        let now = Instant::now();
+        let now = 0;
         let mut controller = Controller::new(Timing::default()).unwrap();
         let id = GenerationId(1);
         assert_eq!(controller.start(now), [Effect::Start { id, retry: false }]);
         let warning = controller.deadline().unwrap();
-        assert_eq!(warning - now, Duration::from_secs(3));
+        assert_eq!(warning - now, 3_000);
         assert_eq!(controller.tick(warning), [Effect::SlowReadiness(id)]);
         assert!(controller.tick(warning).is_empty());
         let timeout = controller.deadline().unwrap();
-        assert_eq!(timeout - now, Duration::from_secs(15));
+        assert_eq!(timeout - now, 15_000);
         assert_eq!(
             controller.tick(timeout),
             [Effect::Cancel {
@@ -332,7 +338,7 @@ mod tests {
             [Effect::State(State::Connecting)]
         );
         assert_eq!(
-            controller.tick(timeout + Duration::from_millis(250)),
+            controller.tick(timeout + 250),
             [Effect::Start {
                 id: GenerationId(2),
                 retry: true
@@ -342,7 +348,7 @@ mod tests {
 
     #[test]
     fn offline_suspends_automatic_retries_but_manual_reconnect_replaces_in_place() {
-        let now = Instant::now();
+        let now = 0;
         let mut controller = Controller::new(Timing::default()).unwrap();
         controller.start(now);
         let id = GenerationId(1);
