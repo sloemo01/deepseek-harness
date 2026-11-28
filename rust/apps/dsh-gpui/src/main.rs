@@ -1,12 +1,13 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod resilience;
 
-use dsh_ui_prelude::components::{icon_button, scroll_area, truncated};
+use dsh_ui_prelude::components::{icon_button, list_scroll_area, scroll_area, truncated};
 use dsh_ui_prelude::gpui::{
     self, App, Application, Context, FocusHandle, FontWeight, KeyBinding, KeyDownEvent,
-    MouseButton, ScrollHandle, SharedString, Subscription, Window, actions, div, linear_color_stop,
-    linear_gradient, prelude::*, px, relative,
+    ListAlignment, ListState, MouseButton, ScrollHandle, SharedString, Subscription, Window,
+    actions, div, linear_color_stop, linear_gradient, prelude::*, px, relative,
 };
 use dsh_ui_prelude::layout::{self, SidebarPresentation};
 use dsh_ui_prelude::locale::ns;
@@ -19,6 +20,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale,
     Localize, Platform, Theme, WindowDragRegion, icon,
 };
+use resilience::{BoundedResidentHistory, ResidencyLimits, append_limited};
 
 actions!(
     dsh,
@@ -33,6 +35,7 @@ actions!(
     ]
 );
 
+#[derive(Clone)]
 struct Message {
     from_user: bool,
     body: SharedString,
@@ -46,8 +49,9 @@ struct HarnessShell {
     toggle_focus: FocusHandle,
     new_session_focus: FocusHandle,
     draft: String,
-    messages: Vec<Message>,
-    transcript_scroll: ScrollHandle,
+    title: Option<SharedString>,
+    history: BoundedResidentHistory<Message>,
+    transcript_list: ListState,
     sidebar_scroll: ScrollHandle,
     _subscriptions: Vec<Subscription>,
 }
@@ -69,8 +73,9 @@ impl HarnessShell {
             toggle_focus: cx.focus_handle().tab_index(1).tab_stop(true),
             new_session_focus: cx.focus_handle().tab_index(2).tab_stop(true),
             draft: String::new(),
-            messages: Vec::new(),
-            transcript_scroll: ScrollHandle::new(),
+            title: None,
+            history: BoundedResidentHistory::new(ResidencyLimits::default()),
+            transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
             sidebar_scroll: ScrollHandle::new(),
             _subscriptions: vec![appearance],
         }
@@ -91,8 +96,10 @@ impl HarnessShell {
     }
 
     fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
-        self.messages.clear();
+        self.history.clear();
+        self.title = None;
         self.draft.clear();
+        self.transcript_list.reset(0);
         window.focus(&self.composer_focus);
         cx.notify();
     }
@@ -102,12 +109,31 @@ impl HarnessShell {
         if body.is_empty() {
             return;
         }
-        self.messages.push(Message {
-            from_user: true,
-            body: body.into(),
-        });
+        let bytes = body.len() + std::mem::size_of::<Message>();
+        let body: SharedString = body.into();
+        if self.title.is_none() {
+            self.title = Some(body.clone());
+        }
+        let evicted_before = self.history.evicted();
+        self.history.push(
+            Message {
+                from_user: true,
+                body,
+            },
+            bytes,
+        );
+        let evicted = self.history.evicted();
+        if evicted != evicted_before {
+            eprintln!(
+                "dsh-gpui: transcript window holds {} messages/{} bytes after evicting {} messages/{} bytes",
+                self.history.len(),
+                self.history.resident_bytes(),
+                evicted.items,
+                evicted.bytes
+            );
+        }
+        self.transcript_list.reset(self.history.len());
         self.draft.clear();
-        self.transcript_scroll.scroll_to_bottom();
         cx.notify();
     }
 
@@ -117,14 +143,30 @@ impl HarnessShell {
             return;
         }
         match ks.key.as_str() {
-            "enter" if ks.modifiers.shift => self.draft.push('\n'),
+            "enter" if ks.modifiers.shift => {
+                append_limited(
+                    &mut self.draft,
+                    "\n",
+                    self.history
+                        .max_item_bytes()
+                        .saturating_sub(std::mem::size_of::<Message>()),
+                );
+            }
             "enter" => return self.send(&SendMessage, window, cx),
             "backspace" => {
                 self.draft.pop();
             }
             "tab" | "escape" => return,
             _ => match &ks.key_char {
-                Some(ch) => self.draft.push_str(ch),
+                Some(ch) => {
+                    append_limited(
+                        &mut self.draft,
+                        ch,
+                        self.history
+                            .max_item_bytes()
+                            .saturating_sub(std::mem::size_of::<Message>()),
+                    );
+                }
                 None => return,
             },
         }
@@ -532,16 +574,15 @@ impl HarnessShell {
         let p = theme.palette;
         let platform = theme.platform;
         let typography = theme.typography.clone();
-        let blank = self.messages.is_empty();
+        let blank = self.history.is_empty();
         let clearance = if self.sidebar_open {
             0.0
         } else {
             leading_chrome_clearance(platform, window.is_fullscreen())
         };
         let title: SharedString = self
-            .messages
-            .first()
-            .map(|m| m.body.clone())
+            .title
+            .clone()
             .unwrap_or_else(|| cx.t(ns::SIDEBAR, "session.new.label"));
         let header = div()
             .flex()
@@ -634,40 +675,48 @@ impl HarnessShell {
         } else {
             let width = conv::chat_content_width(column);
             let base = typography.markdown_base();
-            let transcript = div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .w_full()
-                .py(px(16.0))
-                .gap(px(16.0))
-                .children(self.messages.iter().map(|m| {
-                    let row = div().flex().w(px(width)).max_w(relative(1.0));
-                    let text = Self::text(base)
-                        .text_color(p.alias_label_primary)
-                        .child(m.body.clone());
-                    if m.from_user {
-                        row.justify_end().child(
-                            text.max_w(relative(0.8))
-                                .px(px(12.0))
-                                .py(px(8.0))
-                                .rounded(px(radius::MD))
-                                .bg(p.specific_bubble),
-                        )
-                    } else {
-                        row.child(text)
-                    }
-                }));
+            let rows: Vec<Message> = self.history.iter().cloned().collect();
+            let row_count = rows.len();
+            if self.transcript_list.item_count() != row_count {
+                self.transcript_list.reset(row_count);
+            }
+            let transcript_rows = gpui::list(self.transcript_list.clone(), move |index, _, _| {
+                let message = rows[index].clone();
+                let row = div().flex().w(px(width)).max_w(relative(1.0));
+                let text = Self::text(base)
+                    .text_color(p.alias_label_primary)
+                    .child(message.body.clone());
+                let row = if message.from_user {
+                    row.justify_end().child(
+                        text.max_w(relative(0.8))
+                            .px(px(12.0))
+                            .py(px(8.0))
+                            .rounded(px(radius::MD))
+                            .bg(p.specific_bubble),
+                    )
+                } else {
+                    row.child(text)
+                };
+                div()
+                    .flex()
+                    .justify_center()
+                    .w_full()
+                    .pt(px(if index == 0 { 16.0 } else { 8.0 }))
+                    .pb(px(if index + 1 == row_count { 16.0 } else { 8.0 }))
+                    .child(row)
+                    .into_any_element()
+            })
+            .w_full()
+            .h_full();
             div()
                 .flex()
                 .flex_col()
                 .flex_1()
                 .min_h_0()
-                .child(scroll_area(
-                    "transcript",
-                    &self.transcript_scroll,
+                .child(list_scroll_area(
+                    &self.transcript_list,
                     Elevation::L1,
-                    transcript,
+                    transcript_rows,
                     cx,
                 ))
                 .child(

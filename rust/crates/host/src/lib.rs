@@ -6,6 +6,7 @@
 
 pub mod authentication;
 pub mod control;
+pub mod flow;
 pub mod instance;
 pub mod lifecycle;
 pub mod shutdown;
