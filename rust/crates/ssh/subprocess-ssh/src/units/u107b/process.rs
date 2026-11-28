@@ -3,10 +3,7 @@ use dsh_prelude::{
     serde_json::{Map, Value, json},
     tokio::{
         self,
-        io::{
-            self as tokio_io, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, DuplexStream,
-            ReadHalf, WriteHalf,
-        },
+        io::{self as tokio_io, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
         sync::watch,
         time::Duration,
     },
@@ -17,6 +14,9 @@ use std::{
 };
 
 use super::signal::tokio_spawn;
+use super::stream::{
+    ChannelReader, ChannelWriter, CloseNotification, ControlEndpoint, byte_channel, control_pair,
+};
 use super::{
     AbortSignal, ByteDuplex, Error, OutputSnapshot, PreparedProcess, RemoteCollectedOutput, Result,
     SshConnection, StreamName, SubprocessOutcome, SubprocessOutputMode, SubprocessSpawnSpec,
@@ -24,7 +24,7 @@ use super::{
     parse_prepared,
 };
 
-const PIPE_CAPACITY: usize = 8192;
+const PIPE_CAPACITY: usize = 16 * 1024;
 
 #[derive(Clone)]
 pub(crate) enum Completion<T> {
@@ -106,10 +106,16 @@ pub struct SubprocessCollectedOutputs {
 }
 
 struct OrdinaryPipes {
-    stdin: DuplexStream,
-    stdout: DuplexStream,
-    stderr: DuplexStream,
-    control: DuplexStream,
+    stdin: ChannelReader,
+    stdout: ChannelWriter,
+    stderr: ChannelWriter,
+    control: ControlEndpoint,
+}
+
+enum PipeResource {
+    Reader(ChannelReader),
+    Writer(ChannelWriter),
+    Control(ControlEndpoint),
 }
 
 struct ProcessMutable {
@@ -131,7 +137,7 @@ pub(crate) struct RemoteProcessInner {
     mutable: Mutex<ProcessMutable>,
     collected: SubprocessCollectedOutputs,
     abort_listener: Mutex<Option<tokio::task::JoinHandle<()>>>,
-    unwired_pipes: Mutex<Vec<DuplexStream>>,
+    unwired_pipes: Mutex<Vec<PipeResource>>,
 }
 
 impl RemoteProcessInner {
@@ -191,25 +197,18 @@ impl RemoteProcessInner {
 /// while SSH allocation proceeds, matching the JavaScript handle contract.
 pub struct RemoteProcess {
     inner: Arc<RemoteProcessInner>,
-    pub stdin: Option<WriteHalf<DuplexStream>>,
-    pub stdout: Option<ReadHalf<DuplexStream>>,
-    pub stderr: Option<ReadHalf<DuplexStream>>,
-    pub control: Option<DuplexStream>,
+    pub stdin: Option<ChannelWriter>,
+    pub stdout: Option<ChannelReader>,
+    pub stderr: Option<ChannelReader>,
+    pub control: Option<ControlEndpoint>,
 }
 
 impl RemoteProcess {
     pub(crate) fn new(ssh: Arc<dyn SshConnection>, spec: SubprocessSpawnSpec) -> Self {
-        let (stdin_public, stdin_internal) = tokio_io::duplex(PIPE_CAPACITY);
-        let (stdout_public, stdout_internal) = tokio_io::duplex(PIPE_CAPACITY);
-        let (stderr_public, stderr_internal) = tokio_io::duplex(PIPE_CAPACITY);
-        let (control_public, control_internal) = tokio_io::duplex(PIPE_CAPACITY);
-
-        let (stdin_read, stdin_write) = tokio_io::split(stdin_public);
-        drop(stdin_read);
-        let (stdout_read, stdout_write) = tokio_io::split(stdout_public);
-        drop(stdout_write);
-        let (stderr_read, stderr_write) = tokio_io::split(stderr_public);
-        drop(stderr_write);
+        let (stdin_public, stdin_internal) = byte_channel();
+        let (stdout_internal, stdout_public) = byte_channel();
+        let (stderr_internal, stderr_public) = byte_channel();
+        let (control_public, control_internal) = control_pair();
 
         let collected = SubprocessCollectedOutputs {
             stdout: spec
@@ -267,14 +266,34 @@ impl RemoteProcess {
         let expose_stdout = matches!(&inner.spec.stdio.stdout, SubprocessOutputMode::Pipe);
         let expose_stderr = matches!(&inner.spec.stdio.stderr, SubprocessOutputMode::Pipe);
         let expose_control = inner.spec.stdio.control;
+        let stdin_public = if expose_stdin {
+            Some(stdin_public)
+        } else {
+            inner
+                .unwired_pipes
+                .lock()
+                .expect("unwired process pipes poisoned")
+                .push(PipeResource::Writer(stdin_public));
+            None
+        };
+        let control_public = if expose_control {
+            Some(control_public)
+        } else {
+            inner
+                .unwired_pipes
+                .lock()
+                .expect("unwired process pipes poisoned")
+                .push(PipeResource::Control(control_public));
+            None
+        };
         tokio_spawn(run_start(inner.clone(), pipes));
         tokio_spawn(run_done(inner.clone()));
         Self {
             inner,
-            stdin: expose_stdin.then_some(stdin_write),
-            stdout: expose_stdout.then_some(stdout_read),
-            stderr: expose_stderr.then_some(stderr_read),
-            control: expose_control.then_some(control_public),
+            stdin: stdin_public,
+            stdout: expose_stdout.then_some(stdout_public),
+            stderr: expose_stderr.then_some(stderr_public),
+            control: control_public,
         }
     }
 
@@ -533,7 +552,16 @@ async fn connect_and_start(
         .unwired_pipes
         .lock()
         .expect("unwired process pipes poisoned")
-        .extend([stdin, stdout, stderr, control].into_iter().flatten());
+        .extend(
+            [
+                stdin.map(PipeResource::Reader),
+                stdout.map(PipeResource::Writer),
+                stderr.map(PipeResource::Writer),
+                control.map(PipeResource::Control),
+            ]
+            .into_iter()
+            .flatten(),
+        );
     inner.controller.throw_if_aborted()?;
     let started = inner
         .ssh
@@ -553,7 +581,7 @@ async fn wire_output(
     inner: &Arc<RemoteProcessInner>,
     socket: Box<dyn ByteDuplex>,
     name: StreamName,
-    pipe: DuplexStream,
+    pipe: ChannelWriter,
 ) -> Result<()> {
     let mode = match name {
         StreamName::Stdout => &inner.spec.stdio.stdout,
@@ -574,7 +602,7 @@ async fn wire_output(
     let (socket_read, mut socket_write) = tokio_io::split(socket);
     socket_write.shutdown().await?;
     match mode {
-        SubprocessOutputMode::Pipe => spawn_copy(inner, socket_read, pipe, true),
+        SubprocessOutputMode::Pipe => spawn_pipe_output_copy(inner, socket_read, pipe, true),
         SubprocessOutputMode::Inherit => {
             if name == StreamName::Stdout {
                 spawn_copy(inner, socket_read, tokio_io::stdout(), true);
@@ -590,7 +618,7 @@ async fn wire_output(
 async fn wire_stdin(
     inner: &Arc<RemoteProcessInner>,
     socket: Box<dyn ByteDuplex>,
-    pipe: DuplexStream,
+    pipe: ChannelReader,
 ) -> Result<()> {
     let (_socket_read, socket_write) = tokio_io::split(socket);
     spawn_copy(inner, pipe, socket_write, false);
@@ -600,13 +628,61 @@ async fn wire_stdin(
 async fn wire_control(
     inner: &Arc<RemoteProcessInner>,
     socket: Box<dyn ByteDuplex>,
-    pipe: DuplexStream,
+    pipe: ControlEndpoint,
 ) -> Result<()> {
     let (socket_read, socket_write) = tokio_io::split(socket);
-    let (pipe_read, pipe_write) = tokio_io::split(pipe);
+    let (pipe_read, pipe_write) = pipe.into_split();
     spawn_copy(inner, pipe_read, socket_write, false);
-    spawn_copy(inner, socket_read, pipe_write, false);
+    spawn_pipe_output_copy(inner, socket_read, pipe_write, false);
     Ok(())
+}
+
+async fn wait_close_notification(notification: Option<CloseNotification>) {
+    match notification {
+        Some(notification) => notification.wait().await,
+        None => std::future::pending::<()>().await,
+    }
+}
+
+fn spawn_pipe_output_copy<R>(
+    inner: &Arc<RemoteProcessInner>,
+    mut reader: R,
+    mut writer: ChannelWriter,
+    output: bool,
+) where
+    R: AsyncRead + Unpin + Send + 'static,
+{
+    let stream_guard = inner.stream_tracker.begin();
+    let output_guard = output.then(|| inner.output_tracker.begin());
+    let close = inner.stream_close.clone();
+    tokio_spawn(async move {
+        let _stream_guard = stream_guard;
+        let _output_guard = output_guard;
+        let mut chunk = vec![0_u8; PIPE_CAPACITY];
+        loop {
+            if writer.peer_closed() {
+                break;
+            }
+            let peer_closed = writer.close_notification();
+            tokio::select! {
+                result = reader.read(&mut chunk) => match result {
+                    Ok(0) => break,
+                    Ok(count) => {
+                        if writer.write_all(&chunk[..count]).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(error) => {
+                        writer.send_error(error);
+                        break;
+                    }
+                },
+                _ = close.wait() => break,
+                _ = wait_close_notification(peer_closed) => break,
+            }
+        }
+        let _ = writer.shutdown().await;
+    });
 }
 
 fn spawn_copy<R, W>(inner: &Arc<RemoteProcessInner>, mut reader: R, mut writer: W, output: bool)

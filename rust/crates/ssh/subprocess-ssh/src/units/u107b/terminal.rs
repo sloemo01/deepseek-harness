@@ -2,7 +2,7 @@ use dsh_prelude::{
     serde_json::{Value, json},
     tokio::{
         self,
-        io::{self as tokio_io, AsyncWriteExt, DuplexStream, ReadHalf},
+        io::{self as tokio_io, AsyncReadExt, AsyncWriteExt},
         sync::{Mutex as AsyncMutex, watch},
     },
 };
@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use super::process::{Completion, StreamTracker, wait_completion};
 use super::signal::tokio_spawn;
+use super::stream::{ChannelReader, CloseNotification, byte_channel};
 use super::{
     AbortSignal, Error, Result, SshConnection, StreamName, SubprocessOutcome,
     SubprocessTerminalActivity, SubprocessTerminalForeground, SubprocessTerminalSignal,
@@ -17,7 +18,7 @@ use super::{
     parse_prepared, parse_terminal_activity, parse_terminal_start, terminal_prepare_payload,
 };
 
-const TERMINAL_PIPE_CAPACITY: usize = 8192;
+const TERMINAL_PIPE_CAPACITY: usize = 16 * 1024;
 
 type CloseCallback = Arc<dyn Fn(&str) + Send + Sync>;
 
@@ -56,11 +57,11 @@ impl TerminalInner {
 pub struct TerminalHandle {
     inner: Arc<TerminalInner>,
     pub pid: u32,
-    pub output: ReadHalf<DuplexStream>,
+    pub output: ChannelReader,
 }
 
 impl TerminalHandle {
-    fn new(inner: Arc<TerminalInner>, output: ReadHalf<DuplexStream>) -> Self {
+    fn new(inner: Arc<TerminalInner>, output: ChannelReader) -> Self {
         Self {
             pid: inner.pid,
             inner,
@@ -255,6 +256,13 @@ pub(crate) async fn allocate_terminal(
     }
 }
 
+async fn wait_terminal_output_closed(notification: Option<CloseNotification>) {
+    match notification {
+        Some(notification) => notification.wait().await,
+        None => std::future::pending::<()>().await,
+    }
+}
+
 async fn finish_terminal_allocation(
     ssh: Arc<dyn SshConnection>,
     prepared: super::PreparedProcess,
@@ -278,9 +286,7 @@ async fn finish_terminal_allocation(
     let (socket_read, mut socket_write) = tokio_io::split(socket);
     socket_write.shutdown().await.map_err(Error::from)?;
     drop(socket_write);
-    let (output_public, output_internal) = tokio_io::duplex(TERMINAL_PIPE_CAPACITY);
-    let (output_read, output_write) = tokio_io::split(output_public);
-    drop(output_write);
+    let (output_internal, output_read) = byte_channel();
 
     let stream_close = AbortSignal::new();
     let stream_tracker = StreamTracker::new(0);
@@ -290,11 +296,28 @@ async fn finish_terminal_allocation(
         let _stream_guard = stream_guard;
         let mut reader = socket_read;
         let mut writer = output_internal;
-        tokio::select! {
-            result = tokio_io::copy(&mut reader, &mut writer) => {
-                let _ = result;
+        let mut chunk = vec![0_u8; TERMINAL_PIPE_CAPACITY];
+        loop {
+            if writer.peer_closed() {
+                break;
             }
-            _ = close.wait() => {}
+            let peer_closed = writer.close_notification();
+            tokio::select! {
+                result = reader.read(&mut chunk) => match result {
+                    Ok(0) => break,
+                    Ok(count) => {
+                        if writer.write_all(&chunk[..count]).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(error) => {
+                        writer.send_error(error);
+                        break;
+                    }
+                },
+                _ = close.wait() => break,
+                _ = wait_terminal_output_closed(peer_closed) => break,
+            }
         }
         let _ = writer.shutdown().await;
     });
