@@ -468,22 +468,23 @@ impl Schema {
         Self::new(SchemaKind::Is(name.into()))
     }
     pub fn bitset(bits: BTreeMap<String, u64>) -> Self {
-        Self::new(SchemaKind::Bitset(bits))
+        Self::new(SchemaKind::Bitset(bits)).default(SchemaValue::Number(Number::from(0)))
     }
     pub fn array(inner: Schema) -> Self {
-        Self::new(SchemaKind::Array(Box::new(inner)))
+        Self::new(SchemaKind::Array(Box::new(inner))).default(SchemaValue::Array(Vec::new()))
     }
     pub fn dict(inner: Schema, key: Option<Schema>) -> Self {
         Self::new(SchemaKind::Dict(
             Box::new(inner),
             Box::new(key.unwrap_or_else(Self::string)),
         ))
+        .default(SchemaValue::Object(BTreeMap::new()))
     }
     pub fn tuple(list: Vec<Schema>) -> Self {
-        Self::new(SchemaKind::Tuple(list))
+        Self::new(SchemaKind::Tuple(list)).default(SchemaValue::Array(Vec::new()))
     }
     pub fn object(dict: BTreeMap<String, Schema>) -> Self {
-        Self::new(SchemaKind::Object(dict))
+        Self::new(SchemaKind::Object(dict)).default(SchemaValue::Object(BTreeMap::new()))
     }
     pub fn union(list: Vec<Schema>) -> Self {
         Self::new(SchemaKind::Union(list))

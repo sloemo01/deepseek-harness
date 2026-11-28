@@ -501,6 +501,29 @@ pub struct Context {
     fiber: Fiber,
 }
 
+/// Native equivalent of the Cordis `bin.js` bootstrap. Module loading itself is
+/// owned by the loader unit, so this facade accepts the narrow activation step
+/// rather than duplicating loader behavior here.
+pub async fn run_bin_with_loader<F, Fut>(activate: F) -> anyhow::Result<Context>
+where
+    F: FnOnce(Context) -> Fut,
+    Fut: Future<Output = anyhow::Result<()>>,
+{
+    let mut ctx = Context::new();
+    let cwd = std::env::current_dir()?;
+    let mut encoded = String::new();
+    for byte in cwd.to_string_lossy().bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'-' | b'_' | b'~') {
+            encoded.push(byte as char);
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    ctx.base_url = Some(format!("file://{encoded}/"));
+    activate(ctx.clone()).await?;
+    Ok(ctx)
+}
+
 pub struct ContextRoot {
     services: SharedServices,
     events: EventsService,
