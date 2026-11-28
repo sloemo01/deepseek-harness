@@ -319,7 +319,7 @@ fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Ve
                         attachments: row
                             .attachments
                             .iter()
-                            .take(32)
+                            .take(4)
                             .map(|attachment| {
                                 let label = attachment
                                     .name
@@ -367,7 +367,7 @@ fn clip_budget(text: &mut String, max_bytes: usize) {
 }
 
 fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
-    let field_budget = (max_item_bytes / 4).max(256);
+    let field_budget = (max_item_bytes / 8).max(256);
     match row {
         Row::User {
             text, attachments, ..

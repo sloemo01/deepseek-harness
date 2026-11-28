@@ -282,11 +282,15 @@ fn install_session_runtime(
 
 fn row_resident_bytes(row: &Row) -> usize {
     let text_bytes = match row {
-        Row::User { text, .. }
-        | Row::Assistant { text, .. }
-        | Row::Reasoning { text, .. }
-        | Row::Notice { text, .. }
-        | Row::Error { text, .. } => text.len(),
+        Row::User {
+            text, attachments, ..
+        } => text.len() + attachments.iter().map(String::len).sum::<usize>(),
+        Row::Assistant { text, metadata, .. } => {
+            text.len() + metadata.as_ref().map_or(0, String::len)
+        }
+        Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
+            text.len()
+        }
         Row::Process { title, running, .. } => {
             title.len() + running.as_ref().map_or(0, String::len)
         }
