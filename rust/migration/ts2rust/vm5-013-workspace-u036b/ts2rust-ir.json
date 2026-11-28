@@ -1,0 +1,2516 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:13.780Z",
+  "fileCount": 5,
+  "files": [
+    {
+      "path": "packages/workspace/workspace/src/entity.ts",
+      "bytes": 8998,
+      "lines": 236,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-storage-domain",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "KvTable",
+                "local": "KvTable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./spec.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceRecord",
+                "local": "WorkspaceRecord"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Workspace",
+                "local": "Workspace"
+              },
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./paths.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "realpathNormalize",
+                "local": "realpathNormalize"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "WorkspaceMoveInvalidError",
+        "WorkspaceEntityHost",
+        "WorkspaceEntity"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceMoveInvalidError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceMoveInvalidError extends Error {\n  /**\n   * @param message - Which id was unaccounted and where.\n   */\n  constructor(message: string) {\n    super(message)\n    this.name = 'WorkspaceMoveInvalidError'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message)\n    this.name = 'WorkspaceMoveInvalidError'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceEntityHost",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceEntityHost {\n  /**\n   * Resolve the open `workspaces` table.\n   * @returns the table; throws while the registry has not started yet.\n   */\n  table(): KvTable<WorkspaceId, WorkspaceRecord>\n\n  /**\n   * Validate an already-accounted session, preserving ownership when its fully\n   * qualified cwd cannot resolve because a path component is missing.\n   * @param id - Session already present in this workspace's candidate account.\n   * @param path - Workspace's stored canonical directory.\n   * @returns whether the candidate remains a member.\n   */\n  candidateMatches(id: SessionId, path: string): boolean\n\n  /**\n   * Read one stored session header for attach validation.\n   * @param id - The session whose header to read.\n   * @returns the header; rejects when session persistence is absent or holds\n   * no session with this id.\n   */\n  readSessionHeader(id: SessionId): Promise<SessionHeader>\n\n  /**\n   * Read the indexed header of a session that {@link candidateMatches} accepted.\n   * @param id - Session currently returned by `sessionIds`.\n   * @returns the immutable indexed header.\n   */\n  sessionHeader(id: SessionId): SessionHeader\n\n  /**\n   * Publish a successfully validated canonical cwd to the projection index.\n   * @param id - Validated session id.\n   * @param path - Canonical existing directory from the immutable header cwd.\n   */\n  rememberSessionPath(id: SessionId, path: string): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "table",
+              "modifiers": [],
+              "type": "KvTable<WorkspaceId, WorkspaceRecord>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "candidateMatches",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "readSessionHeader",
+              "modifiers": [],
+              "type": "Promise<SessionHeader>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "sessionHeader",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "rememberSessionPath",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const unchangedSentinel = new Error('workspace record unchanged (internal sentinel)')",
+          "variables": [
+            {
+              "name": "unchangedSentinel",
+              "type": null,
+              "initializer": "new Error('workspace record unchanged (internal sentinel)')"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceEntity",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceEntity implements Workspace {\n  private record: WorkspaceRecord\n\n  /**\n   * @param host - Registry-owned table, session-path index, and header reads.\n   * @param id - The record's stable id.\n   * @param record - The validated record snapshot loaded or just written.\n   */\n  constructor(\n    private readonly host: WorkspaceEntityHost,\n    readonly id: WorkspaceId,\n    record: WorkspaceRecord,\n  ) {\n    this.record = record\n  }\n\n  get path(): string {\n    return this.record.path\n  }\n\n  get title(): string {\n    return this.record.title\n  }\n\n  get createdAt(): string {\n    return this.record.createdAt\n  }\n\n  get updatedAt(): string {\n    return this.record.updatedAt\n  }\n\n  get sessionIds(): readonly SessionId[] {\n    return this.record.sessionIds.filter(id => this.host.candidateMatches(id, this.record.path))\n  }\n\n  /** Reads the registry's startup and attach-time header index without persistence I/O. */\n  getSessionHeaders(): readonly SessionHeader[] {\n    return this.sessionIds.map(id => this.host.sessionHeader(id))\n  }\n\n  async setTitle(title: string): Promise<void> {\n    await this.mutate(record => ({ ...record, title }))\n  }\n\n  async attachSession(sessionId: SessionId): Promise<void> {\n    // Validation is skipped when the settled snapshot already accounts the\n    // id: the cwd fact was checked when it first attached and both inputs\n    // (stored header cwd, workspace path) are immutable. Membership itself is\n    // decided on the write chain inside `mutate`, never on this snapshot.\n    if (!this.record.sessionIds.includes(sessionId)) {\n      const header = await this.host.readSessionHeader(sessionId)\n      if (header.cwd === undefined) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + 'its stored header carries no cwd to validate against',\n        )\n      }\n      let cwd: string\n      try {\n        cwd = await realpathNormalize(header.cwd)\n      } catch (error) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + `its cwd '${header.cwd}' does not resolve, so it cannot be validated`,\n          { cause: error },\n        )\n      }\n      if (!(await stat(cwd)).isDirectory()) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + `its cwd '${header.cwd}' is not a directory`,\n        )\n      }\n      if (cwd !== this.record.path) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + `its cwd resolves to '${cwd}'`,\n        )\n      }\n      this.host.rememberSessionPath(sessionId, cwd)\n    }\n    await this.mutate(record => record.sessionIds.includes(sessionId)\n      ? record\n      : { ...record, sessionIds: [sessionId, ...record.sessionIds] })\n  }\n\n  async insertSessionBefore(sessionId: SessionId, beforeSessionId?: SessionId): Promise<void> {\n    await this.mutate((record) => {\n      if (!record.sessionIds.includes(sessionId)) {\n        throw new WorkspaceMoveInvalidError(\n          `cannot move session '${sessionId}' in workspace '${record.path}': the session is not accounted`,\n        )\n      }\n      if (beforeSessionId !== undefined && !record.sessionIds.includes(beforeSessionId)) {\n        throw new WorkspaceMoveInvalidError(\n          `cannot move session '${sessionId}' before '${beforeSessionId}' in workspace '${record.path}': `\n          + 'the anchor session is not accounted',\n        )\n      }\n      if (beforeSessionId === sessionId) return record\n      const without = record.sessionIds.filter(id => id !== sessionId)\n      const at = beforeSessionId === undefined ? without.length : without.indexOf(beforeSessionId)\n      const sessionIds = [...without.slice(0, at), sessionId, ...without.slice(at)]\n      return sessionIds.every((id, index) => id === record.sessionIds[index])\n        ? record\n        : { ...record, sessionIds }\n    })\n  }\n\n  async detachSession(sessionId: SessionId): Promise<void> {\n    await this.mutate(record => record.sessionIds.includes(sessionId)\n      ? { ...record, sessionIds: record.sessionIds.filter(id => id !== sessionId) }\n      : record)\n  }\n\n  async status(): Promise<'ok' | 'missing-dir'> {\n    try {\n      return (await stat(this.record.path)).isDirectory() ? 'ok' : 'missing-dir'\n    } catch {\n      // Any stat failure (ENOENT, dangling parent, permission loss) means the\n      // directory is not usable right now; the record itself never mutates.\n      return 'missing-dir'\n    }\n  }\n\n  /**\n   * The single write path: run `fn` on the domain write chain via\n   * `table.update`, stamping `updatedAt` and pruning candidates that no\n   * longer pass the candidate membership check, then swap the\n   * snapshot.\n   *\n   * `fn` sees the value current at its chain slot, so membership decisions\n   * (attach/detach idempotence) are race-free against queued writes; a fn\n   * signalling no change by returning `current` verbatim aborts the slot\n   * through the sentinel when pruning also finds nothing, so a no-op neither\n   * rewrites the medium nor emits a change event.\n   */\n  private async mutate(fn: (record: WorkspaceRecord) => WorkspaceRecord): Promise<void> {\n    let next: WorkspaceRecord\n    try {\n      next = await this.host.table().update(this.id, (current) => {\n        const changed = fn(current)\n        const sessionIds = changed.sessionIds.filter(\n          id => this.host.candidateMatches(id, changed.path),\n        )\n        if (changed === current && sessionIds.length === current.sessionIds.length) {\n          throw unchangedSentinel\n        }\n        return { ...changed, sessionIds, updatedAt: new Date().toISOString() }\n      })\n    } catch (error) {\n      if (error === unchangedSentinel) return\n      throw error\n    }\n    this.record = next\n  }\n}",
+          "heritage": [
+            "implements Workspace"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "record",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "WorkspaceRecord",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "host",
+                  "type": "WorkspaceEntityHost",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "id",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "record",
+                  "type": "WorkspaceRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.record = record\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{\n    return this.record.path\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "title",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{\n    return this.record.title\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "createdAt",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{\n    return this.record.createdAt\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "updatedAt",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{\n    return this.record.updatedAt\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "sessionIds",
+              "modifiers": [],
+              "type": "readonly SessionId[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly SessionId[]",
+              "body": "{\n    return this.record.sessionIds.filter(id => this.host.candidateMatches(id, this.record.path))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "getSessionHeaders",
+              "modifiers": [],
+              "type": "readonly SessionHeader[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly SessionHeader[]",
+              "body": "{\n    return this.sessionIds.map(id => this.host.sessionHeader(id))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "setTitle",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "title",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.mutate(record => ({ ...record, title }))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "attachSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    // Validation is skipped when the settled snapshot already accounts the\n    // id: the cwd fact was checked when it first attached and both inputs\n    // (stored header cwd, workspace path) are immutable. Membership itself is\n    // decided on the write chain inside `mutate`, never on this snapshot.\n    if (!this.record.sessionIds.includes(sessionId)) {\n      const header = await this.host.readSessionHeader(sessionId)\n      if (header.cwd === undefined) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + 'its stored header carries no cwd to validate against',\n        )\n      }\n      let cwd: string\n      try {\n        cwd = await realpathNormalize(header.cwd)\n      } catch (error) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + `its cwd '${header.cwd}' does not resolve, so it cannot be validated`,\n          { cause: error },\n        )\n      }\n      if (!(await stat(cwd)).isDirectory()) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + `its cwd '${header.cwd}' is not a directory`,\n        )\n      }\n      if (cwd !== this.record.path) {\n        throw new Error(\n          `cannot attach session '${sessionId}' to workspace '${this.record.path}': `\n          + `its cwd resolves to '${cwd}'`,\n        )\n      }\n      this.host.rememberSessionPath(sessionId, cwd)\n    }\n    await this.mutate(record => record.sessionIds.includes(sessionId)\n      ? record\n      : { ...record, sessionIds: [sessionId, ...record.sessionIds] })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "insertSessionBefore",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeSessionId",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.mutate((record) => {\n      if (!record.sessionIds.includes(sessionId)) {\n        throw new WorkspaceMoveInvalidError(\n          `cannot move session '${sessionId}' in workspace '${record.path}': the session is not accounted`,\n        )\n      }\n      if (beforeSessionId !== undefined && !record.sessionIds.includes(beforeSessionId)) {\n        throw new WorkspaceMoveInvalidError(\n          `cannot move session '${sessionId}' before '${beforeSessionId}' in workspace '${record.path}': `\n          + 'the anchor session is not accounted',\n        )\n      }\n      if (beforeSessionId === sessionId) return record\n      const without = record.sessionIds.filter(id => id !== sessionId)\n      const at = beforeSessionId === undefined ? without.length : without.indexOf(beforeSessionId)\n      const sessionIds = [...without.slice(0, at), sessionId, ...without.slice(at)]\n      return sessionIds.every((id, index) => id === record.sessionIds[index])\n        ? record\n        : { ...record, sessionIds }\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "detachSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.mutate(record => record.sessionIds.includes(sessionId)\n      ? { ...record, sessionIds: record.sessionIds.filter(id => id !== sessionId) }\n      : record)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "status",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<'ok' | 'missing-dir'>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<'ok' | 'missing-dir'>",
+              "body": "{\n    try {\n      return (await stat(this.record.path)).isDirectory() ? 'ok' : 'missing-dir'\n    } catch {\n      // Any stat failure (ENOENT, dangling parent, permission loss) means the\n      // directory is not usable right now; the record itself never mutates.\n      return 'missing-dir'\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "mutate",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "fn",
+                  "type": "(record: WorkspaceRecord) => WorkspaceRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    let next: WorkspaceRecord\n    try {\n      next = await this.host.table().update(this.id, (current) => {\n        const changed = fn(current)\n        const sessionIds = changed.sessionIds.filter(\n          id => this.host.candidateMatches(id, changed.path),\n        )\n        if (changed === current && sessionIds.length === current.sessionIds.length) {\n          throw unchangedSentinel\n        }\n        return { ...changed, sessionIds, updatedAt: new Date().toISOString() }\n      })\n    } catch (error) {\n      if (error === unchangedSentinel) return\n      throw error\n    }\n    this.record = next\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/workspace/workspace/src/index.ts",
+      "bytes": 38880,
+      "lines": 941,
+      "imports": [
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-persistence",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-storage-domain",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DomainGlobal",
+                "local": "DomainGlobal"
+              },
+              {
+                "imported": "KvTable",
+                "local": "KvTable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./entity.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceEntity",
+                "local": "WorkspaceEntity"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./entity.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceEntityHost",
+                "local": "WorkspaceEntityHost"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./paths.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defaultWorkspaceTitle",
+                "local": "defaultWorkspaceTitle"
+              },
+              {
+                "imported": "fullyQualifiedWorkspacePath",
+                "local": "fullyQualifiedWorkspacePath"
+              },
+              {
+                "imported": "realpathNormalize",
+                "local": "realpathNormalize"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./spec.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "workspaceDomainSpec",
+                "local": "workspaceDomainSpec"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./spec.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceDomainState",
+                "local": "WorkspaceDomainState"
+              },
+              {
+                "imported": "WorkspaceRecord",
+                "local": "WorkspaceRecord"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionActivity",
+                "local": "SessionActivity"
+              },
+              {
+                "imported": "Workspace",
+                "local": "Workspace"
+              },
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceIdBrand"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkspaceId",
+        "WorkspaceId",
+        "WorkspaceUnknownSessionError",
+        "WorkspaceActiveSessionError",
+        "WorkspaceArchivedSessionPinError",
+        "WorkspaceOrderInvalidError",
+        "SessionActivityRequest",
+        "ArchiveSessionOptions",
+        "WorkspaceRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { WorkspaceMoveInvalidError } from './entity.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, Workspace,\n} from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { workspaceDomainState, workspaceRecord, workspaceDomainSpec } from './spec.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { realpathNormalize } from './paths.ts'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceId = WorkspaceIdBrand",
+          "aliasType": "WorkspaceIdBrand"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "WorkspaceId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function WorkspaceId(id: string): WorkspaceId {\n  return id as WorkspaceId\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkspaceId",
+          "body": "{\n  return id as WorkspaceId\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceUnknownSessionError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceUnknownSessionError extends Error {\n  /**\n   * @param sessionId - The unknown session id.\n   * @param verb - The registry operation that named the session.\n   */\n  constructor(readonly sessionId: SessionId, verb: 'archive' | 'pin') {\n    super(`cannot ${verb} session '${sessionId}': live sessions and session persistence hold no such session`)\n    this.name = 'WorkspaceUnknownSessionError'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "verb",
+                  "type": "'archive' | 'pin'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`cannot ${verb} session '${sessionId}': live sessions and session persistence hold no such session`)\n    this.name = 'WorkspaceUnknownSessionError'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceActiveSessionError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceActiveSessionError extends Error {\n  /**\n   * @param sessionId - The active session id.\n   * @param activity - The reported activity, in listener order.\n   */\n  constructor(readonly sessionId: SessionId, readonly activity: readonly SessionActivity[]) {\n    super(`cannot archive session '${sessionId}': the session is active (${activity.map(entry => entry.kind).join(', ')})`)\n    this.name = 'WorkspaceActiveSessionError'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "activity",
+                  "type": "readonly SessionActivity[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`cannot archive session '${sessionId}': the session is active (${activity.map(entry => entry.kind).join(', ')})`)\n    this.name = 'WorkspaceActiveSessionError'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceArchivedSessionPinError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceArchivedSessionPinError extends Error {\n  /**\n   * @param sessionId - The archived session id.\n   */\n  constructor(readonly sessionId: SessionId) {\n    super(`cannot pin session '${sessionId}': the session is archived`)\n    this.name = 'WorkspaceArchivedSessionPinError'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`cannot pin session '${sessionId}': the session is archived`)\n    this.name = 'WorkspaceArchivedSessionPinError'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceOrderInvalidError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceOrderInvalidError extends Error {\n  /**\n   * @param workspaceId - Missing source or anchor id.\n   */\n  constructor(readonly workspaceId: WorkspaceId) {\n    super(`cannot reorder unknown workspace '${workspaceId}'`)\n    this.name = 'WorkspaceOrderInvalidError'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`cannot reorder unknown workspace '${workspaceId}'`)\n    this.name = 'WorkspaceOrderInvalidError'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionActivityRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionActivityRequest {\n  readonly sessionId: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ArchiveSessionOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ArchiveSessionOptions {\n  /**\n   * Ask the composed providers to stop the session's running work instead of\n   * refusing the archive because of it. The archive is written first, then\n   * the stops are requested; running work is never awaited to settlement, and\n   * a provider failure is logged without undoing the archive.\n   */\n  readonly stopActivity?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stopActivity",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    workspaceRegistry: WorkspaceRegistry\n  }\n\n  interface Events {\n    /**\n     * Ask the composed providers what still runs for a session before it is\n     * archived. A listener prepends its own {@link SessionActivity} entries to\n     * the result of `next()`; the registry's innermost callback returns an\n     * empty list, so a composition without providers archives freely. Any\n     * non-empty result refuses the archive without a write.\n     * @param request - the session about to be archived.\n     * @param next - delegate to the remaining providers.\n     * @mode waterfall\n     */\n    'workspace/session-activity'(\n      request: SessionActivityRequest,\n      next: () => Promise<readonly SessionActivity[]>,\n    ): Promise<readonly SessionActivity[]>\n    /**\n     * Stop a session's running work because the caller archived it with\n     * `stopActivity`; the archive set is durable when this dispatches. Each\n     * provider stops its own families — cancelling a turn, its subagent\n     * descendants, owned jobs, or active schedules — through the same cancel\n     * paths the user's own stop actions use, so the session log ends every\n     * open turn regularly and a later unarchive can continue the\n     * conversation. Listeners issue their stop requests without waiting for\n     * running work to settle; a listener may await its own durability\n     * barrier. A rejection is logged by the registry and does not undo the\n     * archive.\n     * @param request - the session being archived.\n     * @mode parallel\n     */\n    'workspace/session-stop'(request: SessionActivityRequest): Promise<void> | void\n    /**\n     * Admit optional follow-up work after durable archival and any stop requests.\n     * Dispatched inside the registry's write queue: a listener registers its work\n     * and returns, and runs the work and any unbounded I/O afterwards. Listener\n     * failures are logged without undoing archival. Listeners own and drain their background work.\n     * @param request - newly archived Session; repeated archive requests do not dispatch.\n     * @mode parallel\n     */\n    'workspace/session-archived'(request: SessionActivityRequest): Promise<void> | void\n    /**\n     * Cancel or settle archive follow-up work before making a Session available again.\n     * A rejection retains the archived state.\n     * @param request - Session about to leave the archive set.\n     * @mode parallel\n     */\n    'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    workspaceRegistry: WorkspaceRegistry\n  }\n\n  interface Events {\n    /**\n     * Ask the composed providers what still runs for a session before it is\n     * archived. A listener prepends its own {@link SessionActivity} entries to\n     * the result of `next()`; the registry's innermost callback returns an\n     * empty list, so a composition without providers archives freely. Any\n     * non-empty result refuses the archive without a write.\n     * @param request - the session about to be archived.\n     * @param next - delegate to the remaining providers.\n     * @mode waterfall\n     */\n    'workspace/session-activity'(\n      request: SessionActivityRequest,\n      next: () => Promise<readonly SessionActivity[]>,\n    ): Promise<readonly SessionActivity[]>\n    /**\n     * Stop a session's running work because the caller archived it with\n     * `stopActivity`; the archive set is durable when this dispatches. Each\n     * provider stops its own families — cancelling a turn, its subagent\n     * descendants, owned jobs, or active schedules — through the same cancel\n     * paths the user's own stop actions use, so the session log ends every\n     * open turn regularly and a later unarchive can continue the\n     * conversation. Listeners issue their stop requests without waiting for\n     * running work to settle; a listener may await its own durability\n     * barrier. A rejection is logged by the registry and does not undo the\n     * archive.\n     * @param request - the session being archived.\n     * @mode parallel\n     */\n    'workspace/session-stop'(request: SessionActivityRequest): Promise<void> | void\n    /**\n     * Admit optional follow-up work after durable archival and any stop requests.\n     * Dispatched inside the registry's write queue: a listener registers its work\n     * and returns, and runs the work and any unbounded I/O afterwards. Listener\n     * failures are logged without undoing archival. Listeners own and drain their background work.\n     * @param request - newly archived Session; repeated archive requests do not dispatch.\n     * @mode parallel\n     */\n    'workspace/session-archived'(request: SessionActivityRequest): Promise<void> | void\n    /**\n     * Cancel or settle archive follow-up work before making a Session available again.\n     * A rejection retains the archived state.\n     * @param request - Session about to leave the archive set.\n     * @mode parallel\n     */\n    'workspace/session-unarchiving'(request: SessionActivityRequest): Promise<void> | void\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BootstrapGroup",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface BootstrapGroup {\n  readonly path: string\n  readonly headers: SessionHeader[]\n  readonly newestAt: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "headers",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionHeader[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "newestAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const sameIds = (left: readonly WorkspaceId[], right: readonly WorkspaceId[]): boolean =>\n  left.length === right.length && left.every((id, index) => id === right[index])",
+          "variables": [
+            {
+              "name": "sameIds",
+              "type": null,
+              "initializer": "(left: readonly WorkspaceId[], right: readonly WorkspaceId[]): boolean =>\n  left.length === right.length && left.every((id, index) => id === right[index])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const compareHeaders = (left: SessionHeader, right: SessionHeader): number =>\n  right.createdAt - left.createdAt || String(left.id).localeCompare(String(right.id))",
+          "variables": [
+            {
+              "name": "compareHeaders",
+              "type": null,
+              "initializer": "(left: SessionHeader, right: SessionHeader): number =>\n  right.createdAt - left.createdAt || String(left.id).localeCompare(String(right.id))"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceRegistry extends Service {\n  static inject = ['storageDomain', 'sessionPersistence']\n\n  private table?: KvTable<WorkspaceId, WorkspaceRecord>\n  private global?: DomainGlobal<WorkspaceDomainState>\n  private state?: WorkspaceDomainState\n  private readonly entities = new Map<WorkspaceId, WorkspaceEntity>()\n  private readonly headers = new Map<SessionId, SessionHeader>()\n  private readonly sessionPaths = new Map<SessionId, string>()\n  private readonly missingSessionPaths = new Set<SessionId>()\n  private readonly invalidSessionPaths = new Map<SessionId, string>()\n  private operationTail: Promise<void> = Promise.resolve()\n\n  private readonly host: WorkspaceEntityHost = {\n    table: () => this.requireTable(),\n    candidateMatches: (id, path) => this.sessionPaths.get(id) === path || this.missingSessionPaths.has(id),\n    readSessionHeader: id => this.readSessionHeader(id),\n    sessionHeader: (id) => {\n      const header = this.headers.get(id)\n      /* v8 ignore next 3 -- every path that admits a candidate indexes its header first. */\n      if (header === undefined) {\n        throw new Error(`workspace member '${id}' has no indexed session header`)\n      }\n      return header\n    },\n    rememberSessionPath: (id, path) => {\n      this.sessionPaths.set(id, path)\n      this.missingSessionPaths.delete(id)\n      this.invalidSessionPaths.delete(id)\n    },\n  }\n\n  constructor(ctx: Context) {\n    super(ctx, 'workspaceRegistry')\n  }\n\n  /** Open the domain, finish bootstrap when required, and rebuild the ordered cache. */\n  protected async [Service.init](): Promise<void> {\n    const domain = await this.ctx.storageDomain.open(workspaceDomainSpec)\n    this.ctx.effect(() => () => domain.close(), 'workspace.domainClose')\n    this.table = domain.table('workspaces')\n    this.global = domain.global\n    this.state = domain.global.get()\n\n    await this.recoverPendingMutation()\n    this.validateStoredState(this.state)\n    if (!this.state.initialized) {\n      const headers = await this.listStoredHeaders()\n      await this.replaceHeaderIndex(headers)\n      await this.bootstrap(headers)\n    } else if (this.table.size > 0) {\n      await this.replaceHeaderIndex(await this.listStoredHeaders())\n    }\n\n    await this.indexLiveSessions()\n    this.validateStoredState(this.requireState())\n    this.rebuildEntities()\n    this.reportFilteredCandidates()\n  }\n\n  /**\n   * Create or reuse a workspace for an existing directory. The fully qualified\n   * path is canonicalized through `fs.realpath`; a relative, nonexistent, or\n   * non-directory path rejects. Repeated calls for the same canonical path\n   * return the existing entity without changing its title.\n   * A newly created workspace is prepended to the durable registry order.\n   * Different canonical paths may share a display title.\n   * @param path - Existing directory to own, in a fully qualified path spelling.\n   * @param title - Display title used only when a new record is created.\n   * @returns the existing or newly durable workspace.\n   */\n  // TODO: `title` lost its last production caller when the gateway's\n  // create-by-name branch was deleted\n  // (.agents/notes/archived/simplification/2026-07-31-one-route-to-add-a-workspace.md);\n  // drop the parameter with its @param clause and the `create(path, title?)`\n  // lines in this package's README pair.\n  async create(path: string, title?: string): Promise<Workspace> {\n    const canonical = await realpathNormalize(path)\n    if (!(await stat(canonical)).isDirectory()) {\n      throw new Error(`cannot create a workspace at '${canonical}': path is not a directory`)\n    }\n    return await this.enqueueOperation(() => this.createCanonical(canonical, title))\n  }\n\n  /**\n   * Initialize the default Workspace only while both the registry and Session\n   * history are empty. Repeated requests reuse its durable identity; deleting\n   * that registration permanently disables automatic creation.\n   * @param resolveDirectory - resolve the absolute directory; called only for\n   * eligible creation, inside the registry mutation queue. Missing directories\n   * are created recursively before registration, and the initial title is the\n   * requested directory's own final segment — not the canonical one, so a\n   * symlink at that path does not retitle the Workspace after its target.\n   * After resolution, caller cancellation does not roll back creation or registration.\n   * @returns the initialized Workspace, or undefined when automatic creation is ineligible.\n   */\n  initializeDefault(resolveDirectory: () => Promise<string>): Promise<Workspace | undefined> {\n    return this.enqueueOperation(async () => {\n      const state = this.requireState()\n      if (state.defaultWorkspaceId !== undefined) return this.entities.get(state.defaultWorkspaceId)\n      const sessions = this.ctx.get('sessions')\n      if (sessions === undefined) throw new Error('default Workspace initialization requires the Session store')\n      if (state.workspaceIds.length > 0 || state.archivedSessionIds.length > 0\n        || sessions.list().length > 0 || (await this.listStoredHeaders()).length > 0) return undefined\n\n      const path = await resolveDirectory()\n      if (!fullyQualifiedWorkspacePath(path)) throw new TypeError(`Workspace path is not fully qualified: '${path}'`)\n      await mkdir(path, { recursive: true })\n      const canonical = await realpathNormalize(path)\n      // A Session can start outside the registry queue while directory preparation awaits I/O.\n      if ((await this.listStoredHeaders()).length > 0 || sessions.list().length > 0) return undefined\n      return this.createCanonical(canonical, defaultWorkspaceTitle(path), true)\n    })\n  }\n\n  /**\n   * Look up a workspace by id.\n   * @param id - Workspace id.\n   * @returns the workspace, or `undefined` when unknown.\n   */\n  get(id: WorkspaceId): Workspace | undefined {\n    return this.entities.get(id)\n  }\n\n  /**\n   * Synchronous workspace projection in durable registry order. Every\n   * entity's `sessionIds` getter is already filtered by the startup/live\n   * canonical-cwd header index; this method performs no persistence reads.\n   * @returns a fresh ordered array of workspace entities.\n   */\n  list(): Workspace[] {\n    return this.requireState().workspaceIds.map((id) => {\n      const entity = this.entities.get(id)\n      if (entity === undefined) {\n        throw new Error(`workspace registry order references missing workspace '${id}'`)\n      }\n      return entity\n    })\n  }\n\n  /**\n   * Delete one workspace registration while retaining its directory and every\n   * session log. The durable order is updated before the table deletion; a\n   * failed table write restores the prior order and keeps the entity\n   * published. Unknown ids are an idempotent no-op for domain callers.\n   * @param id - Workspace registration to remove.\n   * @returns `true` when a record was deleted, `false` when it was unknown.\n   */\n  delete(id: WorkspaceId): Promise<boolean> {\n    return this.enqueueOperation(() => this.deleteKnown(id))\n  }\n\n  /**\n   * Move one workspace within the durable display order, DOM-insertBefore-like.\n   * With an anchor it lands before that workspace; without one it appends.\n   * @param id - Workspace to move.\n   * @param beforeId - Workspace anchor; omitted appends.\n   * @returns the complete committed workspace order.\n   */\n  insertBefore(id: WorkspaceId, beforeId?: WorkspaceId): Promise<readonly WorkspaceId[]> {\n    return this.enqueueOperation(async () => {\n      const state = this.requireState()\n      if (!state.workspaceIds.includes(id)) throw new WorkspaceOrderInvalidError(id)\n      if (beforeId !== undefined && !state.workspaceIds.includes(beforeId)) {\n        throw new WorkspaceOrderInvalidError(beforeId)\n      }\n      if (beforeId === id) return state.workspaceIds\n      const without = state.workspaceIds.filter(workspaceId => workspaceId !== id)\n      const at = beforeId === undefined ? without.length : without.indexOf(beforeId)\n      const workspaceIds = [...without.slice(0, at), id, ...without.slice(at)]\n      if (sameIds(workspaceIds, state.workspaceIds)) return state.workspaceIds\n      await this.setState({ ...state, workspaceIds })\n      return workspaceIds\n    })\n  }\n\n  /**\n   * The registry-global archive set: sessions hidden from every grouping\n   * surface. Archiving never touches workspace accounting — an archived\n   * session keeps its `sessionIds` slot so unarchiving restores its position.\n   * @returns the archived session ids in archive order.\n   */\n  get archivedSessionIds(): readonly SessionId[] {\n    return this.requireState().archivedSessionIds\n  }\n\n  /**\n   * Archive one session durably. The session must exist (live or in session\n   * persistence); its workspace accounting — or lack of one — is irrelevant.\n   * Without `stopActivity` the session must also be inactive: the\n   * `workspace/session-activity` waterfall is asked once, and any reported\n   * activity rejects with {@link WorkspaceActiveSessionError} before anything\n   * is written. With `stopActivity` the archive is written without an\n   * activity check, and the `workspace/session-stop` providers are then asked\n   * to stop the session's work: the durable archive set is what a provider's\n   * `agent/pre-step` gate reads, so every wake the stops induce is already\n   * blocked. Archiving drops the session's pin in the same durable write\n   * (pinning and archival are mutually exclusive). An already archived id\n   * resolves without writing, asking, or stopping.\n   * @param sessionId - The session to archive.\n   * @param options - Whether running work is stopped instead of refusing.\n   * @returns resolution after durability, any stop requests, and follow-up admission.\n   */\n  archiveSession(sessionId: SessionId, options: ArchiveSessionOptions = {}): Promise<void> {\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with another archive.\n      if (this.requireState().archivedSessionIds.includes(sessionId)) return\n      if (!(await this.sessionKnown(sessionId))) {\n        throw new WorkspaceUnknownSessionError(sessionId, 'archive')\n      }\n      if (options.stopActivity !== true) {\n        const activity = await this.ctx.waterfall(\n          'workspace/session-activity', { sessionId }, () => Promise.resolve([]),\n        )\n        if (activity.length > 0) throw new WorkspaceActiveSessionError(sessionId, activity)\n      }\n      const state = this.requireState()\n      await this.setState({\n        ...state,\n        archivedSessionIds: [...state.archivedSessionIds, sessionId],\n        pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),\n      })\n      if (options.stopActivity === true) await this.stopSessionActivity(sessionId)\n      try {\n        await this.ctx.parallel('workspace/session-archived', { sessionId })\n      } catch (error) {\n        this.ctx.logger.warn('Session archived, but archive follow-up admission failed: %s', error)\n      }\n    })\n  }\n\n  /**\n   * Unarchive one session durably by dropping it from the registry-global\n   * archive set; the accounting slot was never touched, so the session\n   * returns to its recorded position. Unarchiving runs no session-existence\n   * check because removing an id cannot introduce an unknown one, so an\n   * entry whose session is gone still resolves. An id that is not archived\n   * resolves without writing.\n   * @param sessionId - The session to unarchive.\n   * @returns resolution after durability.\n   */\n  unarchiveSession(sessionId: SessionId): Promise<void> {\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with a concurrent archive.\n      const state = this.requireState()\n      if (!state.archivedSessionIds.includes(sessionId)) return\n      await this.ctx.parallel('workspace/session-unarchiving', { sessionId })\n      await this.setState({\n        ...state,\n        archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),\n      })\n    })\n  }\n\n  /**\n   * The registry-global pin set: sessions surfaced ahead of every unpinned\n   * session on grouping surfaces. Pinning never touches workspace accounting.\n   * @returns Session ids in pin order (most recently pinned first).\n   */\n  get pinnedSessionIds(): readonly SessionId[] {\n    return this.requireState().pinnedSessionIds\n  }\n\n  /**\n   * Pin one session durably, prepending it to the registry-global pin set.\n   * The session must exist (live or in session persistence) and must not be\n   * archived. An already pinned id resolves without writing or reordering.\n   * @param sessionId - The session to pin.\n   * @returns resolution after durability.\n   */\n  pinSession(sessionId: SessionId): Promise<void> {\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with another pin or archive.\n      if (this.requireState().pinnedSessionIds.includes(sessionId)) return\n      if (this.requireState().archivedSessionIds.includes(sessionId)) {\n        throw new WorkspaceArchivedSessionPinError(sessionId)\n      }\n      if (!(await this.sessionKnown(sessionId))) {\n        throw new WorkspaceUnknownSessionError(sessionId, 'pin')\n      }\n      const state = this.requireState()\n      await this.setState({\n        ...state,\n        pinnedSessionIds: [sessionId, ...state.pinnedSessionIds],\n      })\n    })\n  }\n\n  /**\n   * Unpin one session durably by dropping it from the registry-global pin\n   * set. Unpinning runs no session-existence check because removing an id\n   * cannot introduce an unknown one, so an entry whose session is gone still\n   * resolves. An id that is not pinned resolves without writing.\n   * @param sessionId - The session to unpin.\n   * @returns resolution after durability.\n   */\n  unpinSession(sessionId: SessionId): Promise<void> {\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with a concurrent pin.\n      const state = this.requireState()\n      if (!state.pinnedSessionIds.includes(sessionId)) return\n      await this.setState({\n        ...state,\n        pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),\n      })\n    })\n  }\n\n  /**\n   * Whether a session is live, header-indexed, or present in a fresh\n   * persistence listing. Only a definite miss returns false — a failing\n   * `sessionPersistence.list()` propagates so storage faults never\n   * masquerade as an unknown session.\n   */\n  private async sessionKnown(id: SessionId): Promise<boolean> {\n    if (this.ctx.get('sessions')?.get(id) !== undefined) return true\n    if (this.headers.has(id)) return true\n    await this.indexHeaders(await this.listStoredHeaders())\n    return this.headers.has(id)\n  }\n\n  /** Request every provider's stop; a failing provider is logged, never a reason to keep the session visible. */\n  private async stopSessionActivity(sessionId: SessionId): Promise<void> {\n    try {\n      await this.ctx.parallel('workspace/session-stop', { sessionId })\n    } catch (error: unknown) {\n      // ctx.parallel settles every listener and rejects with one AggregateError.\n      /* v8 ignore next -- the plain arm guards a rethrowing dispatcher. */\n      const failures = error instanceof AggregateError ? error.errors : [error]\n      for (const failure of failures) {\n        this.ctx.logger.warn(`workspace: stopping session '${sessionId}' for archive failed: ${String(failure)}`)\n      }\n    }\n  }\n\n  /**\n   * Resolve by canonical directory path without creating or mutating a\n   * workspace. A missing path rejects during `realpath`; an existing unowned\n   * directory returns `undefined`.\n   * @param path - Existing directory path in a fully qualified spelling.\n   * @returns the workspace owning the canonical path, when one exists.\n   */\n  async resolveByPath(path: string): Promise<Workspace | undefined> {\n    const canonical = await realpathNormalize(path)\n    for (const entity of this.entities.values()) {\n      if (entity.path === canonical) return entity\n    }\n    return undefined\n  }\n\n  private async createCanonical(canonical: string, title?: string, firstUse = false): Promise<WorkspaceEntity> {\n    for (const entity of this.entities.values()) {\n      if (entity.path === canonical) return entity\n    }\n\n    const workspaceName = title ?? defaultWorkspaceTitle(canonical)\n    const table = this.requireTable()\n    const state = this.requireState()\n    const id = brandString<WorkspaceId>(randomUUID())\n    const now = new Date().toISOString()\n    const record: WorkspaceRecord = {\n      path: canonical,\n      title: workspaceName,\n      sessionIds: [],\n      createdAt: now,\n      updatedAt: now,\n    }\n    const entity = new WorkspaceEntity(this.host, id, record)\n    this.entities.set(id, entity)\n    const pendingState: WorkspaceDomainState = {\n      ...state,\n      pendingMutation: { operation: 'create', workspaceId: id },\n    }\n    try {\n      await this.setState(pendingState)\n    } catch (error) {\n      this.entities.delete(id)\n      throw error\n    }\n    try {\n      await table.put(id, record)\n    } catch (error) {\n      this.entities.delete(id)\n      try {\n        await this.setState(state)\n      } catch (rollbackError) {\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' record write and pending-marker rollback both failed`,\n        )\n      }\n      throw error\n    }\n\n    try {\n      await this.setState({\n        ...state,\n        pendingMutation: undefined,\n        initialized: true,\n        ...(firstUse ? { defaultWorkspaceId: id } : {}),\n        workspaceIds: [id, ...state.workspaceIds],\n      })\n    } catch (error) {\n      this.entities.delete(id)\n      try {\n        await table.delete(id)\n      } catch (rollbackError) {\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' order write and record rollback both failed; the pending marker remains recoverable`,\n        )\n      }\n      try {\n        await this.setState(state)\n      } catch (rollbackError) {\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' order write and pending-marker rollback both failed`,\n        )\n      }\n      throw error\n    }\n    return entity\n  }\n\n  private async deleteKnown(id: WorkspaceId): Promise<boolean> {\n    const entity = this.entities.get(id)\n    if (entity === undefined) return false\n    const state = this.requireState()\n    const nextState = {\n      ...state,\n      pendingMutation: undefined,\n      initialized: true,\n      workspaceIds: state.workspaceIds.filter(workspaceId => workspaceId !== id),\n    }\n    await this.setState({\n      ...nextState,\n      pendingMutation: { operation: 'delete', workspaceId: id },\n    })\n    this.entities.delete(id)\n    try {\n      await this.requireTable().delete(id)\n    } catch (error) {\n      this.entities.set(id, entity)\n      try {\n        await this.setState(state)\n      } catch (rollbackError) {\n        // The durable marker still says to finish deletion, so the cache must\n        // agree with that recoverable direction rather than republish a row\n        // absent from the persisted order.\n        this.entities.delete(id)\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' record deletion and registry-order rollback both failed`,\n        )\n      }\n      throw error\n    }\n    try {\n      await this.setState(nextState)\n    } catch (error) {\n      // The deletion committed at the table write and was already published\n      // to Host streams. Keep the durable marker for startup recovery rather\n      // than reporting failure after the requested state became true.\n      this.ctx.logger.warn(\n        `workspace '${id}' was deleted but its pending marker could not be cleared: ${String(error)}`,\n      )\n    }\n    return true\n  }\n\n  /**\n   * Complete the one mutation explicitly named by durable state. Unexplained\n   * order/table divergence still reaches {@link validateStoredState} and\n   * fails loud; this path never guesses which operation created a row from its shape alone.\n   */\n  private async recoverPendingMutation(): Promise<void> {\n    const state = this.requireState()\n    const pending = state.pendingMutation\n    if (pending === undefined) return\n    if (state.workspaceIds.includes(pending.workspaceId)) {\n      throw new Error(\n        `workspace domain is inconsistent: pending ${pending.operation} workspace `\n        + `'${pending.workspaceId}' is still present in registry order`,\n      )\n    }\n    await this.requireTable().delete(pending.workspaceId)\n    await this.setState({ ...state, pendingMutation: undefined })\n  }\n\n  private async bootstrap(headers: readonly SessionHeader[]): Promise<void> {\n    const table = this.requireTable()\n    const state = this.requireState()\n    const groupsByPath = new Map<string, SessionHeader[]>()\n    for (const header of headers) {\n      const path = this.sessionPaths.get(header.id)\n      if (path === undefined) continue\n      const group = groupsByPath.get(path)\n      if (group === undefined) groupsByPath.set(path, [header])\n      else group.push(header)\n    }\n    const groups: BootstrapGroup[] = [...groupsByPath].map(([path, groupHeaders]) => {\n      groupHeaders.sort(compareHeaders)\n      const newest = groupHeaders[0] as SessionHeader\n      return { path, headers: groupHeaders, newestAt: newest.createdAt }\n    }).sort((left, right) =>\n      right.newestAt - left.newestAt || left.path.localeCompare(right.path))\n\n    const byPath = new Map<string, WorkspaceId>()\n    const accounted = new Map<SessionId, WorkspaceId>()\n    for (const [id, record] of table.entries()) {\n      byPath.set(record.path, id)\n      for (const sessionId of record.sessionIds) accounted.set(sessionId, id)\n    }\n\n    for (const group of groups) {\n      let id = byPath.get(group.path)\n      if (id === undefined) {\n        const sessionIds = group.headers\n          .map(header => header.id)\n          .filter(sessionId => !accounted.has(sessionId))\n        if (sessionIds.length === 0) continue\n        id = brandString<WorkspaceId>(randomUUID())\n        const createdAt = new Date(group.newestAt).toISOString()\n        const record: WorkspaceRecord = {\n          path: group.path,\n          title: defaultWorkspaceTitle(group.path),\n          sessionIds,\n          createdAt,\n          updatedAt: createdAt,\n        }\n        await table.put(id, record)\n        byPath.set(group.path, id)\n        for (const sessionId of sessionIds) accounted.set(sessionId, id)\n        continue\n      }\n\n      const current = table.get(id) as WorkspaceRecord\n      const historical = group.headers\n        .map(header => header.id)\n        .filter(sessionId => accounted.get(sessionId) === undefined || accounted.get(sessionId) === id)\n      const historicalSet = new Set(historical)\n      const sessionIds = [\n        ...historical,\n        ...current.sessionIds.filter(sessionId => !historicalSet.has(sessionId)),\n      ]\n      if (sameSessionIds(current.sessionIds, sessionIds)) continue\n      await table.update(id, record => ({\n        ...record,\n        sessionIds,\n        updatedAt: new Date().toISOString(),\n      }))\n      for (const sessionId of historical) accounted.set(sessionId, id)\n    }\n\n    const groupRank = new Map(groups.map(group => [group.path, group.newestAt]))\n    const priorRank = new Map(state.workspaceIds.map((id, index) => [id, index]))\n    const workspaceIds = [...table.entries()]\n      .sort(([leftId, left], [rightId, right]) => {\n        const leftTime = groupRank.get(left.path) ?? Date.parse(left.createdAt)\n        const rightTime = groupRank.get(right.path) ?? Date.parse(right.createdAt)\n        return rightTime - leftTime\n          || (priorRank.get(leftId) ?? Number.MAX_SAFE_INTEGER)\n            - (priorRank.get(rightId) ?? Number.MAX_SAFE_INTEGER)\n          || String(leftId).localeCompare(String(rightId))\n      })\n      .map(([id]) => id)\n\n    if (!sameIds(state.workspaceIds, workspaceIds)) {\n      await this.setState({\n        initialized: false,\n        workspaceIds,\n        archivedSessionIds: state.archivedSessionIds,\n        pinnedSessionIds: state.pinnedSessionIds,\n      })\n    }\n    await this.setState({\n      initialized: true,\n      workspaceIds,\n      archivedSessionIds: state.archivedSessionIds,\n      pinnedSessionIds: state.pinnedSessionIds,\n    })\n  }\n\n  private validateStoredState(state: WorkspaceDomainState): void {\n    const table = this.requireTable()\n    const order = new Set<WorkspaceId>()\n    for (const id of state.workspaceIds) {\n      if (order.has(id)) {\n        throw new Error(`workspace domain is inconsistent: registry order repeats workspace '${id}'`)\n      }\n      if (table.get(id) === undefined) {\n        throw new Error(`workspace domain is inconsistent: registry order references missing workspace '${id}'`)\n      }\n      order.add(id)\n    }\n    if (state.initialized && order.size !== table.size) {\n      const orphan = [...table.keys()].find(id => !order.has(id))\n      throw new Error(\n        `workspace domain is inconsistent: workspace '${orphan as WorkspaceId}' is absent from registry order`,\n      )\n    }\n\n    const paths = new Map<string, WorkspaceId>()\n    const accounted = new Map<SessionId, WorkspaceId>()\n    for (const [id, record] of table.entries()) {\n      const pathHolder = paths.get(record.path)\n      if (pathHolder !== undefined) {\n        throw new Error(\n          `workspace domain is inconsistent: path '${record.path}' is claimed `\n          + `by both workspace '${pathHolder}' and workspace '${id}'`,\n        )\n      }\n      paths.set(record.path, id)\n      for (const sessionId of record.sessionIds) {\n        const holder = accounted.get(sessionId)\n        if (holder !== undefined) {\n          throw new Error(\n            `workspace domain is inconsistent: session '${sessionId}' is accounted `\n            + `by both workspace '${holder}' and workspace '${id}'`,\n          )\n        }\n        accounted.set(sessionId, id)\n      }\n    }\n  }\n\n  private rebuildEntities(): void {\n    this.entities.clear()\n    for (const id of this.requireState().workspaceIds) {\n      const record = this.requireTable().get(id) as WorkspaceRecord\n      this.entities.set(id, new WorkspaceEntity(this.host, id, record))\n    }\n  }\n\n  private async replaceHeaderIndex(headers: readonly SessionHeader[]): Promise<void> {\n    this.headers.clear()\n    this.sessionPaths.clear()\n    this.missingSessionPaths.clear()\n    this.invalidSessionPaths.clear()\n    await this.indexHeaders(headers)\n  }\n\n  private async indexHeaders(headers: readonly SessionHeader[]): Promise<void> {\n    for (const header of headers) await this.indexHeader(header)\n  }\n\n  private async indexHeader(header: SessionHeader): Promise<void> {\n    this.headers.set(header.id, header)\n    this.sessionPaths.delete(header.id)\n    this.missingSessionPaths.delete(header.id)\n    if (header.cwd === undefined) {\n      this.invalidSessionPaths.set(header.id, 'header has no cwd')\n      return\n    }\n    try {\n      const path = await realpathNormalize(header.cwd)\n      if (!(await stat(path)).isDirectory()) {\n        this.invalidSessionPaths.set(header.id, `cwd '${header.cwd}' is not a directory`)\n        return\n      }\n      this.sessionPaths.set(header.id, path)\n      this.invalidSessionPaths.delete(header.id)\n    } catch (error) {\n      if (fullyQualifiedWorkspacePath(header.cwd)\n        && error instanceof Error && 'code' in error && error.code === 'ENOENT') {\n        this.missingSessionPaths.add(header.id)\n      }\n      this.invalidSessionPaths.set(header.id, `cwd '${header.cwd}' does not resolve`)\n    }\n  }\n\n  /** Every stored session's header, projected from the persistence snapshot listing. */\n  private async listStoredHeaders(): Promise<SessionHeader[]> {\n    const snapshots = await this.ctx.sessionPersistence.list()\n    return snapshots.map(snapshot => snapshot.header)\n  }\n\n  private async indexLiveSessions(): Promise<void> {\n    const sessions = this.ctx.get('sessions')\n    if (sessions === undefined) return\n    await this.indexHeaders(sessions.list().map(session => session.header))\n  }\n\n  private reportFilteredCandidates(): void {\n    for (const entity of this.entities.values()) {\n      const record = this.requireTable().get(entity.id) as WorkspaceRecord\n      for (const sessionId of record.sessionIds) {\n        if (this.host.candidateMatches(sessionId, record.path)) continue\n        const path = this.sessionPaths.get(sessionId)\n        const reason = this.invalidSessionPaths.get(sessionId)\n          ?? (this.headers.has(sessionId)\n            ? `canonical cwd '${path}' differs from workspace path '${record.path}'`\n            : 'session header is missing')\n        this.ctx.logger.warn(\n          `workspace '${entity.id}' filtered session '${sessionId}' from membership: ${reason}`,\n        )\n      }\n    }\n  }\n\n  private async readSessionHeader(id: SessionId): Promise<SessionHeader> {\n    const live = this.ctx.get('sessions')?.get(id)\n    if (live !== undefined) {\n      this.headers.set(id, live.header)\n      return live.header\n    }\n    const cached = this.headers.get(id)\n    if (cached !== undefined) return cached\n\n    const headers = await this.listStoredHeaders()\n    await this.indexHeaders(headers)\n    const header = this.headers.get(id)\n    if (header === undefined) {\n      throw new Error(`cannot validate session '${id}': session persistence holds no such session`)\n    }\n    return header\n  }\n\n  private requireTable(): KvTable<WorkspaceId, WorkspaceRecord> {\n    if (this.table === undefined) throw new Error('workspace registry is not started yet')\n    return this.table\n  }\n\n  private requireState(): WorkspaceDomainState {\n    if (this.state === undefined) throw new Error('workspace registry is not started yet')\n    return this.state\n  }\n\n  private async setState(state: WorkspaceDomainState): Promise<void> {\n    await (this.global as DomainGlobal<WorkspaceDomainState>).set(state)\n    this.state = state\n  }\n\n  private enqueueOperation<T>(operation: () => Promise<T>): Promise<T> {\n    const result = this.operationTail.then(async () => {\n      // A committed delete may leave only its marker cleanup pending. Retry\n      // recovery before another create/delete can overwrite that pending operation record.\n      await this.recoverPendingMutation()\n      return await operation()\n    })\n    this.operationTail = result.then(() => {}, () => {})\n    return result\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['storageDomain', 'sessionPersistence']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "table",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "KvTable<WorkspaceId, WorkspaceRecord>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "global",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "DomainGlobal<WorkspaceDomainState>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "state",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "WorkspaceDomainState",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "entities",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<WorkspaceId, WorkspaceEntity>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "headers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<SessionId, SessionHeader>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "sessionPaths",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<SessionId, string>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "missingSessionPaths",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<SessionId>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "invalidSessionPaths",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<SessionId, string>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "operationTail",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "Promise.resolve()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "host",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "WorkspaceEntityHost",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    table: () => this.requireTable(),\n    candidateMatches: (id, path) => this.sessionPaths.get(id) === path || this.missingSessionPaths.has(id),\n    readSessionHeader: id => this.readSessionHeader(id),\n    sessionHeader: (id) => {\n      const header = this.headers.get(id)\n      /* v8 ignore next 3 -- every path that admits a candidate indexes its header first. */\n      if (header === undefined) {\n        throw new Error(`workspace member '${id}' has no indexed session header`)\n      }\n      return header\n    },\n    rememberSessionPath: (id, path) => {\n      this.sessionPaths.set(id, path)\n      this.missingSessionPaths.delete(id)\n      this.invalidSessionPaths.delete(id)\n    },\n  }"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'workspaceRegistry')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Service.init]",
+              "modifiers": [
+                "ProtectedKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const domain = await this.ctx.storageDomain.open(workspaceDomainSpec)\n    this.ctx.effect(() => () => domain.close(), 'workspace.domainClose')\n    this.table = domain.table('workspaces')\n    this.global = domain.global\n    this.state = domain.global.get()\n\n    await this.recoverPendingMutation()\n    this.validateStoredState(this.state)\n    if (!this.state.initialized) {\n      const headers = await this.listStoredHeaders()\n      await this.replaceHeaderIndex(headers)\n      await this.bootstrap(headers)\n    } else if (this.table.size > 0) {\n      await this.replaceHeaderIndex(await this.listStoredHeaders())\n    }\n\n    await this.indexLiveSessions()\n    this.validateStoredState(this.requireState())\n    this.rebuildEntities()\n    this.reportFilteredCandidates()\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<Workspace>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Workspace>",
+              "body": "{\n    const canonical = await realpathNormalize(path)\n    if (!(await stat(canonical)).isDirectory()) {\n      throw new Error(`cannot create a workspace at '${canonical}': path is not a directory`)\n    }\n    return await this.enqueueOperation(() => this.createCanonical(canonical, title))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "initializeDefault",
+              "modifiers": [],
+              "type": "Promise<Workspace | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "resolveDirectory",
+                  "type": "() => Promise<string>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Workspace | undefined>",
+              "body": "{\n    return this.enqueueOperation(async () => {\n      const state = this.requireState()\n      if (state.defaultWorkspaceId !== undefined) return this.entities.get(state.defaultWorkspaceId)\n      const sessions = this.ctx.get('sessions')\n      if (sessions === undefined) throw new Error('default Workspace initialization requires the Session store')\n      if (state.workspaceIds.length > 0 || state.archivedSessionIds.length > 0\n        || sessions.list().length > 0 || (await this.listStoredHeaders()).length > 0) return undefined\n\n      const path = await resolveDirectory()\n      if (!fullyQualifiedWorkspacePath(path)) throw new TypeError(`Workspace path is not fully qualified: '${path}'`)\n      await mkdir(path, { recursive: true })\n      const canonical = await realpathNormalize(path)\n      // A Session can start outside the registry queue while directory preparation awaits I/O.\n      if ((await this.listStoredHeaders()).length > 0 || sessions.list().length > 0) return undefined\n      return this.createCanonical(canonical, defaultWorkspaceTitle(path), true)\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "get",
+              "modifiers": [],
+              "type": "Workspace | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Workspace | undefined",
+              "body": "{\n    return this.entities.get(id)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [],
+              "type": "Workspace[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Workspace[]",
+              "body": "{\n    return this.requireState().workspaceIds.map((id) => {\n      const entity = this.entities.get(id)\n      if (entity === undefined) {\n        throw new Error(`workspace registry order references missing workspace '${id}'`)\n      }\n      return entity\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "delete",
+              "modifiers": [],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    return this.enqueueOperation(() => this.deleteKnown(id))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "insertBefore",
+              "modifiers": [],
+              "type": "Promise<readonly WorkspaceId[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeId",
+                  "type": "WorkspaceId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<readonly WorkspaceId[]>",
+              "body": "{\n    return this.enqueueOperation(async () => {\n      const state = this.requireState()\n      if (!state.workspaceIds.includes(id)) throw new WorkspaceOrderInvalidError(id)\n      if (beforeId !== undefined && !state.workspaceIds.includes(beforeId)) {\n        throw new WorkspaceOrderInvalidError(beforeId)\n      }\n      if (beforeId === id) return state.workspaceIds\n      const without = state.workspaceIds.filter(workspaceId => workspaceId !== id)\n      const at = beforeId === undefined ? without.length : without.indexOf(beforeId)\n      const workspaceIds = [...without.slice(0, at), id, ...without.slice(at)]\n      if (sameIds(workspaceIds, state.workspaceIds)) return state.workspaceIds\n      await this.setState({ ...state, workspaceIds })\n      return workspaceIds\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "archivedSessionIds",
+              "modifiers": [],
+              "type": "readonly SessionId[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly SessionId[]",
+              "body": "{\n    return this.requireState().archivedSessionIds\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "archiveSession",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ArchiveSessionOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with another archive.\n      if (this.requireState().archivedSessionIds.includes(sessionId)) return\n      if (!(await this.sessionKnown(sessionId))) {\n        throw new WorkspaceUnknownSessionError(sessionId, 'archive')\n      }\n      if (options.stopActivity !== true) {\n        const activity = await this.ctx.waterfall(\n          'workspace/session-activity', { sessionId }, () => Promise.resolve([]),\n        )\n        if (activity.length > 0) throw new WorkspaceActiveSessionError(sessionId, activity)\n      }\n      const state = this.requireState()\n      await this.setState({\n        ...state,\n        archivedSessionIds: [...state.archivedSessionIds, sessionId],\n        pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),\n      })\n      if (options.stopActivity === true) await this.stopSessionActivity(sessionId)\n      try {\n        await this.ctx.parallel('workspace/session-archived', { sessionId })\n      } catch (error) {\n        this.ctx.logger.warn('Session archived, but archive follow-up admission failed: %s', error)\n      }\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unarchiveSession",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with a concurrent archive.\n      const state = this.requireState()\n      if (!state.archivedSessionIds.includes(sessionId)) return\n      await this.ctx.parallel('workspace/session-unarchiving', { sessionId })\n      await this.setState({\n        ...state,\n        archivedSessionIds: state.archivedSessionIds.filter(id => id !== sessionId),\n      })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "pinnedSessionIds",
+              "modifiers": [],
+              "type": "readonly SessionId[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "readonly SessionId[]",
+              "body": "{\n    return this.requireState().pinnedSessionIds\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pinSession",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with another pin or archive.\n      if (this.requireState().pinnedSessionIds.includes(sessionId)) return\n      if (this.requireState().archivedSessionIds.includes(sessionId)) {\n        throw new WorkspaceArchivedSessionPinError(sessionId)\n      }\n      if (!(await this.sessionKnown(sessionId))) {\n        throw new WorkspaceUnknownSessionError(sessionId, 'pin')\n      }\n      const state = this.requireState()\n      await this.setState({\n        ...state,\n        pinnedSessionIds: [sessionId, ...state.pinnedSessionIds],\n      })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unpinSession",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.enqueueOperation(async () => {\n      // The chain slot serializes against every other registry write, so this\n      // check-then-write pair cannot interleave with a concurrent pin.\n      const state = this.requireState()\n      if (!state.pinnedSessionIds.includes(sessionId)) return\n      await this.setState({\n        ...state,\n        pinnedSessionIds: state.pinnedSessionIds.filter(id => id !== sessionId),\n      })\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "sessionKnown",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    if (this.ctx.get('sessions')?.get(id) !== undefined) return true\n    if (this.headers.has(id)) return true\n    await this.indexHeaders(await this.listStoredHeaders())\n    return this.headers.has(id)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "stopSessionActivity",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      await this.ctx.parallel('workspace/session-stop', { sessionId })\n    } catch (error: unknown) {\n      // ctx.parallel settles every listener and rejects with one AggregateError.\n      /* v8 ignore next -- the plain arm guards a rethrowing dispatcher. */\n      const failures = error instanceof AggregateError ? error.errors : [error]\n      for (const failure of failures) {\n        this.ctx.logger.warn(`workspace: stopping session '${sessionId}' for archive failed: ${String(failure)}`)\n      }\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveByPath",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<Workspace | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<Workspace | undefined>",
+              "body": "{\n    const canonical = await realpathNormalize(path)\n    for (const entity of this.entities.values()) {\n      if (entity.path === canonical) return entity\n    }\n    return undefined\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "createCanonical",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WorkspaceEntity>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "canonical",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "firstUse",
+                  "type": null,
+                  "optional": false,
+                  "variadic": false,
+                  "default": "false"
+                }
+              ],
+              "returnType": "Promise<WorkspaceEntity>",
+              "body": "{\n    for (const entity of this.entities.values()) {\n      if (entity.path === canonical) return entity\n    }\n\n    const workspaceName = title ?? defaultWorkspaceTitle(canonical)\n    const table = this.requireTable()\n    const state = this.requireState()\n    const id = brandString<WorkspaceId>(randomUUID())\n    const now = new Date().toISOString()\n    const record: WorkspaceRecord = {\n      path: canonical,\n      title: workspaceName,\n      sessionIds: [],\n      createdAt: now,\n      updatedAt: now,\n    }\n    const entity = new WorkspaceEntity(this.host, id, record)\n    this.entities.set(id, entity)\n    const pendingState: WorkspaceDomainState = {\n      ...state,\n      pendingMutation: { operation: 'create', workspaceId: id },\n    }\n    try {\n      await this.setState(pendingState)\n    } catch (error) {\n      this.entities.delete(id)\n      throw error\n    }\n    try {\n      await table.put(id, record)\n    } catch (error) {\n      this.entities.delete(id)\n      try {\n        await this.setState(state)\n      } catch (rollbackError) {\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' record write and pending-marker rollback both failed`,\n        )\n      }\n      throw error\n    }\n\n    try {\n      await this.setState({\n        ...state,\n        pendingMutation: undefined,\n        initialized: true,\n        ...(firstUse ? { defaultWorkspaceId: id } : {}),\n        workspaceIds: [id, ...state.workspaceIds],\n      })\n    } catch (error) {\n      this.entities.delete(id)\n      try {\n        await table.delete(id)\n      } catch (rollbackError) {\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' order write and record rollback both failed; the pending marker remains recoverable`,\n        )\n      }\n      try {\n        await this.setState(state)\n      } catch (rollbackError) {\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' order write and pending-marker rollback both failed`,\n        )\n      }\n      throw error\n    }\n    return entity\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "deleteKnown",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<boolean>",
+              "body": "{\n    const entity = this.entities.get(id)\n    if (entity === undefined) return false\n    const state = this.requireState()\n    const nextState = {\n      ...state,\n      pendingMutation: undefined,\n      initialized: true,\n      workspaceIds: state.workspaceIds.filter(workspaceId => workspaceId !== id),\n    }\n    await this.setState({\n      ...nextState,\n      pendingMutation: { operation: 'delete', workspaceId: id },\n    })\n    this.entities.delete(id)\n    try {\n      await this.requireTable().delete(id)\n    } catch (error) {\n      this.entities.set(id, entity)\n      try {\n        await this.setState(state)\n      } catch (rollbackError) {\n        // The durable marker still says to finish deletion, so the cache must\n        // agree with that recoverable direction rather than republish a row\n        // absent from the persisted order.\n        this.entities.delete(id)\n        throw new AggregateError(\n          [error, rollbackError],\n          `workspace '${id}' record deletion and registry-order rollback both failed`,\n        )\n      }\n      throw error\n    }\n    try {\n      await this.setState(nextState)\n    } catch (error) {\n      // The deletion committed at the table write and was already published\n      // to Host streams. Keep the durable marker for startup recovery rather\n      // than reporting failure after the requested state became true.\n      this.ctx.logger.warn(\n        `workspace '${id}' was deleted but its pending marker could not be cleared: ${String(error)}`,\n      )\n    }\n    return true\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "recoverPendingMutation",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const state = this.requireState()\n    const pending = state.pendingMutation\n    if (pending === undefined) return\n    if (state.workspaceIds.includes(pending.workspaceId)) {\n      throw new Error(\n        `workspace domain is inconsistent: pending ${pending.operation} workspace `\n        + `'${pending.workspaceId}' is still present in registry order`,\n      )\n    }\n    await this.requireTable().delete(pending.workspaceId)\n    await this.setState({ ...state, pendingMutation: undefined })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "bootstrap",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "headers",
+                  "type": "readonly SessionHeader[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const table = this.requireTable()\n    const state = this.requireState()\n    const groupsByPath = new Map<string, SessionHeader[]>()\n    for (const header of headers) {\n      const path = this.sessionPaths.get(header.id)\n      if (path === undefined) continue\n      const group = groupsByPath.get(path)\n      if (group === undefined) groupsByPath.set(path, [header])\n      else group.push(header)\n    }\n    const groups: BootstrapGroup[] = [...groupsByPath].map(([path, groupHeaders]) => {\n      groupHeaders.sort(compareHeaders)\n      const newest = groupHeaders[0] as SessionHeader\n      return { path, headers: groupHeaders, newestAt: newest.createdAt }\n    }).sort((left, right) =>\n      right.newestAt - left.newestAt || left.path.localeCompare(right.path))\n\n    const byPath = new Map<string, WorkspaceId>()\n    const accounted = new Map<SessionId, WorkspaceId>()\n    for (const [id, record] of table.entries()) {\n      byPath.set(record.path, id)\n      for (const sessionId of record.sessionIds) accounted.set(sessionId, id)\n    }\n\n    for (const group of groups) {\n      let id = byPath.get(group.path)\n      if (id === undefined) {\n        const sessionIds = group.headers\n          .map(header => header.id)\n          .filter(sessionId => !accounted.has(sessionId))\n        if (sessionIds.length === 0) continue\n        id = brandString<WorkspaceId>(randomUUID())\n        const createdAt = new Date(group.newestAt).toISOString()\n        const record: WorkspaceRecord = {\n          path: group.path,\n          title: defaultWorkspaceTitle(group.path),\n          sessionIds,\n          createdAt,\n          updatedAt: createdAt,\n        }\n        await table.put(id, record)\n        byPath.set(group.path, id)\n        for (const sessionId of sessionIds) accounted.set(sessionId, id)\n        continue\n      }\n\n      const current = table.get(id) as WorkspaceRecord\n      const historical = group.headers\n        .map(header => header.id)\n        .filter(sessionId => accounted.get(sessionId) === undefined || accounted.get(sessionId) === id)\n      const historicalSet = new Set(historical)\n      const sessionIds = [\n        ...historical,\n        ...current.sessionIds.filter(sessionId => !historicalSet.has(sessionId)),\n      ]\n      if (sameSessionIds(current.sessionIds, sessionIds)) continue\n      await table.update(id, record => ({\n        ...record,\n        sessionIds,\n        updatedAt: new Date().toISOString(),\n      }))\n      for (const sessionId of historical) accounted.set(sessionId, id)\n    }\n\n    const groupRank = new Map(groups.map(group => [group.path, group.newestAt]))\n    const priorRank = new Map(state.workspaceIds.map((id, index) => [id, index]))\n    const workspaceIds = [...table.entries()]\n      .sort(([leftId, left], [rightId, right]) => {\n        const leftTime = groupRank.get(left.path) ?? Date.parse(left.createdAt)\n        const rightTime = groupRank.get(right.path) ?? Date.parse(right.createdAt)\n        return rightTime - leftTime\n          || (priorRank.get(leftId) ?? Number.MAX_SAFE_INTEGER)\n            - (priorRank.get(rightId) ?? Number.MAX_SAFE_INTEGER)\n          || String(leftId).localeCompare(String(rightId))\n      })\n      .map(([id]) => id)\n\n    if (!sameIds(state.workspaceIds, workspaceIds)) {\n      await this.setState({\n        initialized: false,\n        workspaceIds,\n        archivedSessionIds: state.archivedSessionIds,\n        pinnedSessionIds: state.pinnedSessionIds,\n      })\n    }\n    await this.setState({\n      initialized: true,\n      workspaceIds,\n      archivedSessionIds: state.archivedSessionIds,\n      pinnedSessionIds: state.pinnedSessionIds,\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "validateStoredState",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "WorkspaceDomainState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const table = this.requireTable()\n    const order = new Set<WorkspaceId>()\n    for (const id of state.workspaceIds) {\n      if (order.has(id)) {\n        throw new Error(`workspace domain is inconsistent: registry order repeats workspace '${id}'`)\n      }\n      if (table.get(id) === undefined) {\n        throw new Error(`workspace domain is inconsistent: registry order references missing workspace '${id}'`)\n      }\n      order.add(id)\n    }\n    if (state.initialized && order.size !== table.size) {\n      const orphan = [...table.keys()].find(id => !order.has(id))\n      throw new Error(\n        `workspace domain is inconsistent: workspace '${orphan as WorkspaceId}' is absent from registry order`,\n      )\n    }\n\n    const paths = new Map<string, WorkspaceId>()\n    const accounted = new Map<SessionId, WorkspaceId>()\n    for (const [id, record] of table.entries()) {\n      const pathHolder = paths.get(record.path)\n      if (pathHolder !== undefined) {\n        throw new Error(\n          `workspace domain is inconsistent: path '${record.path}' is claimed `\n          + `by both workspace '${pathHolder}' and workspace '${id}'`,\n        )\n      }\n      paths.set(record.path, id)\n      for (const sessionId of record.sessionIds) {\n        const holder = accounted.get(sessionId)\n        if (holder !== undefined) {\n          throw new Error(\n            `workspace domain is inconsistent: session '${sessionId}' is accounted `\n            + `by both workspace '${holder}' and workspace '${id}'`,\n          )\n        }\n        accounted.set(sessionId, id)\n      }\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "rebuildEntities",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.entities.clear()\n    for (const id of this.requireState().workspaceIds) {\n      const record = this.requireTable().get(id) as WorkspaceRecord\n      this.entities.set(id, new WorkspaceEntity(this.host, id, record))\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replaceHeaderIndex",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "headers",
+                  "type": "readonly SessionHeader[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.headers.clear()\n    this.sessionPaths.clear()\n    this.missingSessionPaths.clear()\n    this.invalidSessionPaths.clear()\n    await this.indexHeaders(headers)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "indexHeaders",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "headers",
+                  "type": "readonly SessionHeader[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    for (const header of headers) await this.indexHeader(header)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "indexHeader",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "header",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.headers.set(header.id, header)\n    this.sessionPaths.delete(header.id)\n    this.missingSessionPaths.delete(header.id)\n    if (header.cwd === undefined) {\n      this.invalidSessionPaths.set(header.id, 'header has no cwd')\n      return\n    }\n    try {\n      const path = await realpathNormalize(header.cwd)\n      if (!(await stat(path)).isDirectory()) {\n        this.invalidSessionPaths.set(header.id, `cwd '${header.cwd}' is not a directory`)\n        return\n      }\n      this.sessionPaths.set(header.id, path)\n      this.invalidSessionPaths.delete(header.id)\n    } catch (error) {\n      if (fullyQualifiedWorkspacePath(header.cwd)\n        && error instanceof Error && 'code' in error && error.code === 'ENOENT') {\n        this.missingSessionPaths.add(header.id)\n      }\n      this.invalidSessionPaths.set(header.id, `cwd '${header.cwd}' does not resolve`)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listStoredHeaders",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SessionHeader[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<SessionHeader[]>",
+              "body": "{\n    const snapshots = await this.ctx.sessionPersistence.list()\n    return snapshots.map(snapshot => snapshot.header)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "indexLiveSessions",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const sessions = this.ctx.get('sessions')\n    if (sessions === undefined) return\n    await this.indexHeaders(sessions.list().map(session => session.header))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "reportFilteredCandidates",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    for (const entity of this.entities.values()) {\n      const record = this.requireTable().get(entity.id) as WorkspaceRecord\n      for (const sessionId of record.sessionIds) {\n        if (this.host.candidateMatches(sessionId, record.path)) continue\n        const path = this.sessionPaths.get(sessionId)\n        const reason = this.invalidSessionPaths.get(sessionId)\n          ?? (this.headers.has(sessionId)\n            ? `canonical cwd '${path}' differs from workspace path '${record.path}'`\n            : 'session header is missing')\n        this.ctx.logger.warn(\n          `workspace '${entity.id}' filtered session '${sessionId}' from membership: ${reason}`,\n        )\n      }\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readSessionHeader",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SessionHeader>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionHeader>",
+              "body": "{\n    const live = this.ctx.get('sessions')?.get(id)\n    if (live !== undefined) {\n      this.headers.set(id, live.header)\n      return live.header\n    }\n    const cached = this.headers.get(id)\n    if (cached !== undefined) return cached\n\n    const headers = await this.listStoredHeaders()\n    await this.indexHeaders(headers)\n    const header = this.headers.get(id)\n    if (header === undefined) {\n      throw new Error(`cannot validate session '${id}': session persistence holds no such session`)\n    }\n    return header\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "requireTable",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "KvTable<WorkspaceId, WorkspaceRecord>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "KvTable<WorkspaceId, WorkspaceRecord>",
+              "body": "{\n    if (this.table === undefined) throw new Error('workspace registry is not started yet')\n    return this.table\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "requireState",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "WorkspaceDomainState",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "WorkspaceDomainState",
+              "body": "{\n    if (this.state === undefined) throw new Error('workspace registry is not started yet')\n    return this.state\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "setState",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "WorkspaceDomainState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await (this.global as DomainGlobal<WorkspaceDomainState>).set(state)\n    this.state = state\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enqueueOperation",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "operation",
+                  "type": "() => Promise<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    const result = this.operationTail.then(async () => {\n      // A committed delete may leave only its marker cleanup pending. Retry\n      // recovery before another create/delete can overwrite that pending operation record.\n      await this.recoverPendingMutation()\n      return await operation()\n    })\n    this.operationTail = result.then(() => {}, () => {})\n    return result\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const sameSessionIds = (left: readonly SessionId[], right: readonly SessionId[]): boolean =>\n  left.length === right.length && left.every((id, index) => id === right[index])",
+          "variables": [
+            {
+              "name": "sameSessionIds",
+              "type": null,
+              "initializer": "(left: readonly SessionId[], right: readonly SessionId[]): boolean =>\n  left.length === right.length && left.every((id, index) => id === right[index])"
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default WorkspaceRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/workspace/workspace/src/paths.ts",
+      "bytes": 2286,
+      "lines": 58,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "realpath",
+                "local": "realpath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "posix",
+                "local": "posix"
+              },
+              {
+                "imported": "win32",
+                "local": "win32"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "fullyQualifiedWorkspacePath",
+        "defaultWorkspaceTitle",
+        "realpathNormalize"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fullyQualifiedWorkspacePath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function fullyQualifiedWorkspacePath(\n  path: string,\n  platform: NodeJS.Platform = process.platform,\n): boolean {\n  if (platform !== 'win32') return posix.isAbsolute(path)\n  const root = win32.parse(path).root\n  return win32.isAbsolute(path) && root !== '\\\\' && root !== '/'\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "platform",
+              "type": "NodeJS.Platform",
+              "optional": false,
+              "variadic": false,
+              "default": "process.platform"
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (platform !== 'win32') return posix.isAbsolute(path)\n  const root = win32.parse(path).root\n  return win32.isAbsolute(path) && root !== '\\\\' && root !== '/'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "defaultWorkspaceTitle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function defaultWorkspaceTitle(\n  path: string,\n  platform: NodeJS.Platform = process.platform,\n): string {\n  const pathApi = platform === 'win32' ? win32 : posix\n  return pathApi.basename(path) || pathApi.parse(path).root\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "platform",
+              "type": "NodeJS.Platform",
+              "optional": false,
+              "variadic": false,
+              "default": "process.platform"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const pathApi = platform === 'win32' ? win32 : posix\n  return pathApi.basename(path) || pathApi.parse(path).root\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "realpathNormalize",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function realpathNormalize(path: string): Promise<string> {\n  if (!fullyQualifiedWorkspacePath(path)) {\n    throw new TypeError(`Workspace path is not fully qualified: '${path}'`)\n  }\n  return await realpath(path)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  if (!fullyQualifiedWorkspacePath(path)) {\n    throw new TypeError(`Workspace path is not fully qualified: '${path}'`)\n  }\n  return await realpath(path)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/workspace/workspace/src/spec.ts",
+      "bytes": 3627,
+      "lines": 85,
+      "imports": [
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-storage-domain",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineDomain",
+                "local": "defineDomain"
+              },
+              {
+                "imported": "domainTable",
+                "local": "domainTable"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "WorkspaceRecord",
+        "FirstStatement",
+        "WorkspaceDomainState",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const workspaceId = z.string().transform(value => value as WorkspaceId)",
+          "variables": [
+            {
+              "name": "workspaceId",
+              "type": null,
+              "initializer": "z.string().transform(value => value as WorkspaceId)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const sessionId = z.string().transform(value => brandString<SessionId>(value))",
+          "variables": [
+            {
+              "name": "sessionId",
+              "type": null,
+              "initializer": "z.string().transform(value => brandString<SessionId>(value))"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const workspaceRecord = z.object({\n  path: z.string(),\n  title: z.string(),\n  sessionIds: z.array(sessionId),\n  createdAt: z.string(),\n  updatedAt: z.string(),\n})",
+          "variables": [
+            {
+              "name": "workspaceRecord",
+              "type": null,
+              "initializer": "z.object({\n  path: z.string(),\n  title: z.string(),\n  sessionIds: z.array(sessionId),\n  createdAt: z.string(),\n  updatedAt: z.string(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceRecord = z.infer<typeof workspaceRecord>",
+          "aliasType": "z.infer<typeof workspaceRecord>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const workspacePendingMutation = z.discriminatedUnion('operation', [\n  z.object({ operation: z.literal('create'), workspaceId }),\n  z.object({ operation: z.literal('delete'), workspaceId }),\n])",
+          "variables": [
+            {
+              "name": "workspacePendingMutation",
+              "type": null,
+              "initializer": "z.discriminatedUnion('operation', [\n  z.object({ operation: z.literal('create'), workspaceId }),\n  z.object({ operation: z.literal('delete'), workspaceId }),\n])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const workspaceDomainState = z.object({\n  initialized: z.boolean(),\n  /** First-use Workspace identity, retained after its registration is deleted. */\n  defaultWorkspaceId: workspaceId.optional(),\n  workspaceIds: z.array(workspaceId),\n  archivedSessionIds: z.array(sessionId).default([]),\n  pinnedSessionIds: z.array(sessionId).default([]),\n  pendingMutation: workspacePendingMutation.optional(),\n})",
+          "variables": [
+            {
+              "name": "workspaceDomainState",
+              "type": null,
+              "initializer": "z.object({\n  initialized: z.boolean(),\n  /** First-use Workspace identity, retained after its registration is deleted. */\n  defaultWorkspaceId: workspaceId.optional(),\n  workspaceIds: z.array(workspaceId),\n  archivedSessionIds: z.array(sessionId).default([]),\n  pinnedSessionIds: z.array(sessionId).default([]),\n  pendingMutation: workspacePendingMutation.optional(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceDomainState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceDomainState = z.infer<typeof workspaceDomainState>",
+          "aliasType": "z.infer<typeof workspaceDomainState>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const workspaceDomainSpec = defineDomain({\n  name: 'workspace',\n  version: 2,\n  global: {\n    schema: workspaceDomainState,\n    initial: { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] },\n  },\n  tables: { workspaces: domainTable<WorkspaceId, WorkspaceRecord>(workspaceRecord) },\n})",
+          "variables": [
+            {
+              "name": "workspaceDomainSpec",
+              "type": null,
+              "initializer": "defineDomain({\n  name: 'workspace',\n  version: 2,\n  global: {\n    schema: workspaceDomainState,\n    initial: { initialized: false, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] },\n  },\n  tables: { workspaces: domainTable<WorkspaceId, WorkspaceRecord>(workspaceRecord) },\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/workspace/workspace/src/types.ts",
+      "bytes": 6768,
+      "lines": 160,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TypertResource",
+                "local": "TypertResource"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkspaceId",
+        "SessionActivityKindMap",
+        "SessionActivityKind",
+        "SessionActivityItem",
+        "SessionActivity",
+        "Workspace"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceId = Branded<'WorkspaceId'>",
+          "aliasType": "Branded<'WorkspaceId'>"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-typert-protocol'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-typert-protocol' {\n  interface TypertResourceMap {\n    /** One Workspace; the Workspace Controller registers its default `workspaceId` wire field. */\n    workspace: TypertResource<WorkspaceId>\n  }\n\n  interface RemoteErrorDetailsMap {\n    /** No registration carries that Workspace identity. */\n    'workspace/not-found': { readonly workspaceId: WorkspaceId }\n  }\n}",
+          "moduleBody": "{\n  interface TypertResourceMap {\n    /** One Workspace; the Workspace Controller registers its default `workspaceId` wire field. */\n    workspace: TypertResource<WorkspaceId>\n  }\n\n  interface RemoteErrorDetailsMap {\n    /** No registration carries that Workspace identity. */\n    'workspace/not-found': { readonly workspaceId: WorkspaceId }\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionActivityKindMap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionActivityKindMap {}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": []
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionActivityKind",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionActivityKind = keyof SessionActivityKindMap",
+          "aliasType": "keyof SessionActivityKindMap"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionActivityItem",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionActivityItem {\n  /** Family-specific identity: a session id, a job id, or a schedule id. */\n  readonly id: string\n  /** Display label when the family carries one (a job label, a subagent label). */\n  readonly label?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionActivity",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionActivity {\n  readonly kind: SessionActivityKind\n  /** Active items of the family; absent for a family without per-item identity (`turn`). */\n  readonly items?: readonly SessionActivityItem[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionActivityKind",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "items",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly SessionActivityItem[]",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Workspace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Workspace {\n  /** Stable record id (generated uuid). */\n  readonly id: WorkspaceId\n\n  /**\n   * Canonical directory path: the `fs.realpath` of the path given at create\n   * time (trailing slashes, `..`, and symlinks all resolved). Never rewritten\n   * afterwards, even when the directory disappears (see {@link status}).\n   */\n  readonly path: string\n\n  /** Display title. Defaults to the final path segment, or a filesystem root's own spelling; duplicates are allowed. */\n  readonly title: string\n\n  /** ISO-8601 creation instant, stamped at create and never rewritten. */\n  readonly createdAt: string\n\n  /** ISO-8601 instant of the last durable mutation (create counts as one). */\n  readonly updatedAt: string\n\n  /**\n   * Header-validated sessions in manually owned order: a new session is\n   * prepended at attach, explicit reordering goes through\n   * `insertSessionBefore`, and activity never reorders. The durable candidate\n   * account is filtered synchronously: missing headers, invalid cwd values,\n   * and canonical cwd mismatches are never returned. A fully qualified cwd\n   * whose realpath or directory stat fails with ENOENT preserves an existing\n   * candidate, including a dangling symlink; other filesystem failures do not.\n   * A subsequent mutation prunes filtered candidates, not missing-directory\n   * candidates. This does not admit new sessions or recreate directories.\n   */\n  readonly sessionIds: readonly SessionId[]\n\n  /**\n   * List the stored headers of the current members.\n   * @returns a new array with one header per entry of {@link sessionIds}, in the same order.\n   */\n  getSessionHeaders(): readonly SessionHeader[]\n\n  /**\n   * Replace the display title durably.\n   * @param title - New title; any string, duplicates across workspaces allowed.\n   * @returns resolution after durability.\n   */\n  setTitle(title: string): Promise<void>\n\n  /**\n   * Prepend a session to this workspace's candidate account. An already\n   * accounted id resolves without writing, aside from the durable\n   * filtered-candidate prune every accepted mutation performs. A new id's\n   * live or persisted\n   * header cwd must resolve to an existing directory equal to {@link path};\n   * unknown ids, missing or invalid cwd values, and mismatches reject without\n   * writing.\n   * @param sessionId - The session to record.\n   * @returns resolution after durability.\n   */\n  attachSession(sessionId: SessionId): Promise<void>\n\n  /**\n   * Move an accounted session within the manual order, DOM-insertBefore-like:\n   * with an anchor the session lands before it, without one it appends to the\n   * end. Only the moved id changes position. A session or anchor absent from\n   * the account rejects without writing; a move to the current position\n   * resolves without writing, aside from the durable filtered-candidate\n   * prune every accepted mutation performs; decided on the domain write\n   * chain.\n   * @param sessionId - The accounted session to move.\n   * @param beforeSessionId - Accounted anchor to insert before; omitted appends.\n   * @returns resolution after durability.\n   */\n  insertSessionBefore(sessionId: SessionId, beforeSessionId?: SessionId): Promise<void>\n\n  /**\n   * Remove a session from this workspace's account. Idempotent: an id not on\n   * the account resolves without writing, aside from the durable\n   * filtered-candidate prune every accepted mutation performs; decided on\n   * the domain write chain like attach. Never touches the session's own stored log.\n   * @param sessionId - The session to remove.\n   * @returns resolution after durability.\n   */\n  detachSession(sessionId: SessionId): Promise<void>\n\n  /**\n   * Live directory check, uncached: whether {@link path} currently exists and\n   * is a directory. A missing directory never mutates the record — the\n   * directory may only be temporarily moved.\n   * @returns `'ok'` when the directory exists, `'missing-dir'` otherwise.\n   */\n  status(): Promise<'ok' | 'missing-dir'>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "WorkspaceId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createdAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "updatedAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionIds",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly SessionId[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "getSessionHeaders",
+              "modifiers": [],
+              "type": "readonly SessionHeader[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "setTitle",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "attachSession",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "insertSessionBefore",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "detachSession",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "Promise<'ok' | 'missing-dir'>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
