@@ -12,4 +12,5 @@ pub mod u120d;
 pub mod u122a;
 pub mod u122b;
 pub mod u122c;
+pub mod u125d;
 pub mod u126a;
