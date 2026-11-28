@@ -1,3 +1,46 @@
-//! Migration unit `u098a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Migration unit `u098a`: native Rust/GPUI implementation of
+//! `packages/extensions/ui-cordis`' client card models, inventory stores,
+//! status machines, localization, panel logic, and presentation.
+
+pub mod card_model;
+pub mod events;
+pub mod inventory;
+pub mod locales;
+pub mod panel;
+pub mod plugin;
+pub mod readings;
+pub mod run_card_index;
+pub mod slots;
+pub mod status;
+pub mod ui;
+
+pub use card_model::{
+    CordisActionCard, CordisDefineCard, CordisRunCard, CordisToolState, StartedToolCall,
+    ToolCallBlock, ToolCallError, ToolCallReference, ToolResultNode, cordis_action_card,
+    cordis_define_card, cordis_run_card,
+};
+pub use events::*;
+pub use inventory::{
+    CordisActionResult, CordisDynamicPort, CordisInventory, CordisInventoryRow,
+    CordisInventorySnapshot, InventoryReadFailure, create_cordis_inventory,
+};
+pub use locales::{CordisLanguage, interpolate, translate};
+pub use panel::{
+    PanelActionKind, PanelRowModel, PanelStatus, RowView, StateDotState, blocking_first,
+    panel_dot_state, row_views, selected_package_id_of, visible_panel_status,
+};
+pub use plugin::apply;
+pub use readings::{
+    CardReading, RunReading, define_card_reading, run_attempt_failure_message, run_business_key,
+    run_card_pointer, run_card_reading,
+};
+pub use run_card_index::{
+    CordisRunCardPointer, CordisRunCardRegistry, CordisRunCardStore, CordisToolViewKey,
+    cordis_tool_view_key,
+};
+pub use slots::{CordisToolViewOwnerProps, CordisToolViewSlotDeclaration};
+pub use status::{CordisVisibleStatus, cordis_visible_status, package_of};
+pub use ui::{
+    BusinessViewRenderer, CordisActionRowView, CordisDefineRowView, CordisPanelView,
+    CordisPreparingRowView, CordisRunRowView, PanelAction, SourceTab,
+};

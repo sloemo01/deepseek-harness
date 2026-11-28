@@ -1,0 +1,31 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-008-ui-cordis-u098a",
+  "file_count": 17,
+  "files": [
+    "packages/extensions/ui-cordis/src/client/CordisActionRow.tsx",
+    "packages/extensions/ui-cordis/src/client/CordisDefineRow.tsx",
+    "packages/extensions/ui-cordis/src/client/CordisPanel.tsx",
+    "packages/extensions/ui-cordis/src/client/CordisPreparingRow.tsx",
+    "packages/extensions/ui-cordis/src/client/CordisRunRow.tsx",
+    "packages/extensions/ui-cordis/src/client/card-model.ts",
+    "packages/extensions/ui-cordis/src/client/dynamic-port.ts",
+    "packages/extensions/ui-cordis/src/client/events.ts",
+    "packages/extensions/ui-cordis/src/client/index.ts",
+    "packages/extensions/ui-cordis/src/client/inventory.ts",
+    "packages/extensions/ui-cordis/src/client/locales.ts",
+    "packages/extensions/ui-cordis/src/client/run-card-index.ts",
+    "packages/extensions/ui-cordis/src/client/slots.ts",
+    "packages/extensions/ui-cordis/src/client/status.ts",
+    "packages/extensions/ui-cordis/src/css-modules.d.ts",
+    "packages/extensions/ui-cordis/src/index.ts",
+    "packages/extensions/ui-cordis/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

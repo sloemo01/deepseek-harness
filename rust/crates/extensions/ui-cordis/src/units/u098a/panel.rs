@@ -1,0 +1,529 @@
+//! Platform-neutral panel state derivation.
+//!
+//! GPUI rendering consumes these projections, while the lifecycle ordering and
+//! fallback rules remain independent of the UI toolkit.
+
+use std::collections::HashMap;
+
+use super::events::{
+    CordisDynamicPackageId, CordisDynamicPluginId, CordisRunActivity, CordisRunStatus,
+    DynamicCordisInventoryRow, DynamicCordisLivePackage, SessionId,
+};
+use super::status::{CordisVisibleStatus, cordis_visible_status};
+
+/// Product-visible panel status, including approval and failure overlays.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PanelStatus {
+    Idle,
+    AwaitingApproval,
+    ClientPending,
+    Running,
+    Failed,
+}
+
+impl PanelStatus {
+    pub fn as_wire_str(self) -> &'static str {
+        match self {
+            Self::Idle => "idle",
+            Self::AwaitingApproval => "awaiting-approval",
+            Self::ClientPending => "client-pending",
+            Self::Running => "running",
+            Self::Failed => "failed",
+        }
+    }
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Idle => "status.idle",
+            Self::AwaitingApproval => "status.awaitingApproval",
+            Self::ClientPending => "status.clientPending",
+            Self::Running => "status.running",
+            Self::Failed => "status.failed",
+        }
+    }
+}
+
+/// One inventory row plus the activity that may exist before inventory catches up.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RowView {
+    pub plugin_id: CordisDynamicPluginId,
+    pub agent_id: SessionId,
+    pub listed: Option<DynamicCordisInventoryRow>,
+    pub activity: Option<CordisRunActivity>,
+}
+
+/// Package selected by the user when still present, otherwise the transition
+/// target, current package, newest immutable version, or in-flight activity.
+pub fn selected_package_id_of(
+    view: &RowView,
+    selected: &HashMap<CordisDynamicPluginId, CordisDynamicPackageId>,
+) -> Option<CordisDynamicPackageId> {
+    if let Some(selected_package_id) = selected.get(&view.plugin_id) {
+        if view.listed.as_ref().is_some_and(|listed| {
+            listed
+                .packages
+                .iter()
+                .any(|package| &package.package_id == selected_package_id)
+        }) {
+            return Some(selected_package_id.clone());
+        }
+    }
+    view.listed
+        .as_ref()
+        .and_then(|listed| {
+            listed
+                .next_package_id
+                .clone()
+                .or_else(|| listed.current_package_id.clone())
+                .or_else(|| {
+                    listed
+                        .packages
+                        .last()
+                        .map(|package| package.package_id.clone())
+                })
+        })
+        .or_else(|| {
+            view.activity.as_ref().and_then(|activity| match activity {
+                CordisRunActivity::AwaitingApproval { package_id, .. }
+                | CordisRunActivity::Orchestrating { package_id, .. } => Some(package_id.clone()),
+            })
+        })
+}
+
+/// Derive the visible state of a panel row.
+pub fn visible_panel_status(
+    view: &RowView,
+    selected_package_id: Option<&CordisDynamicPackageId>,
+    loaded: &[DynamicCordisLivePackage],
+) -> PanelStatus {
+    let latest = view
+        .listed
+        .as_ref()
+        .and_then(|listed| listed.latest_run.as_ref());
+    if view
+        .activity
+        .as_ref()
+        .is_some_and(CordisRunActivity::is_awaiting_approval)
+        || latest.is_some_and(|latest| latest.status == CordisRunStatus::AwaitingApproval)
+    {
+        return PanelStatus::AwaitingApproval;
+    }
+    if latest.is_some_and(|latest| {
+        latest.status == CordisRunStatus::Failed
+            && selected_package_id.is_some_and(|selected| *selected == latest.package_id)
+    }) {
+        return PanelStatus::Failed;
+    }
+    let Some(listed) = &view.listed else {
+        return PanelStatus::Idle;
+    };
+    let Some(active_run) = &listed.active_run else {
+        return PanelStatus::Idle;
+    };
+    match cordis_visible_status(listed, &active_run.package_id, loaded) {
+        CordisVisibleStatus::Idle => PanelStatus::Idle,
+        CordisVisibleStatus::ClientPending => PanelStatus::ClientPending,
+        CordisVisibleStatus::Running => PanelStatus::Running,
+    }
+}
+
+/// State-dot visual semantics shared with the design system.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StateDotState {
+    Idle,
+    Ongoing,
+    Done,
+    Warning,
+    Error,
+}
+
+/// Convert status and local pending action state into the dot state.
+pub fn panel_dot_state(status: PanelStatus, busy: bool) -> StateDotState {
+    if busy {
+        return StateDotState::Ongoing;
+    }
+    match status {
+        PanelStatus::Idle => StateDotState::Idle,
+        PanelStatus::ClientPending => StateDotState::Ongoing,
+        PanelStatus::Running => StateDotState::Done,
+        PanelStatus::AwaitingApproval => StateDotState::Warning,
+        PanelStatus::Failed => StateDotState::Error,
+    }
+}
+
+/// Stable ordering with approval-blocking rows first.
+pub fn blocking_first(rows: &[RowView]) -> Vec<RowView> {
+    rows.iter()
+        .filter(|row| {
+            row.activity
+                .as_ref()
+                .is_some_and(CordisRunActivity::is_awaiting_approval)
+        })
+        .cloned()
+        .chain(
+            rows.iter()
+                .filter(|row| {
+                    !row.activity
+                        .as_ref()
+                        .is_some_and(CordisRunActivity::is_awaiting_approval)
+                })
+                .cloned(),
+        )
+        .collect()
+}
+
+/// Merge inventory rows and activity-only rows exactly as the frame-wide panel
+/// does: inventory identity wins, while unlisted approval/orchestration remains visible.
+pub fn row_views(
+    inventory_rows: &[DynamicCordisInventoryRow],
+    active_runs: &HashMap<CordisDynamicPluginId, CordisRunActivity>,
+) -> Vec<RowView> {
+    let mut by_plugin = HashMap::new();
+    let mut order = Vec::new();
+    for listed in inventory_rows {
+        let activity = active_runs.get(&listed.plugin_id).cloned();
+        order.push(listed.plugin_id.clone());
+        by_plugin.insert(
+            listed.plugin_id.clone(),
+            RowView {
+                plugin_id: listed.plugin_id.clone(),
+                agent_id: activity
+                    .as_ref()
+                    .map(|activity| activity.agent_id().clone())
+                    .unwrap_or_else(|| listed.agent_id.clone()),
+                listed: Some(listed.clone()),
+                activity,
+            },
+        );
+    }
+    for (plugin_id, activity) in active_runs {
+        if by_plugin.contains_key(plugin_id) {
+            continue;
+        }
+        order.push(plugin_id.clone());
+        by_plugin.insert(
+            plugin_id.clone(),
+            RowView {
+                plugin_id: plugin_id.clone(),
+                agent_id: activity.agent_id().clone(),
+                listed: None,
+                activity: Some(activity.clone()),
+            },
+        );
+    }
+    order
+        .into_iter()
+        .filter_map(|plugin_id| by_plugin.get(&plugin_id).cloned())
+        .collect()
+}
+
+use super::events::{
+    ApprovalRequestId, CordisDynamicRunMode, CordisRunFailure, CordisUserRunRequest,
+    DynamicCordisInventoryPackage, DynamicCordisRenderFailure,
+};
+use super::locales::{CordisLanguage, interpolate, translate};
+use super::status::package_of;
+
+/// One lifecycle control visible on a panel row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PanelActionKind {
+    ApproveOnce,
+    ApprovePlugin,
+    Decline,
+    RunSelected,
+    RunActiveClient,
+    Stop,
+    Remove,
+}
+
+impl PanelActionKind {
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::ApproveOnce => "action.approveOnce",
+            Self::ApprovePlugin => "action.approvePlugin",
+            Self::Decline => "action.decline",
+            Self::RunSelected | Self::RunActiveClient => "action.run",
+            Self::Stop => "action.stop",
+            Self::Remove => "action.remove",
+        }
+    }
+
+    pub fn icon(self) -> &'static str {
+        match self {
+            Self::ApproveOnce => "check-outline",
+            Self::ApprovePlugin => "check-outline",
+            Self::Decline => "close-outline",
+            Self::RunSelected | Self::RunActiveClient => "play-outline",
+            Self::Stop => "stop-fill",
+            Self::Remove => "trash-outline",
+        }
+    }
+}
+
+/// Fully derived row presentation and action eligibility, matching `renderRow`
+/// in the React oracle before any toolkit-specific event wiring.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PanelRowModel {
+    pub plugin_id: CordisDynamicPluginId,
+    pub agent_id: SessionId,
+    pub selected_package_id: Option<CordisDynamicPackageId>,
+    pub selected_package: Option<DynamicCordisInventoryPackage>,
+    pub active_package: Option<DynamicCordisInventoryPackage>,
+    pub name: String,
+    pub purpose: String,
+    pub awaiting: Option<ApprovalRequestId>,
+    pub status: PanelStatus,
+    pub busy: bool,
+    pub actions: Vec<PanelActionKind>,
+    pub run_mode: Option<CordisDynamicRunMode>,
+    pub next_package_id: Option<CordisDynamicPackageId>,
+    pub current_package_id: Option<CordisDynamicPackageId>,
+    pub retry: Option<CordisUserRunRequest>,
+    pub rollback: Option<CordisUserRunRequest>,
+    pub failure_text: Option<String>,
+    pub action_error: Option<String>,
+    pub render_failure_text: Option<String>,
+    pub render_failure_slot: Option<String>,
+    pub render_failure_abdicated: bool,
+    pub active_version_label: Option<String>,
+}
+
+impl PanelRowModel {
+    /// Project inventory, page-local activation state, failures, and selection
+    /// into the exact row facts the panel renders.
+    pub fn project(
+        view: &RowView,
+        selected: &HashMap<CordisDynamicPluginId, CordisDynamicPackageId>,
+        loaded: &[DynamicCordisLivePackage],
+        pending: &std::collections::BTreeSet<CordisDynamicPluginId>,
+        failure: Option<&CordisRunFailure>,
+        render_failure: Option<&DynamicCordisRenderFailure>,
+        action_error: Option<&str>,
+        language: CordisLanguage,
+    ) -> Self {
+        let selected_package_id = selected_package_id_of(view, selected);
+        let selected_package = view
+            .listed
+            .as_ref()
+            .zip(selected_package_id.as_ref())
+            .and_then(|(listed, selected)| package_of(listed, selected).cloned());
+        let active_package = view.listed.as_ref().and_then(|listed| {
+            listed
+                .active_run
+                .as_ref()
+                .and_then(|active| package_of(listed, &active.package_id).cloned())
+        });
+        let awaiting_approval = matches!(
+            view.activity,
+            Some(CordisRunActivity::AwaitingApproval { .. })
+        );
+        let name = selected_package
+            .as_ref()
+            .map(|package| package.name.clone())
+            .or_else(|| match &view.activity {
+                Some(CordisRunActivity::AwaitingApproval { name, .. }) if awaiting_approval => {
+                    Some(name.clone())
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| view.plugin_id.to_string());
+        let purpose = selected_package
+            .as_ref()
+            .map(|package| package.purpose.clone())
+            .or_else(|| match &view.activity {
+                Some(CordisRunActivity::AwaitingApproval { purpose, .. }) if awaiting_approval => {
+                    Some(purpose.clone())
+                }
+                _ => None,
+            })
+            .unwrap_or_default();
+        let latest = view
+            .listed
+            .as_ref()
+            .and_then(|listed| listed.latest_run.as_ref());
+        let awaiting = match &view.activity {
+            Some(CordisRunActivity::AwaitingApproval { request_id, .. }) => {
+                Some(request_id.clone())
+            }
+            _ if latest
+                .is_some_and(|latest| latest.status == CordisRunStatus::AwaitingApproval) =>
+            {
+                latest.and_then(|latest| latest.approval_request_id.clone())
+            }
+            _ => None,
+        };
+        let status = visible_panel_status(view, selected_package_id.as_ref(), loaded);
+        let busy = pending.contains(&view.plugin_id)
+            || matches!(view.activity, Some(CordisRunActivity::Orchestrating { .. }));
+        let current_package_id = view
+            .listed
+            .as_ref()
+            .and_then(|listed| listed.current_package_id.clone());
+        let run_mode = selected_package_id.as_ref().map(|selected| {
+            if current_package_id.is_some() && Some(selected) != current_package_id.as_ref() {
+                CordisDynamicRunMode::Update
+            } else {
+                CordisDynamicRunMode::Run
+            }
+        });
+        let next_package_id = view.listed.as_ref().and_then(|listed| {
+            listed.next_package_id.as_ref().and_then(|next| {
+                (Some(next) != listed.current_package_id.as_ref()).then(|| next.clone())
+            })
+        });
+        let mut actions = Vec::new();
+        if awaiting.is_some() {
+            actions.extend([
+                PanelActionKind::ApproveOnce,
+                PanelActionKind::ApprovePlugin,
+                PanelActionKind::Decline,
+            ]);
+        } else if let Some(listed) = &view.listed {
+            if listed.active_run.is_none() && selected_package_id.is_some() {
+                actions.push(PanelActionKind::RunSelected);
+            }
+            if let Some(active_run) = &listed.active_run {
+                if selected_package_id.as_ref().is_some_and(|selected| {
+                    selected != &active_run.package_id && selected_package.is_some()
+                }) {
+                    actions.push(PanelActionKind::RunSelected);
+                }
+                if status == PanelStatus::ClientPending
+                    && active_package.is_some()
+                    && selected_package_id.as_ref() == Some(&active_run.package_id)
+                {
+                    actions.push(PanelActionKind::RunActiveClient);
+                }
+                actions.push(PanelActionKind::Stop);
+            }
+            actions.push(PanelActionKind::Remove);
+        }
+        let retry = view.listed.as_ref().and_then(|listed| {
+            (awaiting.is_none() && next_package_id.is_some()).then(|| CordisUserRunRequest {
+                agent_id: listed.agent_id.clone(),
+                plugin_id: view.plugin_id.clone(),
+                package_id: next_package_id.clone().expect("checked above"),
+                mode: if current_package_id.is_some() {
+                    CordisDynamicRunMode::Update
+                } else {
+                    CordisDynamicRunMode::Run
+                },
+                has_client_half: next_package_id.as_ref().is_some_and(|next| {
+                    package_of(listed, next).is_some_and(|package| package.has_client_half)
+                }),
+            })
+        });
+        let rollback = view.listed.as_ref().and_then(|listed| {
+            (awaiting.is_none() && next_package_id.is_some() && current_package_id.is_some()).then(
+                || {
+                    let package_id = current_package_id.clone().expect("checked above");
+                    CordisUserRunRequest {
+                        agent_id: listed.agent_id.clone(),
+                        plugin_id: view.plugin_id.clone(),
+                        has_client_half: package_of(listed, &package_id)
+                            .is_some_and(|package| package.has_client_half),
+                        package_id,
+                        mode: CordisDynamicRunMode::Run,
+                    }
+                },
+            )
+        });
+        let failure_text = failure
+            .map(|failure| format!("{} ({})", failure.message, failure.reason.as_wire_str()))
+            .or_else(|| {
+                if failure.is_none() {
+                    latest
+                        .filter(|latest| latest.status == CordisRunStatus::Failed)
+                        .and_then(|latest| latest.error.as_ref())
+                        .map(|error| format!("{} ({})", error.message, error.phase.as_wire_str()))
+                } else {
+                    None
+                }
+            });
+        let render_failure_text = render_failure.map(|failure| {
+            let key = if failure.abdicated {
+                "render.failedAbdicated"
+            } else {
+                "render.failedHeld"
+            };
+            format!(
+                "{} {}",
+                interpolate(translate(language, key), &[("slot", failure.slot.clone())]),
+                failure.message
+            )
+        });
+        let active_version_label = active_package.as_ref().and_then(|active| {
+            (Some(&active.package_id) != selected_package_id.as_ref()).then(|| {
+                format!(
+                    "{}: {} · {}",
+                    translate(language, "status.running"),
+                    active.name,
+                    active.package_id
+                )
+            })
+        });
+        Self {
+            plugin_id: view.plugin_id.clone(),
+            agent_id: view.agent_id.clone(),
+            selected_package_id,
+            selected_package,
+            active_package,
+            name,
+            purpose,
+            awaiting,
+            status,
+            busy,
+            actions,
+            run_mode,
+            next_package_id,
+            current_package_id,
+            retry,
+            rollback,
+            failure_text,
+            action_error: action_error.map(str::to_owned),
+            render_failure_text,
+            render_failure_slot: render_failure.map(|failure| failure.slot.clone()),
+            render_failure_abdicated: render_failure.is_some_and(|failure| failure.abdicated),
+            active_version_label,
+        }
+    }
+
+    /// Direct activation request for the transition retry button.
+    pub fn retry_request(&self) -> Option<CordisUserRunRequest> {
+        self.retry.clone()
+    }
+
+    /// Direct activation request for rollback to the last fully successful version.
+    pub fn rollback_request(&self) -> Option<CordisUserRunRequest> {
+        self.rollback.clone()
+    }
+
+    /// Build the direct activation request represented by a Run control.
+    pub fn run_request(&self, kind: PanelActionKind) -> Option<CordisUserRunRequest> {
+        let mode = self.run_mode?;
+        let (package_id, has_client_half) = match kind {
+            PanelActionKind::RunSelected => (
+                self.selected_package_id.clone()?,
+                self.selected_package
+                    .as_ref()
+                    .is_some_and(|package| package.has_client_half),
+            ),
+            PanelActionKind::RunActiveClient => {
+                let package = self.active_package.as_ref()?;
+                (package.package_id.clone(), true)
+            }
+            _ => return None,
+        };
+        Some(CordisUserRunRequest {
+            agent_id: self.agent_id.clone(),
+            plugin_id: self.plugin_id.clone(),
+            package_id,
+            mode: if kind == PanelActionKind::RunActiveClient {
+                CordisDynamicRunMode::Run
+            } else {
+                mode
+            },
+            has_client_half,
+        })
+    }
+}
