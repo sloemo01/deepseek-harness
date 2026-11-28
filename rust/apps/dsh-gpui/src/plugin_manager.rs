@@ -7,26 +7,32 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use dsh_client_ui_plugin_manager::units::{
-    u151a::{Dispatch, PageGesture, PageInput, SlotContent, render_plugin_manager_page},
-    u153a::config_ledger::ConfigLedger,
+    u151a::{
+        Dispatch, PageGesture, PageInput, SlotContent, page_model::toast_hold_ms,
+        render_plugin_manager_page,
+    },
+    u153a::{config_ledger::ConfigLedger, view::RefreshToast},
     u153b::{
         effects::{Action, Analytics, Effect, Event},
         manager::Manager,
-        model::PluginManagerModel,
-        navigation::View,
+        navigation::Navigation,
+        presentation::{notice_text, translate},
         protocol::{RequestId, TransportError},
-        state::RegistryChoice,
+        state::{Notice, NoticeKind, RegistryChoice},
         wire,
     },
     u153c::{slots::Tab, versions::Disclosure},
 };
 use dsh_ui_prelude::{
-    Locale,
+    ActiveTheme, Locale,
     composer::ComposerInput,
-    gpui::{Context, Entity, Render, Subscription, Timer, Window, prelude::*},
+    gpui::{AnyElement, Context, Entity, Render, Subscription, Timer, Window, prelude::*},
+    icon,
+    metrics::radius,
+    px,
 };
 use serde_json::{Value, json};
 
@@ -37,6 +43,23 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0)
+}
+
+fn css_ease(progress: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
+    let bezier = |t: f32, a, b| {
+        let inverse = 1.0 - t;
+        3.0 * inverse * inverse * t * a + 3.0 * inverse * t * t * b + t * t * t
+    };
+    let (mut low, mut high) = (0.0, 1.0);
+    for _ in 0..12 {
+        let t = (low + high) / 2.0;
+        if bezier(t, a.0, b.0) < progress {
+            low = t;
+        } else {
+            high = t;
+        }
+    }
+    bezier((low + high) / 2.0, a.1, b.1)
 }
 
 fn transport(error: HostRpcError) -> TransportError {
@@ -94,7 +117,8 @@ fn write_registry_choice(choice: &RegistryChoice) {
 
 pub struct PluginManagerSurface {
     host_bridge: HostBridge,
-    model: PluginManagerModel,
+    manager: Manager,
+    navigation: Navigation,
     ledger: ConfigLedger,
     tabs: Vec<Tab>,
     locale: Locale,
@@ -108,6 +132,8 @@ pub struct PluginManagerSurface {
     row_filters: HashMap<String, String>,
     version_disclosures: HashMap<String, Disclosure>,
     install_guide_open: bool,
+    notice_started: Option<(u64, Instant)>,
+    refresh_toast: RefreshToast,
     activated: Option<String>,
     viewport_width: f32,
 }
@@ -129,14 +155,15 @@ impl PluginManagerSurface {
             },
             |left, right| left.cmp(right),
         );
-        let model = PluginManagerModel::new(manager);
+
         let entity = cx.entity();
         let dispatch: Dispatch = Rc::new(move |gesture, _window, cx| {
             let _ = entity.update(cx, |surface, cx| surface.gesture(gesture, cx));
         });
         let mut this = Self {
             host_bridge,
-            model,
+            manager,
+            navigation: Navigation::default(),
             ledger: ConfigLedger::default(),
             tabs: Vec::new(),
             locale,
@@ -150,10 +177,12 @@ impl PluginManagerSurface {
             row_filters: HashMap::new(),
             version_disclosures: HashMap::new(),
             install_guide_open: false,
+            notice_started: None,
+            refresh_toast: RefreshToast::default(),
             activated: None,
             viewport_width,
         };
-        let effects = this.model.act(Action::Load, now_ms(), cx);
+        let effects = this.manager.act(Action::Load, now_ms());
         this.run_effects(effects, cx);
         this
     }
@@ -171,7 +200,7 @@ impl PluginManagerSurface {
                 .ok()
                 .map(|(request, step)| Event::UpdateProgress(request, step)),
             ("plugin-manager/changed", _) => {
-                let effects = self.model.host_changed(cx);
+                let effects = self.manager.host_changed();
                 self.run_effects(effects, cx);
                 return;
             }
@@ -186,10 +215,14 @@ impl PluginManagerSurface {
         match gesture {
             PageGesture::Manager(action) => self.act(action, cx),
             PageGesture::Navigate(view) => {
-                self.model.set_view(view, cx);
+                self.navigation.set_view(view);
+                cx.notify();
                 self.ensure_inputs(cx);
             }
-            PageGesture::Tab(tab) => self.model.set_tab(tab, cx),
+            PageGesture::Tab(tab) => {
+                self.navigation.set_tab(tab);
+                cx.notify();
+            }
             PageGesture::Activate(name) => {
                 self.activated = name;
                 cx.notify();
@@ -220,13 +253,13 @@ impl PluginManagerSurface {
     }
 
     fn act(&mut self, action: Action, cx: &mut Context<Self>) {
-        let effects = self.model.act(action, now_ms(), cx);
+        let effects = self.manager.act(action, now_ms());
         self.run_effects(effects, cx);
         self.ensure_inputs(cx);
     }
 
     fn receive(&mut self, event: Event, cx: &mut Context<Self>) {
-        let effects = self.model.receive(event, now_ms(), cx);
+        let effects = self.manager.receive(event, now_ms());
         self.run_effects(effects, cx);
         self.ensure_inputs(cx);
     }
@@ -477,8 +510,106 @@ impl PluginManagerSurface {
         cx.new(|cx| ComposerInput::new(dsh_ui_prelude::composer::Draft::new(initial), "", cx))
     }
 
+    fn notice_copy(&self, notice: &Notice) -> String {
+        let language = self.locale.code();
+        notice_text(notice, &|key, values| translate(language, key, values))
+    }
+
+    fn arm_notice_timer(&mut self, sequence: u64, hold: Duration, cx: &mut Context<Self>) {
+        if self
+            .notice_started
+            .is_some_and(|(active, _)| active == sequence)
+        {
+            return;
+        }
+        self.notice_started = Some((sequence, Instant::now()));
+        cx.spawn(async move |this, cx| {
+            Timer::after(hold + Duration::from_secs(1)).await;
+            let _ = this.update(cx, |surface, cx| {
+                let current = surface
+                    .manager
+                    .snapshot()
+                    .notice
+                    .as_ref()
+                    .is_some_and(|notice| notice.seq == sequence);
+                if current {
+                    surface.act(Action::DismissNotice, cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    fn action_toast(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        const FADE: Duration = Duration::from_secs(1);
+        const ENTER: Duration = Duration::from_millis(160);
+        let notice = self.manager.snapshot().notice.clone()?;
+        if matches!(notice.kind, NoticeKind::RefreshFailed) {
+            self.notice_started = None;
+            return None;
+        }
+        let text = self.notice_copy(&notice);
+        let hold = Duration::from_millis(toast_hold_ms(&text));
+        self.arm_notice_timer(notice.seq, hold, cx);
+        let (_, started) = self.notice_started.expect("notice timer armed");
+        let elapsed = started.elapsed();
+        if elapsed >= hold + FADE {
+            return None;
+        }
+        let entrance = if elapsed < ENTER {
+            window.request_animation_frame();
+            css_ease(
+                elapsed.as_secs_f32() / ENTER.as_secs_f32(),
+                (0.0, 0.0),
+                (0.58, 1.0),
+            )
+        } else {
+            1.0
+        };
+        let exit = if elapsed >= hold {
+            window.request_animation_frame();
+            1.0 - css_ease(
+                (elapsed - hold).as_secs_f32() / FADE.as_secs_f32(),
+                (0.25, 0.1),
+                (0.25, 1.0),
+            )
+        } else {
+            1.0
+        };
+        let p = cx.theme().palette;
+        Some(
+            dsh_ui_prelude::div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(40.0 - 6.0 * (1.0 - entrance)))
+                .flex()
+                .justify_center()
+                .px(px(24.0))
+                .child(
+                    dsh_ui_prelude::div()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.0))
+                        .max_w(px(640.0))
+                        .min_w_0()
+                        .px(px(16.0))
+                        .py(px(12.0))
+                        .rounded(px(radius::LG))
+                        .bg(p.alias_toast_bg)
+                        .text_color(p.alias_toast_label)
+                        .text_size(px(14.0))
+                        .line_height(px(22.0))
+                        .opacity(entrance * exit)
+                        .child(icon("warning-outline").color(p.alias_state_warn_label))
+                        .child(dsh_ui_prelude::div().min_w_0().child(text)),
+                )
+                .into_any_element(),
+        )
+    }
+
     fn ensure_inputs(&mut self, cx: &mut Context<Self>) {
-        let install = self.model.snapshot().install.clone();
+        let install = self.manager.snapshot().install.clone();
         if install.open {
             if self.install_spec_editor.is_none() {
                 let editor = self.input(&install.spec, cx);
@@ -543,7 +674,7 @@ impl PluginManagerSurface {
         }
 
         let mut needed = Vec::new();
-        for package in &self.model.snapshot().packages {
+        for package in &self.manager.snapshot().packages {
             if package.rows.len() > 10 && !self.row_filter_editors.contains_key(&package.name) {
                 needed.push(package.name.clone());
             }
@@ -568,7 +699,7 @@ impl PluginManagerSurface {
             self.row_filter_editors.insert(package, editor);
         }
         let names: std::collections::HashSet<&str> = self
-            .model
+            .manager
             .snapshot()
             .packages
             .iter()
@@ -590,8 +721,8 @@ impl Render for PluginManagerSurface {
         self.viewport_width = f32::from(_window.viewport_size().width);
         self.ensure_inputs(cx);
         let input = PageInput {
-            snapshot: self.model.snapshot(),
-            navigation: self.model.navigation(),
+            snapshot: self.manager.snapshot(),
+            navigation: &self.navigation,
             ledger: &self.ledger,
             tabs: &self.tabs,
             locale: self.locale,
@@ -605,8 +736,33 @@ impl Render for PluginManagerSurface {
             row_filter_editors: &self.row_filter_editors,
             activated: self.activated.as_deref(),
         };
-        dsh_ui_prelude::div()
-            .size_full()
-            .child(render_plugin_manager_page(input, self.dispatch.clone(), cx))
+        let refresh_sequence = self
+            .manager
+            .snapshot()
+            .notice
+            .as_ref()
+            .filter(|notice| matches!(notice.kind, NoticeKind::RefreshFailed))
+            .map(|notice| notice.seq);
+        let page = render_plugin_manager_page(input, self.dispatch.clone(), cx);
+        let toast = self.action_toast(_window, cx);
+        let dismiss = self.dispatch.clone();
+        let refresh_toast = self.refresh_toast.render(
+            refresh_sequence,
+            self.locale,
+            false,
+            Rc::new(move |_, window, cx| {
+                dismiss(PageGesture::Manager(Action::DismissNotice), window, cx);
+            }),
+            _window,
+            cx,
+        );
+        let mut root = dsh_ui_prelude::div().size_full().relative().child(page);
+        if let Some(toast) = toast {
+            root = root.child(toast);
+        }
+        if let Some(toast) = refresh_toast {
+            root = root.child(toast);
+        }
+        root
     }
 }

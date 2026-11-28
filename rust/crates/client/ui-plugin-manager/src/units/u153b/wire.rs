@@ -12,11 +12,15 @@ use dsh_prelude::{
 
 use super::protocol::*;
 
-fn invalid<T>(what: &str) -> Result<T, TransportError> {
-    Err(TransportError {
+fn invalid_error(what: &str) -> TransportError {
+    TransportError {
         code: "gateway/result-invalid".into(),
         message: format!("invalid plugin-manager wire payload: {what}"),
-    })
+    }
+}
+
+fn invalid<T>(what: &str) -> Result<T, TransportError> {
+    Err(invalid_error(what))
 }
 
 fn decode<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, TransportError> {
@@ -369,10 +373,107 @@ fn bundle(wire: WireBundle) -> Result<Bundle<BundleRow>, TransportError> {
     })
 }
 
+const PACKAGE_LIST_BYTE_BUDGET: usize = 2 * 1024 * 1024;
+const PACKAGE_LIST_COUNT_BUDGET: usize = 1024;
+const ENTRY_LIST_BYTE_BUDGET: usize = 1024 * 1024;
+const ENTRY_LIST_COUNT_BUDGET: usize = 4096;
+
+fn localized_bytes(text: &LocalizedText) -> usize {
+    match text {
+        LocalizedText::Literal(text) => text.len(),
+        LocalizedText::Translations { english, values } => {
+            english.len()
+                + values
+                    .iter()
+                    .map(|(language, text)| language.len() + text.len())
+                    .sum::<usize>()
+        }
+    }
+}
+
+fn metadata_bytes(meta: Option<&Metadata>) -> usize {
+    meta.map_or(0, |meta| {
+        meta.title.as_ref().map_or(0, localized_bytes)
+            + meta.description.as_ref().map_or(0, localized_bytes)
+            + meta.icon.as_ref().map_or(0, String::len)
+            + meta.error.as_ref().map_or(0, String::len)
+    })
+}
+
+fn management_error_bytes(error: Option<&ManagementError>) -> usize {
+    error.map_or(0, |error| {
+        error.diagnostic.as_ref().map_or(0, String::len)
+            + error
+                .incompatible
+                .iter()
+                .map(|item| {
+                    item.name.len()
+                        + item.version.len()
+                        + item.runtime_version.len()
+                        + item
+                            .requirements
+                            .iter()
+                            .map(|(name, range)| name.len() + range.len())
+                            .sum::<usize>()
+                })
+                .sum::<usize>()
+    })
+}
+
+fn packages_within_budget(packages: &[Bundle<BundleRow>]) -> Result<(), TransportError> {
+    if packages.len() > PACKAGE_LIST_COUNT_BUDGET {
+        return invalid("bundle count exceeds the native memory budget");
+    }
+    let bytes = packages
+        .iter()
+        .map(|package| {
+            package.name.len()
+                + package.version.as_ref().map_or(0, String::len)
+                + package.description.as_ref().map_or(0, String::len)
+                + package.source.as_ref().map_or(0, String::len)
+                + metadata_bytes(package.meta.as_ref())
+                + management_error_bytes(package.error.as_ref())
+                + package
+                    .rows
+                    .iter()
+                    .map(|row| {
+                        row.row_id.len()
+                            + row.module_name.len()
+                            + row.entry_id.as_ref().map_or(0, |id| id.0.len())
+                            + metadata_bytes(row.meta.as_ref())
+                    })
+                    .sum::<usize>()
+        })
+        .sum::<usize>();
+    if bytes > PACKAGE_LIST_BYTE_BUDGET {
+        return invalid("bundle payload exceeds the native memory budget");
+    }
+    Ok(())
+}
+
+fn entries_within_budget(entries: &[PluginEntry]) -> Result<(), TransportError> {
+    if entries.len() > ENTRY_LIST_COUNT_BUDGET {
+        return invalid("plugin entry count exceeds the native memory budget");
+    }
+    let bytes = entries
+        .iter()
+        .map(|entry| entry.entry_id.0.len() + entry.diagnostic.as_ref().map_or(0, String::len))
+        .sum::<usize>();
+    if bytes > ENTRY_LIST_BYTE_BUDGET {
+        return invalid("plugin entry payload exceeds the native memory budget");
+    }
+    Ok(())
+}
+
 /// Decode `pluginManager/listBundles`.
 pub fn bundles(value: Value) -> Result<Vec<Bundle<BundleRow>>, TransportError> {
     let wire: Vec<WireBundle> = decode(value, "bundle list")?;
-    wire.into_iter().map(bundle).collect()
+    let packages = wire
+        .into_iter()
+        .map(bundle)
+        .collect::<Result<Vec<_>, _>>()?;
+    packages_within_budget(&packages)?;
+    Ok(packages)
 }
 
 #[derive(Deserialize)]
@@ -389,7 +490,8 @@ struct WirePluginEntry {
 /// Decode `pluginManager/listPlugins`.
 pub fn plugins(value: Value) -> Result<Vec<PluginEntry>, TransportError> {
     let wire: Vec<WirePluginEntry> = decode(value, "plugin entry list")?;
-    wire.into_iter()
+    let entries = wire
+        .into_iter()
         .map(|entry| {
             Ok(PluginEntry {
                 entry_id: EntryId(entry.entry_id),
@@ -403,7 +505,9 @@ pub fn plugins(value: Value) -> Result<Vec<PluginEntry>, TransportError> {
                     .transpose()?,
             })
         })
-        .collect()
+        .collect::<Result<Vec<_>, TransportError>>()?;
+    entries_within_budget(&entries)?;
+    Ok(entries)
 }
 
 /// Decode the management gate in `pluginInventory/list`.
@@ -723,27 +827,52 @@ pub fn install_progress(value: Value) -> Result<InstallProgress, TransportError>
 
 /// Decode one `plugin-manager/install-log` event argument.
 pub fn install_log(value: Value) -> Result<LogChunk, TransportError> {
-    #[derive(Deserialize)]
-    #[serde(crate = "dsh_prelude::serde")]
-    #[serde(rename_all = "camelCase")]
-    struct WireLog {
-        request_id: Option<String>,
-        job_id: String,
-        #[serde(default)]
-        argv: Vec<String>,
-        cwd: String,
-        text: String,
-        #[serde(default)]
-        exit_code: Option<Option<i32>>,
-    }
-    let wire: WireLog = decode(value, "install log chunk")?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| invalid_error("install log chunk is not an object"))?;
+    let required = |name: &str| -> Result<String, TransportError> {
+        object
+            .get(name)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| invalid_error("install log chunk is missing a string field"))
+    };
+    let argv = object
+        .get("argv")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid_error("install log argv is not an array"))?
+        .iter()
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| invalid_error("install log argv item is not a string"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let exit_code = if object.contains_key("exitCode") {
+        let value = object.get("exitCode").expect("presence checked");
+        Some(if value.is_null() {
+            None
+        } else if let Some(code) = value.as_i64() {
+            i32::try_from(code)
+                .map(Some)
+                .map_err(|_| invalid_error("install log exit code is outside i32"))?
+        } else {
+            return invalid("install log exit code is not an integer");
+        })
+    } else {
+        None
+    };
     Ok(LogChunk {
-        request_id: wire.request_id.map(RequestId),
-        job_id: wire.job_id,
-        argv: wire.argv,
-        cwd: wire.cwd,
-        text: wire.text,
-        exit_code: wire.exit_code,
+        request_id: object
+            .get("requestId")
+            .and_then(Value::as_str)
+            .map(|id| RequestId(id.to_owned())),
+        job_id: required("jobId")?,
+        argv,
+        cwd: required("cwd")?,
+        text: required("text")?,
+        exit_code,
     })
 }
 
@@ -786,5 +915,30 @@ mod tests {
             install_log(json!({"jobId":"j","argv":[],"cwd":"/","text":"x","exitCode":null}))
                 .expect("statusless log");
         assert_eq!(statusless.exit_code, Some(None));
+    }
+
+    #[test]
+    fn package_and_entry_count_budgets_are_enforced() {
+        let package = json!({"name":"pkg","official":true,"availability":"installation","installed":false,"optional":false,"removable":true,"enabled":false,"rows":[]});
+        let error = bundles(Value::Array(vec![package; PACKAGE_LIST_COUNT_BUDGET + 1]))
+            .expect_err("package count must be bounded");
+        assert!(error.message.contains("count"));
+        let entry = json!({"entryId":"entry","enabled":true});
+        let error = plugins(Value::Array(vec![entry; ENTRY_LIST_COUNT_BUDGET + 1]))
+            .expect_err("entry count must be bounded");
+        assert!(error.message.contains("count"));
+    }
+
+    #[test]
+    fn package_and_entry_byte_budgets_are_enforced() {
+        let large = "x".repeat(PACKAGE_LIST_BYTE_BUDGET + 1);
+        let package = json!({"name":"pkg","official":true,"availability":"installation","installed":false,"optional":false,"removable":true,"enabled":false,"rows":[],"description":large});
+        let error =
+            bundles(Value::Array(vec![package])).expect_err("package bytes must be bounded");
+        assert!(error.message.contains("payload"));
+        let large = "x".repeat(ENTRY_LIST_BYTE_BUDGET + 1);
+        let entry = json!({"entryId":"entry","enabled":true,"diagnostic":large});
+        let error = plugins(Value::Array(vec![entry])).expect_err("entry bytes must be bounded");
+        assert!(error.message.contains("payload"));
     }
 }

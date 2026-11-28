@@ -137,7 +137,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
-use futures::future::{FutureExt, LocalBoxFuture, join};
+use futures::future::{FutureExt, LocalBoxFuture};
 use futures::{SinkExt, StreamExt};
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
@@ -705,9 +705,9 @@ impl HostBridge {
             let mut failures = 0_u32;
             loop {
                 let connected: Result<(), String> = async {
-                    let (_, process_backend) = backend
-                        .host()
-                        .map_err(|error| format!("desktop backend is not ready: {error}"))?;
+                    let Some((_, process_backend)) = backend.host() else {
+                        return Err("desktop backend is not ready".to_owned());
+                    };
                     let process = process_backend
                         .process()
                         .ok_or_else(|| "desktop host process is not ready".to_owned())?;
@@ -747,6 +747,16 @@ impl HostBridge {
                         ))
                         .await
                         .map_err(|error| error.to_string())?;
+                    // A replacement generation cannot replay notifications missed while
+                    // the socket was down. Ask lifecycle subscribers to reconcile their
+                    // baseline once the new logical stream is open.
+                    let _ = events.send(HostEvent {
+                        method: "$events",
+                        result: Ok(json!({
+                            "event": "plugin-manager/changed",
+                            "args": [{ "reason": "connection-replaced" }],
+                        })),
+                    });
                     while let Some(message) = reader.next().await {
                         let Ok(tokio_tungstenite::tungstenite::Message::Text(text)) = message
                         else {
@@ -962,7 +972,6 @@ struct HarnessShell {
     agent_preset_form: AgentPresetSnapshotStore<PresetFormSnapshot>,
     _agent_preset_section_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
-    plugin_bundles: Option<Value>,
     plugin_manager_surface: Entity<plugin_manager::PluginManagerSurface>,
     connection_indicator: Option<ConnectionIndicatorState>,
     developer_tools: bool,
@@ -1332,7 +1341,6 @@ impl HarnessShell {
             agent_preset_section,
             agent_preset_form,
             _agent_preset_section_observation: agent_preset_section_observation,
-            plugin_bundles: None,
             plugin_manager_surface,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
@@ -1584,11 +1592,6 @@ impl HarnessShell {
             "agentPresets/list" => {
                 if let Ok(value) = event.result {
                     self.agent_presets = Some(value);
-                }
-            }
-            "pluginManager/listBundles" => {
-                if let Ok(value) = event.result {
-                    self.plugin_bundles = Some(value);
                 }
             }
             _ => {}
@@ -5208,64 +5211,6 @@ impl HarnessShell {
                             );
                         }
                         body = body.child(row);
-                    }
-                }
-            } else {
-                body = body.child(
-                    div()
-                        .text_color(p.alias_label_secondary)
-                        .child(cx.t(ns::COMMON, "loading")),
-                );
-            }
-        }
-        if active == "plugins" {
-            if let Some(bundles) = &self.plugin_bundles {
-                if let Some(bundles) = bundles.as_array() {
-                    for bundle in bundles {
-                        let name = bundle.get("name").and_then(Value::as_str).unwrap_or("");
-                        let description = bundle
-                            .get("description")
-                            .and_then(Value::as_str)
-                            .or_else(|| {
-                                bundle
-                                    .pointer("/meta/description/english")
-                                    .and_then(Value::as_str)
-                            });
-                        let enabled = bundle
-                            .get("enabled")
-                            .and_then(Value::as_bool)
-                            .unwrap_or(false);
-                        body =
-                            body.child(
-                                self.settings_row(
-                                    SharedString::from(name.to_owned()),
-                                    description.map(|text| SharedString::from(text.to_owned())),
-                                    Some(
-                                        div()
-                                            .text_size(px(12.0))
-                                            .text_color(if enabled {
-                                                p.alias_brand_primary
-                                            } else {
-                                                p.alias_label_tertiary
-                                            })
-                                            .child(
-                                                icon(if enabled {
-                                                    "check-outline"
-                                                } else {
-                                                    "close-outline"
-                                                })
-                                                .size(14.0)
-                                                .color(if enabled {
-                                                    p.alias_brand_primary
-                                                } else {
-                                                    p.alias_label_tertiary
-                                                }),
-                                            )
-                                            .into_any_element(),
-                                    ),
-                                    cx,
-                                ),
-                            );
                     }
                 }
             } else {
