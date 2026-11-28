@@ -4122,28 +4122,49 @@ dependencies = [
 name = "dsh-storage-storage"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "dsh-storage-storage-domain"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-storage-storage",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
 name = "dsh-storage-storage-json"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "chrono",
  "dsh-prelude",
+ "dsh-storage-storage",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
 name = "dsh-storage-storage-sqlite"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "dsh-storage-storage",
+ "rusqlite",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
