@@ -1,13 +1,12 @@
 //! GPUI presentations for Desktop updates, channel feedback, the current
 //! version row, and the Host release-change prompt.
 
-use dsh_client_modules::units::u137c::ClientReleaseChange;
 use dsh_ui_prelude::gpui::{prelude::*, App, Div, FontWeight, MouseButton, Stateful, Window};
 use dsh_ui_prelude::metrics::radius;
 use dsh_ui_prelude::{components, div, icon, px, ActiveTheme, Locale};
 
 use super::desktop_channel_source::DesktopChannelSnapshot;
-use super::host_release::transition_text;
+use super::host_release::{transition_text, ClientReleaseChange};
 use crate::units::u158a::types::{
     DesktopChannelError, DesktopUpdateChannel, DesktopUpdateFailureKind, DesktopUpdatePhase,
     DesktopUpdatePresentation, DesktopUpdateView,
