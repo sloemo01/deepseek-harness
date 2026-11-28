@@ -1,0 +1,2309 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/ui-primitives",
+      "testFileCount": 94,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-primitives/tests/SegmentedTabs.client.spec.tsx",
+          "lines": 63,
+          "bytes": 2843,
+          "sha256": "5a3ac315a74c16809eb9e8ffdc49707f3e8cda3224ac7c4bdadf909879911649",
+          "testNames": [
+            "SegmentedTabs",
+            "requests a selection while the caller owns its value and panels"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/UserMessageBubble.client.spec.tsx",
+          "lines": 25,
+          "bytes": 1035,
+          "sha256": "1c6879e3bc0ae74956e269644ae03e1a6a91dae305454262a5f86e4cb57c6a22",
+          "testNames": [
+            "UserMessageBubble",
+            "preserves caller content, attributes, and layout class",
+            "renders a plain surface without additional interaction"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/animated-rows.client.spec.tsx",
+          "lines": 238,
+          "bytes": 9941,
+          "sha256": "cd9de3587b998caa902b8dca308be121e41edde09df25fe9054d5047bc5a210e",
+          "testNames": [
+            "AnimatedRows",
+            "animates only rows inside the window when 300 natural-height rows reorder",
+            "compares previous positions with the window bounds measured before the commit",
+            "does not animate rows that stay outside the list viewport",
+            "does not measure content-only updates or scrolling, or interrupt their ongoing movement",
+            "fades changed membership while surviving rows fill the gap",
+            "fades entries and exits only inside the window",
+            "fades the last row when the list becomes empty",
+            "limits natural-height lists to the window",
+            "redirects interrupted movement from the current displayed position",
+            "removes an exit copy when its row returns and cancels owned animations on unmount",
+            "settles initial arrivals and glides a subsequent pin reorder"
+          ],
+          "expectCount": 33
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/ansi.client.spec.ts",
+          "lines": 507,
+          "bytes": 24145,
+          "sha256": "d7ed1c6c41f8ce9c98d4d02a72521d30fd9764cbb53af67d07352fb373586a70",
+          "testNames": [
+            "advances a redraw cursor by tab stops, leaving a tabbed column standing",
+            "applies a backspace as the overwrite a terminal draws",
+            "applies the redraw per line, not across the whole text",
+            "blanks a wide character\\",
+            "blanks both halves of a wide pair when either is overwritten",
+            "carries a colour opened after the last write onto the next line",
+            "carries active state past a newline, as a terminal does",
+            "carries one run\\",
+            "clamps a backspace run at the line start rather than going negative",
+            "clears a wide pair from either side, including through an erase",
+            "clears the lead when the write lands on the spacer itself",
+            "closes a run whose reset lands after the last written cell",
+            "closes an attribute with its closer instead of appending to the state",
+            "combines a color with several decorations in one style",
+            "counts a wide character as the two columns a terminal advances",
+            "does not accumulate a cursor or erase sequence into a cell style",
+            "drops a combining mark left with no cell to attach to by a redraw",
+            "emits one canonical sequence per boundary however the state was reached",
+            "erases across a style boundary without dropping the styles between",
+            "erases the rest of the line, the fixed companion of a redraw",
+            "erases the whole line for the 2K form and to the cursor for 1K",
+            "erases through the cursor column for 1K, not up to it",
+            "folds extended colors, backgrounds and every attribute closer",
+            "folds the remaining SGR shapes the model has to carry",
+            "gives a combining mark no column of its own",
+            "keeps CSI sequences that only move the cursor out of the text",
+            "keeps SGR state in force across a redraw, as a terminal does",
+            "keeps a surviving spacer as a blank when its lead was replaced by a spacer",
+            "keeps only the last redraw of a line",
+            "keeps several runs of one line in order",
+            "keeps tabs, which the terminal surface needs for column layout",
+            "keeps the literal foreground when the run paints its own background",
+            "leaves plain text as one unstyled span",
+            "leaves the tail of a longer frame standing under a shorter redraw",
+            "lets the later textDecoration win when a run declares underline and strikethrough",
+            "overwrites only the columns the later write reaches, keeping the rest styled",
+            "paints columns a 2K dropped as blanks when a later write lands past them",
+            "parseAnsiLines: SGR across lines",
+            "parseAnsiLines: backgrounds",
+            "parseAnsiLines: backspaces",
+            "parseAnsiLines: basic colors mapped onto theme tokens",
+            "parseAnsiLines: bounded state and true widths",
+            "parseAnsiLines: carriage returns",
+            "parseAnsiLines: colors with no token equivalent",
+            "parseAnsiLines: decorations",
+            "parseAnsiLines: erase and column arithmetic",
+            "parseAnsiLines: line-end state and column widths",
+            "parseAnsiLines: runs spanning lines",
+            "parseAnsiLines: sequences that carry no color",
+            "parseAnsiLines: text without SGR state",
+            "preserves both lines of a CRLF pair instead of treating it as a redraw",
+            "removes an OSC string terminated by ST",
+            "removes an OSC string with its BEL terminator",
+            "removes inert C0 controls",
+            "removes non-CSI escapes such as charset selection and reset",
+            "renders reverse video as the swapped pair anser reports",
+            "replays a redraw and a trailing backspace as pure cursor moves",
+            "replays an erase whose parameters carry a semicolon",
+            "reproduces no animation for blink, leaving the run unstyled",
+            "returns exactly one empty line for empty input",
+            "sets backgroundColor for a background-only run",
+            "splits a multi-line run and drops the empty line between two blocks",
+            "steps over an SGR sequence instead of erasing its bytes",
+            "stops at the line start instead of eating the newline before it",
+            "tracks state through a line that needs no replay",
+            "treats a text-presentation symbol as one column",
+            "treats a trailing backspace as a cursor move, not a delete"
+          ],
+          "expectCount": 77
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/atoms.client.spec.tsx",
+          "lines": 982,
+          "bytes": 45442,
+          "sha256": "5cd38ad3cb3d174cc78c0b02a3a9a38803a18b9c167281b5cc05b57da373824f",
+          "testNames": [
+            "Button",
+            "ConnectionIndicator",
+            "Input",
+            "Menu",
+            "MenuItemButton",
+            "Modal",
+            "Pill",
+            "Tab from the trigger enters the open list, and elsewhere on the page stays native",
+            "Tab settles the focused row; Shift+Tab closes back to the anchor",
+            "a close from selection disarms the pending grace close",
+            "a list click does not bubble to the anchor row (portal synthetic-event path)",
+            "active and className land on both static and interactive forms",
+            "anchors a portal menu to an external element and restores its anchor name",
+            "caps the list height for internal scrolling including menus with submenus",
+            "closeOnPointerLeave closes a grace after the pointer leaves trigger and list; default never does",
+            "closes an explained unavailable row on Tab and returns focus to the trigger",
+            "closes an open submenu when the pointer or focus reaches a component row",
+            "coming back inside the grace keeps the list open (trigger and list are one region)",
+            "disabled blocks interaction",
+            "disabled item does not select; Escape and outside pointerdown close",
+            "enters at the last enabled row on \u2191 and steps over a disabled one",
+            "explains an unavailable component row on hover and focus without activating it",
+            "exposes its native button for focus and releases the ref on unmount",
+            "exposes its native input for focus and releases the ref on unmount",
+            "exposes the current page without preventing activation and clears it when selection moves",
+            "fades out for the exit duration before unmounting",
+            "fill selection holds the row fill instead of a trailing check",
+            "focuses once an external anchor mounts and preserves row focus while it moves",
+            "forwards value/onChange and renders the leading icon",
+            "gives separate portal menus independent CSS anchors",
+            "inside pointerdown does not close",
+            "is a span when static, a button when clickable",
+            "is absent while closed; Escape and mask click call onClose",
+            "isMobileDevice",
+            "keeps the native element and focus when the variant changes",
+            "leaves browser zoom and viewport panning to CSS without geometry reads or viewport listeners",
+            "leaving a closed list arms nothing",
+            "opens a submenu on hover and selects a nested item",
+            "passes top-end placement to CSS without writing measured coordinates",
+            "places a decorative warning icon in the title only for warning dialogs",
+            "portal mode renders the list under body, positions it fixed, and still closes on outside pointerdown",
+            "renders a leading icon and a separator between groups",
+            "renders a non-interactive heading label and a danger row",
+            "renders children, icon, and forwards clicks",
+            "renders footer rows in a pinned section below the items; they still select",
+            "renders headless content without the default close chrome",
+            "renders outage, attempt progress, and recovered states without a native tooltip",
+            "retains automatic focus styling while typing and restores it for keyboard navigation",
+            "selected item shows the trailing check; align=end, side=top, and className apply",
+            "selects the outline stylesheet for outlined actions only",
+            "shows items only while open; select fires onSelect",
+            "uses a replacement external ref for inside clicks, keyboard entry and focus return",
+            "waits for an external anchor before displaying the portal menu",
+            "walks component rows with the data rows and returns focus to the trigger after one is activated",
+            "walks the list with the arrows without autoFocus, wrapping at both ends",
+            "window blur closes only when focus moved into an iframe"
+          ],
+          "expectCount": 208
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/button-styles.client.spec.ts",
+          "lines": 35,
+          "bytes": 1518,
+          "sha256": "92377bcbfb3b104695403ff4e6674a38029105468f020c953f5e82472bddf468",
+          "testNames": [
+            "Button styles",
+            "keeps the shared medium and small control heights",
+            "limits the inset stroke to outlined buttons",
+            "retains a transparent layout border and paints the DPR-aware stroke inside it"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/checkbox.client.spec.tsx",
+          "lines": 45,
+          "bytes": 2122,
+          "sha256": "64c03f4489752ffbbbce7e1f420a1f36478c247db26b2bb017cf36944c162928",
+          "testNames": [
+            "marks initial modal focus only when requested",
+            "preserves caller hover text",
+            "refuses label activation while disabled",
+            "requests a checked state through its visible label and follows the owner"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/code-block.client.spec.tsx",
+          "lines": 252,
+          "bytes": 11834,
+          "sha256": "2a8009967106b7da5594b1f16e77a26c94b0dd4fd7279bcab72d4838e244c2a2",
+          "testNames": [
+            "CodeBlock",
+            "does not claim success when clipboard.writeText rejects",
+            "does not claim success when execCommand throws or is absent",
+            "falls back to execCommand when clipboard.writeText is unavailable",
+            "highlightToHtml",
+            "highlights a registered grammar into css-variables token spans",
+            "highlights both ids every suffix reaches through the shipped surfaces",
+            "keeps an empty numbered line and widens the gutter as streaming content grows",
+            "lazily loads every extension grammar: plain first, highlighted after load",
+            "renders the highlighted tree for TypeScript",
+            "renders the plain arm for an unknown language with the text verbatim",
+            "renders the plain arm when no language is given",
+            "reports the stable source-content wrapper to its owner",
+            "returns undefined for unknown or absent languages",
+            "shows the language banner and copies the pre textContent"
+          ],
+          "expectCount": 44
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/code-card-controls.client.spec.tsx",
+          "lines": 100,
+          "bytes": 5014,
+          "sha256": "3f29086ac9b9377260babf85f773d74ca55cbbd4c272b9824f591684f6e85102",
+          "testNames": [
+            "code-card controls",
+            "copies source through the icon and announces success",
+            "keeps a known grammar name while its highlighter is not yet visible",
+            "shows compact Markdown icon actions and preserves custom source controls",
+            "shows hover tooltips for copying and wrapping and updates the wrapping action",
+            "uses the fallback title for diffs containing different languages"
+          ],
+          "expectCount": 19
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/code-file-icon.client.spec.tsx",
+          "lines": 173,
+          "bytes": 7189,
+          "sha256": "dd217f158e16c6476ba22a44a2aa915a2a01dc7dee3c853a79d40e9b42f15195",
+          "testNames": [
+            "applies filename priority before generic extensions",
+            "code-file classification",
+            "embeds exactly the established 48 code categories",
+            "full-color code-file artwork",
+            "keeps Markdown and SVG on the traditional file artwork",
+            "keeps every code category visually distinct",
+            "records the design exports that supply the closed artwork set",
+            "selects Flutter only when the supplied project snapshot identifies it",
+            "uses instance-safe gradient ids and forwards sizing classes"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/code-highlighting.client.spec.tsx",
+          "lines": 128,
+          "bytes": 7339,
+          "sha256": "3ee0a4b998245057c356eb70c05b69a6ff52cead1c4972836bb27f9ddcd3542c",
+          "testNames": [
+            "code highlighting",
+            "colors lines after a skipped line identically when streamed and settled",
+            "keeps every registered suffix highlightable by the shared primitive",
+            "leaves a line of 1,000 or more units as one uncolored run while its neighbors still highlight",
+            "reaches one grammar from the shared canonical id and the read card",
+            "resolves through the one shared extension table, never a local copy",
+            "returns plain text for an absent language and refreshes after a lazy grammar loads",
+            "uses the filename suffix for both path separators"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/command-text.client.spec.tsx",
+          "lines": 81,
+          "bytes": 3750,
+          "sha256": "33036911ad97fcfe4b450a85cccf9ff566b732a802e39c60c5941acea5ee7e82",
+          "testNames": [
+            "adds one named Tab stop for the overflowing line of a multiline command",
+            "names and focuses overflowing text as it changes, without changing its scroll position",
+            "updates focusability after resizing and font loading, and releases both observers"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/config-field.client.spec.tsx",
+          "lines": 34,
+          "bytes": 1835,
+          "sha256": "5d8e1790246c27bc0b5164248eebd5b7811773e0b1b94bd0afad290c02fd1342",
+          "testNames": [
+            "shares controlled inputs and reset actions between generated and custom forms"
+          ],
+          "expectCount": 9
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/context-menu.client.spec.tsx",
+          "lines": 136,
+          "bytes": 8326,
+          "sha256": "abd776479293ad7f610ac8e726dbb0679f4757aceab96cef00791f7a2907b183",
+          "testNames": [
+            "aligns data groups, footers and submenus independently without modifying slot rows",
+            "groups data icons per divider, preserves component rows, and makes exit frames inert",
+            "keeps a menu-only reference focusable without inventing an activation action",
+            "keeps reference activation separate from selection and repeated clicks",
+            "places pointer menus at the cursor above the frame inset and focuses after portal placement"
+          ],
+          "expectCount": 42
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/detail-document.client.spec.tsx",
+          "lines": 63,
+          "bytes": 3899,
+          "sha256": "7bc8e68a9d148677fb5f65e0035ead7380126026278088fdc0723c3045a3993e",
+          "testNames": [
+            "keeps label identity while the translated strings stay equal",
+            "maps owner reads to shown states",
+            "shows a placeholder, the document with resolved images, or a failure with a retry, and nothing without a document"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/diff-block.client.spec.tsx",
+          "lines": 232,
+          "bytes": 11517,
+          "sha256": "88171b7b2ccce670c9d10c28381fd6542775a7f7aa9354143cedf836fdbcac6b",
+          "testNames": [
+            "DiffBlock copy",
+            "DiffBlock height cap",
+            "DiffBlock local changes",
+            "DiffBlock structure",
+            "copies shared context once and counts only a changed line",
+            "copies the prefixed diff text and flips the label on success",
+            "ignores a second click while the copied label is showing",
+            "keeps a genuine interior blank line",
+            "keeps a sparse edit exact in a ten-thousand-line fragment",
+            "keeps the label on a refused clipboard write",
+            "keeps three neutral context lines around distant changes and separates hunks",
+            "opens a new file with its own path header",
+            "opens a same-file second hunk with a gap instead of repeating the path",
+            "renders a create as a path header and an added block (no removed side)",
+            "renders a full deletion as removed-only with no phantom added line",
+            "renders an edit as a removed block above an added block",
+            "renders nothing for empty diffs",
+            "shows head and tail with an expand control past the cap, then all lines expanded",
+            "shows no expand control at or under the cap",
+            "treats a trailing newline as a terminator, not an extra blank line"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/diff-fence.client.spec.tsx",
+          "lines": 231,
+          "bytes": 10678,
+          "sha256": "ed721e5747f28431dba64c79e9193c3dc8a0cece8378ec42579d34980c82a53b",
+          "testNames": [
+            "accepts uppercase diff and patch info strings",
+            "classifies added, removed, context, hunk, and file-header rows",
+            "diff fences",
+            "diff forces rows for any language",
+            "diff={false} renders a diff-language block without diff rows",
+            "ends a hunk by its line budget so concatenated diff -u headers stay chrome",
+            "falls back to plain body text when the diff names no known language",
+            "highlights the body with the language the diff header names",
+            "keeps a group whose last removed line is empty",
+            "keeps rows when the owner turns wrapping off",
+            "keeps the numbered gutter usable on a diff fence",
+            "keeps the second file header of a git diff as chrome",
+            "keeps the source byte-identical so copy still reproduces the fence",
+            "omits the local wrap action from the toolbar when the owner supplies wrapping",
+            "renders content under a malformed hunk header",
+            "renders file-level chrome rows as meta",
+            "renders patch fences the same way",
+            "resolves quoted header paths",
+            "resolves the language from the old path when the new side is /dev/null",
+            "skips /dev/null on the old side of a creation",
+            "tokenizes the removed and added sides independently",
+            "treats every mode, copy, and dissimilarity line as chrome",
+            "treats header-shaped lines after a hunk as changed content"
+          ],
+          "expectCount": 58
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/disclosure-row-styles.client.spec.ts",
+          "lines": 48,
+          "bytes": 2302,
+          "sha256": "89b30e5957bf1352dbd95db4b0b97854f1ed93bf8b4051449d11c1dc06e9182a",
+          "testNames": [
+            ";",
+            "DisclosureRow.module.css font-size axis",
+            "moves the row height and leading box by the same delta",
+            "scales leading glyphs via the svg edge but exempts StateDot",
+            "sizes the title from the secondary content tier on the shared row line"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/file-size.client.spec.ts",
+          "lines": 15,
+          "bytes": 612,
+          "sha256": "bc3194f8d18be1cea288fb0ea69309aa9908508029f21e79773d54c2c0daaa6f",
+          "testNames": [
+            "fileSizeText",
+            "formats bytes and both sides of the KB, MB, and GB rounding thresholds"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/file-type-icon-styles.client.spec.ts",
+          "lines": 39,
+          "bytes": 1580,
+          "sha256": "bd16adfcea1b488e33da0d93580543a80e52507beb8cca19e86146e7f634c52a",
+          "testNames": [
+            "FileTypeIcon.module.css",
+            "keeps one caller override and the supplied violet in named variables"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/file-type-icon.client.spec.tsx",
+          "lines": 180,
+          "bytes": 7205,
+          "sha256": "6ca86b96c98f0e117e610882ea74d43567247b59d6c19ad061e2424f57955c73",
+          "testNames": [
+            "FileTypeIcon",
+            "Object.prototype key names",
+            "classifies the path by default and forwards size and className",
+            "classifyFileType",
+            "draws one distinct glyph for every category",
+            "fileExtension",
+            "keeps the generic file glyph without an invented center mark",
+            "uses the supplied unscaled 1.2px table grid for spreadsheet files",
+            "uses white marks and fold for coloured sheets, with a darker grey fold for other"
+          ],
+          "expectCount": 32
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/go-highlighting.client.spec.ts",
+          "lines": 73,
+          "bytes": 3995,
+          "sha256": "334a659adb9800e043c9c6a205f05aba36a8ad5103e3e98397cb141d3ed9d10b",
+          "testNames": [
+            "highlights struct comments with braces without blocking settled or streaming code",
+            "patches exactly the vendored struct-field rule and rejects a grammar without it"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/go-highlighting.worker.ts",
+          "lines": 32,
+          "bytes": 1545,
+          "sha256": "ef68028546198f36462a3129eae219f7588bb92b86da33df73217b6e76254b3c",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/go-source.ts",
+          "lines": 22,
+          "bytes": 990,
+          "sha256": "6be6934eeb554d6f417c7df12300e40f2216ed1af0bdc46b48302c35404e7a35",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/highlight-viewport.client.spec.tsx",
+          "lines": 161,
+          "bytes": 5737,
+          "sha256": "966d512cd072241e1efc14f6e2df6f962bd7eb388c032d66b3c1b8b608c98c5b",
+          "testNames": [
+            "does not observe an unsupported language",
+            "highlights immediately when IntersectionObserver is unavailable",
+            "keeps a read card plain until that card intersects",
+            "keeps an intersecting streaming block plain until its lazy grammar loads",
+            "keeps offscreen blocks plain and permanently activates only intersecting blocks",
+            "releases the shared observer when the last pending block unmounts",
+            "viewport-activated syntax highlighting"
+          ],
+          "expectCount": 22
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/hover-card-group.client.spec.tsx",
+          "lines": 356,
+          "bytes": 15052,
+          "sha256": "4bd505c0a0a0efa7e2d470977bd9ff1a603ec4ed63a96fab306121ef8dfa94ea",
+          "testNames": [
+            "HoverCardGroup",
+            "bridges the list-to-card gaps with the active card existing pointer grace",
+            "cools when keyboard focus replaces the portal under the pointer",
+            "cools when the active portal is removed from under the pointer",
+            "does not warm a group through a portal belonging to an ungrouped card",
+            "does not warm the next pointer visit when keyboard focus displays an inline card outside a pointer visit",
+            "keeps an inline bridge in its hover region and replaces the active card without overlap",
+            "keeps cancelled openings cold and shares displayed cards independently of action tooltips",
+            "keeps separate groups cold and does not enroll ungrouped cards",
+            "rejects stale clipboard feedback after a group handoff and return",
+            "releases an unmounted active card without cooling its still-mounted list",
+            "shares warmth through readable, copyable portals until the pointer leaves both surfaces",
+            "waits for the first actual display, then switches instantly within one physical list",
+            "warms a keyboard-open card only when the pointer visits that card"
+          ],
+          "expectCount": 72
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/hover-card-styles.client.spec.ts",
+          "lines": 51,
+          "bytes": 2800,
+          "sha256": "aa8e7f6973f51b8190b53eafc31c507c927b335cff89880ec86a0881f8d43208",
+          "testNames": [
+            ",",
+            ";",
+            "HoverCard.module.css",
+            "holds a card too tall to go below or above its anchor at the viewport\\",
+            "keeps a card that fits on neither side off its anchor: 8px below or above it, from the anchor\\",
+            "places a compact card beside its anchor\\",
+            "tries the start side, then a bottom-held card on either side, then below the anchor and above it, then the viewport\\"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/hover-card.client.spec.tsx",
+          "lines": 723,
+          "bytes": 32523,
+          "sha256": "756b0fec222b192b77a2eccc01e3113948369d9233817a4b693f3b39db0c24f5",
+          "testNames": [
+            "HoverCard",
+            "a press inside the anchor dismisses the card without waiting for disabled",
+            "a press on the card starts a selection instead of dismissing it",
+            "a press while closed leaves the card closed",
+            "clears copied feedback when the card closes",
+            "coalesces activations while the clipboard write is in flight",
+            "copies its configured value and shows success only for the feedback window",
+            "disabled suppresses opening entirely",
+            "dismisses an inline hover without anchor focus and lets the next Escape reach the owner",
+            "dismisses on keyboard clicks and cancels a pending hover",
+            "does not create copied feedback after an in-flight write unmounts",
+            "does not restore copied feedback after an in-flight card closes",
+            "flipping disabled true closes an open card",
+            "flips inline media above a bottom link and constrains it without covering the anchor",
+            "gives each compact card its own anchor name",
+            "honors a custom openDelayMs",
+            "insets a preview by 24px on each side and follows anchor resizing",
+            "keeps a completed card selection instead of treating its click as copy",
+            "keeps card content mounted while its own tooltip is visible",
+            "keeps its content when the clipboard rejects the write",
+            "keeps previews clear of the frame top strip except below an anchor inside it",
+            "measures nothing for a compact card: not at open, on scroll, or on resize",
+            "observes preview and container sizes until dismissal",
+            "opens after the dwell delay, anchored to its wrapper by name for the stylesheet to place",
+            "opens inline previews only for keyboard focus and closes when focus leaves the anchor",
+            "places previews below rows near the top and dismisses without anchor focus",
+            "pointerleave before the delay cancels the pending open",
+            "pointerleave closes an open card a grace later; re-enter after that restarts the dwell",
+            "re-entering while open does not queue a second dwell",
+            "reaching the card inside the grace keeps it open without restarting the dwell",
+            "retains a dismissing preview for 100ms and cancels dismissal on re-entry",
+            "supports button keys and ignores unrelated keys",
+            "unmount clears a pending open timer",
+            "unmount clears copied feedback"
+          ],
+          "expectCount": 126
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/icons.client.spec.tsx",
+          "lines": 308,
+          "bytes": 17731,
+          "sha256": "39f0bedaefa3593b66c66b298a91858562e7f5647e53b36fc784d115d4645e5f",
+          "testNames": [
+            "-",
+            "BrandWordmark",
+            "FishLogo",
+            "can render the name artwork with or without its leading mark",
+            "draws the apps-add tiles closer together in the compact variant",
+            "draws the circled close as one currentColor knockout path in both weights",
+            "draws the open eye as an outline with a pupil and the closed eye with a slash through the same contour",
+            "each glyph defaults to its own drawn size, not one set-wide default",
+            "exports both weights for every reference kind",
+            "exports regular and medium permission glyphs",
+            "exports regular and medium variants for every public glyph",
+            "exports the shield contour and regular stroke for composite glyphs",
+            "keeps a non-square glyph at its drawn ratio",
+            "keeps element ids unique across the default symbols",
+            "product icon set",
+            "publishes one default symbol per glyph weight",
+            "renders reusable goal glyphs without document-global ids",
+            "renders the fish path in currentColor at the native ratio",
+            "size and className props land on the root svg",
+            "uses 1px regular and 1.3px medium strokes"
+          ],
+          "expectCount": 89
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/image-drag.client.spec.tsx",
+          "lines": 171,
+          "bytes": 8259,
+          "sha256": "575c470f2cba51148017dba32499129500550bfe024bdc167067db8ce3274333",
+          "testNames": [
+            "cancels HTML dragging when the prepared native operation takes over",
+            "does not prepare panned, right-button, or empty images",
+            "keeps already-cancelled gestures inert and forwards loaded original bytes",
+            "keeps preparation after clicking without leaving so the next drag starts immediately",
+            "keeps unreadable cross-origin image dragging native",
+            "prepares only on intent, releases on leave and reprepares for another drag",
+            "preserves keyboard activation after drag end",
+            "releases an abandoned preparation when the window loses focus",
+            "reports a settled preparation failure only on the next drag and retries",
+            "retains a pending local preparation after release inside the image for a later drag",
+            "retains preparation when the pressed pointer leaves a small source before dragstart",
+            "silently cancels pending preparation and releases a late result after unmount"
+          ],
+          "expectCount": 40
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/image-lightbox.client.spec.tsx",
+          "lines": 110,
+          "bytes": 4606,
+          "sha256": "23a8633d1d80989b840a5bfd1ab64d57b5e30804ecfdb062b0b1d4baa53c2af4",
+          "testNames": [
+            "ImageLightbox",
+            "closes on a mask press but not on a press over the image",
+            "focuses its close control, closes by button and Escape, and restores focus",
+            "leaves Escape to an open context menu before closing the image",
+            "leaves Tab and Escape to the search controls in a portaled image menu",
+            "tolerates a focus owner it cannot restore (no active element at mount)"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/image-preview.client.spec.tsx",
+          "lines": 20,
+          "bytes": 1003,
+          "sha256": "b0dc8828b2ed4a83fe19956e325066323069d5e4207183afb401a80c6acb1df0",
+          "testNames": [
+            "keeps status inside the preview and resets failures when the source changes"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/inline-editor.client.spec.tsx",
+          "lines": 87,
+          "bytes": 3543,
+          "sha256": "84ffedffb14cbc58751f3dfa1f321f33c0fd0bf5b50cf09dbdb6de216f89b545",
+          "testNames": [
+            "InlineEditor",
+            "focuses a one-row textarea that keeps line breaks",
+            "saves on plain Enter only, and cancels on Escape",
+            "sizes to its content plus border, and refits when its width changes"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/input-modality.client.spec.ts",
+          "lines": 100,
+          "bytes": 3293,
+          "sha256": "198f90e19254fc5ef896b9fb22639e7736b89a380014b074770470fe84041673",
+          "testNames": [
+            "does not carry a pending key across a window blur",
+            "does not interpret input-method navigation as focus navigation",
+            "does not treat refocusing the same control after Shift as navigation",
+            "input modality",
+            "keeps a pointer focused control silent through keys that do not navigate",
+            "keeps keyboard modality when a navigation key moves focus",
+            "keeps pointer focus silent when no key precedes the focus change",
+            "returns the ring to the keyboard on focus-navigation keys",
+            "returns tooltips to the keyboard on any key"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/json-tree.client.spec.tsx",
+          "lines": 476,
+          "bytes": 19995,
+          "sha256": "8b0a7e2827df55d62aa456570d5fdc012964f94953edf1fbaa95c20b1842f225",
+          "testNames": [
+            "JsonTree",
+            "assigns the initial array tab stop and supports an empty collapsible root",
+            "copies an array element path without recovering data from rendered labels",
+            "copies primitive and object values in every menu mode",
+            "copies the fixed root and clears it when the pointer leaves",
+            "expands raw strings without ResizeObserver and keeps the visible viewport limit",
+            "ignores clipboard settlement after the row changes or the tree unmounts",
+            "keeps raw strings intact and samples the wrapping preference on every expansion",
+            "keeps the copy action on its hovered row and clears stale targets",
+            "keeps the top level open and renders expandable value previews",
+            "moves the single tab stop between visible expanders with arrow keys",
+            "renders child commas and lets a clickable property label toggle its node",
+            "renders empty containers, JSON-adjacent primitives, and bounded deep previews",
+            "reports clipboard failure, resets feedback, and clears a prior timer",
+            "shows the string expander only beyond the configured collapsed line count",
+            "updates copy actions without rereading JSON properties on hover"
+          ],
+          "expectCount": 92
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/labels.client.ts",
+          "lines": 68,
+          "bytes": 2764,
+          "sha256": "5a526a7aacfadcca977257b50d0dea3488f20f8c9de186c7b01b83e086af84cc",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/link-icon.client.spec.tsx",
+          "lines": 182,
+          "bytes": 7717,
+          "sha256": "7c33f7cd07929ef28039aca5763ce1709ca613b4f8f140cb79d78f77519f8e22",
+          "testNames": [
+            "LinkIcon",
+            "LinkIcon site marks",
+            "classifyLinkPath",
+            "defaults to the 14px inline link seat; size and className land on the svg",
+            "draws each mapped site its own mark, not the globe",
+            "every kind draws its own glyph",
+            "ignores the destination for file categories",
+            "keeps the longer suffix mark for a subdomain of a mapped host",
+            "offers medium artwork with a 1.3px stroke",
+            "resolves the aliases of one site to the same mark",
+            "sizes the site mark through the shared seat"
+          ],
+          "expectCount": 31
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-autolink-literals.client.spec.ts",
+          "lines": 58,
+          "bytes": 4017,
+          "sha256": "c36ea1daedbb686112681ea5e8f71a6f5a706d78364e8795ae2c48f02177a595",
+          "testNames": [
+            "end before non-ASCII punctuation",
+            "keep letters, ASCII punctuation, and authored links",
+            "leave following inline Markdown to the inline grammar"
+          ],
+          "expectCount": 18
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-compact.client.spec.tsx",
+          "lines": 74,
+          "bytes": 3790,
+          "sha256": "21b01fd0326ed7cc26af161bbf39d72400c3d879687b270d8d6acdd97a6a9794",
+          "testNames": [
+            "compact MarkdownText",
+            "keeps frozen blocks and highlighted lines mounted across growth and variant changes",
+            "retains the body variant semantics for headings, lists, quotes, links, code, tables, and math"
+          ],
+          "expectCount": 27
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-copy-tex.client.spec.tsx",
+          "lines": 132,
+          "bytes": 6091,
+          "sha256": "8d700bf242b0010298132af8c097c7ce0cf401dee4c0bd2cf578f293aab37aa7",
+          "testNames": [
+            "MarkdownText math copy",
+            "copies selected inline and display formulas as delimited TeX source",
+            "extends a selection starting or ending inside a formula to the whole formula",
+            "ignores a copy without clipboard data",
+            "keeps data from an inner listener that prevented the default",
+            "keeps native copy for a selection reaching outside the Markdown document",
+            "keeps native copy without math or with a collapsed selection",
+            "leaves a formula without TeX annotation as rendered text",
+            "marks a selection entirely inside display math as display TeX",
+            "trims the trailing newline of a fenced math block"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-dom-parity.client.spec.tsx",
+          "lines": 270,
+          "bytes": 8720,
+          "sha256": "287e8804c3a1c0f56b74c0a096a24f772bf9e9c6f98196a8cb4dd87a9f64e8c3",
+          "testNames": [
+            "MarkdownText DOM parity fixtures",
+            "settled: ${name}",
+            "streaming: ${name}"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-fence-delegate.client.spec.tsx",
+          "lines": 172,
+          "bytes": 8036,
+          "sha256": "ce3bcdc5edbfd18501353b4f2edc3bed5362ec14ebef7eadf9f6641738e9a6de",
+          "testNames": [
+            "MarkdownDelegate.renderCode",
+            "a provider change reaches a frozen streaming fence",
+            "hands math and diff fences to the delegate too",
+            "keeps language-less and empty fences on the built-in blocks",
+            "keeps one delegated code block instance while the fence streams and settles",
+            "passes a final-language fence to the delegate with its lowercased language",
+            "passes the info string meta while streaming",
+            "passes the rest of the info string as meta",
+            "places the delegate output in a fence seat directly under the document root",
+            "renders fences without a seat when no delegate is present",
+            "renders the built-in blocks without a delegate",
+            "waits for the info string to finish while streaming"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-file-links.client.spec.tsx",
+          "lines": 323,
+          "bytes": 15842,
+          "sha256": "077ae9ee86f474b031313ce44142571050affa20fdb304586222b056313dab22",
+          "testNames": [
+            "Markdown file links",
+            "enables links after streaming and uses a replaced opener",
+            "handles reference links and code labels without nesting file-mention buttons",
+            "passes keyboard-positioned produced-file menus and local image identities to their owners",
+            "preserves an image label\u2019s alternative text as the accessible name",
+            "preserves external links and leaves local links inert without an opener",
+            "reads backslash escapes in URLs",
+            "routes file and HTTP(S) links through the same provider",
+            "updates cached links when the nearest provider gains, replaces, or removes its file handler"
+          ],
+          "expectCount": 52
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-image-entries.client.spec.tsx",
+          "lines": 175,
+          "bytes": 9045,
+          "sha256": "2e32e0e90eb1f100f5963c22c3c24ff7c9c3cbc7e02240b384428610d1a25d00",
+          "testNames": [
+            "emits an unparsable file image URL unchanged",
+            "keeps an unavailable image link navigable without showing a hover preview",
+            "keeps image-only links as one activation target",
+            "labels empty-alt image activation and retains a localized failure description",
+            "leaves non-image links and streaming paths without a preview",
+            "loads Desktop inline and hover previews through the file route after streaming settles",
+            "loads a link preview only after hover dwell and keeps its existing sidebar activation",
+            "opens inline images in the shared lightbox, restores focus, and never opens the sidebar",
+            "supports keyboard previews, Escape dismissal, and an inert failure state",
+            "uses the fallback filename for an external image URL without a path"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-incremental.client.spec.tsx",
+          "lines": 553,
+          "bytes": 23594,
+          "sha256": "e837f099eb162d2e03dc05b57765aaa179fa637468e5b3ecc79098eb3ddf0439",
+          "testNames": [
+            "IncrementalMarkdownParser",
+            "a list can keep extending across blank lines until it freezes whole",
+            "abandons an installed fence frontier when later custom-grammar slices fail",
+            "an unclosed fence pins the tail: nothing freezes until it closes",
+            "bumps the generation and discards frozen blocks on non-append input",
+            "code-unit chunking (splitting surrogate pairs mid-stream) matches fresh renders",
+            "continues footnote numbering from frozen references and lists all definitions",
+            "drops the streaming cache when the copy labels change identity",
+            "falls back to the full grammar tail when a custom grammar rejects fence slices",
+            "freeze dynamics around frontier-sensitive constructs",
+            "freeze-cut offsets agree with one-shot parse offsets on astral content",
+            "freezes all but the trailing two blocks and keeps freezing as blocks appear",
+            "hands the grammar only the source tail once blocks freeze",
+            "holds every block in the tail until more than two exist",
+            "incremental parsing is actually in effect",
+            "incremental streaming rendering",
+            "keeps a highlighted fence mounted across the final full-document parse",
+            "keeps every frozen block DOM node through the rest of the stream",
+            "keeps every previously frozen key as a stable prefix across the stream",
+            "keeps frozen block DOM nodes across freezes instead of remounting",
+            "keeps indented CRLF fence nodes equal to a fresh parse, then falls back when the fence closes",
+            "keys blocks by absolute source offset across freezes",
+            "matches a fresh render at every prefix (chunk=${chunkSize})",
+            "matches fresh renders under irregular deterministic chunk sizes",
+            "multibyte content",
+            "never freezes under a grammar that omits positions",
+            "parses an open fence through bounded grammar slices as completed lines accumulate",
+            "preserves lone-CR fence lines and ignores indented code as a fence frontier",
+            "recovers when the text diverges instead of appending",
+            "renders an empty document for definition-only streams, including trailing blank lines",
+            "returns the cached result for identical input",
+            "settles into the full math-enabled render after streaming",
+            "shows the documented streaming fingerprint: a definition frozen earlier no longer resolves a new reference, and settling heals it",
+            "streaming composition across freezes",
+            "survives streaming \u2192 settled \u2192 streaming prop flips with a fresh incremental state"
+          ],
+          "expectCount": 74
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-path-images.client.spec.tsx",
+          "lines": 144,
+          "bytes": 7840,
+          "sha256": "ef6f2594c7190c45f60cb4296250db6e69d06184244ab18b6d8d67bfe1bee737",
+          "testNames": [
+            "MarkdownText local-path images",
+            "accepts data and blob vocabulary results",
+            "accepts only the Desktop media routes from a local image resolver",
+            "applies the vocabulary only to settled renders, never while streaming",
+            "gives each newly mounted image of one path its own source and keeps it across rerenders",
+            "keeps the alt fallback when the vocabulary misses",
+            "leaves remote images untouched even when the vocabulary maps them",
+            "loads a replacement destination after the preceding image failed",
+            "rejects non-absolute vocabulary results",
+            "renders authored alt text when no path vocabulary exists",
+            "rewrites a local image path through the vocabulary",
+            "rewrites reference-style local image destinations"
+          ],
+          "expectCount": 25
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-plain-text.client.spec.ts",
+          "lines": 72,
+          "bytes": 2191,
+          "sha256": "8cf1a458ad9b088013b1351c488c222987efd7c131d4bc405678f12ad01b13f0",
+          "testNames": [
+            "extractMarkdownPlainText",
+            "preserves raw HTML while removing Markdown presentation markup",
+            "projects GFM tables, references, hard breaks, and block structure",
+            "projects the complete GFM document without presentation syntax",
+            "selects the first visible line or first semantic paragraph"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-render-units.client.spec.tsx",
+          "lines": 238,
+          "bytes": 9537,
+          "sha256": "8236cfdc47234df21929c8d5c8a1c60cf8e703f5748fc6e4aba8d91e422f1cb5",
+          "testNames": [
+            "MarkdownText under StrictMode",
+            "appends back-references after a non-paragraph body",
+            "drops a definition nested in a list item without leaving a separator behind",
+            "keeps the first definition when identifiers repeat",
+            "pads rows against the alignment width with empty cells",
+            "renderBlocks over hand-built trees",
+            "renderFootnoteSection edge shapes",
+            "renders a bare list item, computing looseness from the item itself",
+            "renders a checked item without any content as a bare checkbox",
+            "renders a rowless align-less table as an empty fill wrapper",
+            "renders images with a null alt as an empty alt attribute",
+            "renders no back-reference markers for an uncounted footnote",
+            "renders nothing for node types without a mapping",
+            "renders spread-null lists and align-less tables",
+            "reverts unresolved references to their bracketed source",
+            "skips referenced footnotes without definitions and returns null when none remain",
+            "streams identically when React double-invokes render work"
+          ],
+          "expectCount": 24
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown-test-components.tsx",
+          "lines": 38,
+          "bytes": 1098,
+          "sha256": "4cf6a5602fbee30e77d67dbcd0c55a41cf1f9a4f5df3865cde303ee149127cdb",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/markdown.client.spec.tsx",
+          "lines": 650,
+          "bytes": 29977,
+          "sha256": "f9a052ccd89066a6d0ed5e79e4942bc817221849f5ddc1310e6a86f68b37fd2b",
+          "testNames": [
+            "JsonBlock",
+            "MarkdownText",
+            "a fence labeled with an inherited object key renders plain, never crashing shiki",
+            "a fence whose info string is still mid-chunk has no content to color, so no wrong grammar ever paints",
+            "a growing unclosed fence extends highlighting; completed lines keep their DOM nodes",
+            "an empty fence keeps the stock pre; a language-less fence renders the plain CodeBlock arm",
+            "bounds fallback work for repeated unclosed backslash delimiters",
+            "closes punctuation-terminated strong emphasis before adjacent CJK text",
+            "collapsed by default; toggle reveals pretty-printed payload",
+            "defaultOpen renders the body immediately",
+            "defers TeX rendering while streaming so incomplete formulas never flash KaTeX errors",
+            "delegates ordinary HTTP(S) clicks while preserving modified-click behavior",
+            "exposes the CJK strong syntax as a micromark extension needing CommonMark attention markers",
+            "exposes the compatibility syntax as a micromark extension",
+            "falls back to String() for circular payloads",
+            "forwards localized labels to fenced code blocks",
+            "keeps backslash delimiters correct across Markdown boundaries and malformed candidates",
+            "keeps incomplete streaming Markdown renderable",
+            "keeps ordinary dollar blocks and incomplete delimiter candidates parseable",
+            "keeps single tildes literal and strikes only double-tilde runs",
+            "keeps the CJK strong extension out of escaped, code, math, and ASCII contexts",
+            "leads a known site link with its own mark and an unknown host with the globe",
+            "leaves TeX-looking fenced code literal",
+            "leaves a dollar block with trailing text to upstream inline math",
+            "lets display math interrupt an open paragraph",
+            "links complete HTTP(S) inline code without promoting commands, unsafe schemes, or fences",
+            "links inline code through the file-mention resolver: URL first, settled only, never inside links",
+            "neutralizes raw HTML, unsafe or relative links, and unsupported images",
+            "omits raw HTML when asked, in settled and streaming renders, and rebuilds the stream when the choice changes",
+            "opens strong emphasis after CJK text when the span starts with punctuation",
+            "renders CommonMark and GFM elements as semantic DOM",
+            "renders absolute HTTP(S) images with bounded presentation",
+            "renders common TeX delimiters and same-line tagged display blocks after the reply settles",
+            "renders escaped dollars and even backslash pairs before closing fences",
+            "renders inline and display TeX through KaTeX without enabling trusted commands",
+            "streaming highlights a registered-grammar fence; the finalize swap keeps it highlighted",
+            "streaming keeps unknown and language-less fences on the plain arm, and ",
+            "stringifies undefined payloads via String()",
+            "truncates beyond the size cap with a suffix note",
+            "updates the delegated link handler while Markdown is streaming"
+          ],
+          "expectCount": 154
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/marquee-styles.client.spec.ts",
+          "lines": 58,
+          "bytes": 3351,
+          "sha256": "a6f903489012905bc041b9d4d045ca37f1d8fc53ddf910fe20cdcb5574457706",
+          "testNames": [
+            ",",
+            ";",
+            "Marquee.module.css",
+            "carries the span over the measured distance in the measured time at a constant speed and holds the far edge",
+            "clips one line with an ellipsis at rest, with the travelling span inline so the ellipsis cuts between characters",
+            "drops the ellipsis and fades both edges while the text travels, then only the start edge once the travel time has passed",
+            "shows the far edge at once under reduced motion, with the start fade alone"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/marquee.client.spec.tsx",
+          "lines": 98,
+          "bytes": 4124,
+          "sha256": "277617dc197665928e5aaac44b8ac0069b8988b354b58e0ff495b6dca575fb3a",
+          "testNames": [
+            "hands the stylesheet the overflow and its time at 30px/s while hovered, and rests at once on leave",
+            "ignores hover before its text element mounts",
+            "leaves text that fits or overflows by at most 8px at rest",
+            "marquees while held, with or without the pointer, and rests when neither remains",
+            "useHoverMarquee"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-anchor-visibility.client.spec.tsx",
+          "lines": 172,
+          "bytes": 8483,
+          "sha256": "52aa36e67064a998c9833e91bc0f7d69267286633f0cec07ea8dcf271561c96b",
+          "testNames": [
+            " ",
+            "closes when an external anchor leaves the document",
+            "does not restart a contextual dismissal while its original control remains inert",
+            "reopens after its external anchor is replaced while closed",
+            "retargets visibility when an open menu receives a replacement element through the same ref",
+            "returns focus to the input that opened an external-anchor menu"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-anchor-width.client.spec.tsx",
+          "lines": 62,
+          "bytes": 3124,
+          "sha256": "9826b61743d30ebc1cf7a1e2cc82f42ae09795041851ebc567cfbb69f3ccafc0",
+          "testNames": [
+            "Menu anchor minimum width",
+            "enables anchor-width matching and clears it when the option is removed",
+            "keeps matching declarative when the visual viewport is narrower than its anchor",
+            "passes the visible-row limit to CSS and clears it when the option is removed",
+            "registers only the external trigger as its anchor"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-group.client.spec.tsx",
+          "lines": 389,
+          "bytes": 18679,
+          "sha256": "0ef5634b2f947f99c220111916eec744f64bcf055c380d283bff9315ce4a80cf",
+          "testNames": [
+            "MenuGroup",
+            "acquires no observers or listeners without valid direct groups",
+            "can dispose before the first size delivery without constructing a strip observer",
+            "clears at the section tail and hands off only after the following group crosses the top",
+            "disconnects every observer, clears only stuck headings, and prevents all late writes",
+            "does not synchronously read layout when observing a 30-model menu",
+            "finds the middle group after a fast jump even when its sentinel reports no new intersection",
+            "ignores unavailable root bounds and unrelated intersection targets",
+            "keeps the initial top transparent, handles fractional crossing, and clears on upward return to zero",
+            "names each section with a unique direct heading and keeps the sentinel out of the accessible tree",
+            "observeStickyMenuGroups",
+            "observes only direct groups with both direct headings and start sentinels",
+            "orders samples from both observers by entry time rather than callback delivery",
+            "rebuilds only the strip on viewport height changes and invalidates its old callback",
+            "recaptures filtered groups and rejects callbacks from the previous setup",
+            "renders a named group without rows",
+            "waits for asynchronous size and intersection delivery, including an already-scrolled viewport"
+          ],
+          "expectCount": 87
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-styles.client.spec.ts",
+          "lines": 39,
+          "bytes": 1831,
+          "sha256": "e360d26da20dc77f70b1852b3ddacedde328caa322bb2d880feae3af2828376d",
+          "testNames": [
+            "Menu.module.css",
+            "caps the scrolling list against the dynamic viewport, with a plain-vh fallback",
+            "limits the scrolling rows to the requested count at the current row height",
+            "scrolls the rows inside the cap so the pinned footer stays visible"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-submenu-position.client.spec.tsx",
+          "lines": 15,
+          "bytes": 872,
+          "sha256": "0a3e68e1c0a249d59a7649d522c97b01d7375e5af6c352b3bf58e957b9b3f6e8",
+          "testNames": [],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-submenu.client.spec.tsx",
+          "lines": 671,
+          "bytes": 33518,
+          "sha256": "1bd28779fd4de52e5a28d5b62523bbfe68225d3a0d8a328302fe869241e4b5c0",
+          "testNames": [
+            "Menu submenus",
+            "allows crossing the hover gap and cancels stale grace after keyboard return",
+            "cancels a pending child close when the root closes and reopens",
+            "closes the searchable menu on Escape after ArrowDown leaves the submenu parent",
+            "closes when another popup trigger is activated, even one that stops its pointer presses",
+            "collapses a searchable submenu when hovering a sibling row",
+            "dismisses a non-contextual menu when an external marked trigger is pressed",
+            "dismisses on a return-focus subtree that is not marked as a menu trigger",
+            "does not activate an external popup trigger on ArrowRight",
+            "does not collapse a compact child on touch leave",
+            "does not open disabled submenu parents and dismisses on outside pointerdown",
+            "does not return to the submenu parent when a root row already holds focus",
+            "ignores nested custom menu rows and text-target events during submenu exclusivity",
+            "keeps a narrow menu on its parent page until explicit submenu activation",
+            "keeps child keyboard navigation when hover replaces its submenu",
+            "keeps focus on an enabled parent when its hovered child becomes empty",
+            "keeps the return row reachable when a narrow child has no enabled choices",
+            "keeps wide touch devices in side placement and ignores touch and compatibility mouse hover",
+            "leaves other popup triggers the external-trigger rule claims to their own popup",
+            "lets an external return-focus trigger toggle closed through pointerdown then click",
+            "moves focus from a removed return row to the first child on width expansion",
+            "portals a side child anchored to the parent card at the active row offset, outside parent scrolling",
+            "preserves focus already moved outside an invalidated submenu",
+            "preserves the document composition guard across child opening and placement updates",
+            "preserves the focused child DOM node while resizing between side and single-panel placement",
+            "re-measures the row offset on observed size changes and stops observing on close",
+            "retains an activated page when an armed side-card grace expires after resizing",
+            "returns child focus after pointer grace so root arrow navigation can continue",
+            "returns focus to the anchor when invalidation leaves no enabled root row",
+            "shows a chevron, isolates the child keyboard walk, and returns before closing the root",
+            "uses one visible panel at 390px and a localized non-selecting return action",
+            "uses the caller parent label when no explicit return label was supplied",
+            "walks the single-panel child and closes to the original anchor on Shift+Tab"
+          ],
+          "expectCount": 127
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/menu-surface.client.spec.tsx",
+          "lines": 32,
+          "bytes": 1699,
+          "sha256": "89e08d731c808d50abab43b13d05009d8a95a0de8038cb66296bfd5660187731",
+          "testNames": [
+            "gives simultaneously open menus independent anchors and follows visibility changes",
+            "keeps each backing after its menu anchor and removes it when unmounted"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/modal-layer.client.spec.tsx",
+          "lines": 336,
+          "bytes": 15916,
+          "sha256": "319ebeb44eea4ba972c56e28eedf8c85a857d3299f7932308a354879e2ea00a3",
+          "testNames": [
+            "activates the first enabled search result on Enter after composition ends",
+            "closes one layer per Escape, honors local menus and IME, and restores the real opener",
+            "closes only the top modal through application commands and restores each opener",
+            "does not steal focus when a lower layer disappears and restores a remaining parent after opener removal",
+            "gives a new modal Escape ahead of an older menu",
+            "keeps Tab within the top dialog and releases listeners after unmount",
+            "keeps an empty searchable menu in front of the dialog for application close commands",
+            "keeps explained results focusable while Enter chooses the next selectable result",
+            "keeps focus in a headless empty dialog and leaves portaled menu traversal to its owner",
+            "leaves native Tab traversal between a portaled menu search field and its clear button",
+            "preserves the owner return focus when a dialog unmounts",
+            "restores the opener after a closing dialog updates its retained controls",
+            "uses the latest close callback and retains a modal whose owner declines dismissal"
+          ],
+          "expectCount": 77
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/overlay-top-margin.client.spec.ts",
+          "lines": 61,
+          "bytes": 2362,
+          "sha256": "8faa68dfbb71074507403d2efd752e0b1db2fc0551cdbd1898d940415c6f4cfc",
+          "testNames": [
+            "caps clearance at a visible anchor and its requested gap",
+            "does not cap clearance at an anchor above the viewport",
+            "excludes native frame clearance in fullscreen",
+            "keeps the requested minimum when it exceeds frame clearance",
+            "keeps the requested minimum when the anchor cap is smaller",
+            "overlayTopMargin",
+            "uses the frame margin when no anchor is provided",
+            "uses the requested margin when the frame publishes no clearance"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/path-label.client.spec.tsx",
+          "lines": 95,
+          "bytes": 4351,
+          "sha256": "43821a2f70ef1d92d3f22abdd87e4896d2061de5640f54e544f295429d66719e",
+          "testNames": [
+            "PathLabel",
+            "marks the path clipped while its text is wider than its box, re-reading on resize",
+            "rechecks clipping and hover text immediately when the selected path changes without ResizeObserver"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/perl-highlighting.client.spec.ts",
+          "lines": 77,
+          "bytes": 4119,
+          "sha256": "56148522988ea2549117d1cdd873effeef0726ddadb10fd8edab6a4dc732ef7a",
+          "testNames": [
+            "ends bare Perl match patterns in list and expression contexts",
+            "patches exactly the vendored match rule and rejects a grammar without it"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/plugin-artwork.client.spec.tsx",
+          "lines": 69,
+          "bytes": 3100,
+          "sha256": "edc515b2042964d5a2171f089af22b184d553cf1933209794750549ded1fadce",
+          "testNames": [
+            "clips the search ring through its per-instance clipPath around the conic-gradient div",
+            "pairs the search green with the loop upper-right blue-violet in its ring and handle",
+            "plugin artwork",
+            "uses light blue for both terminal strokes"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/quote-preview.client.spec.tsx",
+          "lines": 159,
+          "bytes": 7816,
+          "sha256": "9239b105ff44f01cb9d907bc1a3eecd4a0fe980bdac7d022144a3e70df91c728",
+          "testNames": [
+            "QuotePreview",
+            "contains keyboard and pointer removal events inside the editable preview",
+            "keeps the clipped popover open while the pointer moves onto it",
+            "measures clipping without a ResizeObserver implementation",
+            "remeasures clipping and disconnects its resize observers",
+            "renders the 16-pixel quote mark with its inherited fill color",
+            "renders the same inert preview without a removal action",
+            "shows an owner summary inline and in a popover that opens without clipping",
+            "uses the shared hover card only while the excerpt is clipped"
+          ],
+          "expectCount": 27
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/quote-text.spec.ts",
+          "lines": 10,
+          "bytes": 365,
+          "sha256": "e564c1eba4d3582c2619e15edfe0276248e1e4c1dd892ec20cb5db54a84e44c8",
+          "testNames": [
+            "blockquote formatting",
+            "normalizes selected text and prefixes every line"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/read-block.client.spec.tsx",
+          "lines": 237,
+          "bytes": 11232,
+          "sha256": "9bb86d96a66cd749bea7038edf451e1ba1baaa1f00b5fc1793ee26d9b2b5a5fc",
+          "testNames": [
+            "ReadBlock banner",
+            "ReadBlock copy",
+            "ReadBlock height cap",
+            "ReadBlock rows",
+            "caps at the documented default when maxLines is absent",
+            "colors every run through a --shiki-* custom property",
+            "copies the raw window text, joined by newlines, never the gutter numbers",
+            "copies the whole window while the height cap hides its middle",
+            "does not claim success when the host refuses the write",
+            "drops the trailing terminator line so the run count matches the source lines",
+            "hides the copy control for an empty window so it cannot wipe the clipboard",
+            "highlightLines",
+            "highlights the content for a known language into token spans",
+            "keeps a genuinely blank final line when the source ends in two newlines",
+            "loads a lazy grammar on first use: plain first, highlighted after it registers",
+            "merges className onto the wrapper",
+            "omits the count note when the window is the whole file",
+            "renders bare text when no language is given",
+            "renders every line and no expand control under the cap",
+            "renders one gutter-numbered row per line, keeping the file line numbers",
+            "renders the content as bare text with no span wrappers for an unknown language",
+            "renders the head slice alone when the cap leaves no tail",
+            "returns undefined for an unknown or absent language",
+            "shows the label, the language, and the count note when the read is a window",
+            "slices head and tail over the cap and expands on click",
+            "tokenizes a registered grammar into per-line css-variables runs",
+            "uses the localized code title when no language is given"
+          ],
+          "expectCount": 52
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/relative-time.client.spec.ts",
+          "lines": 31,
+          "bytes": 1392,
+          "sha256": "b5f86f1878792cabcde24483000e8f389151d5578cbd5f0231cb3f1fe65142b9",
+          "testNames": [
+            "buckets each distance and reports its magnitude",
+            "reads a future moment as the present rather than a negative distance",
+            "relativeTime",
+            "reports the coarser bucket at each boundary"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/row-drag-preview.client.spec.tsx",
+          "lines": 117,
+          "bytes": 5496,
+          "sha256": "7c3f65a41bed5984e5148c2458a4bfac72c098e95026d48f6faee20ab48a819b",
+          "testNames": [
+            "copies only requested custom properties without enumerating computed styles",
+            "does not copy custom properties to the wrapper when no list is supplied",
+            "leaves a requested but undefined custom property unset",
+            "removes a rejected custom preview while allowing native drag cleanup",
+            "row drag preview"
+          ],
+          "expectCount": 26
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/search-block.client.spec.tsx",
+          "lines": 228,
+          "bytes": 11254,
+          "sha256": "d0e1ca9db292993e05ef99223f50a04a6fc18598ffb7715f90c5eee27271b873",
+          "testNames": [
+            "SearchBlock copy",
+            "SearchBlock empty arm",
+            "SearchBlock height cap",
+            "SearchBlock matches kind",
+            "SearchBlock paths kind",
+            "caps at the documented default when maxLines is absent",
+            "collapses and re-expands a single file group without touching the others",
+            "copies the newline-joined path list for the paths shape",
+            "copies the whole structured matches result, not the collapsed or capped view",
+            "counts a file header as one capped row alongside its matches",
+            "does not claim success when the host refuses the write",
+            "folds the pre-cap total into the paths summary when truncated",
+            "folds the pre-cap total into the summary when truncated",
+            "merges className onto the wrapper and tags the wrapper with the kind",
+            "renders a flat path list with a path-count summary",
+            "renders each file as a header group with its matched lines",
+            "renders every row and no expand control under the cap",
+            "renders the head slice alone when the cap leaves no tail",
+            "restores the owning file header above a tail slice that begins mid-file",
+            "shows the placeholder and no copy control for an empty matches result",
+            "shows the placeholder for an empty paths result",
+            "slices head and tail over the cap and expands on click"
+          ],
+          "expectCount": 45
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/segmented-control.client.spec.tsx",
+          "lines": 181,
+          "bytes": 7192,
+          "sha256": "06ab426569370ccd1fc437d132c6ba1f9aa7f188834a7a254dc87ce7275b0f33",
+          "testNames": [
+            "SegmentedControl",
+            "exposes a named tablist with one tab per option and the owner-held selection",
+            "jumps to the first and last enabled options with Home and End, skipping disabled ones",
+            "keeps a caller class alongside its own so a render site can place it",
+            "keeps only the selected tab in the tab sequence",
+            "lands Home and End on the first and last enabled options, not the first and last options",
+            "leaves unrelated keys alone",
+            "locks every segment while the owner reports the control disabled",
+            "moves keyboard focus onto the newly selected tab once the owner adopts it",
+            "moves the selection with the arrow keys, wrapping at either end",
+            "names each tab and the panel it controls from the owner id, so panels can point back",
+            "never submits a surrounding form",
+            "places the sliding indicator by selected index and option count",
+            "refuses a disabled option and carries its lock reason as the hover title",
+            "reports the clicked option and stays silent on the one already selected",
+            "skips disabled options while walking with the arrow keys"
+          ],
+          "expectCount": 31
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/settings-fields.client.spec.tsx",
+          "lines": 153,
+          "bytes": 4936,
+          "sha256": "37d151ba33b5126e74b1e38703579f242ce24f5d0ebdb421039c0d74f43b4e1a",
+          "testNames": [
+            "SettingsSecretField",
+            "SettingsValueField",
+            "disables the control and its reset while the document is read-only",
+            "disables the control when it is told to",
+            "hints a numeric keypad and renders a placeholder when asked",
+            "offers the reset only while an override would stand",
+            "renders the staged text it is given rather than a draft of its own",
+            "replaces the hint with the reason an invalid draft cannot be saved",
+            "reports the configured state the Host holds",
+            "stages every keystroke without writing",
+            "stages the draft and never renders it"
+          ],
+          "expectCount": 19
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/settings-form-model.client.spec.ts",
+          "lines": 320,
+          "bytes": 11996,
+          "sha256": "8741e35fca518b8963367f536c627045e899f73d4bb722bf45e23f0e2e7ad36e",
+          "testNames": [
+            "SettingsFormModel",
+            "baseURL",
+            "clears a number field by emptying it",
+            "clears a text field by emptying it",
+            "clears the failure as soon as the user edits again",
+            "discards every staged edit",
+            "drops a draft that settles back on the value already shown",
+            "first",
+            "keeps the drafts a save did not land, and reports the failure",
+            "marks a field the user layer carries as overridden",
+            "publishes a projection whenever the scope or a draft changes",
+            "refuses a second save while one is in flight",
+            "refuses to address a field the card never declared",
+            "refuses to save while a draft is not a value the field accepts",
+            "renders an absent section value as an empty draft",
+            "reports a failed credential write even when another credential succeeds",
+            "reports a reset the Host did not apply as a failure",
+            "retains drafts after transport failure and allows a retry",
+            "second",
+            "shows the effective value and stays clean until something is staged",
+            "stages a reset that clears the field only once saved",
+            "stays unavailable while the namespace is not served",
+            "timeoutMs",
+            "treats resetting an inherited field as no change at all",
+            "writes nothing until the form is saved",
+            "writes the trimmed text of a text field"
+          ],
+          "expectCount": 50
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/settings-form.client.spec.tsx",
+          "lines": 83,
+          "bytes": 2940,
+          "sha256": "4897ed253747c3907b7efe9291b7136f7235b2e5938d60fb34204a60667643b7",
+          "testNames": [
+            "blocks the save while a draft is invalid or one is in flight, and reports a refused save",
+            "discards when it leaves the page, calling the latest discard it was given",
+            "keeps the save inert until something is staged, then saves on click",
+            "says the document is read-only over the controls",
+            "says the namespace is not served in place of the controls"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/state-dot-styles.client.spec.ts",
+          "lines": 54,
+          "bytes": 2360,
+          "sha256": "28b0e92aeca824c45cb04cf6bfae2903015f47dc2198cb2bcf5a9bdacf9c4065",
+          "testNames": [
+            "StateDot.module.css",
+            "keeps ongoing on the rotating spinner rather than a solid-dot rule",
+            "renders solid states without a halo",
+            "stops both animations and retains an intermediate arc for reduced motion",
+            "uses success green for done",
+            "uses the neutral state token for idle"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/state-dot.client.spec.tsx",
+          "lines": 99,
+          "bytes": 4345,
+          "sha256": "042875afc7ea48ad0e6546f22843d17c0b2f07af20ac4faf684021a166ce649d",
+          "testNames": [
+            "StateDot",
+            "StateDot ongoing phase",
+            "defaults solid dots to 10px and the ongoing loader to 14px",
+            "pins every loader animation to document time zero on mount",
+            "re-pins animations that restart after mount",
+            "rejects unknown states at the type level",
+            "renders completed steps with a check and pending steps without one",
+            "sizes via the size prop in both shapes",
+            "solid states are spans; ongoing is an svg loading spinner"
+          ],
+          "expectCount": 25
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/streaming-code-block.client.spec.tsx",
+          "lines": 300,
+          "bytes": 15443,
+          "sha256": "523df11c0d14992289961e8d0bc1db25147d422c69d216172314e7886fd18a8b",
+          "testNames": [
+            "CodeBlock streaming arm",
+            "StreamingHighlightSession",
+            "a CRLF boundary never leaks its \\\\r into the grammar (shiki line-split parity)",
+            "a blank line inside a multi-line construct keeps the saved grammar state",
+            "a lazy grammar reports plain until it registers, then highlights on the next update",
+            "a markdown fence matches the settled swap including font styles, and a CRLF fence matches too",
+            "a trailing newline renders as a real empty last line (settled-arm parity)",
+            "an alias switch onto the same grammar keeps the cache; a different grammar re-tokenizes correctly",
+            "emits one completed line per frame across an 800-line stream",
+            "incremental growth equals a fresh from-scratch tokenization at every prefix",
+            "is idempotent per input: repeated calls return the identical result array",
+            "keeps a tail line mounted when the next frame completes it",
+            "keeps completed line groups mounted while later groups grow",
+            "keeps completed lines\\",
+            "markdown markup styles (bold/italic/underline) reach the spans once the grammar loads",
+            "non-append input re-tokenizes from scratch",
+            "reconstructs the code verbatim and colors tokens through --shiki-* properties",
+            "renders the same token tree as the settled shiki HTML swap",
+            "reports only newly completed lines to a retained renderer",
+            "returns undefined for unknown or absent languages, then recovers when a known one arrives",
+            "reuses an unchanged frame when an unrelated lazy grammar finishes loading",
+            "streaming with an unknown language stays on the identical plain arm",
+            "the settle transition preserves the highlighted DOM when the code is unchanged"
+          ],
+          "expectCount": 73
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/switch.client.spec.tsx",
+          "lines": 61,
+          "bytes": 2762,
+          "sha256": "62cba44181912d121a5df400573b48aed1d0ea73863382354b38fe2b172fdb57",
+          "testNames": [
+            "Switch",
+            "carries a lock reason as the hover title when the owner names one",
+            "exposes its state and its caller-owned name to assistive technology",
+            "keeps a caller class alongside its own so a render site can place it",
+            "never submits a surrounding form",
+            "reports the state the click asks for, not the state it has",
+            "stays silent while disabled",
+            "takes focus on mount and names its description when the caller asks"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/tag-styles.client.spec.ts",
+          "lines": 40,
+          "bytes": 1705,
+          "sha256": "602e1f54d09a1f2056e2c0701feaf5283625601d046c7b069697c07ee2e72c6c",
+          "testNames": [
+            "Tag.module.css",
+            "keeps the capsule geometry on the base rule, not per tone",
+            "tints every status tone at 10% except the warning the inventory shipped"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/tag.client.spec.tsx",
+          "lines": 43,
+          "bytes": 1623,
+          "sha256": "8945c33b24764366f6c1a7b76b558bbb41f24a69141da42dc3143c2c315aa8d1",
+          "testNames": [
+            "Tag",
+            "defaults to the outline tone",
+            "keeps a caller class alongside its own so a render site can place it",
+            "rejects unknown tones at the type level",
+            "renders its caller-owned copy in a non-interactive span"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/terminal-block-styles.client.spec.ts",
+          "lines": 18,
+          "bytes": 832,
+          "sha256": "06772dcdd1bdfd3a9f6328c13216e03369bee319ca621649a4a3793030e90871",
+          "testNames": [
+            "centers the status dot on one command line rather than the wrapped prompt height"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/terminal-block.client.spec.tsx",
+          "lines": 540,
+          "bytes": 26572,
+          "sha256": "163d2e308aea6b0f0f78c895ff5e5ed0e89c76eadfb2a2ae3f27a756c732af4a",
+          "testNames": [
+            "TerminalBlock copy",
+            "TerminalBlock height cap",
+            "TerminalBlock prompt label",
+            "TerminalBlock run-state dot",
+            "TerminalBlock states",
+            "TerminalBlock status pill",
+            "caps at the documented default when maxLines is absent",
+            "collapses a backslash home path to ~",
+            "collapses the home directory itself to ~",
+            "copies the raw output, never the prompt line or the pill",
+            "copies the whole output while the height cap hides its middle",
+            "copies through the fallback when nothing had focus",
+            "copyText overrides the copy payload and keeps the control before any output",
+            "counts a settled command with no exit status as a clean settle",
+            "does not claim success when the host refuses the write",
+            "does not count the output terminator against the cap",
+            "drops a trailing newline instead of drawing an empty final row",
+            "drops the output terminator even when a reset follows the final newline",
+            "drops the output text terminator instead of drawing a blank line",
+            "drops trailing separators before taking the last segment",
+            "falls back to execCommand when the Clipboard API rejects",
+            "falls back to the raw path when it has no segment",
+            "gives a multi-line command one row per line",
+            "ignores trailing separators on both the cwd and home",
+            "keeps a genuinely blank command line when the command ends with two newlines",
+            "keeps a genuinely blank final line when the output ends with two newlines",
+            "keeps an explicit copyText override available in background mode",
+            "keeps command and prompt DOM when a background launch returns",
+            "keeps the running dot even while a settled-looking status pill is supplied",
+            "labels only the first row with the cwd, leaving later rows a bare $",
+            "marks the call once, on the first row, never per line",
+            "merges className onto the wrapper",
+            "omits the run-state dot and its assistive label when the host carries the state",
+            "places the dot ahead of the prompt label and the command",
+            "renders ANSI runs as styled spans and plain text bare",
+            "renders a plain $ with no cwd",
+            "renders every line and no expand control under the cap",
+            "renders no pill for a clean exit",
+            "renders no pill while the exit status is unknown",
+            "renders the command verbatim after the label",
+            "renders the exit-code pill for a non-zero exit",
+            "renders the head slice alone when the cap leaves no tail",
+            "renders the no-exit-code pill and the error dot for a command that settled without one",
+            "renders the signal pill, which outranks the exit code",
+            "renders uncolored output with no span wrappers at all",
+            "reports execCommand\\",
+            "reports false and still removes the textarea when execCommand throws",
+            "reports false on a host with neither clipboard path",
+            "reports false when navigator.clipboard exists without writeText",
+            "reports false when the Clipboard API rejects and no fallback exists",
+            "reports true after the async Clipboard API accepts the exact text",
+            "returns focus to the copy control after the execCommand fallback",
+            "running still shows a settled-looking status pill when one is supplied",
+            "running with an empty live stream draws neither output nor placeholder",
+            "running with no output shows the command line only: no output box, no placeholder, no copy",
+            "running with supplied output streams the live text without a default copy control",
+            "selects a detached textarea for the execCommand fallback and removes it after",
+            "settled with absent output shows the placeholder",
+            "settled with an empty string shows the placeholder",
+            "settled with whitespace-only output shows the dimmed placeholder",
+            "shows only the last segment below home",
+            "shows the done dot for a clean settled exit",
+            "shows the error dot for a non-zero exit",
+            "shows the error dot for a signal, whatever the exit code says",
+            "shows the running chase and its running label while the command runs",
+            "slices head and tail over the cap and expands on click",
+            "takes the last segment when no home is known",
+            "treats output that renders nothing visible as empty",
+            "writeClipboard"
+          ],
+          "expectCount": 127
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/text-shimmer.client.spec.tsx",
+          "lines": 52,
+          "bytes": 2293,
+          "sha256": "dd5b9c21c93cdae90aa6e892cd890ec72ea69b4fbfaf3ff6852dcec1d01b138a",
+          "testNames": [
+            "TextShimmer",
+            "retains a string child as its activity and text change",
+            "retains text and controls while nested fragments share one inert decoration"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/toast.client.spec.tsx",
+          "lines": 125,
+          "bytes": 4562,
+          "sha256": "710b2c16af1fec3be72a8d30d3c8475b331caea727a18edba308d52990e62961",
+          "testNames": [
+            "Toast",
+            "announces its text and reports done after the hold-and-fade lifetime",
+            "centers over its anchor and re-measures on window resize",
+            "flows prefixed actions inline as one sentence and hands each press to the owner",
+            "holds for the owner\\",
+            "keeps its original expiry across rerenders and calls the latest completion handler",
+            "renders without an icon and cancels its timer on unmount"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/tooltip-node.client.spec.ts",
+          "lines": 11,
+          "bytes": 323,
+          "sha256": "5391109c0cf524d12d1fa5b8d88daace7dd49354af9ba6bfd55aa38c493f035f",
+          "testNames": [
+            "Tooltip module in Node",
+            "loads without installing browser input listeners"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/tooltip-placement.spec.ts",
+          "lines": 93,
+          "bytes": 4014,
+          "sha256": "0a79854822b046353e66ff5ffb66a9daea53a91203051fec2e32203de76e95a0",
+          "testNames": [
+            "bounds extreme text when no side fits and returns the same fallback repeatedly",
+            "flips left to right at the left edge",
+            "moves the reported right-edge bubble left without covering its 22px trigger",
+            "returns to the preferred side after the viewport grows",
+            "slides a horizontal bubble vertically without losing its trigger gap",
+            "tooltip placement"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/tooltip-styles.client.spec.ts",
+          "lines": 26,
+          "bytes": 1217,
+          "sha256": "71c815aca3d8216468bedc939b2440f928fe66aac8bef5d3d83ffdb033f7dd02",
+          "testNames": [
+            "keeps oversized content scrollable from its start when pinned",
+            "tooltip overflow styles",
+            "uses the same vertical centering for left and right placements",
+            "wraps unbroken labels and bounds the complete bubble in both viewport dimensions"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/tooltip.client.spec.tsx",
+          "lines": 915,
+          "bytes": 38054,
+          "sha256": "a585bc2336a3b56d0cfb167ddc7209aa54542cc1ab95b717c877d33382efd1c8",
+          "testNames": [
+            "Tooltip",
+            "a click on the anchor dismisses the bubble even while the anchor stays focused",
+            "aligns the end of a bottom tooltip with the anchor right edge",
+            "can delay pointer hover without delaying keyboard focus",
+            "cancels a delayed hover when clicking to pin the information",
+            "caps the bubble width where the label would otherwise slab across the surface",
+            "chains the anchor\\",
+            "clamps a bubble overflowing the right viewport edge back inside",
+            "clamps a bubble past the left viewport edge back inside",
+            "does not schedule pointer-driven focus and resumes delay after a key press",
+            "drops a click pin when disabled or when click opening is removed",
+            "drops an already-visible bubble when disabled flips mid-hover",
+            "executes an action once without showing a tooltip for touch or compatibility mouse events",
+            "fits a default right-edge tooltip left and follows its focused anchor on resize",
+            "fits from observed sizes without synchronously measuring the bubble",
+            "flips a bottom bubble above an anchor with no room below",
+            "flips a top bubble below an anchor with no room above",
+            "focus arriving after a pointer interaction does not raise the bubble",
+            "forwards the anchor element to the child ref (object and callback)",
+            "handles resize during anchor ref cleanup and removes its listener on unmount",
+            "ignores emulated mouse entry on touch-only devices while preserving keyboard focus and connected mice",
+            "keeps default focus immediate and cancels a pending hover delay",
+            "keeps the anchor in its clipping container and portals only the tooltip",
+            "keyboard focus delay",
+            "mouse leave hides the bubble immediately, even while the anchor stays focused",
+            "opens an explanation only on tap and keeps it readable until another tap or outside press",
+            "pins an informational tooltip on click and preserves the anchor description",
+            "reclamps after label and viewport width changes",
+            "releases the enclosing bubble when a shown nested tooltip unmounts",
+            "resolves lazy labels only after the bubble becomes visible",
+            "shows a clipped-only bubble when the anchor or a descendant overflows at show time",
+            "shows at 500ms, but not at 499ms",
+            "shows informational tooltips on hover and focus, and consumes Escape only while open",
+            "shows the bubble to the right on hover and hides it on leave",
+            "supports bottom placement and the focus/blur channel",
+            "supports top placement for anchors at the viewport bottom",
+            "suppresses the bubble while disabled without remounting the anchor",
+            "touch interaction",
+            "updates independent keycaps and the accessible combination while visible",
+            "uses a horizontal side for viewport-height content instead of covering the anchor",
+            "withdraws the enclosing bubble while a nested tooltip shows its own"
+          ],
+          "expectCount": 165
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/use-anchored-max-height.client.spec.tsx",
+          "lines": 59,
+          "bytes": 2258,
+          "sha256": "98b39481529692f295a5afb41c06dad978889e5445c7265daa5c2fb64db6aa4e",
+          "testNames": [
+            "clamps to the space above the bottom edge minus the 12px margin",
+            "keeps a caller-raised margin over a published smaller clearance",
+            "never exceeds the design cap",
+            "useAnchoredMaxHeight",
+            "widens the margin to the frame top clearance when published"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/use-dismiss-on-outside-pointer.client.spec.tsx",
+          "lines": 42,
+          "bytes": 1746,
+          "sha256": "e42b105898d4d87788632a32a9a27adc79a36c1a3b036f6504dd380b6648eb45",
+          "testNames": [
+            "closes on an outside pointerdown but not on one inside the root",
+            "counts the portaled surface as inside while still closing outside it",
+            "useDismissOnOutsidePointer"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/useClipboardCopy.client.spec.tsx",
+          "lines": 84,
+          "bytes": 3348,
+          "sha256": "942f767c3d4e3199be09857300fbeb6cdb11a8f27520c8f6e54391027c950391",
+          "testNames": [
+            "blocks overlapping writes and ignores completion after unmount",
+            "copies current text, blocks success-window repeats, and resets after one second",
+            "keeps failure unconfirmed and allows another attempt",
+            "releases its success reset timer on unmount",
+            "useClipboardCopy"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/user-text-styles.client.spec.ts",
+          "lines": 37,
+          "bytes": 1706,
+          "sha256": "d45b832aa1e67aa39d82ff45ff23280dd84191a87b7b2fa6ac8c5e5179526d08",
+          "testNames": [
+            ";",
+            "scales reference glyphs with the consumer font",
+            "sets slash chips in the code face at the consumer size",
+            "user-text.module.css font-size axis"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/web-block.client.spec.tsx",
+          "lines": 213,
+          "bytes": 10333,
+          "sha256": "615bfb213060935eff05a071ec5506ce3b07a1991a5055c4ab8b1f24b575834a",
+          "testNames": [
+            "WebBlock fetch card",
+            "WebBlock search card",
+            "carries a non-200 status verbatim",
+            "labels a source by its title, and by hostname when the title is absent",
+            "labels a source by the raw url when it parses to an empty hostname",
+            "leads a source and a fetched url on a known site with that site",
+            "numbers every source by its 1-based citation index via <li value>",
+            "omits the answer block when there is no answer",
+            "renders a non-http fetch url as plain text with no href",
+            "renders a non-http url as plain text with no href, and its raw text label when unparseable",
+            "renders a source as a safe external anchor for an http(s) url",
+            "renders every source in one <ol> with no expand control",
+            "renders the answer above the citation list",
+            "renders the fetched url as a safe external anchor and its HTTP status",
+            "shows a source snippet and publication date when present, and omits them when absent or empty",
+            "shows the empty-state note when a search returns no answer and no sources",
+            "shows the source list when an empty source list still carries an answer",
+            "shows the source list, not the empty note, when a source is present",
+            "shows the truncated indicator only when the content was cut",
+            "shows the truncated indicator only when the list was capped by the tool"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/ui-primitives/tests/zoom-controls.client.spec.tsx",
+          "lines": 83,
+          "bytes": 4956,
+          "sha256": "1a9a92a0b60b6a8ec34ffe42ae9caace6cb736ffba7bc83a871cbb9d6e970314",
+          "testNames": [
+            "drops a shown scale once the committed zoom changes, even when it later returns",
+            "shows owner-specific fitting, changes scale, and follows gesture updates without a document rerender",
+            "without fit, lists only presets and keeps the toolbar active during pointer, focus, and menu interaction",
+            "without fit, marks the matching preset and no row for an unlisted scale"
+          ],
+          "expectCount": 24
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-theme",
+      "testFileCount": 25,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-theme/tests/app-region-styles.client.spec.ts",
+          "lines": 288,
+          "bytes": 11939,
+          "sha256": "f0420096ed2e06692b03b56c193875f4c1a5baeee670db12eb810f0d0f617101",
+          "testNames": [
+            "declares every pinned chrome row at the height the manifest pins",
+            "declares the window drag surface in exactly two places",
+            "finds the drag mark on exactly the chrome rows the manifest names",
+            "marks its own window drag in every chrome row\u2019s markup",
+            "rejects a drag declaration and passes no-drag",
+            "window drag-region ownership"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/appearance-row.client.spec.tsx",
+          "lines": 88,
+          "bytes": 3817,
+          "sha256": "ed02315717ff4b274812728827c1bb0b2b0c5930c3d17d88527c3b56cad18cb7",
+          "testNames": [
+            "AppearanceRow",
+            "click drives setTheme; selection follows the store mirror, not the click echo",
+            "renders the title and three cubes with the preference cube selected"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/ui-theme/tests/apply.client.spec.ts",
+          "lines": 478,
+          "bytes": 22751,
+          "sha256": "6a312081850cc09447ec28fb3aad31784d5907718872ca3ea739ea817228b278",
+          "testNames": [
+            "activates before a slow settings refresh and converges when it settles",
+            "adopts all durable font sizes together after a refused batch settles",
+            "connection/reset",
+            "consumes font shortcuts at either size limit without persisting another write",
+            "continues stepping other font roles when one has reached its own limit",
+            "declares the slot and locale services",
+            "ignores an invalid preference crossing the settings wire",
+            "leaves browser zoom and locally owned input unchanged",
+            "loads Host settings at boot, refreshes its namespace, and persists for a trusted remote page",
+            "presents both desktop font actions with their accepted physical combinations",
+            "projects font snapshots into the shared font store and routes group writes by role",
+            "projects font-size snapshots into its row store and routes face writes back",
+            "projects service snapshots into the row store and routes face writes back",
+            "provides the service, registers localized copy, and registers the Appearance and font rows (declaration before or after apply)",
+            "recovers after an HMR collapse of the declaring entry (stale disposer must not block)",
+            "settings/document-updated",
+            "steps all font sizes in one settings mutation and one snapshot",
+            "teardown removes the rows and the dictionaries; teardown without a declaration is quiet",
+            "ui-theme apply"
+          ],
+          "expectCount": 79
+        },
+        {
+          "path": "packages/client/ui-theme/tests/boot-theme.client.spec.ts",
+          "lines": 102,
+          "bytes": 5113,
+          "sha256": "7f7fd5d02dc0cb1840e6a337eace95b7e3627cb4da2b5b69f5d3091d19da8f15",
+          "testNames": [
+            "colors the body with head CSS before applying body state",
+            "defaults to system and falls back to light when matchMedia is unavailable",
+            "lets durable light override a dark OS and clears stale dark state",
+            "theme bootstrap row",
+            "uses a media query for the system canvas palette",
+            "writes normalized durable font lists and leaves empty lists unset",
+            "writes the durable font sizes and their defaults"
+          ],
+          "expectCount": 22
+        },
+        {
+          "path": "packages/client/ui-theme/tests/brand-font.client.spec.ts",
+          "lines": 31,
+          "bytes": 1615,
+          "sha256": "b2d90c74e7169c79c74922eecfc8b1c5e2d1a4a275e35980b0e6760ff80111a1",
+          "testNames": [
+            "offline brand font",
+            "ships a local WOFF2 with its redistribution license"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-theme/tests/client-styles.client.spec.ts",
+          "lines": 144,
+          "bytes": 5947,
+          "sha256": "123babeceae692d7a7d884eaf558d79870aa8fd077a8d58e3706cc8868e7562f",
+          "testNames": [
+            "DPR-aware hairline width",
+            "acquires no styles or DPR presentation for a detached document",
+            "acquires nothing without a browser document",
+            "calculates the stroke when resolution notifications are unavailable",
+            "leaves stylesheet installation to module resources and restores DPR on plugin disposal",
+            "restores the prior declaration and releases its listener before reinstalling",
+            "ui-theme client styles",
+            "updates one document value through successive DPR changes and detaches old queries"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+          "lines": 114,
+          "bytes": 5320,
+          "sha256": "e380d66abb496a716795138ab01c11a920897b0d5ef655680ebb8ba35c349bd2",
+          "testNames": [
+            "keeps feature stylesheets on alias tokens",
+            "keeps static palette steps out of feature scripts",
+            "names an existing file for every exemption",
+            "rejects static palette steps and literal colors outside box shadows, masks and alpha-0 literals"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-theme/tests/config.host.spec.ts",
+          "lines": 82,
+          "bytes": 4496,
+          "sha256": "b5e7602c384b6601f483da1a7d4205fc4a6f40225f81bfe66dd5fef7071d3837",
+          "testNames": [
+            "answers each collection with the current durable preference until disposal",
+            "keeps its own instance off the generated Settings pages",
+            "registers, validates, and disposes the durable theme namespace with its fiber",
+            "ui-theme host",
+            "uses the system preference without a settings provider",
+            "webserver/index-inject"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/ui-theme/tests/corner-shape-styles.client.spec.ts",
+          "lines": 92,
+          "bytes": 4490,
+          "sha256": "9324b2775575f9b79d670c30f9fc31013221f605eff5c0b122a1c855a30c04c4",
+          "testNames": [
+            "corner-shape.css smoothing",
+            "declares the token and its application only inside the support guard",
+            "defines the superellipse token on :root and applies it universally",
+            "full-round radii keep circular corners",
+            "pairs corner-shape: round with every full-round border-radius under packages/",
+            "rejects a full-round radius without the pairing"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/elevation-styles.client.spec.ts",
+          "lines": 295,
+          "bytes": 15337,
+          "sha256": "1c848b3836c8a4d34619438efbdf8bf6cc92a9ab8f0cc25b0115faa0b3263783",
+          "testNames": [
+            "covers every package menu-fill consumer",
+            "declares the derived values per element, so a stroke rebind takes effect",
+            "defaults the stroke color on body alone, so a surface rebind inherits",
+            "defines the translucent menu material for both palettes",
+            "draws every filled divider line at 0.5px under packages/",
+            "draws every solid neutral-token border at 0.5px under packages/",
+            "elevated surfaces carry no neutral border",
+            "elevation tokens",
+            "keeps backdrop filtering on background layers when descendants use fixed positioning",
+            "keeps literal neutral inset strokes at or below 0.5px under packages/",
+            "neutral solid borders are hairlines",
+            "never pairs an lv/elevation shadow with a neutral border token under packages/",
+            "rejects a backed menu fill without the shared backdrop filter",
+            "rejects a menu fill without the shared backdrop filter",
+            "rejects a rule that pairs the shadow with a neutral border",
+            "rejects a wide neutral border and a wide filled divider",
+            "rejects thick neutral inset strokes while allowing hairlines and state colors",
+            "translucent menu surfaces pair fill and filter"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "packages/client/ui-theme/tests/focus-ring-styles.client.spec.ts",
+          "lines": 71,
+          "bytes": 4035,
+          "sha256": "e3fb5ddadf45cfe69e38f8539c7a559b16ee1383d20cde0988c910505fe7a27c",
+          "testNames": [
+            "defines standard geometry and a fallback that names colour and width but never style",
+            "focus styles",
+            "pairs pointer suppression with the modality publisher and leaves editable controls alone",
+            "rejects a non-blue ring and a keyboard ring that bypasses pointer suppression",
+            "uses the shared ring color throughout a non-empty client stylesheet corpus"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-theme/tests/focus-styles.client.spec.ts",
+          "lines": 71,
+          "bytes": 2930,
+          "sha256": "c5c352085ed4b34efe0ddba4258e6765d1f8a14836b8a889891c190cdb958b76",
+          "testNames": [
+            "does not suppress later keyboard focus when an automatic target cannot receive focus",
+            "keeps typing, modifier shortcuts and input-method navigation free of automatic outlines",
+            "omits automatic outlines through class updates while keeping borders and shadows",
+            "restores navigation outlines after repeated automatic focus without consuming input"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-family-row.client.spec.tsx",
+          "lines": 120,
+          "bytes": 5803,
+          "sha256": "a9839d8b98c1535245e3dbe73949d19f670efe44ce3b71e378c416e38f5ad466",
+          "testNames": [
+            "FontFamilyRow",
+            "commits on Enter and follows later store changes",
+            "commits the normalized list on blur and shows it in the field",
+            "ignores Enter while an input method is composing",
+            "normalizeFontFamily",
+            "quotes family names, keeps generic keywords, and drops empty names",
+            "removes characters that could escape the string or the boot script, and is idempotent",
+            "shows the role copy and the persisted list, with a default placeholder"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-settings-group.client.spec.tsx",
+          "lines": 99,
+          "bytes": 4708,
+          "sha256": "5c0f2c18e7426b4851431330a641af6f16ecb2fbe5ffb87b547a6c71ec0aed7b",
+          "testNames": [
+            "FontSettingsGroup",
+            "routes each row write to its role",
+            "starts collapsed and toggles the font rows from the font-size row"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-size-row.client.spec.tsx",
+          "lines": 122,
+          "bytes": 5766,
+          "sha256": "063c312c7c20e6d35718b85ff61848cdb89de98aef188f47d8ce9a5f8e4a89e5",
+          "testNames": [
+            "FontSizeRow",
+            "arrow clicks step by 1; display follows the store mirror, not the click echo",
+            "disables the outward arrow at each bound",
+            "reads its own role and bounds from the shared store",
+            "renders the title and the current size with both arrows enabled mid-range"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "packages/client/ui-theme/tests/hover-styles.client.spec.ts",
+          "lines": 48,
+          "bytes": 2320,
+          "sha256": "89eefbc0f1bc782c33288e863851c12e3fb7ae2b6cfab69ce790d3a2c8daf5ea",
+          "testNames": [
+            "limits every client hover selector to hover-capable primary input",
+            "rejects unguarded hover and queries that also match devices without hover"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-theme/tests/icon-sprite.client.spec.ts",
+          "lines": 108,
+          "bytes": 6559,
+          "sha256": "fd127847c26b094bcd10d637f445cc30b70f2437645f58f6426f926ca0f2f9a2",
+          "testNames": [
+            "accepts element ids in the symbol namespace",
+            "icon sprite",
+            "keeps every default root presentation attribute on its symbol",
+            "rejects replacements a sprite cannot render",
+            "renders one hidden symbol per default icon and removes the sprite on dispose",
+            "treats missing icons as no replacement and keeps a frozen copy of the registered ones"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "packages/client/ui-theme/tests/illustration-colors.client.spec.ts",
+          "lines": 141,
+          "bytes": 5954,
+          "sha256": "e9b6157b14dc2adcd2ae06b7fdb37238d84bac96fbce66db93e53f7ada4b3c3e",
+          "testNames": [
+            "keeps dark surfaces brighter than backing and background, with distinct details and backing-colored insets and shadows",
+            "preserves the original light artwork colors, including surface-colored insets and shadows",
+            "rejects light static-color drift even when alias names stay unchanged",
+            "resolves the dark artwork colors through the actual static palette"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-theme/tests/menu-surfaces.client.spec.ts",
+          "lines": 115,
+          "bytes": 5913,
+          "sha256": "bd458cfcc8898a71abfe12f5cb39058abafd7681cefcf803007708a671c9056b",
+          "testNames": [
+            "keeps menu consumer classes from replacing the material",
+            "keeps menu fill and blur tokens owned by the theme on every platform",
+            "rejects custom menu and listbox containers without MenuSurface",
+            "rejects local material overrides, including state rules",
+            "requires shared material outside the schedule-owned menu and clock picker",
+            "shared menu material"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/radius-styles.client.spec.ts",
+          "lines": 53,
+          "bytes": 3241,
+          "sha256": "64ce3fffc3807ab75b8aa07d74065b86a6090e39651fd9fd8205606b3d4b9c48",
+          "testNames": [
+            "component radius scale",
+            "keeps client component radii on the shared scale with exact package-owned exceptions",
+            "rejects local radii and misspelled tokens while accepting drawing details and full-round shapes"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts",
+          "lines": 533,
+          "bytes": 26407,
+          "sha256": "6083cf6321ef48e9230d3e7c1ee4fa9bd22d2585d6df88f795831053827ccc4e",
+          "testNames": [
+            ";",
+            "at least one surface rebinds the indirection",
+            "declares scrollbar-color only where the body-scoped tokens are visible",
+            "defines each geometry variable on body as a static length",
+            "defines the indirection where the alias tokens are visible",
+            "defines the same scrollbar token set in the light and the dark block",
+            "design-platform.css scrollbar tokens",
+            "each rebinding rule binds the indirection names scrollbar.css renders",
+            "each rebinding rule sets the thumb and the hover variable together",
+            "elevated surface rebinds",
+            "every defined scrollbar token is referenced by some package stylesheet",
+            "every reader of the width variable outside ui-theme references a defined variable",
+            "every referenced scrollbar token is defined in design-platform.css",
+            "every sheet that scrolls on an elevated surface rebinds",
+            "gates the standard properties behind the absence of the WebKit pseudo-element",
+            "leaves the WebKit pseudo-element rules outside the gate",
+            "re-declares the scrollbar properties per element rather than inheriting them",
+            "rebinds the pair to one target: the l2 elevation pair, or transparent",
+            "registers the thumb pair as inherited colours so a rebinding can transition",
+            "renders the hover token only through the pseudo-element path",
+            "renders the l1 pair through the rebindable indirection",
+            "resolves every scrollbar token to a static scale value, not to another alias",
+            "resolves opaque elevated surfaces from the palette ladder and includes translucent elevated surfaces",
+            "routes WebKit scrollbar geometry through those variables",
+            "routes the standard property and the WebKit thumb through the same indirection",
+            "scrollbar token consumers",
+            "scrollbar.css base-surface binding",
+            "scrollbar.css geometry variables",
+            "scrollbar.css rendering paths",
+            "scrollbar.css selectors"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/ui-theme/tests/settings-store.client.spec.ts",
+          "lines": 48,
+          "bytes": 2145,
+          "sha256": "93d8da2a704f8a3e3df9dd1c6eb8f0e59da04a1dd5f29921f7a385505a3fd1dc",
+          "testNames": [
+            "createAppearanceRowStore",
+            "createFontRowStore",
+            "init shape: default size with revision at -1",
+            "init shape: system preference with revision at -1",
+            "revision guard drops stale and duplicate writes",
+            "sync mirrors the preference and advances the revision",
+            "sync mirrors the size; the revision guard drops stale and duplicate writes"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/stylesheet-scan.client.spec.ts",
+          "lines": 33,
+          "bytes": 1435,
+          "sha256": "d47618374e4d18d79f8a9c827ed78a1adea3e00cc35050c89c5695ca7ce58b21",
+          "testNames": [
+            "skips dot directories holding transient roots"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-theme/tests/stylesheet-scan.ts",
+          "lines": 108,
+          "bytes": 4380,
+          "sha256": "8f95c16c011accbb908265fae739a1c813e088b1d538bb283252ffe28f6f7a6f",
+          "testNames": [
+            ",",
+            ";"
+          ],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-theme/tests/theme.client.spec.ts",
+          "lines": 395,
+          "bytes": 17840,
+          "sha256": "71f14af932c303205f6b0b66c65e6b2d6c209d1f3bc2d55960ccb2e26805dded",
+          "testNames": [
+            "OS flips do not republish while a concrete preference is set",
+            "ThemeRuntime",
+            "adopts a published Host font size without writing it back",
+            "adopts a published Host section without writing it back",
+            "adopts a section already standing at construction",
+            "adopts published Host font lists, normalizing hand-edited values, without writing them back",
+            "context dispose releases the media listener",
+            "context dispose releases the scope subscription",
+            "defaults to the system preference resolved against prefers-color-scheme",
+            "disposing an inactive theme keeps the active preference",
+            "exports sorted built-in, registered, and override-only token descriptions as copies",
+            "holds its own changes while writes are pending, then converges on the durable section",
+            "prefers-color-scheme resolution (stubbed matchMedia)",
+            "registered themes join the snapshot; disposing the active one resets to default",
+            "rejects every malformed token override value with a teaching error",
+            "rejects out-of-range and fractional font sizes",
+            "replacing one source leaves its stale disposer harmless",
+            "revision increases monotonically across every publish",
+            "seeds code and terminal sizes from the boot-script body variables, ignoring junk",
+            "seeds initial font lists from the boot-script body variables, normalizing them",
+            "seeds the initial font size from the boot-script body variable, ignoring junk",
+            "setFontFamily normalizes, writes one role through the scope, and republishes; same list is a no-op",
+            "setTheme switches, writes through the scope, republishes, and keeps DOM untouched",
+            "sets code and terminal sizes independently within their own ranges",
+            "stacks reversible token overrides in call order and selects the active palette value",
+            "system resolves against the media query and follows OS flips",
+            "throws on unknown setTheme ids, duplicate registration, and the system id",
+            "uses the default when the boot preference is invalid"
+          ],
+          "expectCount": 94
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 2,
+    "packagesWithTests": 2,
+    "testFiles": 119,
+    "testNames": 1218
+  }
+}
