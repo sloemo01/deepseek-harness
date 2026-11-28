@@ -7,7 +7,7 @@ mod settings_integrations;
 mod terminal;
 mod workspace_files;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
@@ -32,11 +32,15 @@ use dsh_client_central_workflows::{
     register_central_definitions,
 };
 use dsh_client_ui_agent_preset::units::u154a::{
-    AgentPresetCopy, AgentPresetSectionView, SectionActions,
+    AgentPresetCopy, AgentPresetSeatView, AgentPresetSectionView, SeatActions, SectionActions,
+    create_plugin_menu_item as agent_preset_create_plugin_menu_item,
+    header_label as agent_preset_header_label,
 };
 use dsh_client_ui_agent_preset::units::u154b::{
-    AgentPresetSectionController, ConfigFormStatus, PresetFormSnapshot,
-    SnapshotStore as AgentPresetSnapshotStore,
+    AGENT_PRESET_SETTINGS_NS, AgentPresetApplyOutcome, AgentPresetSeatController,
+    AgentPresetSectionController, AgentPresetSettingsController, ConfigFormStatus,
+    PresetFormSnapshot, SnapshotStore as AgentPresetSnapshotStore,
+    seat_store::{AgentPresetStage, SeatSession, SharedStage},
 };
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
@@ -546,6 +550,7 @@ async fn connect_workspace_session(
     sessions: Arc<ClientSessions>,
     workspaces: Arc<ClientWorkspaceModel>,
     workspace_id: String,
+    agent_preset: Option<String>,
 ) -> Result<api::SessionId, String> {
     let workspace_snapshot = workspaces.snapshot();
     let workspace = workspace_snapshot
@@ -559,7 +564,16 @@ async fn connect_workspace_session(
         let Some(summary) = session_list.by_id.get(*id) else {
             return false;
         };
+        let listed = summary
+            .projection_values
+            .as_ref()
+            .and_then(|values| values.get("agentPreset"))
+            .and_then(Value::as_str);
+        let preset_compatible = agent_preset
+            .as_deref()
+            .is_none_or(|wanted| listed.is_none_or(|listed| listed == wanted));
         summary.blank
+            && preset_compatible
             && summary.cwd.as_deref() == Some(workspace.path.as_str())
             && workspace
                 .session_ids
@@ -575,7 +589,7 @@ async fn connect_workspace_session(
             workspace_id: Some(api::WorkspaceId::new(workspace.workspace_id)),
             cwd: None,
             session_id: blank.cloned(),
-            agent_preset: None,
+            agent_preset,
         })
         .await
         .map_err(|error| error.to_string())
@@ -692,6 +706,27 @@ impl HostBridge {
         }
         .boxed_local()
     }
+
+    /// Generated-Remote call whose arguments already have their exact wire
+    /// field names. Typert payloads are objects, not positional arrays.
+    pub(crate) fn rpc_local_object(
+        &self,
+        method: &'static str,
+        args: Value,
+    ) -> LocalBoxFuture<'static, Result<Value, HostRpcError>> {
+        let Some(backend) = self.backend.clone() else {
+            return async move { Err(HostRpcError::transport("desktop backend is unavailable")) }
+                .boxed_local();
+        };
+        let task = self
+            .runtime
+            .spawn(async move { host_rpc_typed_object(&backend, method, args).await });
+        async move {
+            task.await
+                .map_err(|error| HostRpcError::transport(format!("Host task failed: {error}")))?
+        }
+        .boxed_local()
+    }
 }
 
 async fn host_origin(
@@ -730,6 +765,22 @@ pub(crate) async fn host_rpc_typed(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
+) -> Result<Value, HostRpcError> {
+    host_rpc_payload(backend, method, json!(args)).await
+}
+
+pub(crate) async fn host_rpc_typed_object(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
+) -> Result<Value, HostRpcError> {
+    host_rpc_payload(backend, method, args).await
+}
+
+async fn host_rpc_payload(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Value,
 ) -> Result<Value, HostRpcError> {
     let (_, process_backend) = backend
         .host()
@@ -828,11 +879,22 @@ struct HarnessShell {
     account_profile: Option<Value>,
     account_balance: Option<Value>,
     account_requests: HashMap<&'static str, u64>,
-    agent_presets: Option<Value>,
     agent_preset_section_controller: AgentPresetSectionController,
     agent_preset_section: Entity<AgentPresetSectionView>,
+    agent_preset_seat_controller: AgentPresetSeatController,
+    agent_preset_seat: Entity<AgentPresetSeatView>,
+    agent_preset_roster_controller: AgentPresetSettingsController,
+    agent_preset_stage: SharedStage,
+    agent_preset_current_session: Rc<RefCell<Option<SeatSession>>>,
+    agent_preset_developer_tools: AgentPresetSnapshotStore<bool>,
     agent_preset_form: AgentPresetSnapshotStore<PresetFormSnapshot>,
+    agent_preset_reconcile_requested: Rc<Cell<u64>>,
+    agent_preset_reconcile_running: Rc<Cell<bool>>,
     _agent_preset_section_observation:
+        dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
+    _agent_preset_seat_observation:
+        dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
+    _agent_preset_roster_observation:
         dsh_client_ui_agent_preset::units::u154b::gpui_bind::StoreObservation,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -994,20 +1056,146 @@ impl HarnessShell {
         let locale = cx.global::<Catalog>().locale();
 
         let agent_preset_remote = NativeAgentPresetsRemote::new(host_bridge.clone());
-        let agent_preset_settings = NativeSettingsUpdateRemote::new(host_bridge.clone());
         let agent_preset_form = AgentPresetSnapshotStore::new(PresetFormSnapshot {
             status: ConfigFormStatus::Loading,
             writable: false,
             revision: None,
         });
+        let agent_preset_revision_form = agent_preset_form.clone();
+        let agent_preset_settings = NativeSettingsUpdateRemote::new(
+            host_bridge.clone(),
+            Rc::new(move |namespace, revision| {
+                if namespace == AGENT_PRESET_SETTINGS_NS {
+                    agent_preset_revision_form.update(|form| {
+                        form.revision = Some(revision);
+                    });
+                }
+            }),
+        );
+        let agent_preset_developer_tools = AgentPresetSnapshotStore::new(false);
         let agent_preset_copy =
             Rc::new(dsh_client_ui_agent_preset::units::u154b::AgentPresetCopy { locale });
         let agent_preset_section_controller = AgentPresetSectionController::new(
-            agent_preset_remote,
+            agent_preset_remote.clone(),
             agent_preset_settings,
             Rc::new(agent_preset_form.clone()),
             agent_preset_copy,
         );
+        let agent_preset_current_session = Rc::new(RefCell::new(None::<SeatSession>));
+        let agent_preset_stage: SharedStage = Rc::new(RefCell::new(AgentPresetStage::default()));
+        let agent_preset_seat_controller = AgentPresetSeatController::new(
+            agent_preset_remote.clone(),
+            {
+                let current = agent_preset_current_session.clone();
+                Rc::new(move || current.borrow().clone())
+            },
+            agent_preset_stage.clone(),
+        );
+        let agent_preset_roster_controller =
+            AgentPresetSettingsController::new(agent_preset_remote.clone());
+        let shell_for_creator = cx.entity();
+        let start_creator_draft = {
+            Rc::new(move |_: &mut Window, cx: &mut App| {
+                let _ = shell_for_creator.update(cx, |this, cx| {
+                    this.start_creator_session(cx);
+                });
+            }) as dsh_client_ui_agent_preset::units::u154a::Action
+        };
+        let agent_preset_seat_actions = {
+            let load = {
+                let controller = agent_preset_seat_controller.clone();
+                Rc::new(move |_: &mut Window, cx: &mut App| {
+                    let controller = controller.clone();
+                    cx.spawn(async move |_| {
+                        controller.load().await;
+                    })
+                    .detach();
+                }) as dsh_client_ui_agent_preset::units::u154a::Action
+            };
+            let select = {
+                let controller = agent_preset_seat_controller.clone();
+                let analytics_bridge = host_bridge.clone();
+                let coding_tools = agent_preset_developer_tools.clone();
+                let current_session = agent_preset_current_session.clone();
+                Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
+                    let controller = controller.clone();
+                    let analytics_bridge = analytics_bridge.clone();
+                    let coding_tools = coding_tools.clone();
+                    let current_session = current_session.clone();
+                    let id = id.to_owned();
+                    cx.spawn(async move |_| {
+                        let bound = current_session.borrow().is_some();
+                        let from = controller.store().snapshot().current.clone();
+                        let outcome = controller.select(&id).await;
+                        use dsh_client_ui_agent_preset::units::u154b::analytics::{
+                            AnalyticsMode, analytics_mode,
+                        };
+                        let accepted = matches!(outcome, AgentPresetApplyOutcome::Applied)
+                            || (matches!(outcome, AgentPresetApplyOutcome::Staged) && !bound);
+                        let (Some(switch_from), Some(switch_to)) =
+                            (analytics_mode(&from), analytics_mode(&id))
+                        else {
+                            return;
+                        };
+                        if !accepted
+                            || switch_to == AnalyticsMode::Other
+                            || switch_from == switch_to
+                        {
+                            return;
+                        }
+                        let event = json!({
+                            "eventName": "agent_preset_switch",
+                            "timestamp": chrono::Utc::now().timestamp_millis(),
+                            "attributes": {
+                                "switch_from": switch_from.as_str(),
+                                "switch_to": switch_to.as_str(),
+                                "code_work_view_enabled": *coding_tools.snapshot(),
+                            },
+                        });
+                        let _ = analytics_bridge
+                            .rpc_local_object("productAnalytics/report", json!({ "event": event }))
+                            .await;
+                    })
+                    .detach();
+                }) as dsh_client_ui_agent_preset::units::u154a::IdAction
+            };
+            let dismiss_refusal = {
+                let controller = agent_preset_seat_controller.clone();
+                Rc::new(
+                    move |_: &dsh_client_ui_agent_preset::units::u154a::model::SeatError,
+                          _: &mut Window,
+                          _: &mut App| {
+                        if let Some(error) = controller.store().snapshot().error.clone() {
+                            controller.dismiss_refusal(&error);
+                        }
+                    },
+                )
+            };
+            let introduced = {
+                let controller = agent_preset_seat_controller.clone();
+                Rc::new(move |_: &mut Window, _: &mut App| {
+                    controller.introduced();
+                }) as dsh_client_ui_agent_preset::units::u154a::Action
+            };
+            SeatActions {
+                load,
+                select,
+                dismiss_refusal,
+                introduced,
+            }
+        };
+        let agent_preset_seat = cx.new(|cx| {
+            AgentPresetSeatView::new(
+                AgentPresetCopy::new(locale),
+                agent_preset_seat_actions,
+                window,
+                cx,
+            )
+        });
+        {
+            let roster = agent_preset_roster_controller.clone();
+            cx.spawn(async move |_| roster.load().await).detach();
+        }
         let agent_preset_actions = {
             let controller = agent_preset_section_controller.clone();
             let load = {
@@ -1039,11 +1227,34 @@ impl HarnessShell {
             };
             let make_default = {
                 let controller = controller.clone();
+                let seat = agent_preset_seat_controller.clone();
+                let roster = agent_preset_roster_controller.clone();
+                let form = agent_preset_form.clone();
                 Rc::new(move |id: &str, _: &mut Window, cx: &mut App| {
                     let controller = controller.clone();
+                    let seat = seat.clone();
+                    let roster = roster.clone();
+                    let form = form.clone();
                     let id = id.to_owned();
                     cx.spawn(async move |_| {
-                        controller.make_default(&id, None).await;
+                        let sync = seat.blank_session_id().map(|expected| {
+                            Rc::new(move |selected: String| {
+                                let seat = seat.clone();
+                                let expected = expected.clone();
+                                async move { seat.sync_blank_session(&expected, &selected).await }
+                                    .boxed_local()
+                            })
+                                as dsh_client_ui_agent_preset::units::u154b::section_store::BlankSessionSync
+                        });
+                        let revision = form.snapshot().revision;
+                        controller.make_default(&id, sync).await;
+                        // The oracle's settings-document invalidation refreshes
+                        // every roster surface after the write; this transport has
+                        // no document event, so the committed revision is the signal.
+                        if form.snapshot().revision != revision {
+                            seat.load().await;
+                            roster.load().await;
+                        }
                     })
                     .detach();
                 }) as dsh_client_ui_agent_preset::units::u154a::IdAction
@@ -1059,7 +1270,7 @@ impl HarnessShell {
                 view,
                 close_view,
                 make_default,
-                start_creator_draft: None,
+                start_creator_draft: Some(start_creator_draft),
                 close_settings,
             }
         };
@@ -1074,6 +1285,16 @@ impl HarnessShell {
         let agent_preset_section_observation =
             dsh_client_ui_agent_preset::units::u154b::gpui_bind::observe_store(
                 agent_preset_section_controller.store(),
+                cx,
+            );
+        let agent_preset_seat_observation =
+            dsh_client_ui_agent_preset::units::u154b::gpui_bind::observe_store(
+                agent_preset_seat_controller.store(),
+                cx,
+            );
+        let agent_preset_roster_observation =
+            dsh_client_ui_agent_preset::units::u154b::gpui_bind::observe_store(
+                &agent_preset_roster_controller.store,
                 cx,
             );
         let account_ui = cx.new(|_| AccountUi::new(locale, false));
@@ -1189,11 +1410,20 @@ impl HarnessShell {
             account_profile: None,
             account_balance: None,
             account_requests: HashMap::new(),
-            agent_presets: None,
             agent_preset_section_controller,
             agent_preset_section,
+            agent_preset_seat_controller,
+            agent_preset_seat,
+            agent_preset_roster_controller,
+            agent_preset_stage,
+            agent_preset_current_session,
+            agent_preset_developer_tools,
             agent_preset_form,
+            agent_preset_reconcile_requested: Rc::new(Cell::new(0)),
+            agent_preset_reconcile_running: Rc::new(Cell::new(false)),
             _agent_preset_section_observation: agent_preset_section_observation,
+            _agent_preset_seat_observation: agent_preset_seat_observation,
+            _agent_preset_roster_observation: agent_preset_roster_observation,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
             developer_tools: false,
@@ -1428,11 +1658,6 @@ impl HarnessShell {
                     cx,
                 );
             }
-            "agentPresets/list" => {
-                if let Ok(value) = event.result {
-                    self.agent_presets = Some(value);
-                }
-            }
             "pluginManager/listBundles" => {
                 if let Ok(value) = event.result {
                     self.plugin_bundles = Some(value);
@@ -1486,6 +1711,16 @@ impl HarnessShell {
             .and_then(Value::as_bool)
         {
             self.developer_tools = enabled;
+            self.agent_preset_developer_tools.set(enabled);
+            if !enabled {
+                *self.agent_preset_stage.borrow_mut() = AgentPresetStage::default();
+                let seat = self.agent_preset_seat_controller.clone();
+                cx.spawn(async move |_| {
+                    seat.apply().await;
+                })
+                .detach();
+            }
+            self.reconcile_agent_preset_coding_tools(cx);
         }
         if let Some(enabled) = self
             .setting("session-log-deepseek", "enabled")
@@ -1503,6 +1738,7 @@ impl HarnessShell {
             writable: self.settings_writable,
             revision,
         });
+        self.reload_agent_preset_surfaces(cx);
     }
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
@@ -1795,11 +2031,6 @@ impl HarnessShell {
         match section {
             "account" => self.refresh_account_data(cx),
             "models" => self.ensure_models_loaded(cx),
-            "agent-presets" if self.agent_presets.is_none() => self.host_bridge.spawn_rpc(
-                "agentPresets/list",
-                Vec::new(),
-                self.host_events.clone(),
-            ),
             "plugins" if self.plugin_bundles.is_none() => self.host_bridge.spawn_rpc(
                 "pluginManager/listBundles",
                 Vec::new(),
@@ -1866,6 +2097,160 @@ impl HarnessShell {
         }
     }
 
+    fn agent_preset_roster_view_state(
+        state: &dsh_client_ui_agent_preset::units::u154b::AgentPresetSettingsState,
+    ) -> dsh_client_ui_agent_preset::units::u154a::model::AgentPresetSettingsState {
+        use dsh_client_ui_agent_preset::units::u154a::model as view_model;
+        use dsh_client_ui_agent_preset::units::u154b::settings_store::RosterStatus;
+        view_model::AgentPresetSettingsState {
+            status: match state.status {
+                RosterStatus::Idle => view_model::RosterStatus::Idle,
+                RosterStatus::Loading => view_model::RosterStatus::Loading,
+                RosterStatus::Ready => view_model::RosterStatus::Ready,
+                RosterStatus::Error => view_model::RosterStatus::Error,
+                RosterStatus::Unavailable => view_model::RosterStatus::Unavailable,
+            },
+            options: state
+                .options
+                .iter()
+                .map(|option| view_model::AgentPresetOption {
+                    id: option.id.clone(),
+                    name: option.name.clone(),
+                    description: option.description.clone(),
+                })
+                .collect(),
+            error: state.error.clone(),
+        }
+    }
+
+    fn agent_preset_seat_view_state(
+        state: &dsh_client_ui_agent_preset::units::u154b::AgentPresetSeatState,
+    ) -> dsh_client_ui_agent_preset::units::u154a::model::AgentPresetSeatState {
+        use dsh_client_ui_agent_preset::units::u154a::model as view_model;
+        use dsh_client_ui_agent_preset::units::u154b::seat_store::SeatError;
+        view_model::AgentPresetSeatState {
+            options: state
+                .options
+                .iter()
+                .map(|option| view_model::AgentPresetOption {
+                    id: option.id.clone(),
+                    name: option.name.clone(),
+                    description: option.description.clone(),
+                })
+                .collect(),
+            current: state.current.clone(),
+            error: state.error.as_ref().map(|error| match error {
+                SeatError::Message(message) => view_model::SeatError::Message(message.clone()),
+                SeatError::Refusal(refusal) => view_model::SeatError::Refused {
+                    preset: view_model::AgentPresetOption {
+                        id: refusal.preset.id.clone(),
+                        name: refusal.preset.name.clone(),
+                        description: refusal.preset.description.clone(),
+                    },
+                    reason: refusal.reason.clone(),
+                },
+            }),
+            busy: state.busy,
+            introduce: state.introduce,
+        }
+    }
+
+    /// Publish the active session shape consumed by the seat and ask the seat to
+    /// settle a staged preset when the shape changes (the session-list subscription
+    /// in the oracle). The cell is one small summary, not a transcript/cache copy.
+    fn sync_agent_preset_current_session(&self, cx: &mut Context<Self>) -> Option<SeatSession> {
+        let next = {
+            let runtime = self.runtime.read(cx);
+            runtime
+                .sessions
+                .as_ref()
+                .zip(runtime.active_session_id.as_ref())
+                .and_then(|(sessions, id)| {
+                    let summary = sessions.list_snapshot().by_id.get(id)?.clone();
+                    Some(SeatSession {
+                        id: dsh_client_ui_agent_preset::units::u154b::SessionId(
+                            id.as_str().to_owned(),
+                        ),
+                        blank: summary.blank,
+                        agent_preset: summary
+                            .projection_values
+                            .as_ref()
+                            .and_then(|values| values.get("agentPreset"))
+                            .and_then(Value::as_str)
+                            .map(str::to_owned),
+                    })
+                })
+        };
+        if self.agent_preset_current_session.borrow().as_ref() != next.as_ref() {
+            *self.agent_preset_current_session.borrow_mut() = next.clone();
+            let seat = self.agent_preset_seat_controller.clone();
+            cx.spawn(async move |_| {
+                seat.apply().await;
+            })
+            .detach();
+        }
+        next
+    }
+
+    /// Coalesce Coding Tools reconciliation exactly as the oracle's request
+    /// counter does: overlapping invalidations settle one in-flight pass, then
+    /// rerun once when the latest values changed underneath it.
+    fn reconcile_agent_preset_coding_tools(&self, cx: &mut Context<Self>) {
+        self.agent_preset_reconcile_requested.set(
+            self.agent_preset_reconcile_requested
+                .get()
+                .saturating_add(1),
+        );
+        if self.agent_preset_reconcile_running.replace(true) {
+            return;
+        }
+        let section = self.agent_preset_section_controller.clone();
+        let developer_tools = self.agent_preset_developer_tools.clone();
+        let requested = self.agent_preset_reconcile_requested.clone();
+        let running = self.agent_preset_reconcile_running.clone();
+        let form = self.agent_preset_form.clone();
+        let seat = self.agent_preset_seat_controller.clone();
+        let roster = self.agent_preset_roster_controller.clone();
+        let should_reset = move || !*developer_tools.snapshot();
+        cx.spawn(async move |_| {
+            loop {
+                let generation = requested.get();
+                let revision = form.snapshot().revision;
+                section.reconcile_coding_tools(&should_reset).await;
+                if form.snapshot().revision != revision {
+                    seat.load().await;
+                    roster.load().await;
+                }
+                if requested.get() == generation {
+                    break;
+                }
+            }
+            running.set(false);
+        })
+        .detach();
+    }
+
+    /// Re-read the live roster after a reconnect/settings invalidation. Loads are
+    /// coalesced inside their controllers; the section is refreshed only after it
+    /// has been shown, matching the oracle's idle-surface rule.
+    fn reload_agent_preset_surfaces(&self, cx: &mut Context<Self>) {
+        let roster = self.agent_preset_roster_controller.clone();
+        cx.spawn(async move |_| roster.load().await).detach();
+        if self
+            .agent_preset_section_controller
+            .store()
+            .snapshot()
+            .status
+            != dsh_client_ui_agent_preset::units::u154b::section_store::SectionStatus::Idle
+        {
+            let section = self.agent_preset_section_controller.clone();
+            cx.spawn(async move |_| section.load().await).detach();
+        }
+        let seat = self.agent_preset_seat_controller.clone();
+        cx.spawn(async move |_| seat.load().await).detach();
+        self.reconcile_agent_preset_coding_tools(cx);
+    }
+
     fn unmount_agent_preset_section(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.agent_preset_section.update(cx, |view, cx| {
             view.unmount(window, cx);
@@ -1904,6 +2289,16 @@ impl HarnessShell {
             }
             G::ToggleDeveloperTools(enabled) => {
                 self.developer_tools = enabled;
+                self.agent_preset_developer_tools.set(enabled);
+                if !enabled {
+                    *self.agent_preset_stage.borrow_mut() = AgentPresetStage::default();
+                    let seat = self.agent_preset_seat_controller.clone();
+                    cx.spawn(async move |_| {
+                        seat.apply().await;
+                    })
+                    .detach();
+                }
+                self.reconcile_agent_preset_coding_tools(cx);
                 self.persist_setting("ui-settings", "enabled", json!(enabled));
             }
             G::OpenSettingsDocument => {
@@ -1922,6 +2317,7 @@ impl HarnessShell {
             | G::ReloadPage => {}
             G::Reconnect => {
                 self.connection_indicator = Some(ConnectionIndicatorState::Connecting);
+                self.reload_agent_preset_surfaces(cx);
                 self.request_settings_describe();
             }
             _ => {}
@@ -2738,7 +3134,7 @@ impl HarnessShell {
         let runtime_entity = self.runtime.clone();
         cx.spawn(async move |_, cx| {
             let result =
-                connect_workspace_session(sessions.clone(), workspaces, workspace_id).await;
+                connect_workspace_session(sessions.clone(), workspaces, workspace_id, None).await;
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
@@ -2757,10 +3153,41 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
-        self.composer.update(cx, |input, cx| {
-            input.set_draft(Draft::new(""), cx);
-            input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
+        self.reset_session_with_preset(None, true, cx);
+    }
+
+    /// Enter the self-referential authoring flow. When navigation will reuse
+    /// the visible blank, stage `cordis` so the chip announces it; when that
+    /// blank already carries another preset, session creation owns the new
+    /// composition and the stage stays untouched, as in the oracle.
+    fn start_creator_session(&mut self, cx: &mut Context<Self>) {
+        let main_blank = self
+            .sync_agent_preset_current_session(cx)
+            .filter(|session| session.blank);
+        let stage_for_reused_blank = main_blank.as_ref().is_none_or(|session| {
+            session
+                .agent_preset
+                .as_deref()
+                .is_none_or(|preset| preset == "cordis")
         });
+        if stage_for_reused_blank {
+            self.agent_preset_seat_controller.stage("cordis", true);
+        }
+        self.reset_session_with_preset(Some("cordis".to_owned()), false, cx);
+    }
+
+    fn reset_session_with_preset(
+        &mut self,
+        agent_preset: Option<String>,
+        clear_previous_draft: bool,
+        cx: &mut Context<Self>,
+    ) {
+        if clear_previous_draft {
+            self.composer.update(cx, |input, cx| {
+                input.set_draft(Draft::new(""), cx);
+                input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
+            });
+        }
         let (sessions, workspaces, active_session, terminals) = {
             let runtime = self.runtime.read(cx);
             (
@@ -2806,7 +3233,8 @@ impl HarnessShell {
                 });
                 return;
             };
-            let result = connect_workspace_session(sessions.clone(), workspaces, target).await;
+            let result =
+                connect_workspace_session(sessions.clone(), workspaces, target, agent_preset).await;
             match result {
                 Ok(session_id) => {
                     let _ = cx.update(|cx| {
@@ -5023,54 +5451,28 @@ impl HarnessShell {
                     .child(detail),
             );
         }
-        if active == "agent-presets" {
-            if let Some(roster) = &self.agent_presets {
-                if let Some(presets) = roster.get("presets").and_then(Value::as_array) {
-                    for preset in presets {
-                        let id = preset.get("id").and_then(Value::as_str).unwrap_or("");
-                        let copy = AgentPresetCopy::new(locale);
-                        let builtin = match id {
-                            "standard" => Some(copy.t("presetStandardName")),
-                            "ptc" => Some(copy.t("presetPtcName")),
-                            "minimal" => Some(copy.t("presetMinimalName")),
-                            "cordis" => Some(copy.t("presetCordisName")),
-                            _ => None,
-                        };
-                        let name = builtin.unwrap_or_else(|| {
-                            SharedString::from(
-                                preset
-                                    .get("name")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or(id)
-                                    .to_owned(),
-                            )
-                        });
-                        let description = preset
-                            .get("description")
-                            .and_then(Value::as_str)
-                            .map(str::to_owned)
-                            .unwrap_or_else(|| copy.t("noDescription").to_string());
-                        let mut row = self.settings_row(name, Some(description.into()), None, cx);
-                        if preset.get("broken").and_then(Value::as_str).is_some() {
-                            row = row.child(
-                                div()
-                                    .text_size(px(12.0))
-                                    .text_color(p.alias_state_error_primary)
-                                    .child(copy.t("brokenBadge")),
-                            );
-                        }
-                        body = body.child(row);
-                    }
-                }
-            } else {
-                body = body.child(
-                    div()
-                        .text_color(p.alias_label_secondary)
-                        .child(cx.t(ns::COMMON, "loading")),
-                );
-            }
-        }
         if active == "plugins" {
+            let preset_roster = Self::agent_preset_roster_view_state(
+                &self.agent_preset_roster_controller.store.snapshot(),
+            );
+            let preset_copy = AgentPresetCopy::new(locale);
+            let shell = cx.entity();
+            let close_settings = self.settings_dispatch.clone();
+            let start_creator = Rc::new(move |window: &mut Window, cx: &mut App| {
+                close_settings(settings_shell::Gesture::Close, window, cx);
+                let _ = shell.update(cx, |this, cx| {
+                    this.start_creator_session(cx);
+                });
+            }) as dsh_client_ui_agent_preset::units::u154a::Action;
+            let dismiss = Rc::new(|_: &mut Window, _: &mut App| {})
+                as dsh_client_ui_agent_preset::units::u154a::Action;
+            body = body.child(agent_preset_create_plugin_menu_item(
+                &preset_roster,
+                &preset_copy,
+                dismiss,
+                start_creator,
+                cx,
+            ));
             if let Some(bundles) = &self.plugin_bundles {
                 if let Some(bundles) = bundles.as_array() {
                     for bundle in bundles {
@@ -5503,6 +5905,18 @@ impl HarnessShell {
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
+        let agent_preset_session = self.sync_agent_preset_current_session(cx);
+        let seat_state = Self::agent_preset_seat_view_state(
+            &self.agent_preset_seat_controller.store().snapshot(),
+        );
+        let seat_developer_tools = *self.agent_preset_developer_tools.snapshot();
+        self.agent_preset_seat.update(cx, |view, cx| {
+            view.update(seat_state, seat_developer_tools, window, cx);
+        });
+        let agent_preset_roster = Self::agent_preset_roster_view_state(
+            &self.agent_preset_roster_controller.store.snapshot(),
+        );
+        let agent_preset_copy = AgentPresetCopy::new(cx.global::<Catalog>().locale());
         let chat_language = cx
             .try_global::<Catalog>()
             .map_or(Locale::En, |catalog| catalog.locale())
@@ -5540,19 +5954,30 @@ impl HarnessShell {
             .pr(px(conv::HEADER_PADDING_RIGHT))
             .window_drag_region()
             .when(!blank, |h| {
-                h.child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .min_w_0()
-                        .min_h(px(conv::TITLE_ROW_MIN_HEIGHT))
-                        .child(
-                            truncated(title)
-                                .text_size(px(16.0))
-                                .font_weight(FontWeight::MEDIUM)
-                                .text_color(p.alias_label_primary),
-                        ),
-                )
+                let mut title_row = div()
+                    .flex()
+                    .items_center()
+                    .gap(px(6.0))
+                    .min_w_0()
+                    .min_h(px(conv::TITLE_ROW_MIN_HEIGHT))
+                    .child(
+                        truncated(title)
+                            .text_size(px(16.0))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(p.alias_label_primary),
+                    );
+                if let Some(label) = agent_preset_header_label(
+                    agent_preset_session
+                        .as_ref()
+                        .and_then(|session| session.agent_preset.as_deref()),
+                    &agent_preset_roster,
+                    column,
+                    &agent_preset_copy,
+                    cx,
+                ) {
+                    title_row = title_row.child(label);
+                }
+                h.child(title_row)
             })
             .child(div().flex_1())
             .child(self.terminal_header_button(cx))
@@ -5625,6 +6050,7 @@ impl HarnessShell {
                                         ),
                                 ),
                         )
+                        .child(self.agent_preset_seat.clone())
                         .child(self.composer(true, column, window, cx)),
                 )
                 .into_any_element()
@@ -6104,7 +6530,7 @@ fn main() {
                                         }
                                         let target = recent_workspace_id(&snapshot.items, &session_list);
                                         let id = if let Some(target) = target {
-                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target).await?
+                                            connect_workspace_session(sessions.clone(), workspaces.clone(), target, None).await?
                                         } else {
                                             let cwd = std::env::current_dir().ok().map(|p| p.display().to_string());
                                             sessions.create(api::SessionCreateRequest {

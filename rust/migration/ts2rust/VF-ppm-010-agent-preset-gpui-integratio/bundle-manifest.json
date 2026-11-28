@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-ppm-010-agent-preset-gpui-integratio",
+  "file_count": 4,
+  "files": [
+    "packages/client/ui-agent-preset/src/client/AgentPresetSection.tsx",
+    "packages/client/ui-agent-preset/src/client/index.ts",
+    "packages/client/ui-agent-preset/src/client/seat-store.ts",
+    "packages/client/ui-agent-preset/src/client/settings-store.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
