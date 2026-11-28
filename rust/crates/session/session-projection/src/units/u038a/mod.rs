@@ -47,11 +47,17 @@ pub struct ProjectionWire {
 }
 
 /// Reduced committed-event input for folds: type tag plus JSON payload.
+///
+/// `time` is the committed envelope timestamp in Unix epoch milliseconds.
+/// Wall-time folding units (`sessionStats`, `timeline`) consume it exactly as
+/// the TypeScript seam's whole committed event carries `time`; reducing the
+/// input to type-plus-payload would make those folds unfalsifiable.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectionEvent {
     pub event_type: String,
     pub data: Value,
     pub seq: i64,
+    pub time: i64,
 }
 
 /// Narrow session facade.
@@ -453,6 +459,7 @@ mod tests {
             event_type: "user/message".to_string(),
             data: json!({}),
             seq: 0,
+            time: 0,
         };
         session.events.lock().expect("x").push(event.clone());
         registry.drive(&session, &event);
@@ -464,6 +471,7 @@ mod tests {
             event_type: "tool/call".to_string(),
             data: json!({}),
             seq: 1,
+            time: 0,
         };
         session.events.lock().expect("x").push(other.clone());
         registry.drive(&session, &other);
