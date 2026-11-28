@@ -1,3 +1,5 @@
-//! Migration unit `u054b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Migration unit `u054b`: `ChangesTab.module.css` as native style data.
+
+pub mod styles;
+
+pub use styles::*;

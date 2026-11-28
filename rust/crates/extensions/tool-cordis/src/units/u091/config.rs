@@ -143,6 +143,46 @@ pub struct ConfigQuery {
     pub limit: usize,
 }
 
+/// JavaScript `Number.isInteger` for a JSON number: integer-valued finite
+/// numbers of any magnitude qualify, including integral doubles beyond the
+/// `i64` range such as `1e300`.
+fn json_is_integer(value: &Value) -> bool {
+    let Value::Number(number) = value else {
+        return false;
+    };
+    if number.as_i64().is_some() || number.as_u64().is_some() {
+        return true;
+    }
+    match number.as_f64() {
+        Some(floating) => floating.is_finite() && floating.fract() == 0.0,
+        None => false,
+    }
+}
+
+/// Lossless `usize` conversion saturating integral doubles beyond the address
+/// range; a saturated offset pages past every real entry list exactly as the
+/// oracle's unbounded float arithmetic does.
+fn json_integer_usize(value: &Value) -> Option<usize> {
+    let Value::Number(number) = value else {
+        return None;
+    };
+    if let Some(integer) = number.as_i64() {
+        return usize::try_from(integer).ok();
+    }
+    if let Some(unsigned) = number.as_u64() {
+        return usize::try_from(unsigned).ok();
+    }
+    let floating = number.as_f64()?;
+    if floating >= 0.0 {
+        // Rust float-to-integer casts saturate, so integral doubles beyond the
+        // `usize` range pin to `usize::MAX` exactly as unbounded float paging
+        // runs past every real entry list, and `-0.0` becomes `0`.
+        Some(floating as usize)
+    } else {
+        None
+    }
+}
+
 fn json_integer(value: &Value) -> Option<i64> {
     let Value::Number(number) = value else {
         return None;
@@ -189,14 +229,18 @@ pub fn parse_query(input: Option<&Value>) -> Result<ConfigQuery, ToolArgsError> 
     let limit_value = fields.get("limit").filter(|value| !value.is_null());
     let offset = match offset_value {
         None => 0,
-        Some(value) => match json_integer(value) {
-            Some(integer) if integer >= 0 => integer as usize,
-            _ => {
+        Some(value) => {
+            // The oracle accepts integer-valued doubles of any magnitude, such
+            // as `1e300`; conversion below saturates them past every real page.
+            let non_negative = value.as_f64().is_some_and(|number| number >= 0.0);
+            if json_is_integer(value) && non_negative {
+                json_integer_usize(value).expect("non-negative integer-valued numbers convert")
+            } else {
                 return Err(ToolArgsError::new([
                     "offset must be a non-negative integer",
                 ]));
             }
-        },
+        }
     };
     let limit = match limit_value {
         None => DEFAULT_LIMIT,
@@ -277,7 +321,7 @@ pub async fn query_live_config(
             .take(query.limit)
             .map(|entry| listing(entry))
             .collect();
-        let end = query.offset + page.len();
+        let end = query.offset.saturating_add(page.len());
         return Ok(object([
             ("entries", Value::Array(page)),
             (
@@ -331,12 +375,22 @@ pub async fn query_live_config(
         Value::String("https://json-schema.org/draft/2020-12/schema".to_owned()),
     );
     document.insert("$defs".to_owned(), Value::Object(defs));
-    if let Value::Object(schema) = projection.schema {
-        for (key, value) in schema {
-            document.insert(key, value);
+    // The oracle spreads the root schema into the document with JavaScript
+    // object-spread semantics: object schemas contribute their entries in
+    // order, overriding earlier keys in place; arrays contribute indexed keys;
+    // every other value contributes nothing.
+    match projection.schema {
+        Value::Object(schema) => {
+            for (key, value) in schema {
+                document.insert(key, value);
+            }
         }
-    } else {
-        document.insert("type".to_owned(), projection.schema);
+        Value::Array(entries) => {
+            for (index, value) in entries.into_iter().enumerate() {
+                document.insert(index.to_string(), value);
+            }
+        }
+        _ => {}
     }
 
     listed.insert(
@@ -419,7 +473,67 @@ mod tests {
         );
         assert!(parse_query(Some(&json!({"offset": -1}))).is_err());
         assert!(parse_query(Some(&json!({"limit": 101}))).is_err());
+        assert!(parse_query(Some(&json!({"limit": 0}))).is_err());
         assert!(parse_query(Some(&json!({"entry": ""}))).is_err());
+        assert_eq!(
+            parse_query(Some(&json!({"limit": 0})))
+                .unwrap_err()
+                .to_string(),
+            "invalid arguments: limit must be an integer from 1 to 100"
+        );
+        assert_eq!(
+            parse_query(Some(&json!({"offset": -1})))
+                .unwrap_err()
+                .to_string(),
+            "invalid arguments: offset must be a non-negative integer"
+        );
+        assert_eq!(
+            parse_query(Some(&json!({"name": ""})))
+                .unwrap_err()
+                .to_string(),
+            "invalid arguments: name must be a non-empty string"
+        );
+    }
+
+    #[test]
+    fn numeric_fields_follow_nullish_and_integer_semantics() {
+        // Nullish coalescing treats explicit nulls as absent.
+        assert_eq!(
+            parse_query(Some(&json!({"offset": null, "limit": null}))).unwrap(),
+            ConfigQuery {
+                entry: None,
+                name: None,
+                offset: 0,
+                limit: 25
+            }
+        );
+        // Integer-valued doubles are integers, including magnitudes beyond the
+        // i64 range; the offset saturates past every real entry list.
+        let huge = parse_query(Some(&json!({"offset": 1e300}))).unwrap();
+        assert_eq!(huge.offset, usize::MAX);
+        assert_eq!(
+            parse_query(Some(&json!({"offset": 5.0}))).unwrap().offset,
+            5
+        );
+        // Fractional and non-numeric offsets are not integers.
+        assert!(parse_query(Some(&json!({"offset": 0.5}))).is_err());
+        assert!(parse_query(Some(&json!({"offset": "1"}))).is_err());
+        assert!(parse_query(Some(&json!({"limit": true}))).is_err());
+    }
+
+    #[tokio::test]
+    async fn huge_offset_pages_empty_without_overflow() {
+        let loader = Loader(vec![entry("a", "one", EntryConfigState::Absent)]);
+        let value = query_live_config(
+            Some(&loader),
+            &EmptyProjector,
+            Some(&json!({"offset": 1e300, "limit": 1})),
+        )
+        .await
+        .unwrap();
+        assert_eq!(value["entries"], json!([]));
+        assert_eq!(value["total"], 1);
+        assert_eq!(value["nextOffset"], Value::Null);
     }
 
     #[tokio::test]

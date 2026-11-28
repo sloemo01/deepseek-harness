@@ -14,28 +14,53 @@ use std::{future::Future, pin::Pin, sync::Arc};
 /// Boxed provider operation.
 pub type ProviderFuture = Pin<Box<dyn Future<Output = Result<Value, ProviderQueryFailure>> + Send>>;
 
+/// How the integrating registry classifies one provider failure, mirroring the
+/// oracle registry's `HarnessError` pass-through versus `INSPECT_FAILED` wrap.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProviderQueryFailureKind {
+    /// A failure without its own code; the registry wraps it in `INSPECT_FAILED`
+    /// with message `Host Cordis inspect {provider}.{method} failed: {message}`.
+    Plain,
+    /// An inspect-coded failure the registry rethrows unchanged.
+    Inspect(crate::units::u091::inspect::InspectErrorCode),
+    /// A Harness-coded failure the registry rethrows unchanged, e.g. the
+    /// `INVALID_ARGS` and `TOOL_CONTEXT_UNAVAILABLE` raised by live Config
+    /// inspection before its own inspect targets are resolved.
+    Harness(&'static str),
+}
+
 /// Failure raised by a provider before the registry wraps or classifies it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
 pub struct ProviderQueryFailure {
     /// Failure text surfaced through the inspect registry.
     pub message: String,
-    /// Stable inspect code when the provider itself owns one.
-    pub code: Option<crate::units::u091::inspect::InspectErrorCode>,
+    /// Registry classification of this failure.
+    pub kind: ProviderQueryFailureKind,
 }
 
 impl ProviderQueryFailure {
+    /// Plain failure the registry wraps in `INSPECT_FAILED`.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
-            code: None,
+            kind: ProviderQueryFailureKind::Plain,
         }
     }
 
+    /// Inspect-coded failure passed through unchanged.
     pub fn inspect(error: InspectError) -> Self {
         Self {
             message: error.message,
-            code: Some(error.code),
+            kind: ProviderQueryFailureKind::Inspect(error.code),
+        }
+    }
+
+    /// Harness-coded failure passed through unchanged.
+    pub fn harness(message: impl Into<String>, code: &'static str) -> Self {
+        Self {
+            message: message.into(),
+            kind: ProviderQueryFailureKind::Harness(code),
         }
     }
 }
@@ -164,6 +189,13 @@ fn sync_registration(
     )
 }
 
+/// Cordis plugin name of the Host-plane provider registration entry.
+pub const CORDIS_INSPECT_PROVIDERS_PLUGIN_NAME: &str = "cordis-inspect-providers";
+
+/// Required services of the Host-plane provider registration entry: the Host
+/// inspect registry and the Tool registry the `Tool` provider reads.
+pub const CORDIS_INSPECT_PROVIDERS_INJECT: [&str; 2] = ["cordisInspect", "tools"];
+
 /// Cross-lane runtime dependencies consumed by the first-party providers.
 pub struct HostInspectProviderDeps {
     /// Live Loader facade; absence reproduces the composed-without-Loader failure.
@@ -256,6 +288,18 @@ pub fn host_inspect_providers(
                     crate::units::u091::config::LiveConfigError::Inspect(inspect) => {
                         ProviderQueryFailure::inspect(inspect)
                     }
+                    crate::units::u091::config::LiveConfigError::Args(args) => {
+                        ProviderQueryFailure::harness(
+                            args.to_string(),
+                            crate::units::u091::inspect::ToolArgsError::CODE,
+                        )
+                    }
+                    crate::units::u091::config::LiveConfigError::ContextUnavailable(
+                        unavailable,
+                    ) => ProviderQueryFailure::harness(
+                        unavailable.to_string(),
+                        crate::units::u091::inspect::ToolContextUnavailableError::CODE,
+                    ),
                     other => ProviderQueryFailure::new(other.to_string()),
                 })
         })
@@ -366,6 +410,81 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(value["version"], "1.2.3");
+    }
+
+    struct EmptyLoader;
+
+    impl crate::units::u091::config::LiveLoaderFacade for EmptyLoader {
+        fn entries(&self) -> Vec<crate::units::u091::config::LiveLoaderEntry> {
+            vec![]
+        }
+
+        fn package_dir(
+            &self,
+            _entry: &crate::units::u091::config::LiveLoaderEntry,
+        ) -> Option<String> {
+            None
+        }
+    }
+
+    #[tokio::test]
+    async fn config_validation_failures_keep_their_harness_codes() {
+        // The oracle registry passes `HarnessError` rejections through
+        // unchanged: malformed Config queries surface as INVALID_ARGS, and a
+        // Loader-less Host as TOOL_CONTEXT_UNAVAILABLE, never INSPECT_FAILED.
+        let mut with_loader = deps();
+        with_loader.loader = Some(Arc::new(EmptyLoader));
+        let providers = host_inspect_providers(with_loader);
+        let config = &providers[2];
+        let context = HostInspectQueryContext {
+            agent: "a".to_owned(),
+            cancelled: false,
+        };
+        let error = (config.query)(
+            "listConfigs".to_owned(),
+            Some(serde_json::json!({"limit": 0})),
+            context.clone(),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(
+            error.kind,
+            ProviderQueryFailureKind::Harness("INVALID_ARGS")
+        );
+        assert_eq!(
+            error.message,
+            "invalid arguments: limit must be an integer from 1 to 100"
+        );
+        let loaderless = host_inspect_providers(deps());
+        let error = (loaderless[2].query)("listConfigs".to_owned(), None, context)
+            .await
+            .unwrap_err();
+        assert_eq!(
+            error.kind,
+            ProviderQueryFailureKind::Harness("TOOL_CONTEXT_UNAVAILABLE")
+        );
+    }
+
+    #[tokio::test]
+    async fn catalog_lookup_failures_are_plain_for_inspect_failed_wrapping() {
+        let providers = host_inspect_providers(deps());
+        let service = &providers[0];
+        let context = HostInspectQueryContext {
+            agent: "a".to_owned(),
+            cancelled: false,
+        };
+        let error = (service.query)(
+            "listService".to_owned(),
+            Some(serde_json::json!({"service": "no-such-service"})),
+            context,
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.kind, ProviderQueryFailureKind::Plain);
+        assert_eq!(
+            error.message,
+            "no catalogued Service named \"no-such-service\""
+        );
     }
 
     #[tokio::test]

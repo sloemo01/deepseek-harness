@@ -8,3 +8,6 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-client-store = { path = "../store" }
+dsh-client-ui-primitives = { path = "../ui-primitives" }
+dsh-client-ui-slots = { path = "../ui-slots" }

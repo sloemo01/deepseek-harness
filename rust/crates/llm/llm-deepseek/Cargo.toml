@@ -17,3 +17,11 @@ serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 tokio-util = "0.7"
+dsh-util-atomic-write = { path = "../../util/atomic-write" }
+dsh-util-home-paths = { path = "../../util/home-paths" }
+base64 = "0.22"
+chrono.workspace = true
+regex = "1"
+sha2 = "0.10"
+unicode-segmentation = "1"
+url = "2"

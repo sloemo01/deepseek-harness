@@ -12,3 +12,4 @@ serde = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+dsh-cordis = { path = "../../cordis" }

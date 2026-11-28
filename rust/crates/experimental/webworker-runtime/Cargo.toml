@@ -13,3 +13,4 @@ anyhow = { workspace = true }
 uuid = { workspace = true }
 sha2 = "0.10"
 flate2 = "1"
+url = "2"
