@@ -4106,6 +4106,7 @@ name = "dsh-skill-tool-skill"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde_json",
 ]
 
 [[package]]
