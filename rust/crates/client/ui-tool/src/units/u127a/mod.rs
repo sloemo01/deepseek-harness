@@ -1818,6 +1818,364 @@ pub fn web_fetch_href(block: &ToolCallBlock) -> Option<String> {
     (url.starts_with("http://") || url.starts_with("https://")).then(|| url.to_string())
 }
 
+/// One file replacement hunk retained for the diff card.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct DiffHunk {
+    /// File path.
+    pub path: String,
+    /// Removed content; null for creation.
+    #[serde(rename = "oldText")]
+    pub old_text: Option<String>,
+    /// Added content.
+    #[serde(rename = "newText")]
+    pub new_text: String,
+}
+
+/// Diff-card data owned by derivation.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct DiffCardModel {
+    /// Hunks in recorded order.
+    pub diffs: Vec<DiffHunk>,
+}
+
+fn narrow_diffs(value: &Value) -> Option<Vec<DiffHunk>> {
+    let array = value.as_array()?;
+    if array.is_empty() {
+        return None;
+    }
+    let mut out = Vec::new();
+    for hunk in array {
+        let object = hunk.as_object()?;
+        let path = object.get("path")?.as_str()?.to_string();
+        let old_text = match object.get("oldText") {
+            None => return None,
+            Some(Value::Null) => None,
+            Some(value) => Some(value.as_str()?.to_string()),
+        };
+        let new_text = object.get("newText")?.as_str()?.to_string();
+        out.push(DiffHunk {
+            path,
+            old_text,
+            new_text,
+        });
+    }
+    Some(out)
+}
+
+fn intended_diff(block: &ToolCallBlock) -> Option<(&'static str, DiffHunk)> {
+    let parsed = parsed_tool_call(block)?;
+    if parsed.name == "str_replace_editor" {
+        let path = json_string(&parsed.args, "path")?;
+        if path.trim().is_empty() {
+            return None;
+        }
+        match json_string(&parsed.args, "command")? {
+            "create" => {
+                if parsed.args.contains_key("file_text")
+                    && !parsed.args.get("file_text").is_some_and(Value::is_string)
+                {
+                    return None;
+                }
+                return Some((
+                    "str_replace_editor",
+                    DiffHunk {
+                        path: path.into(),
+                        old_text: None,
+                        new_text: json_string(&parsed.args, "file_text").unwrap_or("").into(),
+                    },
+                ));
+            }
+            "str_replace" => {
+                for key in ["old_str", "new_str"] {
+                    if parsed.args.contains_key(key)
+                        && !parsed.args.get(key).is_some_and(Value::is_string)
+                    {
+                        return None;
+                    }
+                }
+                return Some((
+                    "str_replace_editor",
+                    DiffHunk {
+                        path: path.into(),
+                        old_text: json_string(&parsed.args, "old_str").map(str::to_string),
+                        new_text: json_string(&parsed.args, "new_str").unwrap_or("").into(),
+                    },
+                ));
+            }
+            _ => return None,
+        }
+    }
+    let path = json_string(&parsed.args, "file_path")?;
+    if path.trim().is_empty() {
+        return None;
+    }
+    if parsed.name == "write" {
+        let content = json_string(&parsed.args, "content")?;
+        return Some((
+            "write",
+            DiffHunk {
+                path: path.into(),
+                old_text: None,
+                new_text: content.into(),
+            },
+        ));
+    }
+    if parsed.name != "edit" {
+        return None;
+    }
+    let old_text = json_string(&parsed.args, "old_string")?;
+    let new_text = json_string(&parsed.args, "new_string")?;
+    if parsed.args.contains_key("replace_all")
+        && !parsed
+            .args
+            .get("replace_all")
+            .is_some_and(Value::is_boolean)
+    {
+        return None;
+    }
+    Some((
+        "edit",
+        DiffHunk {
+            path: path.into(),
+            old_text: (!old_text.is_empty()).then(|| old_text.to_string()),
+            new_text: new_text.into(),
+        },
+    ))
+}
+
+enum AppliedDiffs {
+    Valid(Vec<DiffHunk>),
+    Empty,
+    Invalid,
+}
+
+fn applied_diffs(meta: Option<&Value>) -> AppliedDiffs {
+    let Some(meta) = meta else {
+        return AppliedDiffs::Invalid;
+    };
+    let Some(diffs) = meta.get("diffs").and_then(Value::as_array) else {
+        return AppliedDiffs::Invalid;
+    };
+    if diffs.is_empty() {
+        return AppliedDiffs::Empty;
+    }
+    narrow_diffs(&Value::Array(diffs.clone())).map_or(AppliedDiffs::Invalid, AppliedDiffs::Valid)
+}
+
+/// Derive running intended diffs and settled applied file-mutation diffs.
+pub fn diff_card_model(block: &ToolCallBlock) -> Option<DiffCardModel> {
+    if block.parent_call_id().is_some() {
+        return None;
+    }
+    let intended = intended_diff(block);
+    let Some((tool, intended)) = intended else {
+        let ToolCallBlock::Result(result) = block else {
+            return None;
+        };
+        if result.is_error {
+            return None;
+        }
+        return match applied_diffs(result.meta.as_ref()) {
+            AppliedDiffs::Valid(diffs) => Some(DiffCardModel { diffs }),
+            _ => None,
+        };
+    };
+    if !block.is_result() {
+        return Some(DiffCardModel {
+            diffs: vec![intended],
+        });
+    }
+    if tool == "str_replace_editor" {
+        return None;
+    }
+    let ToolCallBlock::Result(result) = block else {
+        unreachable!()
+    };
+    if result.is_error {
+        return None;
+    }
+    let applied = match applied_diffs(result.meta.as_ref()) {
+        AppliedDiffs::Valid(diffs) => diffs,
+        AppliedDiffs::Empty | AppliedDiffs::Invalid => {
+            return (tool == "write").then(|| DiffCardModel {
+                diffs: vec![intended],
+            });
+        }
+    };
+    let recorded = recorded_absolute_path(result.meta.as_ref(), "path");
+    Some(DiffCardModel {
+        diffs: applied
+            .into_iter()
+            .map(|mut diff| {
+                if recorded.as_ref() == Some(&diff.path) {
+                    diff.path = intended.path.clone();
+                }
+                diff
+            })
+            .collect(),
+    })
+}
+
+/// Pixel dimensions of an original image before normalization.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct ImageDimensions {
+    /// Width in pixels.
+    pub width: usize,
+    /// Height in pixels.
+    pub height: usize,
+}
+
+/// Durable image attachment reference. The UI resolves the opaque id to a
+/// Gateway-authorized URL at render time; this model never parses it.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct ImageAttachmentRef {
+    /// Opaque provider-owned attachment id.
+    #[serde(rename = "attachmentId")]
+    pub attachment_id: String,
+    /// Image media type.
+    #[serde(rename = "mediaType")]
+    pub media_type: String,
+    /// Byte size.
+    pub bytes: usize,
+    /// Pixel width.
+    pub width: usize,
+    /// Pixel height.
+    pub height: usize,
+    /// Optional original filename.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Original input dimensions when normalization downsampled the image.
+    #[serde(
+        default,
+        rename = "originalDimensions",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub original_dimensions: Option<ImageDimensions>,
+}
+
+/// Image-card material for a settled read_image result.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ImageCardModel {
+    /// Recorded resolved path, unshortened.
+    pub path: String,
+    /// Durable image references in result order.
+    pub images: Vec<ImageAttachmentRef>,
+    /// Text blocks other than the image envelope, joined in order.
+    pub extra_text: Option<String>,
+}
+
+fn image_positive(value: Option<&Value>) -> Option<usize> {
+    value?
+        .as_u64()
+        .filter(|value| *value > 0)
+        .map(|value| value as usize)
+}
+
+fn is_image_media_type(value: &str) -> bool {
+    matches!(
+        value,
+        "image/png" | "image/jpeg" | "image/webp" | "image/gif"
+    )
+}
+
+fn image_envelope(text: &str) -> bool {
+    text.starts_with("<path>")
+        && text.contains("\n<type>image</type>\n<content>\n")
+        && text.ends_with("\n</content>")
+}
+
+fn image_reference(attachment: &Value) -> Option<ImageAttachmentRef> {
+    let object = attachment.as_object()?;
+    let attachment_id = object.get("attachmentId")?.as_str()?;
+    let media_type = object.get("mediaType")?.as_str()?;
+    if attachment_id.is_empty() || !is_image_media_type(media_type) {
+        return None;
+    }
+    let original_dimensions = match object.get("originalDimensions") {
+        None => None,
+        Some(value) => {
+            let width = image_positive(value.get("width"))?;
+            let height = image_positive(value.get("height"))?;
+            Some(ImageDimensions { width, height })
+        }
+    };
+    Some(ImageAttachmentRef {
+        attachment_id: attachment_id.into(),
+        media_type: media_type.into(),
+        bytes: image_positive(object.get("bytes"))?,
+        width: image_positive(object.get("width"))?,
+        height: image_positive(object.get("height"))?,
+        name: match object.get("name") {
+            None => None,
+            Some(value) => Some(value.as_str()?.to_string()),
+        },
+        original_dimensions,
+    })
+}
+
+fn image_references(content: &[ContentBlock]) -> Option<Vec<ImageAttachmentRef>> {
+    let mut refs = Vec::new();
+    for block in content {
+        match block {
+            ContentBlock::Text { .. } => {}
+            ContentBlock::Image { attachment } => refs.push(image_reference(attachment)?),
+            ContentBlock::Other(_) => return None,
+        }
+    }
+    (!refs.is_empty()).then_some(refs)
+}
+
+/// Derive a settled image card after validating the call head, persisted path,
+/// content envelope, and complete attachment references.
+pub fn image_card_model(block: &ToolCallBlock) -> Option<ImageCardModel> {
+    let ToolCallBlock::Result(result) = block else {
+        return None;
+    };
+    if result.is_error {
+        return None;
+    }
+    let call = parsed_tool_call(block)?;
+    if call.name != "read_image" {
+        return None;
+    }
+    let file_path = json_string(&call.args, "file_path")?;
+    if file_path.trim().is_empty() {
+        return None;
+    }
+    let meta_path = result
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.get("path"))
+        .and_then(Value::as_str)
+        .filter(|path| !path.is_empty());
+    let path = meta_path.or(if result.parent_call_id.is_some() {
+        Some(file_path)
+    } else {
+        None
+    })?;
+    let images = image_references(&result.content)?;
+    let mut has_envelope = false;
+    let mut extras = Vec::new();
+    for block in &result.content {
+        let ContentBlock::Text { text } = block else {
+            continue;
+        };
+        if image_envelope(text) {
+            has_envelope = true;
+        } else {
+            extras.push(text.as_str());
+        }
+    }
+    if !has_envelope {
+        return None;
+    }
+    Some(ImageCardModel {
+        path: path.into(),
+        images,
+        extra_text: (!extras.is_empty()).then(|| extras.join("\n")),
+    })
+}
+
 /// Phase projected for one atomic call.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ToolCallPhase {
@@ -2009,5 +2367,44 @@ mod tests {
         let tree = project_tool_tree(&parent, None, None);
         assert_eq!(tree.children.len(), 1);
         assert_eq!(tree.children[0].tool_name, "read");
+    }
+
+    #[test]
+    fn write_running_uses_intended_whole_file_diff() {
+        let call = started(
+            "write",
+            r#"{"file_path":"/w/a.rs","content":"fn main() {}\n"}"#,
+        );
+        let diff = diff_card_model(&call).unwrap();
+        assert_eq!(diff.diffs[0].path, "/w/a.rs");
+        assert_eq!(diff.diffs[0].old_text, None);
+        assert_eq!(diff.diffs[0].new_text, "fn main() {}\n");
+    }
+
+    #[test]
+    fn image_card_validates_envelope_and_references() {
+        let call = started("read_image", r#"{"file_path":"shot.png"}"#);
+        let mut result = result_for(
+            call,
+            "<path>/w/shot.png</path>\n<type>image</type>\n<content>\nimage\n</content>",
+            false,
+        );
+        let ToolCallBlock::Result(node) = &mut result else {
+            panic!()
+        };
+        node.parent_call_id = Some("parent".into());
+        node.content.push(ContentBlock::Image {
+            attachment: serde_json::json!({
+                "attachmentId":"a1",
+                "mediaType":"image/png",
+                "bytes":4,
+                "width":2,
+                "height":2
+            }),
+        });
+        let card = image_card_model(&result).unwrap();
+        assert_eq!(card.path, "shot.png");
+        assert_eq!(card.images.len(), 1);
+        assert_eq!(card.images[0].attachment_id, "a1");
     }
 }

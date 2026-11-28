@@ -7,6 +7,8 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::future::Future;
+use std::pin::Pin;
 use std::rc::Rc;
 
 use dsh_ui_prelude::async_trait;
@@ -787,8 +789,20 @@ pub trait InputTriggerSource {
     fn lexicon(&self, _session: &ClientSessionContext) -> Option<Vec<String>> {
         None
     }
+    /// Subscribe to lexicon invalidation. The returned closure unsubscribes.
+    fn subscribe_lexicon(
+        &self,
+        _session: &ClientSessionContext,
+        _listener: Rc<dyn Fn()>,
+    ) -> Option<Rc<dyn Fn()>> {
+        None
+    }
     /// Open a reference preview without mutating the draft.
-    fn open_reference(&self, _session: &ClientSessionContext, _reference: &str) -> bool {
+    fn open_reference(
+        &self,
+        _session: &ClientSessionContext,
+        _reference: &ReferencePreview,
+    ) -> bool {
         false
     }
     /// Clipboard projection for one reference when the source owns a codec.
@@ -921,6 +935,907 @@ impl InputTriggerRegistry {
             }
         }
         rolls
+    }
+}
+
+/// Chip-free reference identity supplied to a preview opener.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReferencePreview {
+    /// Owner-scoped reference id.
+    pub reference: String,
+    /// Optional chip glyph.
+    pub appearance: Option<InputTriggerCandidateIcon>,
+}
+
+/// A tiny thread-local snapshot store matching the client-store publication
+/// contract: clones are handles, snapshots are immutable values, and listeners
+/// fire only when the stored value changes.
+pub struct SnapshotStore<T> {
+    value: Rc<std::cell::RefCell<T>>,
+    listeners: Rc<std::cell::RefCell<BTreeMap<u64, Rc<dyn Fn(&T)>>>>,
+    next_listener: Rc<std::cell::Cell<u64>>,
+}
+
+impl<T: Clone + Eq> Clone for SnapshotStore<T> {
+    fn clone(&self) -> Self {
+        Self {
+            value: self.value.clone(),
+            listeners: self.listeners.clone(),
+            next_listener: self.next_listener.clone(),
+        }
+    }
+}
+
+impl<T: Clone + Eq> SnapshotStore<T> {
+    /// Create a store at its initial value.
+    pub fn new(value: T) -> Self {
+        Self {
+            value: Rc::new(std::cell::RefCell::new(value)),
+            listeners: Rc::new(std::cell::RefCell::new(BTreeMap::new())),
+            next_listener: Rc::new(std::cell::Cell::new(0)),
+        }
+    }
+
+    /// Current snapshot.
+    pub fn snapshot(&self) -> T {
+        self.value.borrow().clone()
+    }
+
+    /// Publish a changed snapshot and notify in registration order.
+    pub fn set(&self, next: T) {
+        {
+            let mut value = self.value.borrow_mut();
+            if *value == next {
+                return;
+            }
+            *value = next;
+        }
+        let snapshot = self.value.borrow().clone();
+        let listeners: Vec<_> = self.listeners.borrow().values().cloned().collect();
+        for listener in listeners {
+            listener(&snapshot);
+        }
+    }
+
+    /// Subscribe to future publications; dropping the returned closure unsubscribes.
+    pub fn subscribe(&self, listener: Rc<dyn Fn(&T)>) -> impl Fn() {
+        let id = self.next_listener.get() + 1;
+        self.next_listener.set(id);
+        self.listeners.borrow_mut().insert(id, listener);
+        let listeners = self.listeners.clone();
+        move || {
+            listeners.borrow_mut().remove(&id);
+        }
+    }
+}
+
+/// Shared mutable registry handle used as the controller's narrow roster facade.
+#[derive(Clone, Default)]
+pub struct InputTriggerRegistryHandle {
+    registry: Rc<std::cell::RefCell<InputTriggerRegistry>>,
+}
+
+impl InputTriggerRegistryHandle {
+    /// Register through the shared root registry.
+    pub fn register(
+        &self,
+        source: Rc<dyn InputTriggerSource>,
+    ) -> Result<InputTriggerSourceRegistration, String> {
+        self.registry.borrow_mut().register(source)
+    }
+
+    /// Remove a registration through the shared root registry.
+    pub fn unregister(&self, registration: &InputTriggerSourceRegistration) -> bool {
+        self.registry.borrow_mut().unregister(registration)
+    }
+
+    /// Sources for one trigger in menu order.
+    pub fn sources(&self, trigger: TriggerChar) -> Vec<Rc<dyn InputTriggerSource>> {
+        self.registry.borrow().sources(trigger)
+    }
+
+    /// All sources in registration order.
+    pub fn all(&self) -> Vec<Rc<dyn InputTriggerSource>> {
+        self.registry.borrow().all()
+    }
+
+    /// Menu seed data.
+    pub fn menu_seed(&self, trigger: TriggerChar) -> Vec<(String, bool)> {
+        self.registry.borrow().menu_seed(trigger)
+    }
+}
+
+/// Scoped input mutation events owned by the conversation composer. Returning
+/// false means the span CAS/edit was refused and no re-entry occurred.
+pub trait InputMutationSink {
+    /// Begin command mode for one claim over a span.
+    fn begin_command(&self, claim: &CommandClaim, span: &TokenSpan) -> bool;
+    /// Insert text over a span.
+    fn insert_text(&self, text: &str, span: &TokenSpan, continue_completion: bool) -> bool;
+    /// Insert a structured reference over a span.
+    fn insert_reference(&self, reference: &ReferenceInsert, span: &TokenSpan) -> bool;
+}
+
+/// No-op mutation sink for tests and non-composer hosts.
+pub struct NullInputMutationSink;
+
+impl InputMutationSink for NullInputMutationSink {
+    fn begin_command(&self, _claim: &CommandClaim, _span: &TokenSpan) -> bool {
+        false
+    }
+
+    fn insert_text(&self, _text: &str, _span: &TokenSpan, _continue_completion: bool) -> bool {
+        false
+    }
+
+    fn insert_reference(&self, _reference: &ReferenceInsert, _span: &TokenSpan) -> bool {
+        false
+    }
+}
+
+/// Keyboard key routed to an open menu.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ArbitrateKey {
+    /// Up arrow.
+    Up,
+    /// Down arrow.
+    Down,
+    /// Enter.
+    Enter,
+    /// Tab.
+    Tab,
+    /// Shift+Tab.
+    TabBack,
+    /// Escape.
+    Escape,
+}
+
+/// Keyboard arbitration result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ArbitrateOutcome {
+    /// Browser/input machine keeps the key.
+    Pass,
+    /// Menu consumed the key without settling a candidate.
+    Consumed,
+    /// Highlighted candidate settled and the menu closed.
+    PickHighlighted,
+}
+
+/// Local future spawn hook supplied by the GPUI shell.
+pub type SpawnLocal = Rc<dyn Fn(Pin<Box<dyn Future<Output = ()>>>)>;
+
+type FetchHandles = Vec<futures::future::AbortHandle>;
+
+struct ControllerInner {
+    session: ClientSessionContext,
+    roster: InputTriggerRegistryHandle,
+    mutations: Rc<dyn InputMutationSink>,
+    spawner: SpawnLocal,
+    menu: SnapshotStore<MenuState>,
+    launcher: SnapshotStore<Option<String>>,
+    headers: SnapshotStore<BTreeMap<String, Vec<InputTriggerCrumb>>>,
+    lexicon: SnapshotStore<BTreeMap<TriggerChar, Vec<String>>>,
+    hit: Option<TriggerHit>,
+    dismissed: Option<DismissedHit>,
+    drilled: bool,
+    fetch: FetchHandles,
+    disposed: bool,
+    lexicon_offs: BTreeMap<(TriggerChar, String), Rc<dyn Fn()>>,
+}
+
+/// Token identity a dismissal sticks to.
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct DismissedHit {
+    trigger: TriggerChar,
+    query: String,
+    quoted: bool,
+    start: usize,
+    end: usize,
+}
+
+fn dismissed_hit(dismissed: &DismissedHit, hit: &TriggerHit) -> bool {
+    dismissed.trigger == hit.trigger
+        && dismissed.query == hit.query
+        && dismissed.quoted == hit.quoted
+        && dismissed.start == hit.span.start
+        && dismissed.end == hit.span.end
+}
+
+/// Per-session trigger pipeline controller. Mutable interaction state and the
+/// candidate-fetch lifecycle live here; the root registry remains stateless.
+pub struct InputTriggerController {
+    inner: Rc<std::cell::RefCell<ControllerInner>>,
+}
+
+impl InputTriggerController {
+    /// Create and prewarm one session-scoped controller.
+    pub fn new(
+        session_id: impl Into<String>,
+        roster: InputTriggerRegistryHandle,
+        mutations: Rc<dyn InputMutationSink>,
+        spawner: SpawnLocal,
+    ) -> Self {
+        let session = ClientSessionContext {
+            session_id: session_id.into(),
+        };
+        let controller = Self {
+            inner: Rc::new(std::cell::RefCell::new(ControllerInner {
+                session: session.clone(),
+                roster,
+                mutations,
+                spawner,
+                menu: SnapshotStore::new(MENU_CLOSED),
+                launcher: SnapshotStore::new(None),
+                headers: SnapshotStore::new(BTreeMap::new()),
+                lexicon: SnapshotStore::new(BTreeMap::new()),
+                hit: None,
+                dismissed: None,
+                drilled: false,
+                fetch: Vec::new(),
+                disposed: false,
+                lexicon_offs: BTreeMap::new(),
+            })),
+        };
+        let sources = controller.inner.borrow().roster.all();
+        for source in sources {
+            source.warm(&session);
+            controller.watch_lexicon(source);
+        }
+        controller.refresh_lexicon();
+        controller
+    }
+
+    /// Menu publication store.
+    pub fn menu(&self) -> SnapshotStore<MenuState> {
+        self.inner.borrow().menu.clone()
+    }
+
+    /// Programmatic launcher publication store.
+    pub fn launcher(&self) -> SnapshotStore<Option<String>> {
+        self.inner.borrow().launcher.clone()
+    }
+
+    /// Source header publication store.
+    pub fn headers(&self) -> SnapshotStore<BTreeMap<String, Vec<InputTriggerCrumb>>> {
+        self.inner.borrow().headers.clone()
+    }
+
+    /// Aggregated hot-reference lexicon store.
+    pub fn lexicon_store(&self) -> SnapshotStore<BTreeMap<TriggerChar, Vec<String>>> {
+        self.inner.borrow().lexicon.clone()
+    }
+
+    /// Feed a draft/caret change through trigger detection and drive the menu.
+    pub fn track(&self, draft: &str, caret: usize, guard: TriggerGuard, draft_rev: u64) {
+        if self.inner.borrow().disposed {
+            return;
+        }
+        let launched = self.inner.borrow().launcher.snapshot().is_some();
+        self.clear_launcher();
+        let raw = detect_trigger(draft, caret, guard);
+        let Some(raw) = raw else {
+            if launched {
+                return;
+            }
+            {
+                let mut inner = self.inner.borrow_mut();
+                inner.hit = None;
+                if guard.tier != GuardTier::Frozen {
+                    inner.dismissed = None;
+                }
+            }
+            self.stop_fetch();
+            self.reduce(MenuEvent::Close);
+            return;
+        };
+        let mut hit = raw;
+        hit.span.draft_rev = draft_rev;
+        if launched {
+            self.inner.borrow_mut().dismissed = None;
+        }
+        let dismissed_same = {
+            let inner = self.inner.borrow();
+            inner
+                .dismissed
+                .as_ref()
+                .is_some_and(|dismissed| dismissed_hit(dismissed, &hit))
+        };
+        if dismissed_same {
+            self.inner.borrow_mut().hit = Some(hit);
+            return;
+        }
+        if self.inner.borrow().dismissed.is_some() {
+            self.inner.borrow_mut().dismissed = None;
+        }
+        let prev = self.inner.borrow().menu.snapshot();
+        let same = !launched
+            && prev.open
+            && prev.hit.as_ref().is_some_and(|prev_hit| {
+                prev_hit.trigger == hit.trigger
+                    && prev_hit.query == hit.query
+                    && prev_hit.quoted == hit.quoted
+                    && prev_hit.span.start == hit.span.start
+                    && prev_hit.span.end == hit.span.end
+            });
+        self.inner.borrow_mut().hit = Some(hit.clone());
+        if same {
+            return;
+        }
+        let roster = self.inner.borrow().roster.sources(hit.trigger);
+        if roster.is_empty() {
+            self.stop_fetch();
+            self.reduce(MenuEvent::Close);
+            return;
+        }
+        if launched
+            || !prev.open
+            || prev
+                .hit
+                .as_ref()
+                .is_none_or(|prev_hit| prev_hit.trigger != hit.trigger)
+        {
+            let seed = self.inner.borrow().roster.menu_seed(hit.trigger);
+            let menu = self.inner.borrow().menu.clone();
+            menu.set(seed_groups(&menu.snapshot(), &seed));
+        }
+        self.reduce(MenuEvent::Hit(Some(hit.clone())));
+        self.refresh_headers(&hit, &roster);
+        self.fetch_candidates(hit, roster);
+    }
+
+    /// Toggle a programmatically launched one-source menu.
+    pub fn toggle_source(&self, source_name: &str, hit: TriggerHit) {
+        if self.inner.borrow().disposed {
+            return;
+        }
+        if self.inner.borrow().launcher.snapshot().as_deref() == Some(source_name)
+            && self.inner.borrow().menu.snapshot().open
+        {
+            self.dismiss();
+            return;
+        }
+        let source = self
+            .inner
+            .borrow()
+            .roster
+            .sources(hit.trigger)
+            .into_iter()
+            .find(|source| source.name() == source_name);
+        let Some(source) = source else {
+            self.dismiss();
+            return;
+        };
+        self.stop_fetch();
+        self.inner.borrow_mut().hit = Some(hit.clone());
+        self.inner
+            .borrow()
+            .launcher
+            .set(Some(source_name.to_string()));
+        let seed = vec![(source.name().to_string(), source.show_group_title())];
+        let menu = self.inner.borrow().menu.clone();
+        menu.set(seed_groups(&menu.snapshot(), &seed));
+        self.reduce(MenuEvent::Hit(Some(hit.clone())));
+        let roster = vec![source];
+        self.refresh_headers(&hit, &roster);
+        self.fetch_candidates(hit, roster);
+    }
+
+    /// Route a pointer pick through the owning source.
+    pub fn pick(&self, source_name: &str, index: usize, action: PickAction) {
+        let state = self.inner.borrow().menu.snapshot();
+        let hit = self.inner.borrow().hit.clone();
+        if self.inner.borrow().disposed || !state.open || hit.is_none() {
+            return;
+        }
+        let hit = hit.expect("checked");
+        let candidate = state
+            .groups
+            .iter()
+            .find(|group| group.source == source_name && group.status == MenuGroupStatus::Ready)
+            .and_then(|group| group.items.get(index))
+            .cloned();
+        let Some(candidate) = candidate else { return };
+        let source = self
+            .inner
+            .borrow()
+            .roster
+            .sources(hit.trigger)
+            .into_iter()
+            .find(|source| source.name() == source_name);
+        if let Some(source) = source {
+            self.settle(source, candidate, hit, action);
+        }
+    }
+
+    /// Pick one non-current crumb of a source header as a drill.
+    pub fn pick_crumb(&self, source_name: &str, index: usize) {
+        let hit = self.inner.borrow().hit.clone();
+        if self.inner.borrow().disposed
+            || !self.inner.borrow().menu.snapshot().open
+            || hit.is_none()
+        {
+            return;
+        }
+        let hit = hit.expect("checked");
+        let crumb = self
+            .inner
+            .borrow()
+            .headers
+            .snapshot()
+            .get(source_name)
+            .and_then(|crumbs| crumbs.get(index))
+            .cloned();
+        let Some(crumb) = crumb.filter(|crumb| !crumb.current) else {
+            return;
+        };
+        let source = self
+            .inner
+            .borrow()
+            .roster
+            .sources(hit.trigger)
+            .into_iter()
+            .find(|source| source.name() == source_name);
+        if let Some(source) = source {
+            self.settle(
+                source,
+                InputTriggerCandidate {
+                    name: crumb.label,
+                    value: Some(crumb.value),
+                    ..InputTriggerCandidate::new("")
+                },
+                hit,
+                PickAction::Drill,
+            );
+        }
+    }
+
+    /// Park the shared highlight under the pointer.
+    pub fn hover(&self, source: &str, index: usize) {
+        if self.inner.borrow().disposed {
+            return;
+        }
+        self.reduce(MenuEvent::Hover {
+            source: source.into(),
+            index,
+        });
+    }
+
+    /// Keyboard arbitration while the menu is open.
+    pub fn arbitrate(&self, key: ArbitrateKey, composing: bool) -> ArbitrateOutcome {
+        if composing || self.inner.borrow().disposed {
+            return ArbitrateOutcome::Pass;
+        }
+        let state = self.inner.borrow().menu.snapshot();
+        if !state.open {
+            return ArbitrateOutcome::Pass;
+        }
+        match key {
+            ArbitrateKey::Up => {
+                self.reduce(MenuEvent::Move { dir: -1 });
+                ArbitrateOutcome::Consumed
+            }
+            ArbitrateKey::Down => {
+                self.reduce(MenuEvent::Move { dir: 1 });
+                ArbitrateOutcome::Consumed
+            }
+            ArbitrateKey::Escape | ArbitrateKey::TabBack => {
+                self.remember_dismissed();
+                self.stop_fetch();
+                self.reduce(MenuEvent::Close);
+                ArbitrateOutcome::Consumed
+            }
+            ArbitrateKey::Enter => {
+                let Some(highlight) = state.highlight else {
+                    return ArbitrateOutcome::Pass;
+                };
+                let ready = state.groups.iter().any(|group| {
+                    group.source == highlight.source && group.status == MenuGroupStatus::Ready
+                });
+                if !ready {
+                    return ArbitrateOutcome::Consumed;
+                }
+                self.pick(&highlight.source, highlight.index, PickAction::Pick);
+                ArbitrateOutcome::PickHighlighted
+            }
+            ArbitrateKey::Tab => {
+                let Some(highlight) = state.highlight else {
+                    return ArbitrateOutcome::Pass;
+                };
+                let Some(group) = state
+                    .groups
+                    .iter()
+                    .find(|group| group.source == highlight.source)
+                else {
+                    return ArbitrateOutcome::Pass;
+                };
+                if group.status != MenuGroupStatus::Ready {
+                    return ArbitrateOutcome::Consumed;
+                }
+                let Some(item) = group.items.get(highlight.index) else {
+                    return ArbitrateOutcome::Pass;
+                };
+                if item.drill {
+                    self.pick(&highlight.source, highlight.index, PickAction::Drill);
+                    ArbitrateOutcome::Consumed
+                } else {
+                    self.pick(&highlight.source, highlight.index, PickAction::Pick);
+                    ArbitrateOutcome::PickHighlighted
+                }
+            }
+        }
+    }
+
+    /// Space adjudication over the just-completed leading token.
+    pub fn on_space(&self) -> bool {
+        let hit = self.inner.borrow().hit.clone();
+        let Some(hit) = hit.filter(|hit| hit.position == TriggerPosition::Leading) else {
+            return false;
+        };
+        if self.inner.borrow().disposed {
+            return false;
+        }
+        let token = format!("{}{}", hit.trigger.as_char(), hit.query);
+        let session = self.inner.borrow().session.clone();
+        for source in self.inner.borrow().roster.sources(hit.trigger) {
+            let Some(outcome) = source.match_space(&session, &token) else {
+                continue;
+            };
+            if outcome == PickOutcome::Handled {
+                return true;
+            }
+            return self.execute(&outcome, &hit.span);
+        }
+        false
+    }
+
+    /// Serialize one reference occurrence through its owner codec.
+    pub async fn serialize_reference(
+        &self,
+        source_name: &str,
+        reference: &str,
+    ) -> Result<String, String> {
+        let owner = self
+            .inner
+            .borrow()
+            .roster
+            .all()
+            .into_iter()
+            .find(|source| source.name() == source_name);
+        let Some(owner) = owner else {
+            return Err(format!(
+                "slash: no serializer for reference source \"{source_name}\""
+            ));
+        };
+        owner
+            .serialize_reference(reference)
+            .await?
+            .ok_or_else(|| format!("slash: no serializer for reference source \"{source_name}\""))
+    }
+
+    /// Route a chip or editable reference token to its preview owner.
+    pub fn open_reference(&self, source_name: Option<&str>, reference: &ReferencePreview) -> bool {
+        if self.inner.borrow().disposed {
+            return false;
+        }
+        let session = self.inner.borrow().session.clone();
+        for owner in self.inner.borrow().roster.all() {
+            let matches = match source_name {
+                None => {
+                    reference.reference.starts_with(owner.trigger().as_char())
+                        && owner.lexicon(&session).is_some_and(|roll| {
+                            roll.iter().any(|name| reference.reference[1..] == *name)
+                        })
+                }
+                Some(name) => owner.name() == name,
+            };
+            if matches && owner.open_reference(&session, reference) {
+                self.dismiss();
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Enter-time adjudication in registration order.
+    pub async fn adjudicate(
+        &self,
+        line: &str,
+        envelope: SubmitEnvelope,
+    ) -> Result<Option<PickOutcome>, String> {
+        let session = self.inner.borrow().session.clone();
+        for source in self.inner.borrow().roster.all() {
+            if !line.starts_with(source.trigger().as_char()) {
+                continue;
+            }
+            if let Some(outcome) = source.match_enter(&session, line, envelope).await? {
+                return Ok(Some(outcome));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Resolve the restore-time claim a persisted command chip names.
+    pub async fn resolve_claim(&self, token: &str) -> Result<Option<CommandClaim>, String> {
+        let session = self.inner.borrow().session.clone();
+        for source in self.inner.borrow().roster.all() {
+            if !token.starts_with(source.trigger().as_char()) {
+                continue;
+            }
+            if let Some(claim) = source.match_claim(&session, token).await? {
+                return Ok(Some(claim));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Drop the menu group and lexicon contribution of a disposed source.
+    pub fn source_removed(&self, source: Rc<dyn InputTriggerSource>) {
+        let state = self.inner.borrow().menu.snapshot();
+        if state.open
+            && state
+                .hit
+                .as_ref()
+                .is_some_and(|hit| hit.trigger == source.trigger())
+        {
+            self.reduce(MenuEvent::SourceFailed {
+                generation: state.generation,
+                source: source.name().to_string(),
+            });
+        }
+        let key = (source.trigger(), source.name().to_string());
+        if let Some(off) = self.inner.borrow_mut().lexicon_offs.remove(&key) {
+            off();
+        }
+        self.refresh_lexicon();
+    }
+
+    /// Admit a source registered after controller birth.
+    pub fn source_added(&self, source: Rc<dyn InputTriggerSource>) {
+        let session = self.inner.borrow().session.clone();
+        source.warm(&session);
+        self.watch_lexicon(source);
+        self.refresh_lexicon();
+    }
+
+    /// External dismiss (for example pointer outside composer).
+    pub fn dismiss(&self) {
+        if self.inner.borrow().disposed {
+            return;
+        }
+        self.remember_dismissed();
+        self.stop_fetch();
+        self.reduce(MenuEvent::Close);
+    }
+
+    /// Re-fetch the currently open menu without changing hit or visible rows.
+    pub fn refresh_open_menu(&self) {
+        if self.inner.borrow().disposed || !self.inner.borrow().menu.snapshot().open {
+            return;
+        }
+        let Some(hit) = self.inner.borrow().hit.clone() else {
+            return;
+        };
+        let launched = self.inner.borrow().launcher.snapshot();
+        let roster = self
+            .inner
+            .borrow()
+            .roster
+            .sources(hit.trigger)
+            .into_iter()
+            .filter(|source| launched.as_ref().is_none_or(|name| source.name() == name))
+            .collect::<Vec<_>>();
+        if !roster.is_empty() {
+            self.fetch_candidates(hit, roster);
+        }
+    }
+
+    /// Scope teardown: close, abort, unsubscribe.
+    pub fn dispose(&self) {
+        self.stop_fetch();
+        self.reduce(MenuEvent::Close);
+        let mut inner = self.inner.borrow_mut();
+        inner.disposed = true;
+        inner.hit = None;
+        for (_, off) in std::mem::take(&mut inner.lexicon_offs) {
+            off();
+        }
+    }
+
+    fn execute(&self, outcome: &PickOutcome, span: &TokenSpan) -> bool {
+        let mutations = self.inner.borrow().mutations.clone();
+        match outcome {
+            PickOutcome::Claim(claim) => mutations.begin_command(claim, span),
+            PickOutcome::Insert(reference) => mutations.insert_reference(reference, span),
+            PickOutcome::Text {
+                text,
+                continue_completion,
+            } => mutations.insert_text(text, span, *continue_completion),
+            PickOutcome::Handled => false,
+        }
+    }
+
+    fn refresh_lexicon(&self) {
+        let (session, sources, store) = {
+            let inner = self.inner.borrow();
+            (
+                inner.session.clone(),
+                inner.roster.all(),
+                inner.lexicon.clone(),
+            )
+        };
+        let mut rolls = BTreeMap::<TriggerChar, Vec<String>>::new();
+        for source in sources {
+            if let Some(names) = source.lexicon(&session) {
+                rolls.entry(source.trigger()).or_default().extend(names);
+            }
+        }
+        store.set(rolls);
+    }
+
+    fn watch_lexicon(&self, source: Rc<dyn InputTriggerSource>) {
+        let session = self.inner.borrow().session.clone();
+        let weak = Rc::downgrade(&self.inner);
+        let trigger = source.trigger();
+        let listener = Rc::new(move || {
+            let Some(inner) = weak.upgrade() else { return };
+            let controller = InputTriggerController { inner };
+            controller.refresh_lexicon();
+            let hit = controller.inner.borrow().hit.clone();
+            if let Some(hit) = hit.filter(|hit| {
+                hit.trigger == trigger && controller.inner.borrow().menu.snapshot().open
+            }) {
+                let roster = controller.inner.borrow().roster.sources(hit.trigger);
+                controller.fetch_candidates(hit, roster);
+            }
+        });
+        if let Some(off) = source.subscribe_lexicon(&session, listener) {
+            self.inner
+                .borrow_mut()
+                .lexicon_offs
+                .insert((source.trigger(), source.name().to_string()), off);
+        }
+    }
+
+    fn fetch_candidates(&self, hit: TriggerHit, roster: Vec<Rc<dyn InputTriggerSource>>) {
+        self.stop_fetch();
+        let generation = self.inner.borrow().menu.snapshot().generation;
+        let mut handles = Vec::new();
+        for source in roster {
+            let (handle, registration) = futures::future::AbortHandle::new_pair();
+            handles.push(handle);
+            let session = self.inner.borrow().session.clone();
+            let request = CandidateRequest {
+                query: hit.query.clone(),
+                quoted: hit.quoted,
+                position: hit.position,
+                drilled: self.inner.borrow().drilled,
+            };
+            let weak = Rc::downgrade(&self.inner);
+            let source_name = source.name().to_string();
+            let future = async move {
+                let result = futures::future::Abortable::new(
+                    source.candidates(&session, &request),
+                    registration,
+                )
+                .await;
+                let Some(inner) = weak.upgrade() else { return };
+                let controller = InputTriggerController { inner };
+                match result {
+                    Ok(Ok(items)) => controller.reduce(MenuEvent::SourceSettled {
+                        generation,
+                        source: source_name,
+                        items,
+                    }),
+                    Ok(Err(_)) => controller.reduce(MenuEvent::SourceFailed {
+                        generation,
+                        source: source_name,
+                    }),
+                    Err(_) => {}
+                }
+            };
+            let spawner = self.inner.borrow().spawner.clone();
+            spawner(Box::pin(future));
+        }
+        self.inner.borrow_mut().fetch = handles;
+    }
+
+    fn stop_fetch(&self) {
+        for handle in std::mem::take(&mut self.inner.borrow_mut().fetch) {
+            handle.abort();
+        }
+    }
+
+    fn settle(
+        &self,
+        source: Rc<dyn InputTriggerSource>,
+        candidate: InputTriggerCandidate,
+        hit: TriggerHit,
+        action: PickAction,
+    ) {
+        let outcome = source.on_pick(&InputTriggerPick {
+            candidate,
+            session: self.inner.borrow().session.clone(),
+            position: hit.position,
+            via: PickVia::Menu,
+            action,
+            span: hit.span.clone(),
+        });
+        self.stop_fetch();
+        if action == PickAction::Pick {
+            self.remember_dismissed();
+        }
+        self.reduce(MenuEvent::Close);
+        self.inner.borrow_mut().drilled = action == PickAction::Drill;
+        let executed = outcome
+            .as_ref()
+            .is_some_and(|outcome| self.execute(outcome, &hit.span));
+        if !executed {
+            self.inner.borrow_mut().drilled = false;
+        }
+    }
+
+    fn refresh_headers(&self, hit: &TriggerHit, roster: &[Rc<dyn InputTriggerSource>]) {
+        let session = self.inner.borrow().session.clone();
+        let mut crumbs = BTreeMap::new();
+        for source in roster {
+            if let Some(published) = source.header(
+                &session,
+                &HeaderRequest {
+                    query: hit.query.clone(),
+                    quoted: hit.quoted,
+                    drilled: self.inner.borrow().drilled,
+                },
+            ) {
+                if !published.is_empty() {
+                    crumbs.insert(source.name().to_string(), published);
+                }
+            }
+        }
+        let store = self.inner.borrow().headers.clone();
+        if !(store.snapshot().is_empty() && crumbs.is_empty()) {
+            store.set(crumbs);
+        }
+    }
+
+    fn remember_dismissed(&self) {
+        let hit = self.inner.borrow().hit.clone();
+        self.inner.borrow_mut().dismissed = hit.map(|hit| DismissedHit {
+            trigger: hit.trigger,
+            query: hit.query,
+            quoted: hit.quoted,
+            start: hit.span.start,
+            end: hit.span.end,
+        });
+    }
+
+    fn clear_launcher(&self) {
+        let launcher = self.inner.borrow().launcher.clone();
+        if launcher.snapshot().is_some() {
+            launcher.set(None);
+        }
+    }
+
+    fn reduce(&self, event: MenuEvent) {
+        let (menu, launcher, headers) = {
+            let inner = self.inner.borrow();
+            (
+                inner.menu.clone(),
+                inner.launcher.clone(),
+                inner.headers.clone(),
+            )
+        };
+        let next = menu_reduce(&menu.snapshot(), event);
+        menu.set(next.clone());
+        if next.open {
+            return;
+        }
+        if launcher.snapshot().is_some() {
+            launcher.set(None);
+        }
+        self.inner.borrow_mut().drilled = false;
+        if !headers.snapshot().is_empty() {
+            headers.set(BTreeMap::new());
+        }
     }
 }
 
@@ -1103,5 +2018,170 @@ mod tests {
             items: vec![item("goal")],
         }];
         assert!(exact_match(&groups, "command", "goal").is_none());
+    }
+
+    struct TestSource {
+        requests: Rc<std::cell::RefCell<Vec<CandidateRequest>>>,
+        picked: Rc<std::cell::RefCell<Vec<String>>>,
+    }
+
+    #[async_trait(?Send)]
+    impl InputTriggerSource for TestSource {
+        fn trigger(&self) -> TriggerChar {
+            TriggerChar::Slash
+        }
+
+        fn name(&self) -> &str {
+            "command"
+        }
+
+        async fn candidates(
+            &self,
+            _session: &ClientSessionContext,
+            request: &CandidateRequest,
+        ) -> Result<Vec<InputTriggerCandidate>, String> {
+            self.requests.borrow_mut().push(request.clone());
+            Ok(vec![InputTriggerCandidate::new(format!(
+                "{}x",
+                request.query
+            ))])
+        }
+
+        fn on_pick(&self, pick: &InputTriggerPick) -> Option<PickOutcome> {
+            self.picked.borrow_mut().push(pick.candidate.name.clone());
+            Some(PickOutcome::Text {
+                text: pick.candidate.name.clone(),
+                continue_completion: false,
+            })
+        }
+
+        fn lexicon(&self, _session: &ClientSessionContext) -> Option<Vec<String>> {
+            Some(vec!["goal".into()])
+        }
+    }
+
+    #[derive(Default)]
+    struct TestMutations {
+        text: Rc<std::cell::RefCell<Vec<(String, usize, usize)>>>,
+    }
+
+    impl InputMutationSink for TestMutations {
+        fn begin_command(&self, _claim: &CommandClaim, _span: &TokenSpan) -> bool {
+            false
+        }
+
+        fn insert_text(&self, text: &str, span: &TokenSpan, _continue_completion: bool) -> bool {
+            self.text
+                .borrow_mut()
+                .push((text.to_string(), span.start, span.end));
+            true
+        }
+
+        fn insert_reference(&self, _reference: &ReferenceInsert, _span: &TokenSpan) -> bool {
+            false
+        }
+    }
+
+    struct ControllerFixture {
+        controller: InputTriggerController,
+        tasks:
+            Rc<std::cell::RefCell<std::collections::VecDeque<Pin<Box<dyn Future<Output = ()>>>>>>,
+        requests: Rc<std::cell::RefCell<Vec<CandidateRequest>>>,
+        picked: Rc<std::cell::RefCell<Vec<String>>>,
+        inserted: Rc<std::cell::RefCell<Vec<(String, usize, usize)>>>,
+    }
+
+    fn controller_fixture() -> ControllerFixture {
+        let requests = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let picked = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let inserted = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let registry = InputTriggerRegistryHandle::default();
+        registry
+            .register(Rc::new(TestSource {
+                requests: requests.clone(),
+                picked: picked.clone(),
+            }))
+            .unwrap();
+        let tasks: Rc<
+            std::cell::RefCell<std::collections::VecDeque<Pin<Box<dyn Future<Output = ()>>>>>,
+        > = Rc::new(std::cell::RefCell::new(std::collections::VecDeque::new()));
+        let spawn_tasks = tasks.clone();
+        let spawner: SpawnLocal = Rc::new(move |future| spawn_tasks.borrow_mut().push_back(future));
+        let mutations = Rc::new(TestMutations {
+            text: inserted.clone(),
+        });
+        ControllerFixture {
+            controller: InputTriggerController::new("s1", registry, mutations, spawner),
+            tasks,
+            requests,
+            picked,
+            inserted,
+        }
+    }
+
+    impl ControllerFixture {
+        fn flush(&self) {
+            loop {
+                let task = self.tasks.borrow_mut().pop_front();
+                let Some(task) = task else { break };
+                futures::executor::block_on(task);
+            }
+        }
+    }
+
+    #[test]
+    fn controller_fetches_arbitrates_and_dismisses_same_token() {
+        let fixture = controller_fixture();
+        fixture.controller.track("/go", 3, PLAIN, 9);
+        fixture.flush();
+        let state = fixture.controller.menu().snapshot();
+        assert!(state.open);
+        assert_eq!(state.groups[0].items[0].name, "gox");
+        assert_eq!(state.highlight.as_ref().unwrap().index, 0);
+        assert_eq!(fixture.requests.borrow()[0].query, "go");
+        assert_eq!(
+            fixture.requests.borrow()[0].position,
+            TriggerPosition::Leading
+        );
+        assert_eq!(
+            fixture.controller.lexicon_store().snapshot()[&TriggerChar::Slash],
+            vec!["goal"]
+        );
+        assert_eq!(
+            fixture.controller.arbitrate(ArbitrateKey::Enter, false),
+            ArbitrateOutcome::PickHighlighted
+        );
+        assert_eq!(fixture.picked.borrow().as_slice(), &["gox"]);
+        assert_eq!(
+            fixture.inserted.borrow().as_slice(),
+            &[("gox".into(), 0, 3)]
+        );
+        assert!(!fixture.controller.menu().snapshot().open);
+        fixture.controller.track("/go", 3, PLAIN, 9);
+        assert!(!fixture.controller.menu().snapshot().open);
+        fixture.controller.track("/gox", 4, PLAIN, 10);
+        assert!(fixture.controller.menu().snapshot().open);
+    }
+
+    #[test]
+    fn launcher_survives_its_focus_retrack_once_then_normal_close() {
+        let fixture = controller_fixture();
+        let synthetic = TriggerHit {
+            trigger: TriggerChar::Slash,
+            query: String::new(),
+            quoted: false,
+            position: TriggerPosition::Leading,
+            span: TokenSpan {
+                start: 0,
+                end: 0,
+                draft_rev: 0,
+            },
+        };
+        fixture.controller.toggle_source("command", synthetic);
+        assert!(fixture.controller.menu().snapshot().open);
+        fixture.controller.track("", 0, PLAIN, 1);
+        assert!(fixture.controller.menu().snapshot().open);
+        fixture.controller.track("", 0, PLAIN, 1);
+        assert!(!fixture.controller.menu().snapshot().open);
     }
 }
