@@ -3,7 +3,7 @@
 //! This is the behavioral substrate needed by the Desktop-owned keybinding persistence
 //! seam. It intentionally has no UI or browser dependency.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use dsh_prelude::{
     anyhow::{Result, anyhow, bail},
@@ -249,6 +249,154 @@ pub fn parse_binding(value: &Value) -> Result<Option<ShortcutBinding>> {
     };
     normalize_binding(&binding, ShortcutDevicePlatform::Windows)?;
     Ok(Some(binding))
+}
+
+fn valid_shortcut_command_id(id: &str) -> bool {
+    let mut segments = id.split('.');
+    let Some(first) = segments.next() else {
+        return false;
+    };
+    fn segment(segment: &str, first_lowercase: bool) -> bool {
+        let mut chars = segment.chars();
+        let Some(first) = chars.next() else {
+            return false;
+        };
+        let valid_first = if first_lowercase {
+            first.is_ascii_lowercase()
+        } else {
+            first.is_ascii_alphabetic()
+        };
+        valid_first && chars.all(|character| character.is_ascii_alphanumeric() || character == '-')
+    }
+    segment(first, true) && id.contains('.') && segments.all(|part| segment(part, false))
+}
+
+/// Validate one untrusted preference edit at the Desktop IPC boundary.
+pub fn parse_shortcut_edit(value: &Value) -> Result<ShortcutEdit> {
+    let object = value
+        .as_object()
+        .ok_or_else(|| anyhow!("Invalid shortcut edit"))?;
+    if object.len() == 1 && object.get("type").and_then(Value::as_str) == Some("reset-all") {
+        return Ok(ShortcutEdit::ResetAll);
+    }
+    let id = object
+        .get("id")
+        .and_then(Value::as_str)
+        .filter(|id| valid_shortcut_command_id(id))
+        .ok_or_else(|| anyhow!("Invalid shortcut command"))?;
+    match (object.get("type").and_then(Value::as_str), object.len()) {
+        (Some("reset"), 2) if object.contains_key("id") => {
+            Ok(ShortcutEdit::Reset { id: id.to_owned() })
+        }
+        (Some("set"), 3) if object.contains_key("id") && object.contains_key("binding") => {
+            Ok(ShortcutEdit::Set {
+                id: id.to_owned(),
+                binding: parse_binding(&object["binding"])?,
+            })
+        }
+        _ => bail!("Invalid shortcut edit"),
+    }
+}
+
+/// Validate the trusted product's serializable command catalog at IPC ingress.
+/// Duplicate IDs, unknown fields, malformed fixed reservations, reserved combinations,
+/// and overlapping defaults are rejected before any registration becomes active.
+pub fn parse_shortcut_definitions(value: &Value) -> Result<Vec<ShortcutDefinition>> {
+    let entries = value
+        .as_array()
+        .ok_or_else(|| anyhow!("Invalid shortcut catalog"))?;
+    let mut ids = HashSet::new();
+    let mut definitions = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let object = entry
+            .as_object()
+            .ok_or_else(|| anyhow!("Invalid shortcut definition"))?;
+        if object
+            .keys()
+            .any(|key| key != "id" && key != "defaults" && key != "fixed")
+        {
+            bail!("Invalid shortcut definition");
+        }
+        let id = object
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| valid_shortcut_command_id(id))
+            .ok_or_else(|| anyhow!("Invalid shortcut definition"))?;
+        if !ids.insert(id.to_owned()) {
+            bail!("Invalid shortcut definition");
+        }
+        let defaults_object = object
+            .get("defaults")
+            .and_then(Value::as_object)
+            .ok_or_else(|| anyhow!("Invalid shortcut definition"))?;
+        let mut defaults = BTreeMap::new();
+        for (profile, candidate) in defaults_object {
+            if !matches!(
+                profile.as_str(),
+                "desktop:macos"
+                    | "desktop:windows"
+                    | "desktop:linux"
+                    | "web:macos"
+                    | "web:windows"
+                    | "web:linux"
+            ) {
+                bail!("Invalid shortcut profile");
+            }
+            let Some(binding) = parse_binding(candidate)? else {
+                bail!("Invalid shortcut default");
+            };
+            defaults.insert(profile.clone(), binding);
+        }
+        let fixed = if object.contains_key("fixed") {
+            let values = object["fixed"]
+                .as_array()
+                .filter(|values| !values.is_empty())
+                .ok_or_else(|| anyhow!("Invalid fixed shortcut definition"))?;
+            if !defaults.is_empty() {
+                bail!("Invalid fixed shortcut definition");
+            }
+            let mut bindings = Vec::with_capacity(values.len());
+            for value in values {
+                let Some(binding) = parse_binding(value)? else {
+                    bail!("Invalid fixed shortcut binding");
+                };
+                bindings.push(binding);
+            }
+            Some(bindings)
+        } else {
+            None
+        };
+        definitions.push(ShortcutDefinition {
+            id: id.to_owned(),
+            defaults,
+            fixed,
+        });
+    }
+    for runtime in [ShortcutRuntime::Desktop, ShortcutRuntime::Web] {
+        for platform in [
+            ShortcutDevicePlatform::Macos,
+            ShortcutDevicePlatform::Windows,
+            ShortcutDevicePlatform::Linux,
+        ] {
+            let mut bindings: Vec<NormalizedBinding> = Vec::new();
+            let profile = shortcut_profile(runtime, platform);
+            for entry in &definitions {
+                let Some(binding) = entry.defaults.get(&profile) else {
+                    continue;
+                };
+                let normalized = normalize_binding(binding, platform)?;
+                if bindings
+                    .iter()
+                    .any(|other| overlapping_bindings(other, &normalized))
+                    || binding_issue(&normalized, runtime, platform).is_some()
+                {
+                    bail!("Conflicting or reserved shortcut default");
+                }
+                bindings.push(normalized);
+            }
+        }
+    }
+    Ok(definitions)
 }
 
 /// Overrides are platform-local; absent commands inherit defaults and null explicitly unbinds.
@@ -786,6 +934,7 @@ pub fn edit_shortcut_document(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_prelude::serde_json::json;
 
     fn binding(code: &str, modifiers: &[ShortcutModifier]) -> ShortcutBinding {
         ShortcutBinding {
@@ -793,6 +942,33 @@ mod tests {
             second_code: None,
             modifiers: modifiers.to_vec(),
         }
+    }
+
+    #[test]
+    fn catalog_validation_rejects_overlap_and_malformed_fixed_reservations() {
+        let overlapping = json!([
+            {"id":"test.one","defaults":{"desktop:windows":{"code":"KeyA","modifiers":["primary"]}}},
+            {"id":"test.two","defaults":{"desktop:windows":{"code":"KeyA","secondCode":"KeyB","modifiers":["control"]}}}
+        ]);
+        assert!(parse_shortcut_definitions(&overlapping).is_err());
+        for fixed in [
+            json!([]),
+            json!(null),
+            json!([null]),
+            json!([{"code":"MetaLeft","modifiers":[]}]),
+            json!([{"code":"Escape","modifiers":[],"extra":true}]),
+        ] {
+            let catalog = json!([{"id":"test.one","defaults":{},"fixed":fixed}]);
+            assert!(parse_shortcut_definitions(&catalog).is_err());
+        }
+        let valid =
+            json!([{"id":"menu.dismiss","defaults":{},"fixed":[{"code":"Escape","modifiers":[]}]}]);
+        assert_eq!(parse_shortcut_definitions(&valid).unwrap().len(), 1);
+        assert_eq!(
+            parse_shortcut_edit(&json!({"type":"reset-all"})).unwrap(),
+            ShortcutEdit::ResetAll
+        );
+        assert!(parse_shortcut_edit(&json!({"type":"reset","id":"bad"})).is_err());
     }
 
     #[test]
