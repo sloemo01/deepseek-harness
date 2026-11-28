@@ -5517,6 +5517,7 @@ dependencies = [
  "async-trait",
  "dsh-cordis",
  "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
  "dsh-session-session-format",
  "dsh-session-session-format-catalog",

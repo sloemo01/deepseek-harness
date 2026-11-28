@@ -10,6 +10,7 @@ async-trait = { workspace = true }
 zstd = "0.13"
 dsh-core = { path = "../../core" }
 dsh-cordis = { path = "../../cordis" }
+dsh-llm-llm = { path = "../../llm/llm" }
 dsh-prelude = { path = "../../prelude" }
 dsh-session-session-format = { path = "../session-format" }
 dsh-session-session-format-catalog = { path = "../session-format-catalog" }

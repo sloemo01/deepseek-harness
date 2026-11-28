@@ -13,7 +13,12 @@ use crate::units::u020c::cancellation::CancellationToken;
 use crate::units::u020c::sha256::sha256_hex;
 use crate::units::u020c::zstd::{create_zstd_frame_decoder, scan_zstd_frames};
 use dsh_core::ids::{MAX_SAFE_INTEGER, SessionId};
+use dsh_llm_llm::units::u085a::{AssistantStreamRecord, BlockAssembler, expand_assistant_stream};
 use dsh_session_session_format::SessionFormatRecovery;
+use dsh_session_session_format_catalog::units::u030c::{
+    current::validate_installed_current_session_artifact,
+    format::SessionFormatArtifact as InstalledSessionFormatArtifact,
+};
 use dsh_session_session_persistence::{
     SessionLocation, SessionPersistenceError, assert_stored_id, validate_stored_events,
 };
@@ -218,6 +223,251 @@ fn assert_independent_header_frame(plaintext: &[u8]) -> Result<(), SessionPersis
     Ok(())
 }
 
+fn safe_integer(value: &serde_json::Value) -> Option<i64> {
+    if let Some(value) = value.as_i64() {
+        return (value.unsigned_abs() <= MAX_SAFE_INTEGER).then_some(value);
+    }
+    if let Some(value) = value.as_u64() {
+        return i64::try_from(value)
+            .ok()
+            .filter(|value| value.unsigned_abs() <= MAX_SAFE_INTEGER);
+    }
+    value.as_f64().and_then(|value| {
+        (value.fract() == 0.0 && value.abs() <= MAX_SAFE_INTEGER as f64).then_some(value as i64)
+    })
+}
+
+fn exact_record_keys(
+    record: &serde_json::Map<String, serde_json::Value>,
+    keys: &[&str],
+    label: &str,
+) -> Result<(), String> {
+    if record.len() != keys.len() || !keys.iter().all(|key| record.contains_key(*key)) {
+        return Err(format!(
+            "{label} Assistant stream record must contain exactly {}",
+            keys.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+fn string_array(value: Option<&serde_json::Value>, label: &str) -> Result<usize, String> {
+    let Some(items) = value.and_then(serde_json::Value::as_array) else {
+        return Err(format!("{label} must be a string array"));
+    };
+    if items.iter().any(|item| !item.is_string()) {
+        return Err(format!("{label} must be a string array"));
+    }
+    Ok(items.len())
+}
+
+fn validate_stream_run(
+    record: &serde_json::Map<String, serde_json::Value>,
+    members: usize,
+    label: &str,
+) -> Result<(), String> {
+    let Some(time0) = record.get("time0").and_then(safe_integer) else {
+        return Err("Assistant stream time must be a safe integer".into());
+    };
+    match record.get("index").and_then(safe_integer) {
+        Some(index) if index >= 0 => {}
+        _ => return Err(format!("{label} index must be a non-negative safe integer")),
+    }
+    let Some(dt) = record.get("dt").and_then(serde_json::Value::as_array) else {
+        return Err(format!("{label} dt must contain safe integers"));
+    };
+    if dt.iter().any(|gap| safe_integer(gap).is_none()) {
+        return Err(format!("{label} dt must contain safe integers"));
+    }
+    if dt.len() + 1 != members {
+        return Err(format!(
+            "{label} dt length must be one less than its members"
+        ));
+    }
+    let mut time = time0;
+    for gap in dt {
+        let gap = safe_integer(gap).expect("validated above");
+        time = time
+            .checked_add(gap)
+            .filter(|time| time.unsigned_abs() <= MAX_SAFE_INTEGER)
+            .ok_or_else(|| format!("{label} member times must stay safe integers"))?;
+    }
+    Ok(())
+}
+
+fn validate_assistant_stream_record(value: &serde_json::Value) -> Result<(), String> {
+    let Some(record) = value.as_object() else {
+        return Err("Assistant stream record must be an object".into());
+    };
+    match record.get("type").and_then(serde_json::Value::as_str) {
+        Some(kind @ ("text-chunks" | "reasoning-chunks")) => {
+            exact_record_keys(record, &["type", "time0", "index", "dt", "texts"], kind)?;
+            let members = string_array(record.get("texts"), &format!("{kind} texts"))?;
+            if members == 0 {
+                return Err(format!("{kind} texts must be non-empty"));
+            }
+            validate_stream_run(record, members, kind)
+        }
+        Some("tool-call-chunks") => {
+            let keys: &[&str] = if record.contains_key("name") {
+                &["type", "time0", "index", "dt", "id", "name", "args"]
+            } else {
+                &["type", "time0", "index", "dt", "id", "args"]
+            };
+            exact_record_keys(record, keys, "tool-call-chunks")?;
+            let members = string_array(record.get("args"), "tool-call-chunks args")?;
+            if members == 0 {
+                return Err("tool-call-chunks args must be non-empty".into());
+            }
+            if record
+                .get("id")
+                .and_then(serde_json::Value::as_str)
+                .is_none_or(str::is_empty)
+            {
+                return Err("tool-call-chunks id must be a non-empty string".into());
+            }
+            if record
+                .get("name")
+                .is_some_and(|name| name.as_str().is_none_or(str::is_empty))
+            {
+                return Err("tool-call-chunks name must be a non-empty string".into());
+            }
+            validate_stream_run(record, members, "tool-call-chunks")
+        }
+        Some("chunk") => {
+            exact_record_keys(record, &["type", "time", "chunk"], "chunk")?;
+            if record.get("time").and_then(safe_integer).is_none() {
+                return Err("Assistant stream time must be a safe integer".into());
+            }
+            if !record
+                .get("chunk")
+                .is_some_and(serde_json::Value::is_object)
+            {
+                return Err("Assistant stream raw chunk must be a lossless JSON object".into());
+            }
+            Ok(())
+        }
+        other => Err(format!(
+            "Unsupported Assistant stream record {}",
+            serde_json::to_string(&other.unwrap_or("<missing>")).unwrap_or_default()
+        )),
+    }
+}
+
+fn validated_assistant_stream(
+    value: &serde_json::Value,
+) -> Result<Vec<AssistantStreamRecord>, String> {
+    let Some(records) = value.as_array() else {
+        return Err("Assistant stream must be an array".into());
+    };
+    for record in records {
+        validate_assistant_stream_record(record)?;
+    }
+    records
+        .iter()
+        .map(AssistantStreamRecord::deserialize)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| error.to_string())
+}
+
+fn optional_json_equal(
+    actual: Option<&serde_json::Value>,
+    expected: Option<serde_json::Value>,
+) -> bool {
+    match (actual, expected) {
+        (None, None) => true,
+        (Some(actual), Some(expected)) => actual == &expected,
+        _ => false,
+    }
+}
+
+/// Fully replay embedded streams only inside isolated current-generation verification.
+fn assert_current_assistant_streams(
+    events: &[dsh_core::events::EventEnvelope],
+) -> Result<(), MigrationVerificationError> {
+    for (index, event) in events.iter().enumerate() {
+        if event.kind != "assistant/message" && event.kind != "assistant/attempt" {
+            continue;
+        }
+        let invalid = |reason: String| {
+            MigrationVerificationError::new(format!(
+                "seed {} at index {index} has an invalid embedded stream: {reason}",
+                event.kind
+            ))
+        };
+        let stream_value = event
+            .data
+            .get("stream")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        let stream = validated_assistant_stream(&stream_value).map_err(invalid)?;
+        let timed = expand_assistant_stream(&stream).map_err(invalid)?;
+        let mut assembler = BlockAssembler::new();
+        for member in &timed {
+            assembler.push(&member.chunk);
+        }
+        if event.kind == "assistant/attempt" || timed.is_empty() {
+            continue;
+        }
+        let interrupted = event.data.get("interrupted") == Some(&serde_json::Value::Bool(true));
+        let content = if interrupted {
+            assembler.interrupted_blocks()
+        } else {
+            assembler.try_blocks().map_err(invalid)?
+        };
+        let content = serde_json::to_value(content).map_err(|error| invalid(error.to_string()))?;
+        let message = event
+            .data
+            .get("message")
+            .and_then(serde_json::Value::as_object);
+        if message.and_then(|message| message.get("content")) != Some(&content) {
+            return Err(MigrationVerificationError::new(format!(
+                "seed assistant/message at index {index} content disagrees with its embedded stream"
+            )));
+        }
+        let usage = assembler
+            .usage()
+            .map(|usage| serde_json::to_value(usage).expect("usage serializes"));
+        if !optional_json_equal(event.data.get("usage"), usage) {
+            return Err(MigrationVerificationError::new(format!(
+                "seed assistant/message at index {index} usage disagrees with its embedded stream"
+            )));
+        }
+        let replay = assembler
+            .replay_state()
+            .map(|replay| serde_json::to_value(replay).expect("replay state serializes"));
+        let actual_replay = message
+            .and_then(|message| message.get("source"))
+            .and_then(serde_json::Value::as_object)
+            .and_then(|source| source.get("replayState"));
+        if !optional_json_equal(actual_replay, replay) {
+            return Err(MigrationVerificationError::new(format!(
+                "seed assistant/message at index {index} replay state disagrees with its embedded stream"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn validate_current_session_log(
+    generation: &crate::codec::SessionLogScan,
+) -> Result<(), MigrationVerificationError> {
+    let header = serde_json::to_value(&generation.meta)
+        .map_err(|error| MigrationVerificationError::new(error.to_string()))?;
+    let events = generation
+        .events
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|error| MigrationVerificationError::new(error.to_string()))?;
+    validate_installed_current_session_artifact(&InstalledSessionFormatArtifact {
+        header,
+        inherited_event_count: generation.inherited_event_count.get(),
+        events,
+    })
+    .map_err(|error| MigrationVerificationError::new(error.to_string()))
+}
+
 /// Decode one complete current generation in strict mode.
 pub fn decode_current_generation(
     bytes: &[u8],
@@ -324,11 +574,8 @@ pub fn verify_current_generation(
         )));
     }
 
-    // The TypeScript verifier additionally replays validateSessionLog with the
-    // current message projections and validates embedded assistant streams.
-    // Those projection APIs are not yet present in the native workspace; the
-    // checks above already enforce the complete physical/logical JSONL shape,
-    // fail-closed event vocabulary, id, and exact event count.
+    validate_current_session_log(&generation)?;
+    assert_current_assistant_streams(&generation.events)?;
     Ok(JsonlVerifiedGeneration {
         identity: after.into(),
         bytes: bytes.len() as u64,
@@ -556,6 +803,69 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(verified.digest.len(), 64);
+        let _ = std::fs::remove_file(path);
+    }
+
+    fn assistant_message_event(content: &str) -> EventEnvelope {
+        EventEnvelope {
+            kind: "assistant/message".into(),
+            seq: SessionSeq::try_from(0).unwrap(),
+            time: 1,
+            data: json!({
+                "turn": 0,
+                "step": 0,
+                "stream": [
+                    {"type":"chunk","time":1,"chunk":{"type":"block-start","index":0,"blockType":"text"}},
+                    {"type":"text-chunks","time0":2,"index":0,"dt":[1],"texts":["hel","lo"]},
+                    {"type":"chunk","time":4,"chunk":{"type":"usage","usage":{"inputTokens":2,"outputTokens":1}}},
+                    {"type":"chunk","time":5,"chunk":{"type":"finish","reason":{"kind":"stop"},"replayState":{"response":{"id":"response-1"}}}},
+                ],
+                "message": {
+                    "id": "assistant-1",
+                    "role": "assistant",
+                    "content": [{"type":"text","text":content}],
+                    "source": {
+                        "kind": "model",
+                        "provider": "test",
+                        "model": "test-model",
+                        "replayState": {"response":{"id":"response-1"}},
+                    },
+                },
+                "usage": {"inputTokens":2,"outputTokens":1},
+                "interrupted": false,
+            }),
+            ignorable: None,
+            surface_op: Some(json!("append")),
+            source_event_seqs: None,
+        }
+    }
+
+    fn write_assistant_generation(path: &Path, event: &EventEnvelope) {
+        let header = SessionHeader::new(SessionId::from("assistant-verify"), 1);
+        let mut bytes = encode_header_line(&header, None).unwrap().into_bytes();
+        bytes.push(b'\n');
+        bytes.extend_from_slice(encode_event_line(event).unwrap().as_bytes());
+        bytes.push(b'\n');
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    #[test]
+    fn verifier_replays_embedded_assistant_streams() {
+        let path = temp_path("assistant-stream");
+        write_assistant_generation(&path, &assistant_message_event("hello"));
+        verify_current_generation(&path, JsonlCompression::None, "assistant-verify", 1, None)
+            .unwrap();
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn verifier_refuses_assistant_content_stream_mismatch() {
+        let path = temp_path("assistant-stream-mismatch");
+        write_assistant_generation(&path, &assistant_message_event("wrong"));
+        let error =
+            verify_current_generation(&path, JsonlCompression::None, "assistant-verify", 1, None)
+                .unwrap_err();
+        assert!(error.message().contains("content disagrees"));
         let _ = std::fs::remove_file(path);
     }
 
