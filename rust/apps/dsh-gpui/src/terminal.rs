@@ -6,12 +6,15 @@
 //! view-state contract.
 
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::io::{Read, Write};
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::{
+    Arc, Condvar, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 use std::thread;
 
 pub const MAX_TERMINALS: usize = 8;
@@ -19,6 +22,9 @@ pub const MAX_INPUT_BYTES: usize = 64 * 1024;
 pub const MAX_COLS: u16 = 500;
 pub const MAX_ROWS: u16 = 200;
 pub const SCROLLBACK_ROWS: usize = 1000;
+pub const MAX_PENDING_EVENTS: usize = 128;
+pub const MAX_QUEUED_INPUT_BYTES: usize = 2 * 1024 * 1024;
+pub const TERMINAL_SHUTDOWN_TIMEOUT_MS: u64 = 5_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TerminalShell {
@@ -59,12 +65,81 @@ pub struct TerminalSnapshot {
     pub cursor_row: u16,
     pub cursor_col: u16,
     pub cursor_hidden: bool,
+    pub input_bytes: u64,
+    pub input_acknowledged_bytes: u64,
+    pub output_bytes: u64,
 }
 
 #[derive(Clone, Debug)]
 pub enum TerminalEvent {
     Output(String),
     State(String),
+}
+
+struct InputQueueState {
+    chunks: VecDeque<Vec<u8>>,
+    bytes: usize,
+    closed: bool,
+}
+
+struct InputQueue {
+    state: Mutex<InputQueueState>,
+    wake: Condvar,
+}
+
+impl InputQueue {
+    fn new() -> Self {
+        Self {
+            state: Mutex::new(InputQueueState {
+                chunks: VecDeque::new(),
+                bytes: 0,
+                closed: false,
+            }),
+            wake: Condvar::new(),
+        }
+    }
+
+    fn push(&self, data: &[u8]) -> Result<(), String> {
+        let mut state = self.state.lock().expect("terminal input queue");
+        if state.closed {
+            return Err("terminal input is closed".into());
+        }
+        if state.bytes + data.len() > MAX_QUEUED_INPUT_BYTES {
+            return Err("terminal input queue is full".into());
+        }
+        state.bytes += data.len();
+        state.chunks.push_back(data.to_vec());
+        drop(state);
+        self.wake.notify_one();
+        Ok(())
+    }
+
+    fn pop(&self) -> Option<Vec<u8>> {
+        let mut state = self.state.lock().expect("terminal input queue");
+        loop {
+            if let Some(chunk) = state.chunks.pop_front() {
+                state.bytes = state.bytes.saturating_sub(chunk.len());
+                return Some(chunk);
+            }
+            if state.closed {
+                return None;
+            }
+            state = self.wake.wait(state).expect("terminal input queue");
+        }
+    }
+
+    fn close(&self) {
+        let mut state = self.state.lock().expect("terminal input queue");
+        state.closed = true;
+        state.chunks.clear();
+        state.bytes = 0;
+        drop(state);
+        self.wake.notify_all();
+    }
+
+    fn is_closed(&self) -> bool {
+        self.state.lock().expect("terminal input queue").closed
+    }
 }
 
 struct SharedState {
@@ -77,6 +152,9 @@ struct SharedState {
     rows: u16,
     revision: u64,
     pid: Option<u32>,
+    input_bytes: u64,
+    input_acknowledged_bytes: u64,
+    output_bytes: u64,
 }
 
 struct TitleCallback {
@@ -93,8 +171,9 @@ impl vt100::Callbacks for TitleCallback {
 pub struct NativeTerminal {
     shared: Arc<Mutex<SharedState>>,
     master: Arc<Mutex<Box<dyn MasterPty>>>,
-    writer: Arc<Mutex<Box<dyn Write + Send>>>,
+    input_queue: Arc<InputQueue>,
     killer: Arc<Mutex<Box<dyn portable_pty::ChildKiller + Send + Sync>>>,
+    shutdown_started: AtomicBool,
     pub id: String,
     pub shell: TerminalShell,
     pub cwd: String,
@@ -113,7 +192,7 @@ impl NativeTerminal {
         cwd: PathBuf,
         cols: u16,
         rows: u16,
-        events: Sender<TerminalEvent>,
+        events: SyncSender<TerminalEvent>,
     ) -> Result<Self, String> {
         let size = PtySize {
             rows,
@@ -143,6 +222,7 @@ impl NativeTerminal {
         let writer = master
             .take_writer()
             .map_err(|error| format!("take PTY writer: {error}"))?;
+        let input_queue = Arc::new(InputQueue::new());
         let osc_title = Arc::new(Mutex::new(None));
         let rows_nz = NonZeroU16::new(rows.max(1)).expect("terminal rows");
         let cols_nz = NonZeroU16::new(cols.max(2)).expect("terminal cols");
@@ -164,6 +244,9 @@ impl NativeTerminal {
             rows,
             revision: 0,
             pid,
+            input_bytes: 0,
+            input_acknowledged_bytes: 0,
+            output_bytes: 0,
         }));
 
         {
@@ -191,15 +274,60 @@ impl NativeTerminal {
                                 {
                                     state.title = title.chars().take(120).collect();
                                 }
+                                state.output_bytes += count as u64;
                                 state.revision += 1;
                                 drop(state);
-                                let _ = events.send(TerminalEvent::Output(event_id.clone()));
+                                let _ = events.try_send(TerminalEvent::Output(event_id.clone()));
                             }
                             Err(_) => break,
                         }
                     }
                 })
                 .map_err(|error| format!("start PTY reader: {error}"))?;
+        }
+        let writer = Arc::new(Mutex::new(writer));
+        {
+            let writer_thread = writer.clone();
+            let writer_queue = input_queue.clone();
+            let writer_shared = shared.clone();
+            thread::Builder::new()
+                .name(format!("dsh-terminal-write-{id}"))
+                .spawn(move || {
+                    while let Some(chunk) = writer_queue.pop() {
+                        let mut offset = 0;
+                        while offset < chunk.len() && !writer_queue.is_closed() {
+                            let result = {
+                                let mut writer = writer_thread.lock().expect("terminal writer");
+                                writer.write(&chunk[offset..])
+                            };
+                            match result {
+                                Ok(0) => break,
+                                Ok(count) => offset += count,
+                                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+                                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                                    thread::sleep(std::time::Duration::from_millis(5));
+                                }
+                                Err(error) => {
+                                    let mut state = writer_shared.lock().expect("terminal state");
+                                    if state.error.is_none() {
+                                        state.error =
+                                            Some(format!("write terminal input: {error}"));
+                                    }
+                                    drop(state);
+                                    writer_queue.close();
+                                    break;
+                                }
+                            }
+                        }
+                        if offset == chunk.len() {
+                            writer_shared
+                                .lock()
+                                .expect("terminal state")
+                                .input_acknowledged_bytes += chunk.len() as u64;
+                        }
+                    }
+                })
+                .map_err(|error| format!("start PTY writer: {error}"))?;
         }
         {
             let shared = shared.clone();
@@ -222,7 +350,7 @@ impl NativeTerminal {
                     }
                     state.revision += 1;
                     drop(state);
-                    let _ = events.send(TerminalEvent::State(event_id));
+                    let _ = events.try_send(TerminalEvent::State(event_id));
                 })
                 .map_err(|error| format!("start PTY waiter: {error}"))?;
         }
@@ -230,8 +358,9 @@ impl NativeTerminal {
         Ok(Self {
             shared,
             master: Arc::new(Mutex::new(master)),
-            writer: Arc::new(Mutex::new(writer)),
+            input_queue,
             killer: Arc::new(Mutex::new(killer)),
+            shutdown_started: AtomicBool::new(false),
             id,
             shell,
             cwd: cwd.to_string_lossy().into_owned(),
@@ -258,6 +387,9 @@ impl NativeTerminal {
             cursor_row: state.parser.screen().cursor_position().0,
             cursor_col: state.parser.screen().cursor_position().1,
             cursor_hidden: state.parser.screen().hide_cursor(),
+            input_bytes: state.input_bytes,
+            input_acknowledged_bytes: state.input_acknowledged_bytes,
+            output_bytes: state.output_bytes,
         }
     }
 
@@ -274,11 +406,9 @@ impl NativeTerminal {
             // transition matters for agent terminals when the agent surface is
             // wired; this facade deliberately keeps the transition point here.
         }
-        let mut writer = self.writer.lock().expect("terminal writer");
-        writer
-            .write_all(data.as_bytes())
-            .and_then(|()| writer.flush())
-            .map_err(|error| error.to_string())
+        self.input_queue.push(data.as_bytes())?;
+        self.shared.lock().expect("terminal state").input_bytes += data.len() as u64;
+        Ok(())
     }
 
     pub fn resize(&self, cols: u16, rows: u16) -> Result<(), String> {
@@ -307,22 +437,153 @@ impl NativeTerminal {
     }
 
     pub fn close(&self) {
-        if let Ok(mut killer) = self.killer.lock() {
+        self.input_queue.close();
+        if self.shutdown_started.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let pid = self.shared.lock().expect("terminal state").pid;
+        let killer = self.killer.clone();
+        #[cfg(unix)]
+        if let Some(pid) = pid {
+            let descendants = descendant_pids(pid);
+            signal_tree(pid, &descendants, libc::SIGHUP);
+            if let Ok(mut killer) = killer.lock() {
+                let _ = killer.kill();
+            }
+            let killer = killer.clone();
+            let name = format!("dsh-terminal-reap-{}", self.id);
+            let _ = thread::Builder::new().name(name).spawn(move || {
+                escalate_owned_tree(pid, descendants, killer);
+            });
+            return;
+        }
+        #[cfg(windows)]
+        if let Some(pid) = pid {
+            if let Ok(mut killer) = killer.lock() {
+                let _ = killer.kill();
+            }
+            let _ = thread::Builder::new()
+                .name(format!("dsh-terminal-reap-{}", self.id))
+                .spawn(move || {
+                    thread::sleep(std::time::Duration::from_millis(
+                        TERMINAL_SHUTDOWN_TIMEOUT_MS,
+                    ));
+                    let _ = std::process::Command::new("taskkill")
+                        .args(["/PID", &pid.to_string(), "/T", "/F"])
+                        .stdout(std::process::Stdio::null())
+                        .stderr(std::process::Stdio::null())
+                        .status();
+                });
+            return;
+        }
+        if let Ok(mut killer) = killer.lock() {
             let _ = killer.kill();
         }
+    }
+}
+
+#[cfg(unix)]
+fn descendant_pids(root: u32) -> Vec<u32> {
+    fn walk(pid: u32, depth: usize, output: &mut Vec<u32>) {
+        if depth >= 16 {
+            return;
+        }
+        let Ok(result) = std::process::Command::new("pgrep")
+            .args(["-P", &pid.to_string()])
+            .output()
+        else {
+            return;
+        };
+        for line in String::from_utf8_lossy(&result.stdout).lines() {
+            let Ok(child) = line.trim().parse::<u32>() else {
+                continue;
+            };
+            if child == std::process::id() || output.contains(&child) {
+                continue;
+            }
+            walk(child, depth + 1, output);
+            output.push(child);
+        }
+    }
+    let mut output = Vec::new();
+    walk(root, 0, &mut output);
+    output
+}
+
+#[cfg(unix)]
+fn signal_tree(root: u32, descendants: &[u32], signal: i32) {
+    if root == 0 || root == std::process::id() {
+        return;
+    }
+    for pid in descendants {
+        if *pid != std::process::id() {
+            unsafe {
+                libc::kill(*pid as i32, signal);
+            }
+        }
+    }
+    unsafe {
+        libc::kill(-(root as i32), signal);
+        libc::kill(root as i32, signal);
+    }
+}
+
+#[cfg(unix)]
+fn process_tree_exists(root: u32, descendants: &[u32]) -> bool {
+    if descendants.iter().any(|pid| process_exists(*pid)) {
+        return true;
+    }
+    if process_exists(root) {
+        return true;
+    }
+    if root == 0 {
+        return false;
+    }
+    let result = unsafe { libc::kill(-(root as i32), 0) };
+    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+}
+
+#[cfg(unix)]
+fn process_exists(pid: u32) -> bool {
+    if pid == 0 {
+        return false;
+    }
+    let result = unsafe { libc::kill(pid as i32, 0) };
+    result == 0 || std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM)
+}
+
+#[cfg(unix)]
+fn escalate_owned_tree(
+    root: u32,
+    descendants: Vec<u32>,
+    killer: Arc<Mutex<Box<dyn portable_pty::ChildKiller + Send + Sync>>>,
+) {
+    let half = TERMINAL_SHUTDOWN_TIMEOUT_MS / 2;
+    thread::sleep(std::time::Duration::from_millis(half));
+    if process_tree_exists(root, &descendants) {
+        signal_tree(root, &descendants, libc::SIGTERM);
+        if let Ok(mut killer) = killer.lock() {
+            let _ = killer.kill();
+        }
+    }
+    thread::sleep(std::time::Duration::from_millis(
+        TERMINAL_SHUTDOWN_TIMEOUT_MS - half,
+    ));
+    if process_tree_exists(root, &descendants) {
+        signal_tree(root, &descendants, libc::SIGKILL);
     }
 }
 
 pub struct TerminalManager {
     terminals: BTreeMap<String, Arc<NativeTerminal>>,
     next: u64,
-    events_tx: Sender<TerminalEvent>,
+    events_tx: SyncSender<TerminalEvent>,
     events_rx: Receiver<TerminalEvent>,
 }
 
 impl Default for TerminalManager {
     fn default() -> Self {
-        let (events_tx, events_rx) = channel();
+        let (events_tx, events_rx) = sync_channel(MAX_PENDING_EVENTS);
         Self {
             terminals: BTreeMap::new(),
             next: 0,
@@ -380,6 +641,12 @@ impl TerminalManager {
         };
         terminal.close();
         true
+    }
+
+    pub fn close_all(&mut self) {
+        for (_, terminal) in std::mem::take(&mut self.terminals) {
+            terminal.close();
+        }
     }
 
     pub fn drain_events(&self) -> Vec<TerminalEvent> {
@@ -509,9 +776,80 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(25));
         }
         assert!(terminal.snapshot().screen.contains("__dsh_terminal_test__"));
+        assert!(
+            terminal.snapshot().input_bytes >= "printf '__dsh_terminal_test__\\n'\r".len() as u64
+        );
+        assert_eq!(
+            terminal.snapshot().input_acknowledged_bytes,
+            terminal.snapshot().input_bytes
+        );
+        assert!(terminal.snapshot().output_bytes > 0);
         terminal.resize(100, 30).expect("resize");
         let snapshot = terminal.snapshot();
         assert_eq!((snapshot.cols, snapshot.rows), (100, 30));
         assert!(manager.close(&id));
+    }
+
+    #[test]
+    fn uplink_queue_is_byte_bounded_and_close_cancels_pending_input() {
+        let queue = InputQueue::new();
+        queue
+            .push(&vec![b'x'; MAX_QUEUED_INPUT_BYTES])
+            .expect("fill uplink");
+        assert!(queue.push(b"y").is_err());
+        queue.close();
+        assert!(queue.pop().is_none());
+        assert!(queue.push(b"z").is_err());
+    }
+
+    #[test]
+    fn terminal_events_have_a_bounded_pending_queue() {
+        let manager = TerminalManager::default();
+        let mut accepted = 0;
+        for index in 0..(MAX_PENDING_EVENTS * 2) {
+            if manager
+                .events_tx
+                .try_send(TerminalEvent::Output(index.to_string()))
+                .is_ok()
+            {
+                accepted += 1;
+            }
+        }
+        assert_eq!(accepted, MAX_PENDING_EVENTS);
+        assert_eq!(manager.drain_events().len(), MAX_PENDING_EVENTS);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn close_escalates_and_kills_an_owned_terminal_descendant() {
+        if resolve_shell(None).is_err() {
+            return;
+        }
+        let mut manager = TerminalManager::default();
+        let id = manager.create(None, 80, 24).expect("spawn shell");
+        let terminal = manager.get(&id).expect("terminal");
+        terminal
+            .write("sh -c 'trap \"\" HUP TERM; exec sleep 30' &\r", true)
+            .expect("spawn descendant");
+        let root = terminal.snapshot().pid.expect("terminal pid");
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        let mut descendants = Vec::new();
+        while std::time::Instant::now() < deadline {
+            descendants = descendant_pids(root);
+            if !descendants.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        assert!(!descendants.is_empty());
+        assert!(manager.close(&id));
+        let deadline = std::time::Instant::now()
+            + std::time::Duration::from_millis(TERMINAL_SHUTDOWN_TIMEOUT_MS + 1_500);
+        while std::time::Instant::now() < deadline
+            && descendants.iter().any(|pid| process_exists(*pid))
+        {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert!(descendants.iter().all(|pid| !process_exists(*pid)));
     }
 }

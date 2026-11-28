@@ -19,6 +19,9 @@ vt100 = "0.18.1"
 dsh-client-ui-sidebar-terminal = { version = "0.0.0", path = "../../crates/client/ui-sidebar-terminal" }
 dsh-client-ui-sidebar-right = { version = "0.0.0", path = "../../crates/client/ui-sidebar-right" }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26.0"
 objc = "0.2"

@@ -80,6 +80,10 @@ impl HarnessShell {
         });
         let composer_focus = cx.focus_handle().tab_index(3).tab_stop(true);
         window.focus(&composer_focus);
+        let terminal_shutdown = cx.on_app_quit(|this, _| {
+            this.terminal_manager.close_all();
+            async move {}
+        });
         Self {
             sidebar_open: f32::from(window.viewport_size().width) >= layout::SIDEBAR_AUTO_COLLAPSE,
             sidebar_width: layout::SIDEBAR_DEFAULT,
@@ -99,7 +103,7 @@ impl HarnessShell {
             messages: Vec::new(),
             transcript_scroll: ScrollHandle::new(),
             sidebar_scroll: ScrollHandle::new(),
-            _subscriptions: vec![appearance],
+            _subscriptions: vec![appearance, terminal_shutdown],
         }
     }
 
@@ -323,7 +327,12 @@ impl HarnessShell {
                 Timer::after(Duration::from_millis(50)).await;
                 let updated = view.update(cx, |this, cx| {
                     let events = this.terminal_manager.drain_events();
-                    if !events.is_empty() {
+                    let dirty = events.iter().any(|event| {
+                        let (terminal::TerminalEvent::Output(id)
+                        | terminal::TerminalEvent::State(id)) = event;
+                        this.terminal_manager.get(id).is_some()
+                    });
+                    if dirty {
                         cx.notify();
                     }
                 });
