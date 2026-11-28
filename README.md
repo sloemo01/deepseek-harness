@@ -26,7 +26,7 @@ The rewrite is explicitly designed around user-reported operational pain in the 
 - supervised process-tree ownership, cleanup, shutdown, and interrupted-session recovery;
 - lower idle CPU, no production development polling, and observable memory/queue/pressure diagnostics.
 
-The detailed operational requirements are in `rust/migration/fusion/oom-and-operational-issue-research.md`.
+The detailed operational requirements are in [oom-and-operational-issue-research.md](rust/migration/fusion/oom-and-operational-issue-research.md).
 
 ## Migration and validation plan
 
