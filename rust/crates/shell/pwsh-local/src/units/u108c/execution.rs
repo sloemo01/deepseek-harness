@@ -1076,10 +1076,11 @@ impl PwshLocalExecutor {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Config;
     use super::*;
     use dsh_subprocess_subprocess::{
         CancellationToken, ExecutionProvider, OutputChunk, OutputRead as TailOutputRead,
-        ProcessWait, RunningProcess, SpawnSpec,
+        OutputStream, ProcessOutcome, ProcessWait, RunningProcess, SpawnSpec,
     };
     use std::ffi::{OsStr, OsString};
     use std::future::Future;
@@ -1206,8 +1207,8 @@ mod tests {
         }
     }
 
-    fn test_config() -> super::super::Config {
-        let config = super::super::Config::default();
+    fn test_config() -> Config {
+        let config = Config::default();
         config.cwd.set(Some("workspace".into()));
         config
     }
