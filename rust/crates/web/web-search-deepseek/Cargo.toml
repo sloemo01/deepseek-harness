@@ -7,3 +7,9 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+dsh-web-web = { path = "../web" }
+dsh-web-web-deepseek-api = { path = "../web-deepseek-api" }
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }

@@ -44,3 +44,47 @@ pub trait FetchProvider: Send + Sync {
         cancellation: &CancellationToken,
     ) -> Result<FetchResult, WebError>;
 }
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchSource {
+    pub url: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub snippet: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub published_at: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub struct SearchResult {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+    pub sources: Vec<SearchSource>,
+    pub truncated: bool,
+}
+
+impl SearchResult {
+    pub fn cap(&mut self, max_results: usize) {
+        self.truncated |= self.sources.len() > max_results;
+        self.sources.truncate(max_results);
+    }
+}
+
+pub struct SearchRequest<'a> {
+    pub query: &'a str,
+    pub max_results: Option<usize>,
+}
+
+#[async_trait]
+pub trait SearchProvider: Send + Sync {
+    fn id(&self) -> &str;
+    async fn search(
+        &self,
+        request: SearchRequest<'_>,
+        cancellation: &CancellationToken,
+    ) -> Result<SearchResult, WebError>;
+}

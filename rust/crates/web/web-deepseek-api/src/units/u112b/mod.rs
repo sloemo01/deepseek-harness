@@ -1,3 +1,6 @@
-//! Migration unit `u112b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+mod search;
+
+pub use search::{
+    Authorization, CredentialSource, SearchApiOptions, SearchApiProvider, WebTransport,
+    map_search_response,
+};
