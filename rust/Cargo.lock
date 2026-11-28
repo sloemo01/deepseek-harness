@@ -3685,7 +3685,11 @@ dependencies = [
 name = "dsh-interaction-tool-ask-user"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
