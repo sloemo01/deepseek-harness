@@ -1,0 +1,231 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:15:12.396Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/client/config/src/client/index.ts",
+      "bytes": 225,
+      "lines": 6,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type * from '../types.ts'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/config/src/index.ts",
+      "bytes": 220,
+      "lines": 6,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type * from './types.ts'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/config/src/types.ts",
+      "bytes": 2619,
+      "lines": 50,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              },
+              {
+                "imported": "VolatileSnapshot",
+                "local": "VolatileSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SyncedConfigValues",
+        "SyncedConfigRef",
+        "SyncedConfig",
+        "SyncedConfigService"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SyncedConfigValues",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SyncedConfigValues = { readonly [field: string]: JsonValue }",
+          "aliasType": "{ readonly [field: string]: JsonValue }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SyncedConfigRef",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SyncedConfigRef<T> extends Volatile<T>, ObservableSnapshot<VolatileSnapshot<T>> {}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends Volatile<T>, ObservableSnapshot<VolatileSnapshot<T>>"
+          ],
+          "members": []
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SyncedConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SyncedConfig<C> = {\n  readonly [K in keyof C as NonNullable<C[K]> extends Volatile<unknown> ? K : never]-?:\n  NonNullable<C[K]> extends Volatile<infer V> ? SyncedConfigRef<V | undefined> : never\n}",
+          "aliasType": "{\n  readonly [K in keyof C as NonNullable<C[K]> extends Volatile<unknown> ? K : never]-?:\n  NonNullable<C[K]> extends Volatile<infer V> ? SyncedConfigRef<V | undefined> : never\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SyncedConfigService",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SyncedConfigService {\n  /**\n   * The synced Config object of a package's current plugin activation, as that activation's `apply` received it. Each\n   * activation receives a new object, so the result changes when the plugin is replaced. The caller states the\n   * package's shared Config type.\n   * @param packageName - package name of the graph row.\n   * @returns the object, or undefined while no activation of the package is running.\n   */\n  resolveConfigByPackage<C>(packageName: string): SyncedConfig<C> | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "resolveConfigByPackage",
+              "modifiers": [],
+              "type": "SyncedConfig<C> | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Read-only lookup of other packages' synced Config, provided by the client-modules plugin face. */\n    config: SyncedConfigService\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Read-only lookup of other packages' synced Config, provided by the client-modules plugin face. */\n    config: SyncedConfigService\n  }\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/config/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
