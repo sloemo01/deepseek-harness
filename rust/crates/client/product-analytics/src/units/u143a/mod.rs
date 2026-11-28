@@ -1,5 +1,10 @@
 //! Fail-closed desktop analytics policy synchronized from the Host.
 
+mod environment;
+mod events;
+pub use environment::*;
+pub use events::*;
+
 pub const POLICY_ROUTE: &str = "productAnalytics/watchPolicy";
 pub const REPORT_ROUTE: &str = "productAnalytics/report";
 
@@ -71,7 +76,28 @@ impl HostPolicy {
     pub fn dispose(&mut self) {
         self.active = false;
     }
+
+    pub fn accept(&self, event: ProductEvent) -> Option<AcceptedEvent> {
+        self.enabled().then_some(AcceptedEvent(event))
+    }
+
+    pub fn emit(
+        &self,
+        event: AcceptedEvent,
+        environment: &Environment,
+        identity: &Identity,
+        app_version: Option<&str>,
+        dispatch: impl FnOnce(Telemetry),
+    ) -> Result<bool, dsh_prelude::serde_json::Error> {
+        if !self.enabled() {
+            return Ok(false);
+        }
+        dispatch(event.0.telemetry(environment, identity, app_version)?);
+        Ok(true)
+    }
 }
+
+pub struct AcceptedEvent(ProductEvent);
 
 #[cfg(test)]
 mod tests {
@@ -97,8 +123,29 @@ mod tests {
     fn pending_metadata_cannot_emit_after_collection_is_revoked() {
         let mut policy = HostPolicy::new(true);
         assert!(policy.enabled());
+        let event = policy
+            .accept(ProductEvent {
+                event: Event::DesktopAppLaunch {},
+                timestamp: 25,
+            })
+            .unwrap();
         policy.set_enabled(false);
         assert!(!policy.enabled());
+        let metadata = Environment::project(SystemData {
+            release: None,
+            app_arch: "x64".into(),
+            first_cpu_model: None,
+            logical_processors: None,
+            total_memory: None,
+            platform: PlatformData::Other("linux".into()),
+        });
+        assert!(
+            !policy
+                .emit(event, &metadata, &Identity::default(), None, |_| panic!(
+                    "collection disabled"
+                ))
+                .unwrap()
+        );
         policy.set_enabled(true);
         assert!(policy.enabled());
         policy.dispose();
