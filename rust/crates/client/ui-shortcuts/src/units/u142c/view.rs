@@ -63,6 +63,7 @@ struct Edit {
     draft: Option<Chord>,
     captured: bool,
     message: Option<String>,
+    retry: Option<Chord>,
 }
 
 #[derive(Clone, Debug)]
@@ -335,6 +336,13 @@ impl ReferenceView {
         self.notify(message.clone(), true, cx);
         if let Some(editor) = &mut self.editor {
             editor.message = Some(message);
+            editor.retry = match write {
+                Write::Set {
+                    binding: Some(binding),
+                    ..
+                } => Some(binding.clone()),
+                _ => None,
+            };
         }
         if reset_all && result == SaveResult::Stale {
             self.reset_revision = None;
@@ -398,6 +406,7 @@ impl ReferenceView {
             draft: None,
             captured: false,
             message: None,
+            retry: None,
         });
         self.capture = Capture::for_runtime(self.runtime, self.platform, self.resolver.clone());
         self.set_recording_active(true);
@@ -477,6 +486,7 @@ impl ReferenceView {
             editor.draft = Some(binding.clone());
             editor.captured = true;
             editor.message = None;
+            editor.retry = None;
         }
         let (issue, conflicts) = (self.validate)(&edit.id, &binding);
         match super::review(
@@ -503,6 +513,9 @@ impl ReferenceView {
                 cx,
             ),
             super::Review::Stale => {
+                if let Some(editor) = &mut self.editor {
+                    editor.retry = Some(binding.clone());
+                }
                 self.report_editor(super::copy::message(self.locale, "stale").to_owned(), cx)
             }
             super::Review::NotReady => {
@@ -656,6 +669,7 @@ impl ReferenceView {
                     editor.preview = Some(chord);
                     editor.captured = self.capture.desktop_chords();
                     editor.message = None;
+                    editor.retry = None;
                 }
                 cx.notify();
                 cx.stop_propagation();
@@ -802,6 +816,7 @@ impl ReferenceView {
                             editor.preview = None;
                             editor.captured = false;
                             editor.message = None;
+                            editor.retry = None;
                         }
                         cx.notify();
                     }
@@ -872,6 +887,18 @@ impl ReferenceView {
             panel = panel.child(review);
         }
         panel = panel.child(self.edit_controls(edit, row, cx));
+        if let Some(retry) = edit.retry.clone()
+            && edit.revision == self.snapshot.revision
+        {
+            let disabled =
+                self.pending.is_some() || self.snapshot.status != super::ConfigStatus::Ready;
+            panel = panel.child(Self::inline_button(
+                "shortcut-retry-save",
+                super::copy::message(self.locale, "retry-save"),
+                disabled,
+                cx.listener(move |this, _, _, cx| this.submit(retry.clone(), cx)),
+            ));
+        }
         panel
     }
 
