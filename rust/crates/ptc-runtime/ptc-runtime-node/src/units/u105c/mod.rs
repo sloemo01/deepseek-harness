@@ -14,5 +14,5 @@ pub use evaluation_ended::ImportEvaluationEndedError;
 pub use module_hooks::{ModuleHookResolution, ModuleHooksImportLoader, path_to_file_url_href};
 pub use vm_modules::{
     ModuleUrl, ResolveFnOutput, VmImportResult, VmModuleImportLoader, VmModuleKind, VmModuleRecord,
-    is_source_module, parse_module_url, resolve_import,
+    VmNativeImportLoader, is_source_module, parse_module_url, resolve_import,
 };

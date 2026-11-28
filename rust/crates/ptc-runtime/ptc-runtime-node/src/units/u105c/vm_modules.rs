@@ -191,12 +191,30 @@ pub enum VmImportResult {
     Namespace(ProgramModuleExports),
 }
 
+/// Native-module execution supplied by the Node-compatible engine bridge.
+/// The bridge owns `import()` and module-namespace detection; this loader owns
+/// cancellation, attributes, caching and synthetic/module wrapping policy.
+#[dsh_prelude::async_trait]
+pub trait VmNativeImportLoader: Send + Sync {
+    /// Import a non-file-ESM URL. `static_import` selects the oracle's
+    /// namespace-boxing path that prevents Promise assimilation of a `then`
+    /// export; dynamic imports use the native namespace or then-unwrapping
+    /// object represented by the returned exports carrier.
+    async fn import_native(
+        &self,
+        url: &str,
+        attributes: BTreeMap<String, Option<String>>,
+        static_import: bool,
+    ) -> Result<ProgramModuleExports, String>;
+}
+
 /// Modules belong to one evaluator; each compiled program retains its own
 /// resolution filename.
 pub struct VmModuleImportLoader {
     modules: HashMap<usize, VmModuleRecord>,
     files: HashMap<String, VmModuleRecord>,
     handler: ProgramImportHandler,
+    native_loader: Option<std::sync::Arc<dyn VmNativeImportLoader>>,
     closed: bool,
     synthetic_sequence: u64,
 }
@@ -210,9 +228,15 @@ impl VmModuleImportLoader {
             modules: HashMap::new(),
             files: HashMap::new(),
             handler,
+            native_loader: None,
             closed: false,
             synthetic_sequence: 0,
         })
+    }
+
+    pub fn with_native_loader(mut self, loader: std::sync::Arc<dyn VmNativeImportLoader>) -> Self {
+        self.native_loader = Some(loader);
+        self
     }
 
     pub fn closed(&self) -> bool {
@@ -293,16 +317,14 @@ impl VmModuleImportLoader {
             }
             return self.file(url).await.map(VmImportResult::Module);
         }
-        if static_import {
-            // Static native modules are exposed as one namespace value so a
-            // native `then` export cannot be assimilated as a Promise.
-            let mut values = BTreeMap::new();
-            values.insert("namespace".into(), serde_json::Value::Null);
-            return Ok(VmImportResult::Namespace(ProgramModuleExports::new(values)));
-        }
-        let mut values = BTreeMap::new();
-        values.insert("then".into(), serde_json::Value::Null);
-        Ok(VmImportResult::Namespace(ProgramModuleExports::new(values)))
+        let Some(native_loader) = self.native_loader.clone() else {
+            return Err("PTC native module loader is unavailable".into());
+        };
+        let exports = native_loader
+            .import_native(&url.href, attributes, static_import)
+            .await?;
+        self.assert_open(true)?;
+        Ok(VmImportResult::Namespace(exports))
     }
 
     /// Read or reuse one evaluator-owned source module. Failed imports caused
