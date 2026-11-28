@@ -12,12 +12,12 @@
 //!
 //! The tiny `testing/generation.ts` shim intentionally has no local duplicate:
 //! it delegates to `createJsonlGenerationRuntime` in `generation.ts`, which is
-//! owned by unit `u020a` and is not yet present as a runtime API in this crate.
+//! owned by the generation runtime in `crate::generation`.
 
 pub mod cancellation;
 pub mod lease;
 pub mod migration_verifier;
-mod sha256;
+pub(crate) mod sha256;
 pub mod storage;
 pub mod win32;
 pub mod zstd;

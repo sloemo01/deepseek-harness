@@ -10,6 +10,8 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
+pub mod catalog;
+
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 
