@@ -1,0 +1,28 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-061-llm-llm-pi-ai",
+  "file_count": 14,
+  "files": [
+    "packages/llm/llm-pi-ai/src/config.ts",
+    "packages/llm/llm-pi-ai/src/context.ts",
+    "packages/llm/llm-pi-ai/src/discovery.ts",
+    "packages/llm/llm-pi-ai/src/image-policy.ts",
+    "packages/llm/llm-pi-ai/src/index.ts",
+    "packages/llm/llm-pi-ai/src/login.ts",
+    "packages/llm/llm-pi-ai/src/models.ts",
+    "packages/llm/llm-pi-ai/src/prefix-binding.ts",
+    "packages/llm/llm-pi-ai/src/provider-data.generated.ts",
+    "packages/llm/llm-pi-ai/src/provider-data.ts",
+    "packages/llm/llm-pi-ai/src/provider.ts",
+    "packages/llm/llm-pi-ai/src/replay.ts",
+    "packages/llm/llm-pi-ai/src/stream.ts",
+    "packages/llm/llm-pi-ai/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
