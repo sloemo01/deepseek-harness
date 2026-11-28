@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-fs-fs = { path = "../../fs/fs" }
+dsh-shell-tool-bash-persistent = { path = "../tool-bash-persistent" }
+dsh-terminal-terminal = { path = "../../terminal/terminal" }

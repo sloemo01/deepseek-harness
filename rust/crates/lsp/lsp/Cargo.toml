@@ -7,3 +7,9 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tokio-util = "0.7"
+
+[dev-dependencies]
+tokio = { workspace = true }

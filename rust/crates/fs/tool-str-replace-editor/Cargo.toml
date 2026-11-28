@@ -7,3 +7,10 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-fs-fs = { path = "../fs" }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+dsh-fs-fs-local = { path = "../fs-local" }
+tempfile = "3"

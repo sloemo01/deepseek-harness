@@ -7,3 +7,12 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-fs-fs = { path = "../../fs/fs" }
+dsh-sandbox-sandbox = { path = "../../sandbox/sandbox" }
+dsh-ssh-ssh-helper-runtime = { path = "../ssh-helper-runtime" }
+base64 = "0.22"
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+dsh-subprocess-subprocess = { path = "../../subprocess/subprocess" }

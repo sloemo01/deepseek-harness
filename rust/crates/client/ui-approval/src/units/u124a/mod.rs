@@ -1,3 +1,5 @@
-//! Migration unit `u124a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native port of `@deepseek-ai/dsh-client-ui-approval`; see README.md.
+
+pub mod card;
+pub mod l10n;
+pub mod locales;

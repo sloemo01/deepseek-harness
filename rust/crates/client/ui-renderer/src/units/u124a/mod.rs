@@ -1,3 +1,3 @@
-//! Migration unit `u124a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native slot registry for GPUI composition; see README.md.
+
+pub mod registry;

@@ -1,3 +1,6 @@
-//! Migration unit `u117a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native port of `@deepseek-ai/dsh-client-ui-conversation`; see README.md.
+
+pub mod assembler;
+pub mod l10n;
+pub mod locales;
+pub mod records;

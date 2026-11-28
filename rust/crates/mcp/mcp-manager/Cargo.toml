@@ -7,3 +7,10 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+dsh-fs-fs = { path = "../../fs/fs" }
+dsh-mcp-mcp-client = { path = "../mcp-client" }
+jsonschema = { version = "0.63", default-features = false }
+serde_json = { workspace = true }
+sha2 = "0.10"
+tokio = { workspace = true }

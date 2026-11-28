@@ -7,3 +7,7 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+dsh-fs-fs = { path = "../../fs/fs" }
+serde = { workspace = true }
+thiserror = { workspace = true }

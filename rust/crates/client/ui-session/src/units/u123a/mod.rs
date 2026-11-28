@@ -1,3 +1,3 @@
-//! Migration unit `u123a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native port of `@deepseek-ai/dsh-client-ui-session`; see README.md.
+
+pub mod pending;

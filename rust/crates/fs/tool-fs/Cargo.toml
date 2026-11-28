@@ -7,3 +7,13 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+dsh-fs-fs = { path = "../fs" }
+dsh-fs-fs-observation-policy = { path = "../fs-observation-policy" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+dsh-fs-fs-local = { path = "../fs-local" }
+tempfile = "3"

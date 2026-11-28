@@ -11,4 +11,4 @@ dsh-subprocess-subprocess = { path = "../subprocess" }
 tokio = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["process"] }
+rustix = { version = "1", features = ["fs", "process"] }

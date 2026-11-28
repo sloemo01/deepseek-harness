@@ -1,3 +1,5 @@
-//! Migration unit `u125c`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native port of `@deepseek-ai/dsh-client-ui-message-feedback`; see README.md.
+
+pub mod controller;
+pub mod l10n;
+pub mod locales;

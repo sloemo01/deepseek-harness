@@ -7,3 +7,14 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+async-trait = { workspace = true }
+dsh-fs-fs = { path = "../../fs/fs" }
+dsh-web-web = { path = "../web" }
+futures = { workspace = true }
+htmd = "0.6.1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+url = "2"
+
+[dev-dependencies]
+tokio = { workspace = true }
