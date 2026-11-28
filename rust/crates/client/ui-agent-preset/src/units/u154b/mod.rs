@@ -24,6 +24,7 @@ pub mod section_store;
 pub mod settings_store;
 pub mod store;
 pub mod types;
+pub mod u003_sessions;
 
 pub use locale::{AgentPresetCopy, LOCALE_NAMESPACE, PresetCopy};
 pub use plugin::{AgentPresetPlugin, AgentPresetPluginDeps};

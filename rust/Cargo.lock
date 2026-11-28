@@ -3901,6 +3901,9 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "dsh-api-remote-access",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
@@ -4110,6 +4113,9 @@ dependencies = [
 name = "dsh-experimental-webhook"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-prelude",
  "serde_json",
  "tokio",

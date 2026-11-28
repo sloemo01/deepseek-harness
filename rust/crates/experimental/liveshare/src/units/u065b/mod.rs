@@ -5,7 +5,9 @@
 //! integration contracts are documented at the facade definitions.
 
 pub mod fork_enforcement;
+pub mod live_lookup;
 pub mod tunnel_supervision;
 
 pub use fork_enforcement::*;
+pub use live_lookup::*;
 pub use tunnel_supervision::*;
