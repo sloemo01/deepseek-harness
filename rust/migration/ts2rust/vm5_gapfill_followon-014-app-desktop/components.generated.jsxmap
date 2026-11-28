@@ -1,0 +1,11 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: apps/desktop/src/client/welcome.tsx
+{
+  "type": "element",
+  "tag": "Welcome",
+  "props": {
+    "api": "{window.dshWelcome}"
+  },
+  "children": []
+}

@@ -1,0 +1,267 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/desktop/electron-builder.config.mjs",
+      "lines": 6,
+      "bytes": 259
+    },
+    {
+      "path": "apps/desktop/renderer/shell-theme.js",
+      "lines": 7,
+      "bytes": 440
+    },
+    {
+      "path": "apps/desktop/scripts/build-installed-update-worker.mjs",
+      "lines": 30,
+      "bytes": 2004
+    },
+    {
+      "path": "apps/desktop/scripts/installed-update-identity.mjs",
+      "lines": 28,
+      "bytes": 1747
+    },
+    {
+      "path": "apps/desktop/scripts/manage-windows-signature-cache.mjs",
+      "lines": 29,
+      "bytes": 1893
+    },
+    {
+      "path": "apps/desktop/scripts/notarize-macos-disk-images.mjs",
+      "lines": 31,
+      "bytes": 1375
+    },
+    {
+      "path": "apps/desktop/scripts/notarize-macos.mjs",
+      "lines": 16,
+      "bytes": 902
+    },
+    {
+      "path": "apps/desktop/scripts/pack-local-packages.ts",
+      "lines": 29,
+      "bytes": 1275
+    },
+    {
+      "path": "apps/desktop/scripts/package-installed-update.ts",
+      "lines": 31,
+      "bytes": 1876
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-cli.ts",
+      "lines": 18,
+      "bytes": 788
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-command-link.ts",
+      "lines": 22,
+      "bytes": 1125
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-installed-update-bootstrap.ts",
+      "lines": 30,
+      "bytes": 1533
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-macos-ci.mjs",
+      "lines": 29,
+      "bytes": 2511
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-runtime-manifests.ts",
+      "lines": 27,
+      "bytes": 1278
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-windows-ci.mjs",
+      "lines": 31,
+      "bytes": 2364
+    },
+    {
+      "path": "apps/desktop/scripts/read-desktop-app-key.mjs",
+      "lines": 15,
+      "bytes": 765
+    },
+    {
+      "path": "apps/desktop/scripts/runtime-patch-policy.ts",
+      "lines": 30,
+      "bytes": 2382
+    },
+    {
+      "path": "apps/desktop/scripts/smoke-packaged-runtime.ts",
+      "lines": 23,
+      "bytes": 1695
+    },
+    {
+      "path": "apps/desktop/scripts/test-update-channels.mjs",
+      "lines": 30,
+      "bytes": 1714
+    },
+    {
+      "path": "apps/desktop/scripts/windows-package-settings.mjs",
+      "lines": 24,
+      "bytes": 1497
+    },
+    {
+      "path": "apps/desktop/src/client-metadata.ts",
+      "lines": 30,
+      "bytes": 1168
+    },
+    {
+      "path": "apps/desktop/src/client/styles.d.ts",
+      "lines": 3,
+      "bytes": 86
+    },
+    {
+      "path": "apps/desktop/src/client/welcome.tsx",
+      "lines": 20,
+      "bytes": 798
+    },
+    {
+      "path": "apps/desktop/src/directory-picker.ts",
+      "lines": 31,
+      "bytes": 1421
+    },
+    {
+      "path": "apps/desktop/src/duration-env.ts",
+      "lines": 17,
+      "bytes": 703
+    },
+    {
+      "path": "apps/desktop/src/host-protocol.ts",
+      "lines": 5,
+      "bytes": 197
+    },
+    {
+      "path": "apps/desktop/src/keybindings.ts",
+      "lines": 28,
+      "bytes": 1346
+    },
+    {
+      "path": "apps/desktop/src/mandatory-update-ipc.ts",
+      "lines": 5,
+      "bytes": 247
+    },
+    {
+      "path": "apps/desktop/src/microphone-permissions.ts",
+      "lines": 32,
+      "bytes": 1825
+    },
+    {
+      "path": "apps/desktop/src/node-environment.ts",
+      "lines": 19,
+      "bytes": 820
+    },
+    {
+      "path": "apps/desktop/src/owned-directory.ts",
+      "lines": 27,
+      "bytes": 1080
+    },
+    {
+      "path": "apps/desktop/src/paths.ts",
+      "lines": 23,
+      "bytes": 730
+    },
+    {
+      "path": "apps/desktop/src/platform-ipc.ts",
+      "lines": 13,
+      "bytes": 509
+    },
+    {
+      "path": "apps/desktop/src/preload-mandatory.ts",
+      "lines": 17,
+      "bytes": 935
+    },
+    {
+      "path": "apps/desktop/src/preload-update-dialog.ts",
+      "lines": 15,
+      "bytes": 872
+    },
+    {
+      "path": "apps/desktop/src/preload-welcome.ts",
+      "lines": 30,
+      "bytes": 1814
+    },
+    {
+      "path": "apps/desktop/src/settings.ts",
+      "lines": 27,
+      "bytes": 1470
+    },
+    {
+      "path": "apps/desktop/src/single-instance.ts",
+      "lines": 27,
+      "bytes": 929
+    },
+    {
+      "path": "apps/desktop/src/startup-error.ts",
+      "lines": 14,
+      "bytes": 544
+    },
+    {
+      "path": "apps/desktop/src/update-channel.ts",
+      "lines": 19,
+      "bytes": 989
+    },
+    {
+      "path": "apps/desktop/src/update-cleanup-log.ts",
+      "lines": 30,
+      "bytes": 1392
+    },
+    {
+      "path": "apps/desktop/src/update-error.ts",
+      "lines": 30,
+      "bytes": 1721
+    },
+    {
+      "path": "apps/desktop/src/updates/electron-updater/channel.ts",
+      "lines": 15,
+      "bytes": 579
+    },
+    {
+      "path": "apps/desktop/src/windows-layout.ts",
+      "lines": 5,
+      "bytes": 176
+    }
+  ],
+  "interfaces": [
+    "DesktopPaths",
+    "DesktopSettings",
+    "DesktopSingleInstanceApplication",
+    "UpdateCleanupFailure"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "DesktopRuntimePatch",
+    "PlatformLocale",
+    "DesktopUpdateChannel"
+  ],
+  "functions": [
+    "configureInstalledUpdateIdentity",
+    "notarizeMacOSDiskImageArtifact",
+    "notarizeMacOS",
+    "main",
+    "main",
+    "prepareDesktopCli",
+    "prepareCommandLink",
+    "prepareInstalledUpdateBootstrap",
+    "prepareRuntimeManifests",
+    "resolveWindowsPackageSettings",
+    "desktopClientVersion",
+    "desktopClientMetadata",
+    "installDesktopDirectoryPicker",
+    "resolveDurationMs",
+    "desktopKeybindings",
+    "applicationFrame",
+    "installMicrophonePermissions",
+    "desktopNodeEnvironment",
+    "removeOwnedDirectory",
+    "resolveDesktopPaths",
+    "readDesktopSettings",
+    "claimDesktopSingleInstance",
+    "desktopErrorState",
+    "desktopUpdateChannel",
+    "recordUpdateCleanupFailure",
+    "downloadFailureDetails",
+    "selectUpdateChannel"
+  ],
+  "jsxRoots": 1
+}
