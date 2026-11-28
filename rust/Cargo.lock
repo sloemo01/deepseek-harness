@@ -2598,6 +2598,7 @@ dependencies = [
 name = "dsh-core-agent"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
  "dsh-prelude",
  "serde",
 ]
@@ -2660,6 +2661,7 @@ dependencies = [
 name = "dsh-core-tool-executor-ptc"
 version = "0.0.0"
 dependencies = [
+ "dsh-core-tools",
  "dsh-prelude",
 ]
 

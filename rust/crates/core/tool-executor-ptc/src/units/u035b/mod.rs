@@ -10,6 +10,12 @@ use dsh_prelude::async_trait;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::{Value, json};
 
+pub mod program_images;
+pub mod ts_types;
+
+pub use program_images::{ImageAttachmentRef, substitute_program_images};
+pub use ts_types::{PtcProgramFormat, ToolSdkSchema, json_schema_to_ts, render_tools_sdk};
+
 /// Reserved model-facing PTC tool name.
 pub const RUN_CODE_TOOL_NAME: &str = "run_code";
 
