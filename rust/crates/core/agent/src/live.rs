@@ -9,10 +9,6 @@
 //!
 //! Residual contract gaps versus the TypeScript oracle, by design:
 //!
-//! * There is no turn driver attached to this object: waking input is durably
-//!   recorded in the inbox and wake observers are notified, but no model
-//!   execution begins. Attaching the `dsh-core-agent-loop` driver is the
-//!   integration lane's work.
 //! * Cordis fiber scoped contexts do not exist in this tree; activation is
 //!   represented by the per-agent disposal flag, so `assert_active` is the
 //!   faithful `fiber.assertActive()` equivalent for consumers that validate
@@ -635,9 +631,8 @@ impl Agent {
             .push(Box::new(observer));
     }
 
-    /// Subscribe to driver wake requests. With no turn driver attached in
-    /// this tree, observers are the integration point the loop driver will
-    /// consume; notifications fire after the waking splice commits.
+    /// Subscribe to driver wake requests. Notifications fire after the waking
+    /// splice commits; the production composer consumes them through this seam.
     pub fn observe_wake(&self, observer: impl Fn() + Send + Sync + 'static) {
         self.inner
             .wake_observers
