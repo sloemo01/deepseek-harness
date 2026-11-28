@@ -655,6 +655,16 @@ impl TerminalView {
             let frame = match item {
                 Ok(frame) => frame,
                 Err(error) => {
+                    if error.starts_with("gateway/carrier-lost") {
+                        snapshot_seen = false;
+                        sequence = 0;
+                        self.patch(TerminalViewState {
+                            phase: TerminalViewPhase::Disconnected,
+                            writable: false,
+                            ..self.state.get_snapshot()
+                        });
+                        continue;
+                    }
                     if self
                         .state
                         .get_snapshot()
@@ -688,11 +698,14 @@ impl TerminalView {
                     }
                     snapshot_seen = true;
                     sequence = *snapshot_sequence;
-                    attachment
-                        .accounting
-                        .lock()
-                        .expect("terminal input accounting poisoned")
-                        .window = *input_window;
+                    {
+                        let mut accounting = attachment
+                            .accounting
+                            .lock()
+                            .expect("terminal input accounting poisoned");
+                        *accounting = InputAccounting::default();
+                        accounting.window = *input_window;
+                    }
                 }
                 TerminalFrame::Output {
                     sequence: output, ..

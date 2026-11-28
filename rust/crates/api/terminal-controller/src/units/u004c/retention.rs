@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 #[derive(Debug, Default)]
 struct HoldState {
     acknowledged_generation: u64,
+    connected: bool,
     failure: Option<String>,
 }
 
@@ -68,9 +69,7 @@ impl TerminalWindowHold {
                 if let Some(failure) = &state.failure {
                     return Err(failure.clone());
                 }
-                if state.acknowledged_generation > observed
-                    || (observed > 0 && !self.cancellation.is_aborted())
-                {
+                if state.connected && (observed == 0 || state.acknowledged_generation > observed) {
                     return Ok(());
                 }
             }
@@ -105,10 +104,17 @@ impl TerminalWindowHold {
         while let Some(item) = receiver.recv().await {
             match item {
                 Ok(_frame) => {
+                    let mut state = self.state.lock().expect("terminal window hold poisoned");
+                    state.acknowledged_generation += 1;
+                    state.connected = true;
+                    drop(state);
+                    self.changed.notify_waiters();
+                }
+                Err(error) if error.starts_with("gateway/carrier-lost") => {
                     self.state
                         .lock()
                         .expect("terminal window hold poisoned")
-                        .acknowledged_generation += 1;
+                        .connected = false;
                     self.changed.notify_waiters();
                 }
                 Err(error) => {
@@ -126,6 +132,7 @@ impl TerminalWindowHold {
         {
             let mut state = self.state.lock().expect("terminal window hold poisoned");
             state.failure = Some(error.into());
+            state.connected = false;
             state.acknowledged_generation = 0;
         }
         self.changed.notify_waiters();

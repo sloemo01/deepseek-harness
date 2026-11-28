@@ -199,6 +199,7 @@ impl TerminalRosters {
                             notify_catching(&listener, &terminals, &failed);
                         }
                     }
+                    Err(error) if error.starts_with("gateway/carrier-lost") => {}
                     Err(error) => {
                         failed(error);
                         break;

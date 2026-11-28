@@ -751,117 +751,162 @@ async fn run_mux_stream<Down, Up>(
         Ok(socket)
     }
 
-    let socket = match connect(&client).await {
-        Ok(socket) => socket,
-        Err(error) => {
-            let _ = output.send(Err(error));
-            return;
-        }
-    };
-    let (mut writer, mut reader) = socket.split();
-    let stream_id = uuid::Uuid::new_v4().to_string();
-    let open = json!({
-        "type": "open",
-        "streamId": stream_id,
-        "endpoint": endpoint,
-        "payload": { "args": args },
-    });
-    if let Err(error) = writer.send(Message::Text(open.to_string().into())).await {
-        let _ = output.send(Err(format!(
-            "gateway/internal: Remote stream open failed: {error}"
-        )));
-        return;
-    }
-
     let mut uplink_open = true;
-    let mut cancelled = false;
-    while !cancelled {
-        tokio::select! {
-            frame = reader.next() => {
-                let Some(frame) = frame else { break };
-                let frame = match frame {
-                    Ok(frame) => frame,
-                    Err(error) => {
-                        let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}")));
-                        break;
-                    }
-                };
-                let Message::Text(text) = frame else {
-                    if matches!(frame, Message::Close(_)) {
-                        let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into()));
-                        break;
-                    }
-                    continue;
-                };
-                let message: Value = match serde_json::from_str(&text) {
-                    Ok(message) => message,
-                    Err(error) => {
-                        let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}")));
-                        break;
-                    }
-                };
-                if message.get("streamId").and_then(Value::as_str) != Some(stream_id.as_str()) {
-                    continue;
+    let mut generation = 0_u64;
+    'physical: loop {
+        if cancellation.is_aborted() {
+            break;
+        }
+        let socket = match connect(&client).await {
+            Ok(socket) => socket,
+            Err(error) => {
+                let _ = output.send(Err(format!(
+                    "gateway/carrier-lost: Remote stream connect failed: {error}"
+                )));
+                tokio::select! {
+                    _ = tokio::time::sleep(std::time::Duration::from_millis(250)) => {}
+                    _ = cancellation.cancelled() => break,
                 }
-                match message.get("type").and_then(Value::as_str) {
-                    Some("item") => {
-                        let value = message.get("value").cloned().unwrap_or(Value::Null);
-                        match serde_json::from_value::<Down>(value) {
-                            Ok(item) => {
-                                if output.send(Ok(item)).is_err() {
-                                    cancelled = true;
-                                }
-                            }
-                            Err(error) => {
-                                let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}")));
-                                break;
-                            }
-                        }
-                    }
-                    Some("error") => {
-                        let error = message.get("error").cloned().unwrap_or(Value::Null);
-                        let code = error.get("code").and_then(Value::as_str).unwrap_or("gateway/internal");
-                        let text = error.get("message").and_then(Value::as_str).unwrap_or("Remote stream failed");
-                        let _ = output.send(Err(format!("{code}: {text}")));
-                        break;
-                    }
-                    Some("end") => break,
-                    _ => {}
-                }
+                continue;
             }
-            command = uplink.recv(), if uplink_open => {
-                match command {
-                    Some(command) => {
-                        let value = match serde_json::to_value(command) {
-                            Ok(value) => value,
-                            Err(error) => {
-                                let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}")));
-                                break;
-                            }
-                        };
-                        let item = json!({ "type": "item", "streamId": stream_id, "value": value });
-                        if let Err(error) = writer.send(Message::Text(item.to_string().into())).await {
-                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}")));
+        };
+        let (mut writer, mut reader) = socket.split();
+        generation += 1;
+        if generation > 1 {
+            // Input belongs to the physical attachment that accepted it.  Anything still
+            // waiting here belonged to the lost generation and must never be replayed.
+            while uplink.try_recv().is_ok() {}
+        }
+        let stream_id = uuid::Uuid::new_v4().to_string();
+        let open = json!({
+            "type": "open",
+            "streamId": stream_id,
+            "endpoint": endpoint,
+            "payload": { "args": args },
+        });
+        if let Err(error) = writer.send(Message::Text(open.to_string().into())).await {
+            let _ = output.send(Err(format!(
+                "gateway/carrier-lost: Remote stream open failed: {error}"
+            )));
+            tokio::select! {
+                _ = tokio::time::sleep(std::time::Duration::from_millis(250)) => {}
+                _ = cancellation.cancelled() => break 'physical,
+            }
+            continue;
+        }
+
+        let mut carrier_lost = false;
+        let mut cancelled = false;
+        while !cancelled {
+            tokio::select! {
+                frame = reader.next() => {
+                    let Some(frame) = frame else {
+                        carrier_lost = true;
+                        break;
+                    };
+                    let frame = match frame {
+                        Ok(frame) => frame,
+                        Err(error) => {
+                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}")));
+                            carrier_lost = true;
                             break;
                         }
+                    };
+                    let Message::Text(text) = frame else {
+                        if matches!(frame, Message::Close(_)) {
+                            let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into()));
+                            carrier_lost = true;
+                        }
+                        continue;
+                    };
+                    let message: Value = match serde_json::from_str(&text) {
+                        Ok(message) => message,
+                        Err(error) => {
+                            let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}")));
+                            break 'physical;
+                        }
+                    };
+                    if message.get("streamId").and_then(Value::as_str) != Some(stream_id.as_str()) {
+                        continue;
                     }
-                    None => {
-                        uplink_open = false;
-                        let end = json!({ "type": "end", "streamId": stream_id });
-                        let _ = writer.send(Message::Text(end.to_string().into())).await;
+                    match message.get("type").and_then(Value::as_str) {
+                        Some("item") => {
+                            let value = message.get("value").cloned().unwrap_or(Value::Null);
+                            match serde_json::from_value::<Down>(value) {
+                                Ok(item) => {
+                                    if output.send(Ok(item)).is_err() {
+                                        cancelled = true;
+                                    }
+                                }
+                                Err(error) => {
+                                    let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}")));
+                                    break 'physical;
+                                }
+                            }
+                        }
+                        Some("error") => {
+                            let error = message.get("error").cloned().unwrap_or(Value::Null);
+                            let code = error.get("code").and_then(Value::as_str).unwrap_or("gateway/internal");
+                            let text = error.get("message").and_then(Value::as_str).unwrap_or("Remote stream failed");
+                            let _ = output.send(Err(format!("{code}: {text}")));
+                            break 'physical;
+                        }
+                        Some("end") => break 'physical,
+                        _ => {}
                     }
                 }
-            }
-            _ = cancellation.cancelled() => {
-                cancelled = true;
+                command = uplink.recv(), if uplink_open => {
+                    match command {
+                        Some(command) => {
+                            let value = match serde_json::to_value(command) {
+                                Ok(value) => value,
+                                Err(error) => {
+                                    let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}")));
+                                    break 'physical;
+                                }
+                            };
+                            let item = json!({ "type": "item", "streamId": stream_id, "value": value });
+                            if let Err(error) = writer.send(Message::Text(item.to_string().into())).await {
+                                let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}")));
+                                carrier_lost = true;
+                                break;
+                            }
+                        }
+                        None => {
+                            uplink_open = false;
+                            let end = json!({ "type": "end", "streamId": stream_id });
+                            let _ = writer.send(Message::Text(end.to_string().into())).await;
+                        }
+                    }
+                }
+                _ = cancellation.cancelled() => {
+                    cancelled = true;
+                }
             }
         }
+        if cancellation.is_aborted() || cancelled {
+            let cancel = json!({ "type": "cancel", "streamId": stream_id });
+            let _ = writer.send(Message::Text(cancel.to_string().into())).await;
+            let _ = writer.close().await;
+            break;
+        }
+        let _ = writer.close().await;
+        if !carrier_lost {
+            break;
+        }
+        if output
+            .send(Err(
+                "gateway/carrier-lost: Remote stream carrier disconnected".into(),
+            ))
+            .is_err()
+        {
+            break;
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(std::time::Duration::from_millis(250)) => {}
+            _ = cancellation.cancelled() => break,
+        }
     }
-    if cancellation.is_aborted() || cancelled {
-        let cancel = json!({ "type": "cancel", "streamId": stream_id });
-        let _ = writer.send(Message::Text(cancel.to_string().into())).await;
-    }
-    let _ = writer.close().await;
 }
 
 #[async_trait]

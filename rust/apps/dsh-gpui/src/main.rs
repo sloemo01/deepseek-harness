@@ -649,6 +649,12 @@ impl HarnessShell {
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
+        let terminal_layout_path = launch::instance_directory().join("terminal-layouts.json");
+        let terminal_layouts: HashMap<String, SidebarRightLayout> =
+            std::fs::read_to_string(&terminal_layout_path)
+                .ok()
+                .and_then(|raw| serde_json::from_str(&raw).ok())
+                .unwrap_or_default();
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
         let mut this = Self {
@@ -687,7 +693,7 @@ impl HarnessShell {
             terminals: None,
             terminal_views: HashMap::new(),
             terminal_presentations: HashMap::new(),
-            terminal_layouts: HashMap::new(),
+            terminal_layouts,
             terminal_watches: HashMap::new(),
             terminal_roster_sender,
             terminal_roster_receiver,
@@ -2316,7 +2322,30 @@ impl HarnessShell {
         self.terminal_watches.insert(session, watch);
     }
 
+    fn persist_terminal_layouts(&self) {
+        let mut layouts = self.terminal_layouts.clone();
+        layouts.insert(
+            self.terminal_sidebar.session_id.clone(),
+            self.terminal_sidebar.layout.clone(),
+        );
+        let path = launch::instance_directory().join("terminal-layouts.json");
+        let write = serde_json::to_string(&layouts)
+            .map_err(|error| error.to_string())
+            .and_then(|raw| {
+                if let Some(parent) = path.parent() {
+                    std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+                }
+                let temporary = path.with_extension("json.tmp");
+                std::fs::write(&temporary, raw).map_err(|error| error.to_string())?;
+                std::fs::rename(&temporary, &path).map_err(|error| error.to_string())
+            });
+        if let Err(error) = write {
+            eprintln!("dsh-gpui: terminal layout persistence failed: {error}");
+        }
+    }
+
     fn sync_terminal_retention(&self) {
+        self.persist_terminal_layouts();
         let Some(service) = self.terminals.clone() else {
             return;
         };
