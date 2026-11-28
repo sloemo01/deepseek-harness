@@ -154,7 +154,33 @@ impl TranscriptProjection {
             self.live_text.clear();
         }
         let rows = project_event(event);
-        self.rows.extend(rows);
+        self.append_projected_rows(rows);
+    }
+
+    /// Fold contiguous process rows into one activity group. Individual tool
+    /// events remain independently keyed in the durable log; grouping is only
+    /// a view concern and therefore does not disturb replay identity.
+    fn append_projected_rows(&mut self, rows: Vec<TranscriptRow>) {
+        for row in rows {
+            if row.kind == TranscriptRowKind::Process
+                && let Some(last) = self.rows.last_mut()
+                && last.kind == TranscriptRowKind::Process
+                && !last.streaming
+            {
+                last.text.push('\n');
+                last.text.push_str(&row.text);
+                let count = last
+                    .detail
+                    .as_deref()
+                    .and_then(|detail| detail.strip_suffix(" steps"))
+                    .and_then(|count| count.parse::<usize>().ok())
+                    .unwrap_or(1)
+                    + 1;
+                last.detail = Some(format!("{count} steps"));
+                continue;
+            }
+            self.rows.push(row);
+        }
     }
 
     fn live_committed_by(&self, event: &SessionWireEvent) -> bool {
@@ -333,6 +359,30 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
             0,
             "Turn finished".into(),
         )],
+        "command/run" => vec![TranscriptRow::durable(
+            TranscriptRowKind::Process,
+            event.seq,
+            0,
+            format!(
+                "Running command /{}",
+                data.get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("command")
+            ),
+        )],
+        "command/done" => vec![TranscriptRow::durable(
+            if data.get("kind").and_then(Value::as_str) == Some("error") {
+                TranscriptRowKind::Error
+            } else {
+                TranscriptRowKind::Process
+            },
+            event.seq,
+            0,
+            data.get("text")
+                .and_then(Value::as_str)
+                .unwrap_or("Command finished")
+                .into(),
+        )],
         "session/error" | "agent/error" => vec![TranscriptRow::durable(
             TranscriptRowKind::Error,
             event.seq,
@@ -470,5 +520,23 @@ mod tests {
         });
         assert_eq!(projection.rows.len(), 1);
         assert_eq!(projection.rows[0].text, "new");
+    }
+
+    #[test]
+    fn contiguous_process_rows_are_grouped() {
+        let mut projection = TranscriptProjection::default();
+        for (seq, name) in [(1, "read"), (2, "write")] {
+            projection.append_event(&SessionWireEvent {
+                event_type: "tool/call".into(),
+                seq,
+                time: 0,
+                data: json!({"name":name}),
+                ignorable: None,
+            });
+        }
+        assert_eq!(projection.rows.len(), 1);
+        assert_eq!(projection.rows[0].detail.as_deref(), Some("2 steps"));
+        assert!(projection.rows[0].text.contains("Running read"));
+        assert!(projection.rows[0].text.contains("Running write"));
     }
 }
