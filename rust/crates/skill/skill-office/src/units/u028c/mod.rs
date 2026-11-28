@@ -5,7 +5,7 @@
 //! this unit implements the complete provider behavior behind narrow,
 //! integration-ready facades.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::io;
 use std::path::{Component, MAIN_SEPARATOR, Path, PathBuf};
@@ -15,7 +15,8 @@ use dsh_prelude::async_trait;
 use dsh_prelude::futures::future::join_all;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::tokio::{self, sync::watch};
-use dsh_prelude::yaml_rust2::{Yaml, YamlLoader};
+use dsh_prelude::yaml_rust2::parser::{Event, MarkedEventReceiver, Parser, Tag};
+use dsh_prelude::yaml_rust2::scanner::{Marker, ScanError, TScalarStyle};
 
 /// Names of the skills bundled by this provider.
 pub const SKILL_NAMES: [&str; 1] = ["office"];
@@ -251,6 +252,261 @@ fn split_frontmatter(raw: &str) -> Option<(&str, &str)> {
     }
 }
 
+/// YAML value resolution needed by the Office frontmatter contract.
+///
+/// The `yaml` JavaScript package uses the YAML 1.2 core schema. `yaml-rust2`'s
+/// high-level loader intentionally exposes a YAML 1.1-flavored `Yaml` type, so
+/// the migration consumes its event parser directly and resolves scalars with
+/// the same core-schema regular-language rules as the JavaScript dependency.
+#[derive(Clone, Debug, PartialEq)]
+enum CoreYamlValue {
+    Null,
+    Boolean(bool),
+    Number(String),
+    String(String),
+    Array(Vec<CoreYamlValue>),
+    Mapping(Vec<(CoreYamlValue, CoreYamlValue)>),
+    BadValue,
+}
+
+impl CoreYamlValue {
+    fn as_str(&self) -> Option<&str> {
+        match self {
+            Self::String(value) => Some(value),
+            _ => None,
+        }
+    }
+}
+
+fn ascii_digits(value: &str) -> bool {
+    !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+fn signed_digits(value: &str) -> bool {
+    let unsigned = value.strip_prefix(['-', '+']).unwrap_or(value);
+    ascii_digits(unsigned)
+}
+
+fn core_int_literal(value: &str) -> bool {
+    if signed_digits(value) {
+        return true;
+    }
+    if let Some(octal) = value.strip_prefix("0o") {
+        return !octal.is_empty() && octal.bytes().all(|byte| matches!(byte, b'0'..=b'7'));
+    }
+    if let Some(hexadecimal) = value.strip_prefix("0x") {
+        return !hexadecimal.is_empty() && hexadecimal.bytes().all(|byte| byte.is_ascii_hexdigit());
+    }
+    false
+}
+
+fn float_mantissa(value: &str, exponent_allowed: bool) -> bool {
+    if let Some(fraction) = value.strip_prefix('.') {
+        return ascii_digits(fraction);
+    }
+    let digit_len = value
+        .bytes()
+        .take_while(|byte| byte.is_ascii_digit())
+        .count();
+    if digit_len == 0 {
+        return false;
+    }
+    let rest = &value[digit_len..];
+    if rest.is_empty() {
+        return exponent_allowed;
+    }
+    let Some(fraction) = rest.strip_prefix('.') else {
+        return false;
+    };
+    fraction.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+fn core_float_literal(value: &str) -> bool {
+    if matches!(
+        value,
+        ".inf"
+            | ".Inf"
+            | ".INF"
+            | "+.inf"
+            | "+.Inf"
+            | "+.INF"
+            | "-.inf"
+            | "-.Inf"
+            | "-.INF"
+            | ".nan"
+            | ".NaN"
+            | ".NAN"
+    ) {
+        return true;
+    }
+    let unsigned = value.strip_prefix(['-', '+']).unwrap_or(value);
+    if let Some(exponent_index) = unsigned.find(['e', 'E']) {
+        let mantissa = &unsigned[..exponent_index];
+        let exponent = &unsigned[exponent_index + 1..];
+        let exponent_digits = exponent.strip_prefix(['-', '+']).unwrap_or(exponent);
+        return float_mantissa(mantissa, true) && ascii_digits(exponent_digits);
+    }
+    float_mantissa(unsigned, false) && unsigned.contains('.')
+}
+
+fn core_null_literal(value: &str) -> bool {
+    matches!(value, "" | "~" | "null" | "Null" | "NULL")
+}
+
+fn core_boolean_literal(value: &str) -> Option<bool> {
+    match value {
+        "true" | "True" | "TRUE" => Some(true),
+        "false" | "False" | "FALSE" => Some(false),
+        _ => None,
+    }
+}
+
+fn resolve_core_scalar(value: String, style: TScalarStyle, tag: Option<Tag>) -> CoreYamlValue {
+    if let Some(tag) = tag {
+        if tag.handle == "tag:yaml.org,2002:" {
+            match tag.suffix.as_str() {
+                "str" => return CoreYamlValue::String(value),
+                "null" if core_null_literal(&value) => return CoreYamlValue::Null,
+                "bool" => {
+                    if let Some(boolean) = core_boolean_literal(&value) {
+                        return CoreYamlValue::Boolean(boolean);
+                    }
+                }
+                "int" if core_int_literal(&value) => return CoreYamlValue::Number(value),
+                "float" if core_float_literal(&value) => return CoreYamlValue::Number(value),
+                _ => {}
+            }
+        }
+        // The JavaScript YAML package reports unresolved or incompatible tags
+        // as warnings and falls back to a string scalar.
+        return CoreYamlValue::String(value);
+    }
+    if style != TScalarStyle::Plain {
+        return CoreYamlValue::String(value);
+    }
+    if core_null_literal(&value) {
+        CoreYamlValue::Null
+    } else if let Some(boolean) = core_boolean_literal(&value) {
+        CoreYamlValue::Boolean(boolean)
+    } else if core_int_literal(&value) || core_float_literal(&value) {
+        CoreYamlValue::Number(value)
+    } else {
+        CoreYamlValue::String(value)
+    }
+}
+
+#[derive(Default)]
+struct CoreYamlLoader {
+    docs: Vec<CoreYamlValue>,
+    doc_stack: Vec<(CoreYamlValue, usize)>,
+    key_stack: Vec<Option<CoreYamlValue>>,
+    anchor_map: BTreeMap<usize, CoreYamlValue>,
+    error: Option<ScanError>,
+}
+
+impl CoreYamlLoader {
+    fn load(source: &str) -> Result<Vec<CoreYamlValue>, ScanError> {
+        let mut parser = Parser::new(source.chars());
+        let mut loader = Self::default();
+        parser.load(&mut loader, true)?;
+        if let Some(error) = loader.error {
+            Err(error)
+        } else {
+            Ok(loader.docs)
+        }
+    }
+
+    fn on_event_impl(&mut self, event: Event, mark: Marker) -> Result<(), ScanError> {
+        match event {
+            Event::DocumentStart | Event::Nothing | Event::StreamStart | Event::StreamEnd => {}
+            Event::DocumentEnd => match self.doc_stack.len() {
+                0 => self.docs.push(CoreYamlValue::BadValue),
+                1 => self
+                    .docs
+                    .push(self.doc_stack.pop().expect("document length checked").0),
+                _ => unreachable!(),
+            },
+            Event::SequenceStart(anchor, _) => {
+                self.doc_stack
+                    .push((CoreYamlValue::Array(Vec::new()), anchor));
+            }
+            Event::SequenceEnd => {
+                let node = self.doc_stack.pop().expect("sequence end has a start");
+                self.insert_new_node(node, mark)?;
+            }
+            Event::MappingStart(anchor, _) => {
+                self.doc_stack
+                    .push((CoreYamlValue::Mapping(Vec::new()), anchor));
+                self.key_stack.push(None);
+            }
+            Event::MappingEnd => {
+                self.key_stack.pop().expect("mapping end has a start");
+                let node = self.doc_stack.pop().expect("mapping end has a start");
+                self.insert_new_node(node, mark)?;
+            }
+            Event::Scalar(value, style, anchor, tag) => {
+                let node = resolve_core_scalar(value, style, tag);
+                self.insert_new_node((node, anchor), mark)?;
+            }
+            Event::Alias(anchor) => {
+                let node = self
+                    .anchor_map
+                    .get(&anchor)
+                    .cloned()
+                    .unwrap_or(CoreYamlValue::BadValue);
+                self.insert_new_node((node, 0), mark)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn insert_new_node(
+        &mut self,
+        node: (CoreYamlValue, usize),
+        mark: Marker,
+    ) -> Result<(), ScanError> {
+        if node.1 > 0 {
+            self.anchor_map.insert(node.1, node.0.clone());
+        }
+        if self.doc_stack.is_empty() {
+            self.doc_stack.push(node);
+            return Ok(());
+        }
+
+        let parent = self.doc_stack.last_mut().expect("checked nonempty");
+        match &mut parent.0 {
+            CoreYamlValue::Array(values) => values.push(node.0),
+            CoreYamlValue::Mapping(entries) => {
+                let current_key = self.key_stack.last_mut().expect("mapping key state");
+                if current_key.is_none() {
+                    *current_key = Some(node.0);
+                } else {
+                    let key = current_key.take().expect("checked key state");
+                    if entries.iter().any(|(existing, _)| *existing == key) {
+                        return Err(ScanError::new_string(
+                            mark,
+                            "Map keys must be unique".to_string(),
+                        ));
+                    }
+                    entries.push((key, node.0));
+                }
+            }
+            _ => unreachable!(),
+        }
+        Ok(())
+    }
+}
+
+impl MarkedEventReceiver for CoreYamlLoader {
+    fn on_event(&mut self, event: Event, mark: Marker) {
+        if self.error.is_none()
+            && let Err(error) = self.on_event_impl(event, mark)
+        {
+            self.error = Some(error);
+        }
+    }
+}
+
 /// Parse the exact frontmatter/body contract of one `SKILL.md` file.
 pub fn parse_skill(raw: &str, path: &str) -> Result<ParsedSkill, SkillOfficeError> {
     let Some((frontmatter, body)) = split_frontmatter(raw) else {
@@ -258,12 +514,11 @@ pub fn parse_skill(raw: &str, path: &str) -> Result<ParsedSkill, SkillOfficeErro
             path: path.to_string(),
         });
     };
-    let documents =
-        YamlLoader::load_from_str(frontmatter).map_err(|error| SkillOfficeError::Yaml {
-            message: error.to_string(),
-        })?;
+    let documents = CoreYamlLoader::load(frontmatter).map_err(|error| SkillOfficeError::Yaml {
+        message: error.to_string(),
+    })?;
     let description = documents.first().and_then(|document| {
-        let Yaml::Hash(entries) = document else {
+        let CoreYamlValue::Mapping(entries) = document else {
             return None;
         };
         entries.iter().find_map(|(key, value)| {
@@ -840,6 +1095,114 @@ mod tests {
             python_environment: PythonEnvironment::WorkspaceDependencies,
         })
         .unwrap()
+    }
+
+    #[test]
+    fn plugin_exports_and_config_contract_match_the_source() {
+        assert_eq!(name, "skill-office");
+        assert_eq!(inject, ["skills"]);
+        assert_eq!(PLUGIN_NAME, name);
+        assert_eq!(INJECT, inject);
+
+        let config = Config::default().resolve().unwrap();
+        assert_eq!(config.asset_root, None);
+        assert_eq!(
+            config.python_environment,
+            PythonEnvironment::WorkspaceDependencies
+        );
+        let error = Config {
+            asset_root: Some(String::new()),
+            python_environment: None,
+        }
+        .resolve()
+        .unwrap_err();
+        assert!(error.message().contains("assetRoot"));
+        assert!(
+            dsh_prelude::serde_json::from_value::<Config>(
+                dsh_prelude::serde_json::json!({ "pythonEnvironment": "system" }),
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn frontmatter_delimiters_follow_the_exact_regex_edges() {
+        assert!(matches!(
+            parse_skill("---\n---\nbody", "/tmp/SKILL.md"),
+            Err(SkillOfficeError::MissingFrontmatter { .. })
+        ));
+        assert!(matches!(
+            parse_skill("---\r\n---\r\nbody", "/tmp/SKILL.md"),
+            Err(SkillOfficeError::MissingFrontmatter { .. })
+        ));
+        assert!(matches!(
+            parse_skill("---\ndescription: x\n---x\nbody", "/tmp/SKILL.md"),
+            Err(SkillOfficeError::MissingFrontmatter { .. })
+        ));
+        let at_eof = parse_skill("---\ndescription: x\n---", "/tmp/SKILL.md").unwrap();
+        assert_eq!(at_eof.content, "");
+        let blank_empty = parse_skill("---\n\n---\nbody", "/tmp/SKILL.md");
+        assert!(matches!(
+            blank_empty,
+            Err(SkillOfficeError::MissingDescription { .. })
+        ));
+    }
+
+    #[test]
+    fn javascript_trim_removes_zwnbsp_and_unicode_space() {
+        let parsed = parse_skill(
+            "---\ndescription: x\n---\n\u{feff}\u{3000} body \u{2028}\u{feff}",
+            "/tmp/SKILL.md",
+        )
+        .unwrap();
+        assert_eq!(parsed.content, "body");
+    }
+
+    #[test]
+    fn yaml_core_schema_and_duplicate_keys_match_the_yaml_package() {
+        for scalar in ["yes", "no", "on", "off"] {
+            let parsed = parse_skill(
+                &format!("---\ndescription: {scalar}\n---\nbody"),
+                "/tmp/SKILL.md",
+            )
+            .unwrap();
+            assert_eq!(parsed.description, scalar);
+        }
+        assert!(matches!(
+            parse_skill(
+                "---\ndescription: a\ndescription: b\n---\nbody",
+                "/tmp/SKILL.md"
+            ),
+            Err(SkillOfficeError::Yaml { .. })
+        ));
+    }
+
+    #[test]
+    fn yaml_tags_and_core_nulls_match_the_yaml_package() {
+        for source in [
+            "description: Null",
+            "description: NULL",
+            "description: !!int \"3\"",
+            "description: 1e3",
+        ] {
+            assert!(
+                matches!(
+                    parse_skill(&format!("---\n{source}\n---\nbody"), "/tmp/SKILL.md"),
+                    Err(SkillOfficeError::MissingDescription { .. })
+                ),
+                "{source}"
+            );
+        }
+        for (source, expected) in [
+            ("description: \"Null\"", "Null"),
+            ("description: !!str 3", "3"),
+            ("description: !!int abc", "abc"),
+            ("description: !foo 3", "3"),
+        ] {
+            let parsed = parse_skill(&format!("---\n{source}\n---\nbody"), "/tmp/SKILL.md")
+                .unwrap_or_else(|error| panic!("{source}: {error}"));
+            assert_eq!(parsed.description, expected, "{source}");
+        }
     }
 
     #[test]
