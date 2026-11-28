@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-smp-002-the-account-more-launcher-ac",
+  "file_count": 3,
+  "files": [
+    "packages/client/ui-settings-account/src/client/AccountMenu.tsx",
+    "packages/client/ui-settings-account/src/client/AccountSection.tsx",
+    "packages/client/ui-settings-account/src/client/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

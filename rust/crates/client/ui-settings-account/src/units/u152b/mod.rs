@@ -226,6 +226,11 @@ impl AccountUi {
         reset_details: bool,
         cx: &mut Context<Self>,
     ) {
+        let previous_attempt = self
+            .snapshot
+            .attempt()
+            .map(|a| (a.id.clone(), a.authorize_url.clone()));
+        let signed_in_before = self.snapshot.signed_in();
         if reset_details {
             self.snapshot.profile = None;
             self.snapshot.balance = None;
@@ -233,6 +238,27 @@ impl AccountUi {
         }
         self.snapshot.identity = identity;
         self.snapshot.stream_failed = stream_failed;
+        let current_attempt = self
+            .snapshot
+            .attempt()
+            .map(|a| (a.id.clone(), a.authorize_url.clone()));
+        if previous_attempt != current_attempt {
+            self.copy_feedback = None;
+            self.copy_generation = self.copy_generation.wrapping_add(1);
+        }
+        let signed_in = self.snapshot.signed_in();
+        if signed_in_before && !signed_in {
+            self.release_owner(Owner::Settings, cx);
+            self.release_owner(Owner::Onboarding, cx);
+            self.sign_out_impact = None;
+            self.dismiss_quota(cx);
+            if !self.onboarding.visible && self.last_visible.take().is_some() {
+                cx.emit(Command::OnboardingVisible(false));
+            }
+        }
+        if !signed_in_before && signed_in && self.snapshot.login_visible {
+            self.snapshot.login_visible = false;
+        }
         self.update_quota_timer(cx);
         cx.notify();
     }
@@ -524,6 +550,10 @@ impl AccountUi {
             return;
         }
         let request = self.next_id();
+        if op == Pending::Start {
+            self.snapshot.login_visible = true;
+            self.snapshot.login_failed = false;
+        }
         let command = match op {
             Pending::Start => Command::Start { request },
             Pending::SignOut => Command::SignOut { request },

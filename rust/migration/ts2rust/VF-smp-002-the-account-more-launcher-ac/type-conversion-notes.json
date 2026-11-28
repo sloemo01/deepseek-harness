@@ -1,0 +1,124 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "AccountMenuProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,\n  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,\n  contactUs, showLogin, start, cancel, avatarFailed, t,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AccountMenu"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(snapshot: AccountAvatarSnapshot) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.avatarFailed"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(listener: () => void) => () => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.subscribeSessionExpired"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(listener: () => void) => () => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.subscribeModelSignInRequired"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PlatformPages['open']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "AccountSectionInjected.openPlatformPage"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ account: HostObservable<AccountSnapshot> /** Palette the Platform login pages follow. */ theme: HostObservable<ThemeSnapshot> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "AccountSectionInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.refreshAccount"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.contactUs"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(visible: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.showLogin"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(active: boolean) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.setOnboarding"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.start"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: SignInAttemptId) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.cancel"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<boolean>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.hasRunningAccountTasks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AccountSectionInjected.signOut"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.section'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "AccountSectionProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, useAccount, useTheme, start, cancel, openPlatformPage, avatarFailed }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AccountSection"
+    }
+  ]
+}
