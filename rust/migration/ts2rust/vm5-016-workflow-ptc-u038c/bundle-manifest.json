@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-016-workflow-ptc-u038c",
+  "file_count": 10,
+  "files": [
+    "packages/workflow/workflow-ptc/src/guest-source.ts",
+    "packages/workflow/workflow-ptc/src/guest-types.ts",
+    "packages/workflow/workflow-ptc/src/guest.ts",
+    "packages/workflow/workflow-ptc/src/host.ts",
+    "packages/workflow/workflow-ptc/src/index.ts",
+    "packages/workflow/workflow-ptc/src/meta.ts",
+    "packages/workflow/workflow-ptc/src/realm.ts",
+    "packages/workflow/workflow-ptc/src/runtime.ts",
+    "packages/workflow/workflow-ptc/src/types.ts",
+    "packages/workflow/workflow-ptc/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

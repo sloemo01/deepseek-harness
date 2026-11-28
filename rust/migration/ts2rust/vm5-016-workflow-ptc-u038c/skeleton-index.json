@@ -1,0 +1,99 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/workflow/workflow-ptc/src/guest-source.ts",
+      "lines": 5,
+      "bytes": 42960
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/guest-types.ts",
+      "lines": 60,
+      "bytes": 2291
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/guest.ts",
+      "lines": 76,
+      "bytes": 2858
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/host.ts",
+      "lines": 339,
+      "bytes": 14777
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/index.ts",
+      "lines": 196,
+      "bytes": 8111
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/meta.ts",
+      "lines": 83,
+      "bytes": 4209
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/realm.ts",
+      "lines": 148,
+      "bytes": 6265
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/runtime.ts",
+      "lines": 366,
+      "bytes": 15485
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/src/types.ts",
+      "lines": 91,
+      "bytes": 3336
+    },
+    {
+      "path": "packages/workflow/workflow-ptc/tsdown.config.ts",
+      "lines": 13,
+      "bytes": 236
+    }
+  ],
+  "interfaces": [
+    "StartedWorkflowChild",
+    "WorkflowChildRequest",
+    "WorkflowGuestHost",
+    "ChildRecord",
+    "Config",
+    "ExecutionObserver",
+    "WorkerLimits",
+    "WorkerInit",
+    "ChildStartRequest",
+    "ChildResult",
+    "ChildHandle",
+    "ChildPort"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkflowProgress",
+    "ResolvedConfig"
+  ],
+  "functions": [
+    "runWorkflowGuest",
+    "object",
+    "text",
+    "json",
+    "childRequest",
+    "agentInfo",
+    "progress",
+    "progressBatch",
+    "errorCode",
+    "workflowResult",
+    "assertBodyParses",
+    "resolveSubagentProvider",
+    "resolveMaxTotalAgents",
+    "validateMetaShape",
+    "validateMeta",
+    "renderThrown",
+    "hasPlainPrototype",
+    "materializeFromRealm",
+    "materialize",
+    "materializeArray",
+    "materializeObject",
+    "defaultLabel"
+  ],
+  "jsxRoots": 0
+}
