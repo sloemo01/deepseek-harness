@@ -8,7 +8,7 @@ use dsh_prelude::{
 };
 use dsh_ui_prelude::{
     ActiveTheme, Catalog,
-    gpui::{Context, EventEmitter, RenderImage, Task, http_client::Url},
+    gpui::{Context, EventEmitter, Image, Task, http_client::Url},
 };
 
 use super::{
@@ -38,7 +38,7 @@ pub trait AccountTransport {
 
 pub trait AccountShell {
     /// Decode one profile image without a Referer or credentials.
-    fn load_avatar(&self, url: String) -> Task<Result<Arc<RenderImage>>>;
+    fn load_avatar(&self, url: String) -> Task<Result<Arc<Image>>>;
     fn preopen_login(&self) -> Option<Box<dyn LoginWindow>>;
     /// None means this shell lacks a native device reader, not that it failed.
     fn device_info(&self) -> Option<Task<Result<String>>>;
@@ -84,7 +84,7 @@ pub struct AccountRuntime {
     browser: BrowserLogin,
     refresh: Option<(Refresh, RefreshTask)>,
     avatar_task: Option<Task<()>>,
-    image: Option<(AvatarLoad, Arc<RenderImage>)>,
+    image: Option<(AvatarLoad, Arc<Image>)>,
 }
 
 impl EventEmitter<AccountChanged> for AccountRuntime {}
@@ -118,8 +118,10 @@ impl AccountRuntime {
     pub fn section_visible(&self) -> bool {
         self.state.section_visible()
     }
-    pub fn avatar(&self) -> Option<&Arc<RenderImage>> {
-        self.image.as_ref().map(|(_, image)| image)
+    pub fn avatar(&self) -> Option<(AvatarLoad, &Arc<Image>)> {
+        self.image
+            .as_ref()
+            .map(|(attempt, image)| (*attempt, image))
     }
 
     pub fn metadata(&self, locale: &str) -> Result<AccountClientMetadata> {
