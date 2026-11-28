@@ -1,0 +1,103 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "LanguageRowInjected.setLocale"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createLanguageRowStore>> & PropsLocale<'settings.locale'> & LanguageRowInjected",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "LanguageRowComponentProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, setLocale, useStore }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "LanguageRow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(id: ThemePreference) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "AppearanceRowInjected.setTheme"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createAppearanceRowStore>> & PropsLocale<'settings.theme'> & AppearanceRowInjected",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "AppearanceRowComponentProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, setTheme, useStore }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "AppearanceRow"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(role: FontRole, value: string) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSettingsInjected.setFontFamily"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(role: FontRole, px: number) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSettingsInjected.setFontSize"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createFontRowStore>> & PropsLocale<'settings.theme'> & FontSettingsInjected",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "FontSettingsGroupProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ setFontFamily, setFontSize, ...shared }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "FontSettingsGroup"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(px: number) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSizeRowInjected.setFontSize"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createFontRowStore>> & PropsLocale<'settings.theme'> & FontSizeRowInjected & { /** Disclosure button after the unit label; the font settings group passes it for the text row. */ expander?: FontSizeRowExpander | undefined }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "FontSizeRowComponentProps"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "FontSizeRowExpander.onToggle"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ t, role, setFontSize, useStore, expander }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "FontSizeRow"
+    }
+  ]
+}

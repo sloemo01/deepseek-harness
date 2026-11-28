@@ -1,0 +1,585 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/locale",
+      "testFileCount": 8,
+      "testFiles": [
+        {
+          "path": "packages/client/locale/tests/apply.client.spec.ts",
+          "lines": 289,
+          "bytes": 13164,
+          "sha256": "76e1a54ee8fb4fe44358e37856d1f40137eee7da76f2b86522fca0a44d52d376",
+          "testNames": [
+            "awaits native initialization and reports later changes only while mounted",
+            "declares the slot service",
+            "loads and refreshes the explicit Host preference after nonblocking activation",
+            "locale apply",
+            "locale/change",
+            "projects external locale registration and disposal into the Language row",
+            "projects service snapshots into the row store and routes face writes back",
+            "provides the service with base + settings dictionaries and registers the row (declaration before or after apply)",
+            "recovers after an HMR collapse of the declaring entry (stale disposer must not block)",
+            "settings/document-updated",
+            "teardown removes the row; teardown without a declaration is quiet"
+          ],
+          "expectCount": 43
+        },
+        {
+          "path": "packages/client/locale/tests/bootstrap.client.spec.ts",
+          "lines": 76,
+          "bytes": 3349,
+          "sha256": "781eec2fe10b4fb0d444df6757071d972c3fc923f9d413cc1605ce16b86464d9",
+          "testNames": [
+            "keeps an external preference pending until its language registers",
+            "keeps the stored choice while dictionaries and languages register",
+            "native locale initialization",
+            "reports a failed native read instead of silently choosing a language",
+            "uses native language order without persisting a provisional choice",
+            "validates the preload response before reading its fields"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/locale/tests/config.host.spec.ts",
+          "lines": 28,
+          "bytes": 1318,
+          "sha256": "620ff33a09b9ba724bd1a6516461ba61ffca5b84a81f6c5f9526ed0f1a0564c9",
+          "testNames": [
+            "keeps its own instance off the generated Settings pages",
+            "locale host",
+            "registers an open locale preference with the Host settings lifecycle"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "packages/client/locale/tests/document-language.client.spec.ts",
+          "lines": 118,
+          "bytes": 4975,
+          "sha256": "bb55e5aa17c81a60d3a6e8d4bb783a9a39de29d4a0e224724df6ccdf6411b13a",
+          "testNames": [
+            "document language",
+            "does not rewrite the document language for catalog changes with the same active locale",
+            "follows a locale switch in both directions with BCP 47 tags",
+            "follows an explicit Host preference that overrides browser detection",
+            "states the resolved locale at activation, not the value the markup shipped",
+            "uses an external locale definition for the document language"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/locale/tests/language-row.client.spec.tsx",
+          "lines": 95,
+          "bytes": 4348,
+          "sha256": "73a16f4c96e306c0f92700c9dee22e35118d9833a831b6a4e155b1ee7611a283",
+          "testNames": [
+            "LanguageRow",
+            "closes on outside pointerdown without selecting",
+            "follows store changes; an unknown active id falls back to the id itself",
+            "opens the menu, selects a locale, and closes",
+            "shows the title and the active locale label on the selector pill"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/locale/tests/locale.client.spec.ts",
+          "lines": 418,
+          "bytes": 18337,
+          "sha256": "7579b69cd65df88e0c5a8661de47e87777285cce358c173b3ece2f44e08d8d89",
+          "testNames": [
+            "LocaleRuntime",
+            "adopts a Host preference over the browser language without writing it back",
+            "adopts a saved external locale when its definition registers later",
+            "adopts a section already standing at construction and releases its subscription on dispose",
+            "an absent Host preference returns to the browser-derived locale",
+            "bind returns a stable per-namespace function identity",
+            "checks additional dictionaries against the declared namespace and requires both baseline locales",
+            "falls through to the common vocabulary after the namespace misses (production keys)",
+            "interpolates {name} params and leaves unknown placeholders intact",
+            "isolates a throwing subscriber: the rest still see the new revision",
+            "lets an explicit in-process preference replace the browser-derived value",
+            "opens provisionally in the browser language, matching regional variants on their primary subtag",
+            "persists an explicit pick of the provisional locale, so a shared DSH home agrees",
+            "re-evaluates browser languages as external definitions register and unload",
+            "register disposer republishes (mounted outlets drop the dead dictionary)",
+            "registers an external locale for selection, translation, persistence, and reversible disposal",
+            "rejects a fallback cycle exposed by re-registering an unloaded language",
+            "rejects duplicate (ns, locale) and disposer only removes its own dict",
+            "rejects duplicate and malformed locale definitions",
+            "rejects malformed locale ids before dictionary registration",
+            "runs outside a browser (node boots): the default decides and the machine language does not",
+            "serves English as both the opening locale and the dictionary fallback",
+            "serves the LocaleFace: snapshot revision moves on switch and registration, subscribers fire, unsubscribe stops them",
+            "setLocale without a host scope stays process-local",
+            "setLocale writes through the scope and republishes only on a real change",
+            "starts with exactly the two shipped locales and their fallback relation",
+            "throws on unknown locale ids",
+            "translates through the active-locale -> en -> key chain",
+            "uses fallback copy until a language dictionary registers later",
+            "walks each language fallback recursively for every dictionary key"
+          ],
+          "expectCount": 102
+        },
+        {
+          "path": "packages/client/locale/tests/localized-text.client.spec.ts",
+          "lines": 65,
+          "bytes": 2940,
+          "sha256": "f82fee9844f92da23f7ef1853d764ca0729e32aa583cb25ddf5f8392ebee8b74",
+          "testNames": [
+            "keeps strings verbatim without common lookup or interpolation",
+            "package text resolution",
+            "resolves each field in the current locale without registering map languages",
+            "uses English across an unloaded fallback and follows its replacement",
+            "walks registered regional fallbacks using lowercase map keys"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/locale/tests/settings-store.client.spec.ts",
+          "lines": 31,
+          "bytes": 1262,
+          "sha256": "008adc57569ba5176a9f18f504f5cfa5fd8fb9df02cbd1e35f7f039e3aeb6116",
+          "testNames": [
+            "createLanguageRowStore",
+            "init shape: empty mirror with revision at -1",
+            "revision guard drops stale and duplicate writes",
+            "sync mirrors the snapshot and advances the revision"
+          ],
+          "expectCount": 6
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/ui-theme",
+      "testFileCount": 25,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-theme/tests/app-region-styles.client.spec.ts",
+          "lines": 288,
+          "bytes": 11939,
+          "sha256": "f0420096ed2e06692b03b56c193875f4c1a5baeee670db12eb810f0d0f617101",
+          "testNames": [
+            "declares every pinned chrome row at the height the manifest pins",
+            "declares the window drag surface in exactly two places",
+            "finds the drag mark on exactly the chrome rows the manifest names",
+            "marks its own window drag in every chrome row\u2019s markup",
+            "rejects a drag declaration and passes no-drag",
+            "window drag-region ownership"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/appearance-row.client.spec.tsx",
+          "lines": 88,
+          "bytes": 3817,
+          "sha256": "ed02315717ff4b274812728827c1bb0b2b0c5930c3d17d88527c3b56cad18cb7",
+          "testNames": [
+            "AppearanceRow",
+            "click drives setTheme; selection follows the store mirror, not the click echo",
+            "renders the title and three cubes with the preference cube selected"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/ui-theme/tests/apply.client.spec.ts",
+          "lines": 478,
+          "bytes": 22751,
+          "sha256": "6a312081850cc09447ec28fb3aad31784d5907718872ca3ea739ea817228b278",
+          "testNames": [
+            "activates before a slow settings refresh and converges when it settles",
+            "adopts all durable font sizes together after a refused batch settles",
+            "connection/reset",
+            "consumes font shortcuts at either size limit without persisting another write",
+            "continues stepping other font roles when one has reached its own limit",
+            "declares the slot and locale services",
+            "ignores an invalid preference crossing the settings wire",
+            "leaves browser zoom and locally owned input unchanged",
+            "loads Host settings at boot, refreshes its namespace, and persists for a trusted remote page",
+            "presents both desktop font actions with their accepted physical combinations",
+            "projects font snapshots into the shared font store and routes group writes by role",
+            "projects font-size snapshots into its row store and routes face writes back",
+            "projects service snapshots into the row store and routes face writes back",
+            "provides the service, registers localized copy, and registers the Appearance and font rows (declaration before or after apply)",
+            "recovers after an HMR collapse of the declaring entry (stale disposer must not block)",
+            "settings/document-updated",
+            "steps all font sizes in one settings mutation and one snapshot",
+            "teardown removes the rows and the dictionaries; teardown without a declaration is quiet",
+            "ui-theme apply"
+          ],
+          "expectCount": 79
+        },
+        {
+          "path": "packages/client/ui-theme/tests/boot-theme.client.spec.ts",
+          "lines": 102,
+          "bytes": 5113,
+          "sha256": "7f7fd5d02dc0cb1840e6a337eace95b7e3627cb4da2b5b69f5d3091d19da8f15",
+          "testNames": [
+            "colors the body with head CSS before applying body state",
+            "defaults to system and falls back to light when matchMedia is unavailable",
+            "lets durable light override a dark OS and clears stale dark state",
+            "theme bootstrap row",
+            "uses a media query for the system canvas palette",
+            "writes normalized durable font lists and leaves empty lists unset",
+            "writes the durable font sizes and their defaults"
+          ],
+          "expectCount": 22
+        },
+        {
+          "path": "packages/client/ui-theme/tests/brand-font.client.spec.ts",
+          "lines": 31,
+          "bytes": 1615,
+          "sha256": "b2d90c74e7169c79c74922eecfc8b1c5e2d1a4a275e35980b0e6760ff80111a1",
+          "testNames": [
+            "offline brand font",
+            "ships a local WOFF2 with its redistribution license"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-theme/tests/client-styles.client.spec.ts",
+          "lines": 144,
+          "bytes": 5947,
+          "sha256": "123babeceae692d7a7d884eaf558d79870aa8fd077a8d58e3706cc8868e7562f",
+          "testNames": [
+            "DPR-aware hairline width",
+            "acquires no styles or DPR presentation for a detached document",
+            "acquires nothing without a browser document",
+            "calculates the stroke when resolution notifications are unavailable",
+            "leaves stylesheet installation to module resources and restores DPR on plugin disposal",
+            "restores the prior declaration and releases its listener before reinstalling",
+            "ui-theme client styles",
+            "updates one document value through successive DPR changes and detaches old queries"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-theme/tests/color-tokens.client.spec.ts",
+          "lines": 114,
+          "bytes": 5320,
+          "sha256": "e380d66abb496a716795138ab01c11a920897b0d5ef655680ebb8ba35c349bd2",
+          "testNames": [
+            "keeps feature stylesheets on alias tokens",
+            "keeps static palette steps out of feature scripts",
+            "names an existing file for every exemption",
+            "rejects static palette steps and literal colors outside box shadows, masks and alpha-0 literals"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-theme/tests/config.host.spec.ts",
+          "lines": 82,
+          "bytes": 4496,
+          "sha256": "b5e7602c384b6601f483da1a7d4205fc4a6f40225f81bfe66dd5fef7071d3837",
+          "testNames": [
+            "answers each collection with the current durable preference until disposal",
+            "keeps its own instance off the generated Settings pages",
+            "registers, validates, and disposes the durable theme namespace with its fiber",
+            "ui-theme host",
+            "uses the system preference without a settings provider",
+            "webserver/index-inject"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/ui-theme/tests/corner-shape-styles.client.spec.ts",
+          "lines": 92,
+          "bytes": 4490,
+          "sha256": "9324b2775575f9b79d670c30f9fc31013221f605eff5c0b122a1c855a30c04c4",
+          "testNames": [
+            "corner-shape.css smoothing",
+            "declares the token and its application only inside the support guard",
+            "defines the superellipse token on :root and applies it universally",
+            "full-round radii keep circular corners",
+            "pairs corner-shape: round with every full-round border-radius under packages/",
+            "rejects a full-round radius without the pairing"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/elevation-styles.client.spec.ts",
+          "lines": 295,
+          "bytes": 15337,
+          "sha256": "1c848b3836c8a4d34619438efbdf8bf6cc92a9ab8f0cc25b0115faa0b3263783",
+          "testNames": [
+            "covers every package menu-fill consumer",
+            "declares the derived values per element, so a stroke rebind takes effect",
+            "defaults the stroke color on body alone, so a surface rebind inherits",
+            "defines the translucent menu material for both palettes",
+            "draws every filled divider line at 0.5px under packages/",
+            "draws every solid neutral-token border at 0.5px under packages/",
+            "elevated surfaces carry no neutral border",
+            "elevation tokens",
+            "keeps backdrop filtering on background layers when descendants use fixed positioning",
+            "keeps literal neutral inset strokes at or below 0.5px under packages/",
+            "neutral solid borders are hairlines",
+            "never pairs an lv/elevation shadow with a neutral border token under packages/",
+            "rejects a backed menu fill without the shared backdrop filter",
+            "rejects a menu fill without the shared backdrop filter",
+            "rejects a rule that pairs the shadow with a neutral border",
+            "rejects a wide neutral border and a wide filled divider",
+            "rejects thick neutral inset strokes while allowing hairlines and state colors",
+            "translucent menu surfaces pair fill and filter"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "packages/client/ui-theme/tests/focus-ring-styles.client.spec.ts",
+          "lines": 71,
+          "bytes": 4035,
+          "sha256": "e3fb5ddadf45cfe69e38f8539c7a559b16ee1383d20cde0988c910505fe7a27c",
+          "testNames": [
+            "defines standard geometry and a fallback that names colour and width but never style",
+            "focus styles",
+            "pairs pointer suppression with the modality publisher and leaves editable controls alone",
+            "rejects a non-blue ring and a keyboard ring that bypasses pointer suppression",
+            "uses the shared ring color throughout a non-empty client stylesheet corpus"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "packages/client/ui-theme/tests/focus-styles.client.spec.ts",
+          "lines": 71,
+          "bytes": 2930,
+          "sha256": "c5c352085ed4b34efe0ddba4258e6765d1f8a14836b8a889891c190cdb958b76",
+          "testNames": [
+            "does not suppress later keyboard focus when an automatic target cannot receive focus",
+            "keeps typing, modifier shortcuts and input-method navigation free of automatic outlines",
+            "omits automatic outlines through class updates while keeping borders and shadows",
+            "restores navigation outlines after repeated automatic focus without consuming input"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-family-row.client.spec.tsx",
+          "lines": 120,
+          "bytes": 5803,
+          "sha256": "a9839d8b98c1535245e3dbe73949d19f670efe44ce3b71e378c416e38f5ad466",
+          "testNames": [
+            "FontFamilyRow",
+            "commits on Enter and follows later store changes",
+            "commits the normalized list on blur and shows it in the field",
+            "ignores Enter while an input method is composing",
+            "normalizeFontFamily",
+            "quotes family names, keeps generic keywords, and drops empty names",
+            "removes characters that could escape the string or the boot script, and is idempotent",
+            "shows the role copy and the persisted list, with a default placeholder"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-settings-group.client.spec.tsx",
+          "lines": 99,
+          "bytes": 4708,
+          "sha256": "5c0f2c18e7426b4851431330a641af6f16ecb2fbe5ffb87b547a6c71ec0aed7b",
+          "testNames": [
+            "FontSettingsGroup",
+            "routes each row write to its role",
+            "starts collapsed and toggles the font rows from the font-size row"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "packages/client/ui-theme/tests/font-size-row.client.spec.tsx",
+          "lines": 122,
+          "bytes": 5766,
+          "sha256": "063c312c7c20e6d35718b85ff61848cdb89de98aef188f47d8ce9a5f8e4a89e5",
+          "testNames": [
+            "FontSizeRow",
+            "arrow clicks step by 1; display follows the store mirror, not the click echo",
+            "disables the outward arrow at each bound",
+            "reads its own role and bounds from the shared store",
+            "renders the title and the current size with both arrows enabled mid-range"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "packages/client/ui-theme/tests/hover-styles.client.spec.ts",
+          "lines": 48,
+          "bytes": 2320,
+          "sha256": "89eefbc0f1bc782c33288e863851c12e3fb7ae2b6cfab69ce790d3a2c8daf5ea",
+          "testNames": [
+            "limits every client hover selector to hover-capable primary input",
+            "rejects unguarded hover and queries that also match devices without hover"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "packages/client/ui-theme/tests/icon-sprite.client.spec.ts",
+          "lines": 108,
+          "bytes": 6559,
+          "sha256": "fd127847c26b094bcd10d637f445cc30b70f2437645f58f6426f926ca0f2f9a2",
+          "testNames": [
+            "accepts element ids in the symbol namespace",
+            "icon sprite",
+            "keeps every default root presentation attribute on its symbol",
+            "rejects replacements a sprite cannot render",
+            "renders one hidden symbol per default icon and removes the sprite on dispose",
+            "treats missing icons as no replacement and keeps a frozen copy of the registered ones"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "packages/client/ui-theme/tests/illustration-colors.client.spec.ts",
+          "lines": 141,
+          "bytes": 5954,
+          "sha256": "e9b6157b14dc2adcd2ae06b7fdb37238d84bac96fbce66db93e53f7ada4b3c3e",
+          "testNames": [
+            "keeps dark surfaces brighter than backing and background, with distinct details and backing-colored insets and shadows",
+            "preserves the original light artwork colors, including surface-colored insets and shadows",
+            "rejects light static-color drift even when alias names stay unchanged",
+            "resolves the dark artwork colors through the actual static palette"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "packages/client/ui-theme/tests/menu-surfaces.client.spec.ts",
+          "lines": 115,
+          "bytes": 5913,
+          "sha256": "bd458cfcc8898a71abfe12f5cb39058abafd7681cefcf803007708a671c9056b",
+          "testNames": [
+            "keeps menu consumer classes from replacing the material",
+            "keeps menu fill and blur tokens owned by the theme on every platform",
+            "rejects custom menu and listbox containers without MenuSurface",
+            "rejects local material overrides, including state rules",
+            "requires shared material outside the schedule-owned menu and clock picker",
+            "shared menu material"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/radius-styles.client.spec.ts",
+          "lines": 53,
+          "bytes": 3241,
+          "sha256": "64ce3fffc3807ab75b8aa07d74065b86a6090e39651fd9fd8205606b3d4b9c48",
+          "testNames": [
+            "component radius scale",
+            "keeps client component radii on the shared scale with exact package-owned exceptions",
+            "rejects local radii and misspelled tokens while accepting drawing details and full-round shapes"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts",
+          "lines": 533,
+          "bytes": 26407,
+          "sha256": "6083cf6321ef48e9230d3e7c1ee4fa9bd22d2585d6df88f795831053827ccc4e",
+          "testNames": [
+            ";",
+            "at least one surface rebinds the indirection",
+            "declares scrollbar-color only where the body-scoped tokens are visible",
+            "defines each geometry variable on body as a static length",
+            "defines the indirection where the alias tokens are visible",
+            "defines the same scrollbar token set in the light and the dark block",
+            "design-platform.css scrollbar tokens",
+            "each rebinding rule binds the indirection names scrollbar.css renders",
+            "each rebinding rule sets the thumb and the hover variable together",
+            "elevated surface rebinds",
+            "every defined scrollbar token is referenced by some package stylesheet",
+            "every reader of the width variable outside ui-theme references a defined variable",
+            "every referenced scrollbar token is defined in design-platform.css",
+            "every sheet that scrolls on an elevated surface rebinds",
+            "gates the standard properties behind the absence of the WebKit pseudo-element",
+            "leaves the WebKit pseudo-element rules outside the gate",
+            "re-declares the scrollbar properties per element rather than inheriting them",
+            "rebinds the pair to one target: the l2 elevation pair, or transparent",
+            "registers the thumb pair as inherited colours so a rebinding can transition",
+            "renders the hover token only through the pseudo-element path",
+            "renders the l1 pair through the rebindable indirection",
+            "resolves every scrollbar token to a static scale value, not to another alias",
+            "resolves opaque elevated surfaces from the palette ladder and includes translucent elevated surfaces",
+            "routes WebKit scrollbar geometry through those variables",
+            "routes the standard property and the WebKit thumb through the same indirection",
+            "scrollbar token consumers",
+            "scrollbar.css base-surface binding",
+            "scrollbar.css geometry variables",
+            "scrollbar.css rendering paths",
+            "scrollbar.css selectors"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/ui-theme/tests/settings-store.client.spec.ts",
+          "lines": 48,
+          "bytes": 2145,
+          "sha256": "93d8da2a704f8a3e3df9dd1c6eb8f0e59da04a1dd5f29921f7a385505a3fd1dc",
+          "testNames": [
+            "createAppearanceRowStore",
+            "createFontRowStore",
+            "init shape: default size with revision at -1",
+            "init shape: system preference with revision at -1",
+            "revision guard drops stale and duplicate writes",
+            "sync mirrors the preference and advances the revision",
+            "sync mirrors the size; the revision guard drops stale and duplicate writes"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-theme/tests/stylesheet-scan.client.spec.ts",
+          "lines": 33,
+          "bytes": 1435,
+          "sha256": "d47618374e4d18d79f8a9c827ed78a1adea3e00cc35050c89c5695ca7ce58b21",
+          "testNames": [
+            "skips dot directories holding transient roots"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "packages/client/ui-theme/tests/stylesheet-scan.ts",
+          "lines": 108,
+          "bytes": 4380,
+          "sha256": "8f95c16c011accbb908265fae739a1c813e088b1d538bb283252ffe28f6f7a6f",
+          "testNames": [
+            ",",
+            ";"
+          ],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/ui-theme/tests/theme.client.spec.ts",
+          "lines": 395,
+          "bytes": 17840,
+          "sha256": "71f14af932c303205f6b0b66c65e6b2d6c209d1f3bc2d55960ccb2e26805dded",
+          "testNames": [
+            "OS flips do not republish while a concrete preference is set",
+            "ThemeRuntime",
+            "adopts a published Host font size without writing it back",
+            "adopts a published Host section without writing it back",
+            "adopts a section already standing at construction",
+            "adopts published Host font lists, normalizing hand-edited values, without writing them back",
+            "context dispose releases the media listener",
+            "context dispose releases the scope subscription",
+            "defaults to the system preference resolved against prefers-color-scheme",
+            "disposing an inactive theme keeps the active preference",
+            "exports sorted built-in, registered, and override-only token descriptions as copies",
+            "holds its own changes while writes are pending, then converges on the durable section",
+            "prefers-color-scheme resolution (stubbed matchMedia)",
+            "registered themes join the snapshot; disposing the active one resets to default",
+            "rejects every malformed token override value with a teaching error",
+            "rejects out-of-range and fractional font sizes",
+            "replacing one source leaves its stale disposer harmless",
+            "revision increases monotonically across every publish",
+            "seeds code and terminal sizes from the boot-script body variables, ignoring junk",
+            "seeds initial font lists from the boot-script body variables, normalizing them",
+            "seeds the initial font size from the boot-script body variable, ignoring junk",
+            "setFontFamily normalizes, writes one role through the scope, and republishes; same list is a no-op",
+            "setTheme switches, writes through the scope, republishes, and keeps DOM untouched",
+            "sets code and terminal sizes independently within their own ranges",
+            "stacks reversible token overrides in call order and selects the active palette value",
+            "system resolves against the media query and follows OS flips",
+            "throws on unknown setTheme ids, duplicate registration, and the system id",
+            "uses the default when the boot preference is invalid"
+          ],
+          "expectCount": 94
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 2,
+    "packagesWithTests": 2,
+    "testFiles": 33,
+    "testNames": 263
+  }
+}
