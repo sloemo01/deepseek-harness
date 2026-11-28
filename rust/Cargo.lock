@@ -3814,6 +3814,10 @@ name = "dsh-session-session-format-v2-to-v3"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -3950,6 +3954,8 @@ name = "dsh-settings-settings"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
