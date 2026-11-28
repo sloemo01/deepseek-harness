@@ -188,6 +188,7 @@ struct ShellState {
     draft: RwSignal<String>,
     workspaces: RwSignal<Vec<WorkspaceRow>>,
     selected_workspace: RwSignal<Option<String>>,
+    workspace_menu_open: RwSignal<bool>,
     session_id: RwSignal<Option<String>>,
     connection_error: RwSignal<Option<String>>,
     notice: RwSignal<Option<String>>,
@@ -513,12 +514,12 @@ fn Sidebar(collapsed: RwSignal<bool>, state: ShellState) -> impl IntoView {
         }><span class="sb-newSessionLabelMask"><span class="sb-newSessionContent">{new_chat_icon(14)}<span class="sb-newSessionLabel sb-wide">{move || copy_value(&locale.get(), "sidebar:session.new")}</span></span></span></button></div>
         <div class="sb-scrollRegion"><div class="sb-scrollArea" data-sidebar-scrollport>
           <nav class="sb-panelList" aria-label=move || copy_value(&locale.get(), "sidebar:panels.label")>
-            <div class="sb-panelEntry sb-panelEntryWide"><button type="button" class="sb-panelRow" aria-label="Plugins"><span class="sb-panelGlyph">{plugin_icon(16)}</span><span class="sb-panelTitle sb-wide">"Plugins"</span><span class="sb-panelTrailing"></span></button></div>
-            <div class="sb-panelEntry sb-panelEntryWide"><button type="button" class="sb-panelRow" aria-label="Automation tasks"><span class="sb-panelGlyph">{clock_icon(16)}</span><span class="sb-panelTitle sb-wide">"Automation tasks"</span><span class="sb-panelTrailing"></span></button></div>
+            <div class="sb-panelEntry sb-panelEntryWide"><button type="button" class="sb-panelRow" aria-label=move || copy_value(&locale.get(), "sidebar:panels.plugins")><span class="sb-panelGlyph">{plugin_icon(16)}</span><span class="sb-panelTitle sb-wide">{move || copy_value(&locale.get(), "sidebar:panels.plugins")}</span><span class="sb-panelTrailing"></span></button></div>
+            <div class="sb-panelEntry sb-panelEntryWide"><button type="button" class="sb-panelRow" aria-label=move || copy_value(&locale.get(), "sidebar:panels.automationTasks")><span class="sb-panelGlyph">{clock_icon(16)}</span><span class="sb-panelTitle sb-wide">{move || copy_value(&locale.get(), "sidebar:panels.automationTasks")}</span><span class="sb-panelTrailing"></span></button></div>
             <div class="sb-panelEntry sb-panelEntryWide"><button type="button" class="sb-panelRow" aria-label=move || copy_value(&locale.get(), "sidebar:panels.more") aria-haspopup="menu"><span class="sb-panelGlyph">{apps_add_icon(16)}</span><span class="sb-panelTitle sb-wide">{move || copy_value(&locale.get(), "sidebar:panels.more")}</span><span class="sb-panelTrailing"></span></button></div>
           </nav>
           <div class="sb-regionArea" aria-label=move || copy_value(&locale.get(), "sidebar:navigation.label")><div class="wbb-root">
-            <div class="wbb-sectionHeader"><span class="wbb-sectionLabel">"Workspaces"</span><div class="wbb-searchSlot"><button type="button" class="wbb-iconButton" aria-label="Search sessions">{search_icon(16)}</button></div><div class="wbb-headerActions"><button type="button" class="wbb-iconButton" aria-label="View options">{sliders_icon(16)}</button><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "workspace:menu.addWorkspace")>{project_add_icon(16)}</button></div></div>
+            <div class="wbb-sectionHeader"><span class="wbb-sectionLabel">{move || copy_value(&locale.get(), "sidebar:workspaces")}</span><div class="wbb-searchSlot"><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "sidebar:session.search")>{search_icon(16)}</button></div><div class="wbb-headerActions"><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "sidebar:workspace.viewOptions")>{sliders_icon(16)}</button><button type="button" class="wbb-iconButton" aria-label=move || copy_value(&locale.get(), "workspace:menu.addWorkspace") on:click=move |_| state.workspace_menu_open.set(true)>{project_add_icon(16)}</button></div></div>
             <div class="wbb-listArea"><div class="wbb-list">
               {move || state.workspaces.get().into_iter().map(|row| {
                 let label = workspace_label_copy(&row, &locale.get());
@@ -650,7 +651,7 @@ fn Composer(state: ShellState) -> impl IntoView {
 
 #[component]
 fn Hero(state: ShellState) -> impl IntoView {
-    let menu_open = RwSignal::new(false);
+    let menu_open = state.workspace_menu_open;
     let preset_open = RwSignal::new(false);
     let browse = RwSignal::new(None::<DirectoryListing>);
     let browse_error = RwSignal::new(None::<String>);
@@ -781,6 +782,7 @@ fn BrowserApp() -> impl IntoView {
         draft: RwSignal::new(String::new()),
         workspaces: RwSignal::new(Vec::new()),
         selected_workspace: RwSignal::new(None),
+        workspace_menu_open: RwSignal::new(false),
         session_id: RwSignal::new(None),
         connection_error: RwSignal::new(None),
         notice: RwSignal::new(None),
