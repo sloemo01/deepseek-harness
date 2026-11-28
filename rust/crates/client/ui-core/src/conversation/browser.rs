@@ -123,10 +123,13 @@ impl TranscriptRowContent {
 
 /// Machine-readable row metadata. Renderers translate these variants through
 /// the locale catalog rather than treating projection internals as copy.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TranscriptRowDetail {
     ProcessSteps(usize),
     Streaming,
+    /// Interactive-row context such as a call identifier, approval reason, or
+    /// feedback note. Renderers present it as-is; it carries no chrome copy.
+    Note(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -197,10 +200,33 @@ pub struct TranscriptMemoryReport {
     pub truncated_bytes: usize,
 }
 
+fn content_bytes(content: &TranscriptRowContent) -> usize {
+    match content {
+        TranscriptRowContent::Raw(text) => text.len(),
+        TranscriptRowContent::UserMessage { text, .. } => text.len(),
+        TranscriptRowContent::ToolRunning { name } => name.len(),
+        TranscriptRowContent::ToolResult { text } => text.as_ref().map_or(0, String::len),
+        TranscriptRowContent::ToolLifecycle { event } => event.len(),
+        TranscriptRowContent::TurnStarted | TranscriptRowContent::TurnFinished => 0,
+        TranscriptRowContent::CommandRunning { name } => name.len(),
+        TranscriptRowContent::CommandFinished { text } => text.as_ref().map_or(0, String::len),
+        TranscriptRowContent::AgentError { message } => message.as_ref().map_or(0, String::len),
+        TranscriptRowContent::ToolCalling { name } => name.len(),
+        TranscriptRowContent::Group(entries) => entries.iter().map(content_bytes).sum(),
+    }
+}
+
+fn detail_bytes(detail: &TranscriptRowDetail) -> usize {
+    match detail {
+        TranscriptRowDetail::ProcessSteps(_) | TranscriptRowDetail::Streaming => 8,
+        TranscriptRowDetail::Note(note) => note.len(),
+    }
+}
+
 fn row_bytes(row: &TranscriptRow) -> usize {
     row.key.len()
-        + row.text.len()
-        + row.detail.as_ref().map_or(0, String::len)
+        + content_bytes(&row.content)
+        + row.detail.as_ref().map_or(0, detail_bytes)
         + row.seq.map_or(0, |_| 8)
 }
 
@@ -327,8 +353,8 @@ impl TranscriptProjection {
                     }
                     first => TranscriptRowContent::Group(vec![first, row.content]),
                 };
-                let count = match last.detail {
-                    Some(TranscriptRowDetail::ProcessSteps(count)) => count,
+                let count = match &last.detail {
+                    Some(TranscriptRowDetail::ProcessSteps(count)) => *count,
                     _ => 1,
                 } + 1;
                 last.detail = Some(TranscriptRowDetail::ProcessSteps(count));
@@ -513,6 +539,7 @@ impl TranscriptProjection {
                                     .unwrap_or("tool")
                             ),
                             budget.max_live_block_bytes,
+                        );
                         block.tool_name = Some(
                             end_block
                                 .get("name")
@@ -650,8 +677,13 @@ fn interactive_row(
     text: String,
     detail: Option<String>,
 ) -> Vec<TranscriptRow> {
-    let mut row = TranscriptRow::durable(kind, seq, 0, truncate(&text, 400));
-    row.detail = detail.map(|detail| truncate(&detail, 400));
+    let mut row = TranscriptRow::durable(
+        kind,
+        seq,
+        0,
+        TranscriptRowContent::Raw(truncate(&text, 400)),
+    );
+    row.detail = detail.map(|detail| TranscriptRowDetail::Note(truncate(&detail, 400)));
     vec![row]
 }
 
@@ -752,15 +784,10 @@ pub fn project_event(event: &SessionWireEvent) -> Vec<TranscriptRow> {
                 Some("user-question-reply") => TranscriptRowKind::Question,
                 _ => return Vec::new(),
             };
-            content_text(data.get("content"))
-                .map(|text| vec![TranscriptRow::durable(row_kind, event.seq, 0, text)])
-            if data.pointer("/source/kind").and_then(Value::as_str) != Some("user") {
-                return Vec::new();
-            }
             message_content(data.get("content"))
                 .map(|content| {
                     vec![TranscriptRow::durable(
-                        TranscriptRowKind::User,
+                        row_kind,
                         event.seq,
                         0,
                         TranscriptRowContent::UserMessage {
@@ -1194,8 +1221,11 @@ mod tests {
         };
         let rows = project_event(&question);
         assert_eq!(rows[0].kind, TranscriptRowKind::Question);
-        assert_eq!(rows[0].text, "Choose one");
-        assert_eq!(rows[0].detail.as_deref(), Some("call q1"));
+        assert_eq!(rows[0].content.raw_text(), Some("Choose one"));
+        assert_eq!(
+            rows[0].detail,
+            Some(TranscriptRowDetail::Note("call q1".into()))
+        );
 
         let plan = SessionWireEvent {
             event_type: "tool/ptc-dispatch".into(),
@@ -1206,7 +1236,7 @@ mod tests {
         };
         let rows = project_event(&plan);
         assert_eq!(rows[0].kind, TranscriptRowKind::PlanReview);
-        assert_eq!(rows[0].text, "Ship safely");
+        assert_eq!(rows[0].content.raw_text(), Some("Ship safely"));
 
         let approval = SessionWireEvent {
             event_type: "approval/request".into(),
@@ -1217,7 +1247,10 @@ mod tests {
         };
         let rows = project_event(&approval);
         assert_eq!(rows[0].kind, TranscriptRowKind::Approval);
-        assert_eq!(rows[0].detail.as_deref(), Some("needs host access"));
+        assert_eq!(
+            rows[0].detail,
+            Some(TranscriptRowDetail::Note("needs host access".into()))
+        );
 
         let feedback = SessionWireEvent {
             event_type: "feedback/message-put".into(),
@@ -1228,7 +1261,10 @@ mod tests {
         };
         let rows = project_event(&feedback);
         assert_eq!(rows[0].kind, TranscriptRowKind::Feedback);
-        assert_eq!(rows[0].detail.as_deref(), Some("wrong answer"));
+        assert_eq!(
+            rows[0].detail,
+            Some(TranscriptRowDetail::Note("wrong answer".into()))
+        );
 
         let reply = SessionWireEvent {
             event_type: "user/message".into(),

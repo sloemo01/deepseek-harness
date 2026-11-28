@@ -34,7 +34,6 @@ use crate::units::u115a::turn_navigator::{
     MAX_RAIL_VIEWPORT_PX, TURN_SPACING_PX, TurnNavigatorController, TurnRailAnchor, TurnRailItem,
     merge_turn_rail_items, turn_rail_total_size, turn_scroll_target, virtual_turn_marks,
 };
-use crate::units::u126a::turn_process_view::{TurnProcessPresentation, turn_process_footer_model};
 use dsh_prelude::serde_json::Value;
 use dsh_ui_prelude::gpui::ScrollHandle;
 
@@ -1039,57 +1038,6 @@ fn turn_process_row(
         unreachable!()
     };
     let locale = Locale::detect();
-    let presentation = TurnProcessPresentation {
-        data,
-        turn_status: data.turn_status,
-        end_reason: data.end_reason,
-        start_time_ms: data.start_time_ms,
-        end_time_ms: data.end_time_ms,
-        foldable: true,
-        has_content: true,
-        always_open: false,
-    };
-    let Some(model) = turn_process_footer_model(&presentation, locale) else {
-        return div().into_any_element();
-    };
-    let mut label = div()
-        .flex()
-        .flex_row()
-        .min_w_0()
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .text_ellipsis()
-        .child(model.label.clone());
-    for part in &model.duration {
-        let fragment = div().child(part.text.clone());
-        label = label.child(if part.numeric {
-            fragment
-                .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
-                .into_any_element()
-        } else {
-            fragment.into_any_element()
-        });
-    }
-    click(
-        dsh_ui_prelude::gpui::ElementId::Name(format!("turn-process-{}", data.turn).into()),
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(6.0))
-            .h(px(33.0))
-            .pb(px(8.0))
-            .border_b(px(0.5))
-            .border_color(cx.theme().palette.alias_border_l2)
-            .text_size(px(13.0))
-            .line_height(px(24.0))
-            .text_color(cx.theme().palette.alias_label_tertiary)
-            .child(label)
-            .when(model.can_collapse, |this| {
-                this.child(icon("chevron-down-outline").size(14.0))
-            }),
-        ChatGesture::ToggleTurnProcess(data.turn),
-        dispatch,
     let (input, open) = turn_process_input(
         data,
         node.location.turn_context(),

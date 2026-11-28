@@ -1,17 +1,12 @@
 //! Browser composer, attachment chips, picker, paste, and drag-drop surface.
 
-use dsh_client_ui_core::{
-    composer::{
-        AttachmentUploadState, ComposerAttachment, enter_submits, format_quote_text,
-        parse_command_line, reference_tokens, splice_utf16,
-    },
-    locale::PresentationCopy,
+use dsh_client_ui_core::composer::{
+    AttachmentUploadState, ComposerAttachment, enter_submits, format_quote_text,
+    parse_command_line, reference_tokens, splice_utf16,
 };
 use dsh_client_ui_core::locale::{BrowserChromeCopy, interpolate};
 use leptos::prelude::*;
 use web_sys::{DragEvent, HtmlInputElement};
-
-use crate::platform::{localized_copy, use_message_catalog};
 
 fn file_list_values(files: Option<web_sys::FileList>) -> Vec<web_sys::File> {
     let Some(files) = files else {
@@ -26,9 +21,6 @@ fn file_list_values(files: Option<web_sys::FileList>) -> Vec<web_sys::File> {
     values
 }
 
-/// Stable machine-facing state token. User-visible state comes from the typed
-/// locale catalog instead of reusing this value as English copy.
-fn attachment_state_name(state: &AttachmentUploadState) -> &'static str {
 fn attachment_state_key(state: &AttachmentUploadState) -> &'static str {
     match state {
         AttachmentUploadState::Reading => "reading",
@@ -39,13 +31,6 @@ fn attachment_state_key(state: &AttachmentUploadState) -> &'static str {
     }
 }
 
-fn attachment_state_copy(state: &AttachmentUploadState) -> PresentationCopy {
-    match state {
-        AttachmentUploadState::Reading => PresentationCopy::Loading,
-        AttachmentUploadState::Uploading { .. } => PresentationCopy::AttachmentUploading,
-        AttachmentUploadState::Ready => PresentationCopy::AttachmentReady,
-        AttachmentUploadState::Failed { .. } => PresentationCopy::AttachmentUploadFailed,
-        AttachmentUploadState::Cancelled => PresentationCopy::AttachmentCancelled,
 fn attachment_state_label(state: &AttachmentUploadState, copy: &BrowserChromeCopy) -> String {
     match state {
         AttachmentUploadState::Reading => copy.attachment_reading.clone(),
@@ -93,33 +78,6 @@ fn AttachmentChip(
         attachment.state,
         AttachmentUploadState::Failed { .. } | AttachmentUploadState::Cancelled
     );
-    let catalog = use_message_catalog();
-    let state_name = attachment_state_name(&attachment.state);
-    let state_copy = attachment_state_copy(&attachment.state);
-    let state_text = localized_copy(catalog, state_copy);
-    let retry_text = localized_copy(catalog, PresentationCopy::Retry);
-    let retry_name = attachment.name.clone();
-    let retry_label = move || {
-        catalog.with(|catalog| {
-            PresentationCopy::AttachmentRetry
-                .resolve_with(catalog, &[("name", retry_name.as_str())])
-        })
-    };
-    let remove_name = attachment.name.clone();
-    let remove_label = move || {
-        catalog.with(|catalog| {
-            PresentationCopy::AttachmentRemove
-                .resolve_with(catalog, &[("name", remove_name.as_str())])
-        })
-    };
-    view! {
-        <li class="dsh-attachment" data-state=state_name>
-            <span class="dsh-attachment-name">{attachment.name}</span>
-            <span class="dsh-attachment-state">{state_text}</span>
-            <button type="button" hidden=!retryable aria-label=retry_label on:click=move |_| on_retry.run(retry_id.clone())>
-                {retry_text}
-            </button>
-            <button type="button" aria-label=remove_label on:click=move |_| on_remove.run(id.clone())>
     let state_key = attachment_state_key(&attachment.state);
     let attachment_name = attachment.name.clone();
     let retry_name = attachment.name.clone();
@@ -154,18 +112,6 @@ pub fn ComposerPanel(
 ) -> impl IntoView {
     let file_input = NodeRef::<leptos::html::Input>::new();
     let textarea_ref = NodeRef::<leptos::html::Textarea>::new();
-    let catalog = use_message_catalog();
-    let commands_text = localized_copy(catalog, PresentationCopy::ComposerCommands);
-    let commands_label = localized_copy(catalog, PresentationCopy::ComposerCommands);
-    let quote_text = localized_copy(catalog, PresentationCopy::ComposerQuote);
-    let quote_label = localized_copy(catalog, PresentationCopy::ComposerQuote);
-    let attachments_label = localized_copy(catalog, PresentationCopy::AttachmentPending);
-    let placeholder = localized_copy(catalog, PresentationCopy::ComposerPlaceholderDefault);
-    let placeholder_label = localized_copy(catalog, PresentationCopy::ComposerPlaceholderDefault);
-    let send_text = localized_copy(catalog, PresentationCopy::Send);
-    let send_label = localized_copy(catalog, PresentationCopy::Send);
-    let stop_text = localized_copy(catalog, PresentationCopy::Stop);
-    let stop_label = localized_copy(catalog, PresentationCopy::Stop);
     let command_name =
         move || text.with(|value| parse_command_line(value).map(|(name, _)| name.to_owned()));
     let has_command = move || command_name().is_some();
@@ -214,10 +160,6 @@ pub fn ComposerPanel(
             <Show when=has_command>
                 <div class="dsh-command-claim" aria-live="polite">
                     <span class="dsh-command-chip">{move || format!("/{}", command_name().unwrap_or_default())}</span>
-                </div>
-            </Show>
-            <Show when=move || !references().is_empty()>
-                <ul class="dsh-reference-chips">
                     <span>{move || copy.with(|copy| copy.composer_host_command_claim.clone())}</span>
                 </div>
             </Show>
@@ -231,7 +173,7 @@ pub fn ComposerPanel(
                 </ul>
             </Show>
             <Show when=move || !attachments.with(Vec::is_empty)>
-                <ul class="dsh-attachments" aria-label=attachments_label>
+                <ul class="dsh-attachments">
                     <For
                         each=move || attachments.get()
                         key=|attachment| attachment.id.clone()
@@ -243,8 +185,6 @@ pub fn ComposerPanel(
                 node_ref=textarea_ref
                 bind:value=text
                 rows=4
-                placeholder=placeholder
-                aria-label=placeholder_label
                 placeholder=move || copy.with(|copy| copy.composer_placeholder.clone())
                 aria-label=move || copy.with(|copy| copy.composer_message.clone())
                 on:keydown=move |event: web_sys::KeyboardEvent| {
@@ -277,15 +217,6 @@ pub fn ComposerPanel(
                 }
             />
             <div class="dsh-composer-actions">
-                <button type="button" aria-label=commands_label on:click=choose_files>{commands_text}</button>
-                <button type="button" aria-label=quote_label on:click=quote_selection>{quote_text}</button>
-                <Show
-                    when=move || busy.get()
-                    fallback=move || view! {
-                        <button type="button" class="dsh-primary" aria-label=send_label on:click=move |_| on_submit.run(())>{send_text}</button>
-                    }
-                >
-                    <button type="button" class="dsh-danger" aria-label=stop_label on:click=move |_| on_cancel.run(())>{stop_text}</button>
                 <button type="button" on:click=choose_files>{move || copy.with(|copy| copy.attach.clone())}</button>
                 <button type="button" on:click=quote_selection>{move || copy.with(|copy| copy.composer_quote.clone())}</button>
                 <span class="dsh-composer-hint">{move || copy.with(|copy| copy.composer_hint.clone())}</span>
