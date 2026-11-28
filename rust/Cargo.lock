@@ -4188,15 +4188,23 @@ version = "0.0.0"
 dependencies = [
  "async-stream",
  "async-trait",
+ "base64 0.22.1",
+ "chrono",
  "dsh-llm-llm",
  "dsh-prelude",
+ "dsh-util-atomic-write",
+ "dsh-util-home-paths",
  "eventsource-stream",
  "futures",
+ "regex",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tokio",
  "tokio-util",
+ "unicode-segmentation",
+ "url",
 ]
 
 [[package]]
