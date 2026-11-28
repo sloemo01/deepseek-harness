@@ -317,6 +317,13 @@ fn browser_rows_uncapped(snapshot: &BrowserTranscriptSnapshot, lang: &str) -> Ve
                 }
             }
             BrowserTranscriptRow::Tool(row) => push_browser_tool(&mut out, &row.call, 0),
+            BrowserTranscriptRow::Turn(row) => out.push(Row::Notice {
+                seq: browser_seq(row.anchor_seq),
+                text: format!(
+                    "Turn {} · {} · {} tools · {} messages",
+                    row.turn, row.status, row.tool_call_count, row.message_count
+                ),
+            }),
             BrowserTranscriptRow::Surface(row) => {
                 let seq = browser_seq(row.seq);
                 match row.kind.as_str() {
