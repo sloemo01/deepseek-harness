@@ -2,10 +2,14 @@
 
 use leptos::prelude::*;
 
+use serde_json::json;
+
 use super::settings::{
-    AGENT_PRESET_SETTINGS_NS, AccountClientMetadata, BrowserSettingsController,
-    BrowserSettingsSnapshot, FetchSettingsTransport, ModelSelection, credential_refs_for_snapshot,
+    ACCOUNT_WATCH_ENDPOINT, AGENT_PRESET_SETTINGS_NS, AccountClientMetadata, AccountUpdate,
+    BrowserSettingsController, BrowserSettingsSnapshot, FetchSettingsTransport, ModelSelection,
+    credential_refs_for_snapshot,
 };
+use crate::webclient::transport::websocket::BrowserWebSocketMux;
 
 pub type BrowserWebSettingsController = BrowserSettingsController<FetchSettingsTransport>;
 
@@ -377,11 +381,58 @@ pub fn AgentPresetPanel(
     }
 }
 
+fn spawn_account_watch(
+    controller: BrowserWebSettingsController,
+    snapshot: RwSignal<BrowserSettingsSnapshot>,
+    websocket_url: String,
+) {
+    wasm_bindgen_futures::spawn_local(async move {
+        let mux = BrowserWebSocketMux::new(websocket_url, true);
+        let mut stream = match mux
+            .open(ACCOUNT_WATCH_ENDPOINT, json!({ "args": {} }))
+            .await
+        {
+            Ok(stream) => stream,
+            Err(error) => {
+                controller.record_account_error(error.to_string());
+                publish(snapshot, &controller);
+                return;
+            }
+        };
+        loop {
+            match stream.next().await {
+                Ok(Some(Some(value))) => match serde_json::from_value::<AccountUpdate>(value) {
+                    Ok(update) => {
+                        if let Err(error) = controller.apply_account_update(update) {
+                            controller.record_account_error(error.message);
+                        }
+                        publish(snapshot, &controller);
+                    }
+                    Err(error) => {
+                        controller.record_account_error(format!("invalid account update: {error}"));
+                        publish(snapshot, &controller);
+                    }
+                },
+                Ok(Some(None)) => {}
+                Ok(None) => break,
+                Err(error) => {
+                    controller.record_account_error(error.to_string());
+                    publish(snapshot, &controller);
+                    break;
+                }
+            }
+        }
+    });
+}
+
 /// Browser-native settings surface composed from independent panels. Boot code
 /// mounts this component and supplies the active Session id; all product logic
 /// and protocol payloads stay in `webclient::settings`.
 #[component]
-pub fn BrowserSettingsPanels(session_id: String) -> impl IntoView {
+pub fn BrowserSettingsPanels(
+    session_id: String,
+    #[prop(optional)] websocket_url: Option<String>,
+) -> impl IntoView {
     let controller = BrowserWebSettingsController::new(FetchSettingsTransport::new());
     let snapshot = RwSignal::new(controller.snapshot());
     {
@@ -396,6 +447,9 @@ pub fn BrowserSettingsPanels(session_id: String) -> impl IntoView {
             let _ = controller.load_account_details(&client).await;
             publish(snapshot, &controller);
         });
+    }
+    if let Some(websocket_url) = websocket_url {
+        spawn_account_watch(controller.clone(), snapshot, websocket_url);
     }
     let open_settings = {
         let controller = controller.clone();

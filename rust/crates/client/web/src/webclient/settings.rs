@@ -30,6 +30,7 @@ pub const LLM_DISCOVER_MODELS_ENDPOINT: &str = "llm/discoverModels";
 pub const AGENT_PRESETS_LIST_ENDPOINT: &str = "agentPresets/list";
 pub const AGENT_PRESETS_READ_ENDPOINT: &str = "agentPresets/read";
 pub const AGENT_PRESETS_SELECT_ENDPOINT: &str = "agentPresets/select";
+pub const ACCOUNT_WATCH_ENDPOINT: &str = "account/watch";
 pub const ACCOUNT_GET_PROFILE_ENDPOINT: &str = "account/getProfile";
 pub const ACCOUNT_GET_BALANCE_ENDPOINT: &str = "account/getBalance";
 pub const ACCOUNT_START_SIGN_IN_ENDPOINT: &str = "account/startSignIn";
@@ -53,6 +54,7 @@ pub const MAX_AGENT_PRESETS: usize = 256;
 pub const MAX_AGENT_PRESET_DOCUMENT_BYTES: usize = 128 * 1024;
 pub const MAX_PROVIDER_ROWS: usize = 128;
 pub const MAX_PANEL_FAILURE_BYTES: usize = 16 * 1024;
+pub const MAX_ACCOUNT_VIEW_BYTES: usize = 16 * 1024;
 
 fn json_size(value: &Value) -> usize {
     serde_json::to_string(value).map_or(usize::MAX, |text| text.len())
@@ -261,6 +263,20 @@ pub struct AccountLinks {
     pub top_up_url: String,
 }
 
+/// Safe sign-in attempt projection. It carries no authorization tokens.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignInAttemptView {
+    pub id: String,
+    pub phase: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub authorize_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<String>,
+}
+
 /// Safe account snapshot. Profile/balance details remain redacted Host values.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct AccountView {
@@ -268,7 +284,27 @@ pub struct AccountView {
     #[serde(default)]
     pub links: AccountLinks,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attempt: Option<Value>,
+    pub attempt: Option<SignInAttemptView>,
+}
+
+/// One ordered account stream update.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct AccountUpdate {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub state: AccountView,
+}
+
+pub fn validate_account_view(value: &AccountView) -> Result<(), SettingsPanelError> {
+    let bytes = serde_json::to_value(value).map_or(usize::MAX, |json| json_size(&json));
+    if bytes > MAX_ACCOUNT_VIEW_BYTES {
+        return Err(bounded_failure(
+            "account view bytes",
+            MAX_ACCOUNT_VIEW_BYTES,
+            bytes,
+        ));
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -651,30 +687,39 @@ impl<T: BrowserUnaryRemote> BrowserSettingsRemote<T> {
         client: &AccountClientMetadata,
         callback_origin: &str,
     ) -> Result<AccountView, SettingsPanelError> {
-        self.decode(
-            ACCOUNT_START_SIGN_IN_ENDPOINT,
-            json!({ "client": client, "callbackOrigin": callback_origin, "loginSource": "web" }),
-        )
-        .await
+        let view: AccountView = self
+            .decode(
+                ACCOUNT_START_SIGN_IN_ENDPOINT,
+                json!({ "client": client, "callbackOrigin": callback_origin, "loginSource": "web" }),
+            )
+            .await?;
+        validate_account_view(&view)?;
+        Ok(view)
     }
 
     pub async fn account_cancel_sign_in(
         &self,
         attempt_id: &str,
     ) -> Result<AccountView, SettingsPanelError> {
-        self.decode(
-            ACCOUNT_CANCEL_SIGN_IN_ENDPOINT,
-            json!({ "attemptId": attempt_id }),
-        )
-        .await
+        let view: AccountView = self
+            .decode(
+                ACCOUNT_CANCEL_SIGN_IN_ENDPOINT,
+                json!({ "attemptId": attempt_id }),
+            )
+            .await?;
+        validate_account_view(&view)?;
+        Ok(view)
     }
 
     pub async fn account_sign_out(
         &self,
         client: &AccountClientMetadata,
     ) -> Result<AccountView, SettingsPanelError> {
-        self.decode(ACCOUNT_SIGN_OUT_ENDPOINT, json!({ "client": client }))
-            .await
+        let view: AccountView = self
+            .decode(ACCOUNT_SIGN_OUT_ENDPOINT, json!({ "client": client }))
+            .await?;
+        validate_account_view(&view)?;
+        Ok(view)
     }
 
     pub async fn account_has_running_tasks(&self) -> Result<bool, SettingsPanelError> {
@@ -999,9 +1044,7 @@ pub fn render_credentials_account_panel(snapshot: &BrowserSettingsSnapshot) -> S
     let attempt = account
         .attempt
         .as_ref()
-        .and_then(|attempt| attempt.get("phase"))
-        .and_then(Value::as_str)
-        .unwrap_or("none");
+        .map_or("none", |attempt| attempt.phase.as_str());
     format!(
         "<section class=\"dsh-credentials-account-panel\" data-panel=\"credentials-account\" data-endpoint=\"{CREDENTIALS_DESCRIBE_ENDPOINT}\"><header><h2>Credentials and account</h2><p data-account-status=\"{}\">{}</p></header><div class=\"dsh-account-actions\" data-account-attempt=\"{}\"><button type=\"button\" data-action=\"account-sign-in\" data-endpoint=\"{}\"{}>Sign in</button><button type=\"button\" data-action=\"account-sign-out\" data-endpoint=\"{}\"{}>Sign out</button><a href=\"{}\" target=\"_blank\" rel=\"noopener noreferrer\">Account usage</a></div><ul class=\"dsh-credential-list\">{}</ul>{credential_error}{account_error}</section>",
         escape_html(&account.status),
@@ -1548,6 +1591,15 @@ impl<T: BrowserUnaryRemote> BrowserSettingsController<T> {
 
     pub fn record_credential_error(&self, message: String) {
         self.publish(|snapshot| snapshot.credential_error = Some(message));
+    }
+
+    pub fn apply_account_update(&self, update: AccountUpdate) -> Result<(), SettingsPanelError> {
+        validate_account_view(&update.state)?;
+        self.publish(|snapshot| {
+            snapshot.account = Some(update.state);
+            snapshot.account_error = None;
+        });
+        Ok(())
     }
 
     pub fn record_account_error(&self, message: String) {
