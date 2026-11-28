@@ -1,0 +1,211 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/desktop-publisher/src/cos-operation.ts",
+      "lines": 45,
+      "bytes": 1929
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-auto-update-environment.mjs",
+      "lines": 212,
+      "bytes": 8873
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-cos.ts",
+      "lines": 55,
+      "bytes": 2218
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publication-failure.ts",
+      "lines": 62,
+      "bytes": 4081
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish-config.ts",
+      "lines": 58,
+      "bytes": 3246
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish-cos.ts",
+      "lines": 85,
+      "bytes": 4602
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish-qualification.mjs",
+      "lines": 16,
+      "bytes": 964
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish-record.ts",
+      "lines": 134,
+      "bytes": 6492
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish-route.ts",
+      "lines": 71,
+      "bytes": 4249
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish-targets.ts",
+      "lines": 19,
+      "bytes": 806
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-publish.ts",
+      "lines": 135,
+      "bytes": 7926
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-purge-recovery.ts",
+      "lines": 150,
+      "bytes": 7973
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-purge-types.ts",
+      "lines": 8,
+      "bytes": 237
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-release-store.ts",
+      "lines": 159,
+      "bytes": 7972
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-releases-root.ts",
+      "lines": 16,
+      "bytes": 850
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-rollout.ts",
+      "lines": 129,
+      "bytes": 7472
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-upload-types.ts",
+      "lines": 38,
+      "bytes": 1599
+    },
+    {
+      "path": "apps/desktop-publisher/src/desktop-website-installer.ts",
+      "lines": 117,
+      "bytes": 7279
+    },
+    {
+      "path": "apps/desktop-publisher/src/preflight-desktop-publish-local.mjs",
+      "lines": 44,
+      "bytes": 2533
+    },
+    {
+      "path": "apps/desktop-publisher/src/preflight-desktop-publish.mjs",
+      "lines": 48,
+      "bytes": 3097
+    },
+    {
+      "path": "apps/desktop-publisher/src/publish-desktop-rollout-ci.ts",
+      "lines": 138,
+      "bytes": 9643
+    },
+    {
+      "path": "apps/desktop-publisher/src/publish-website-ci.ts",
+      "lines": 130,
+      "bytes": 8751
+    },
+    {
+      "path": "apps/desktop-publisher/src/resolve-desktop-publish-ci.ts",
+      "lines": 87,
+      "bytes": 6096
+    },
+    {
+      "path": "apps/desktop-publisher/src/resolve-retained-desktop-publish-ci.ts",
+      "lines": 65,
+      "bytes": 4515
+    }
+  ],
+  "interfaces": [
+    "DesktopCosCredentials",
+    "CosRequestOptions",
+    "DesktopPublicationRecord",
+    "DesktopPublishRoute",
+    "DesktopObjectDigest",
+    "DesktopRemoteObject",
+    "DesktopPublishTransport",
+    "DesktopPublishEvent",
+    "DesktopPublishOperations",
+    "DesktopPurgeRecord",
+    "DesktopPurgeRecoveryOptions",
+    "DesktopPurgeConfig",
+    "DesktopRolloutPlan",
+    "DesktopUploadArtifact",
+    "DesktopUploadPlan",
+    "DesktopWebsiteInstaller"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "DesktopPublishConfig",
+    "DesktopPublishResult",
+    "DesktopPurgeRecoveryClient",
+    "DesktopRetainedSource",
+    "DesktopRetainedManifest",
+    "DesktopSingleUploadPlan"
+  ],
+  "functions": [
+    "cosOperation",
+    "resolveDesktopUpdateChannel",
+    "desktopLatestInstallerFilename",
+    "desktopWebsiteInstallerUrl",
+    "resolveDesktopAutoUpdateEnvironment",
+    "resolveDesktopAutoUpdateTarget",
+    "desktopBuildRecordFilename",
+    "desktopUpdateMetadataFilename",
+    "requiredEnvironmentValue",
+    "httpsOrigin",
+    "resolveDesktopAutoUpdateConfig",
+    "resolveDesktopUploadConfig",
+    "createDesktopCos",
+    "desktopPublicationFailure",
+    "readDesktopPublishConfig",
+    "readDesktopUploadCredentials",
+    "requireDesktopEdgeOneZoneId",
+    "missing",
+    "desktopPublishCos",
+    "desktopPublishQualificationError",
+    "withDesktopChannelLock",
+    "createDesktopPublicationRecord",
+    "wasDesktopAttemptPublished",
+    "findDesktopPublication",
+    "resolveDesktopPublishRoute",
+    "desktopArtifactDigest",
+    "same",
+    "version",
+    "publishDesktopRelease",
+    "failed",
+    "observe",
+    "recoverDesktopPurge",
+    "fingerprint",
+    "directory",
+    "retainedDesktopPath",
+    "retainDesktopRelease",
+    "readRetainedDesktopManifest",
+    "verifyRetainedDesktopRelease",
+    "desktopReleasesRoot",
+    "metadata",
+    "prepareDesktopRollout",
+    "verifyDesktopRolloutFeed",
+    "rolloutDesktopRelease",
+    "prepareWebsiteInstaller",
+    "uploadWebsiteInstaller",
+    "readJson",
+    "preflightDesktopPublishLocal",
+    "preflightDesktopPublish",
+    "prepareDesktopRolloutCi",
+    "publishDesktopRolloutCi",
+    "websiteApproval",
+    "publishWebsiteCi",
+    "selectDesktopPackage",
+    "desktopPublishApi",
+    "resolveRetainedDesktopPublication",
+    "retainedDesktopPublishApi"
+  ],
+  "jsxRoots": 0
+}

@@ -7,3 +7,18 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../crates/prelude" }
+anyhow = "=1.0.105"
+base64 = "=0.22.1"
+hmac = "=0.12.1"
+md5 = { package = "md-5", version = "=0.10.6" }
+percent-encoding = "=2.3.2"
+regex = "=1.13.2"
+reqwest = { version = "=0.12.28", features = ["json", "stream"] }
+semver = "=1.0.28"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+sha1 = "=0.10.7"
+sha2 = "=0.10.9"
+tokio = { version = "=1.54.1", features = ["macros", "rt", "time", "fs", "io-util"] }
+tokio-util = { version = "0.7", features = ["io"] }
+url = "=2.5.9"
