@@ -9,6 +9,7 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-experimental-liveshare-protocol = { path = "../liveshare-protocol" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-util-official-bundles = { path = "../../util/official-bundles" }
 serde.workspace = true
 serde_json.workspace = true
 async-trait.workspace = true

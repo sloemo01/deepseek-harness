@@ -1,0 +1,39 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-033-experimental-liveshare",
+  "file_count": 25,
+  "files": [
+    "packages/experimental/liveshare/src/client/viewer-status-banner.ts",
+    "packages/experimental/liveshare/src/client/viewer-status.ts",
+    "packages/experimental/liveshare/src/host/base64-url.ts",
+    "packages/experimental/liveshare/src/host/bundle-titles.ts",
+    "packages/experimental/liveshare/src/host/fork-ceiling.ts",
+    "packages/experimental/liveshare/src/host/fork-errors.ts",
+    "packages/experimental/liveshare/src/host/owner-credential-file.ts",
+    "packages/experimental/liveshare/src/host/owner-types.ts",
+    "packages/experimental/liveshare/src/host/relay-fetch.ts",
+    "packages/experimental/liveshare/src/host/relay-h2-idle.ts",
+    "packages/experimental/liveshare/src/host/relay-url.ts",
+    "packages/experimental/liveshare/src/host/share-operations.ts",
+    "packages/experimental/liveshare/src/host/share-remote.ts",
+    "packages/experimental/liveshare/src/host/shareable-catalog.ts",
+    "packages/experimental/liveshare/src/host/source-sessions.ts",
+    "packages/experimental/liveshare/src/host/viewer-assets.ts",
+    "packages/experimental/liveshare/src/host/viewer-capability-selection.ts",
+    "packages/experimental/liveshare/src/host/viewer-capability-types.ts",
+    "packages/experimental/liveshare/src/host/viewer-principal.ts",
+    "packages/experimental/liveshare/src/host/wire-json.ts",
+    "packages/experimental/liveshare/src/owner-gateway/cli.ts",
+    "packages/experimental/liveshare/src/owner-gateway/pending-rpc.ts",
+    "packages/experimental/liveshare/src/owner-gateway/registration-url.ts",
+    "packages/experimental/liveshare/src/owner-gateway/relay-refusal.ts",
+    "packages/experimental/liveshare/src/owner-gateway/retry-backoff.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

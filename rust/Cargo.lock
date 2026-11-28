@@ -3374,6 +3374,7 @@ dependencies = [
  "dsh-experimental-liveshare-protocol",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-official-bundles",
  "futures",
  "reqwest",
  "serde",

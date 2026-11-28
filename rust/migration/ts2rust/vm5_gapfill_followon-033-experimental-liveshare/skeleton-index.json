@@ -1,0 +1,224 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/liveshare/src/client/viewer-status-banner.ts",
+      "lines": 160,
+      "bytes": 5898
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/viewer-status.ts",
+      "lines": 108,
+      "bytes": 4945
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/base64-url.ts",
+      "lines": 22,
+      "bytes": 854
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/bundle-titles.ts",
+      "lines": 111,
+      "bytes": 4321
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/fork-ceiling.ts",
+      "lines": 74,
+      "bytes": 2612
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/fork-errors.ts",
+      "lines": 72,
+      "bytes": 3091
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/owner-credential-file.ts",
+      "lines": 149,
+      "bytes": 5870
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/owner-types.ts",
+      "lines": 76,
+      "bytes": 3469
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/relay-fetch.ts",
+      "lines": 103,
+      "bytes": 4360
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/relay-h2-idle.ts",
+      "lines": 87,
+      "bytes": 3545
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/relay-url.ts",
+      "lines": 35,
+      "bytes": 1261
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/share-operations.ts",
+      "lines": 129,
+      "bytes": 4364
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/share-remote.ts",
+      "lines": 163,
+      "bytes": 5985
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/shareable-catalog.ts",
+      "lines": 175,
+      "bytes": 7707
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/source-sessions.ts",
+      "lines": 28,
+      "bytes": 1016
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/viewer-assets.ts",
+      "lines": 60,
+      "bytes": 3013
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/viewer-capability-selection.ts",
+      "lines": 94,
+      "bytes": 4002
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/viewer-capability-types.ts",
+      "lines": 9,
+      "bytes": 371
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/viewer-principal.ts",
+      "lines": 85,
+      "bytes": 3337
+    },
+    {
+      "path": "packages/experimental/liveshare/src/host/wire-json.ts",
+      "lines": 36,
+      "bytes": 1233
+    },
+    {
+      "path": "packages/experimental/liveshare/src/owner-gateway/cli.ts",
+      "lines": 7,
+      "bytes": 266
+    },
+    {
+      "path": "packages/experimental/liveshare/src/owner-gateway/pending-rpc.ts",
+      "lines": 79,
+      "bytes": 3151
+    },
+    {
+      "path": "packages/experimental/liveshare/src/owner-gateway/registration-url.ts",
+      "lines": 66,
+      "bytes": 3296
+    },
+    {
+      "path": "packages/experimental/liveshare/src/owner-gateway/relay-refusal.ts",
+      "lines": 46,
+      "bytes": 2416
+    },
+    {
+      "path": "packages/experimental/liveshare/src/owner-gateway/retry-backoff.ts",
+      "lines": 47,
+      "bytes": 1874
+    }
+  ],
+  "interfaces": [
+    "StatusStep",
+    "ViewerStatusBanner",
+    "ViewerStatusFacts",
+    "BundleTitleEntry",
+    "BundleTitleMeta",
+    "BundleTitleRow",
+    "BundleTitleBundle",
+    "BundleTitleSource",
+    "ForkToolRequest",
+    "ForkToolDenial",
+    "StoredOwnerCredential",
+    "ShareAccessSummary",
+    "OwnerShare",
+    "RelayTransport",
+    "OwnerShareOperations",
+    "PluginMetadata",
+    "ShareableEndpointRegistry",
+    "SourceSessionIds",
+    "ShareViewerPrincipal",
+    "PendingRequest",
+    "RetryBackoff"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ViewerStatusAction",
+    "ViewerStatus",
+    "BundleTitles",
+    "ForkToolRefusal",
+    "ForkToolDecision",
+    "LiveshareForkDeniedCode",
+    "RelayFetch",
+    "RelayEnvironment",
+    "PluginMetadataReader",
+    "ViewerPluginPolicyRefusal",
+    "ViewerPluginPolicySelection"
+  ],
+  "functions": [
+    "mountViewerStatusBanner",
+    "readViewerStatus",
+    "resetViewerStatus",
+    "noteViewerStatusFacts",
+    "base64Url",
+    "fromBase64Url",
+    "normalizeTitle",
+    "bundleTitleMap",
+    "bundleTitlesOf",
+    "forkToolDecision",
+    "forkToolDenial",
+    "outsideWorkspaceDenial",
+    "loadOwnerCredential",
+    "saveOwnerCredential",
+    "decodeOwnerCredential",
+    "reportedOwnerCredentialExpiry",
+    "ownerCredentialState",
+    "clearOwnerCredential",
+    "processRelayEnvironment",
+    "createRelayTransport",
+    "configureRelayFetchEnvironment",
+    "relayFetch",
+    "closeRelayFetch",
+    "asyncHooks",
+    "relayScope",
+    "runRelayH2Scoped",
+    "isRelayH2IdleTimeout",
+    "isRecord",
+    "guardSocket",
+    "onConnected",
+    "armRelayH2Guard",
+    "normalizeRelayUrl",
+    "relayEndpoint",
+    "packageRoot",
+    "readTitles",
+    "readPluginMetadata",
+    "shareableViewerCatalog",
+    "primarySessionIdOf",
+    "readViewerAsset",
+    "assetAnswer",
+    "unavailable",
+    "endpointNames",
+    "readViewerPluginPolicies",
+    "shareViewerPrincipal",
+    "shareViewerOf",
+    "isShareViewer",
+    "json",
+    "isRecord",
+    "readJsonBody",
+    "registrationUrl",
+    "relayRefusal",
+    "relayRefusalStatus",
+    "retryBackoffNext",
+    "retryBackoffSettled"
+  ],
+  "jsxRoots": 0
+}
