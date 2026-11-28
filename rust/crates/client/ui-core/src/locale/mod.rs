@@ -1,6 +1,6 @@
 //! Locale identity and platform-neutral message catalog lookup.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::OnceLock};
 
 pub mod dictionaries;
 mod generated;
@@ -105,12 +105,34 @@ pub fn translate_or_key<'a>(
         .unwrap_or(key)
 }
 
+type MessageTable = HashMap<(&'static str, &'static str, &'static str), &'static str>;
+
+static MESSAGE_TABLE: OnceLock<MessageTable> = OnceLock::new();
+
+fn message_table() -> &'static MessageTable {
+    MESSAGE_TABLE.get_or_init(|| {
+        let mut table: MessageTable = generated::MESSAGES
+            .iter()
+            .map(|(n, l, k, m)| ((*n, *l, *k), *m))
+            .collect();
+        table.extend(
+            ADAPTER_MESSAGES
+                .iter()
+                .map(|(n, l, k, m)| ((*n, *l, *k), *m)),
+        );
+        table
+    })
+}
+
 /// Message catalog. Lookup follows the client contract: the active locale,
 /// then English in the requested namespace, then the same chain in `common`.
-#[derive(Clone, Debug)]
+///
+/// Memory contract: instances retain only the locale discriminator. All catalogs
+/// share one finite immutable generated table initialized at most once, and locale
+/// switches never rebuild or clone it.
+#[derive(Debug)]
 pub struct MessageCatalog {
     locale: Locale,
-    table: HashMap<(&'static str, &'static str, &'static str), &'static str>,
 }
 
 /// Clone-local presentation rows absent from the oracle because the neutral
@@ -701,16 +723,7 @@ const ADAPTER_MESSAGES: &[(&str, &str, &str, &str)] = &[
 
 impl MessageCatalog {
     pub fn new(locale: Locale) -> Self {
-        let mut table: HashMap<_, _> = generated::MESSAGES
-            .iter()
-            .map(|(n, l, k, m)| ((*n, *l, *k), *m))
-            .collect();
-        table.extend(
-            ADAPTER_MESSAGES
-                .iter()
-                .map(|(n, l, k, m)| ((*n, *l, *k), *m)),
-        );
-        Self { locale, table }
+        Self { locale }
     }
 
     pub fn locale(&self) -> Locale {
@@ -722,9 +735,11 @@ impl MessageCatalog {
     }
 
     fn lookup_in(&self, namespace: &str, key: &str) -> Option<&'static str> {
-        [self.locale, Locale::En]
-            .iter()
-            .find_map(|locale| self.table.get(&(namespace, locale.code(), key)).copied())
+        [self.locale, Locale::En].iter().find_map(|locale| {
+            message_table()
+                .get(&(namespace, locale.code(), key))
+                .copied()
+        })
     }
 
     pub fn lookup(&self, namespace: &str, key: &str) -> Option<&'static str> {
@@ -1051,12 +1066,9 @@ mod tests {
             .map(|(_, _, key, _)| *key)
             .collect::<std::collections::BTreeSet<_>>();
         for locale in Locale::ALL {
-            let catalog = MessageCatalog::new(locale);
             for key in keys.iter().copied() {
                 assert!(
-                    catalog
-                        .table
-                        .contains_key(&(ns::CONVERSATION, locale.code(), key)),
+                    message_table().contains_key(&(ns::CONVERSATION, locale.code(), key)),
                     "{} missing adapter row {key}",
                     locale.code()
                 );
@@ -1068,12 +1080,35 @@ mod tests {
     fn catalog_rows_are_one_fixed_generated_table() {
         let catalog = MessageCatalog::new(Locale::En);
         assert_eq!(
-            catalog.table.len(),
+            message_table().len(),
             generated::MESSAGES.len() + ADAPTER_MESSAGES.len()
         );
         assert_eq!(
             PresentationCopy::TranscriptAttachments.resolve_with(&catalog, &[("count", "3")]),
             "Files ×3"
+        );
+    }
+
+    #[test]
+    fn locale_switching_never_rebuilds_or_grows_the_shared_table() {
+        let mut catalog = MessageCatalog::new(Locale::En);
+        let table = message_table();
+        let before = (table as *const MessageTable, table.len(), table.capacity());
+        for locale in Locale::ALL {
+            catalog.set_locale(locale);
+            let current = message_table();
+            assert_eq!(
+                (
+                    current as *const MessageTable,
+                    current.len(),
+                    current.capacity()
+                ),
+                before
+            );
+        }
+        assert_eq!(
+            std::mem::size_of::<MessageCatalog>(),
+            std::mem::size_of::<Locale>()
         );
     }
 

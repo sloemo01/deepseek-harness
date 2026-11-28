@@ -256,9 +256,43 @@ pub fn LocaleBinding(#[prop(into)] locale: Signal<Locale>) -> impl IntoView {
     });
 }
 
+/// Browser language tags in preference order, falling back to the singular
+/// legacy `navigator.language` when the array is unavailable or empty.
+pub fn browser_languages() -> Vec<String> {
+    let navigator = window().navigator();
+    let languages = navigator
+        .languages()
+        .iter()
+        .filter_map(|value| value.as_string())
+        .collect::<Vec<_>>();
+    if languages.is_empty() {
+        navigator.language().into_iter().collect()
+    } else {
+        languages
+    }
+}
+
+/// Resolve a registered explicit preference before ordered browser tags. Tags
+/// match by exact supported id where available and otherwise by primary subtag;
+/// English remains the terminal fallback through `Locale::default()`.
+pub fn resolve_browser_locale(preference: Option<&str>, languages: &[String]) -> Locale {
+    preference
+        .and_then(Locale::from_tag)
+        .or_else(|| languages.iter().find_map(|tag| Locale::from_tag(tag)))
+        .unwrap_or_default()
+}
+
+/// Create and register the browser-selected locale signal and catalog context.
+/// The returned signal remains writable so settings code can install an
+/// explicit selection after boot without replacing renderer context.
+pub fn provide_browser_locale(preference: Option<&str>) -> RwSignal<Locale> {
+    let locale = resolve_browser_locale(preference, &browser_languages());
+    provide_locale(RwSignal::new(locale))
+}
+
 /// Shared catalog ownership for one Leptos composition. Locale switches mutate
-/// only the two-byte locale discriminator; the generated dictionary table is
-/// never rebuilt and renderers borrow it synchronously.
+/// only the locale discriminator; the generated dictionary table is shared
+/// process-wide, never rebuilt, and renderers borrow it synchronously.
 pub type SharedMessageCatalog = MessageCatalog;
 
 /// Register a locale signal and its shared message catalog as Leptos context
@@ -667,5 +701,29 @@ pub fn ClipboardCopyButton(
                 _ => label.get().to_string(),
             }}
         </Button>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn browser_locale_resolution_prefers_explicit_then_ordered_tags() {
+        let tags = |values: &[&str]| {
+            values
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            resolve_browser_locale(Some("fr-FR"), &tags(&["zh-CN"])),
+            Locale::Fr
+        );
+        assert_eq!(
+            resolve_browser_locale(None, &tags(&["und", "pt-BR"])),
+            Locale::Pt
+        );
+        assert_eq!(resolve_browser_locale(None, &tags(&["und"])), Locale::En);
     }
 }
