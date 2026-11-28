@@ -22,7 +22,7 @@ use dsh_api_terminal_controller::units::u004b::types::{
     TerminalShell, WebTerminalId, WebTerminalInfo,
 };
 use dsh_api_terminal_controller::units::u004c::remote::{
-    RemoteOutput, TerminalAttachmentStream, TerminalRemote,
+    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TerminalAttachmentStream, TerminalRemote,
 };
 use dsh_api_workspace_controller::units::u005a::{
     self as workspace_api, WorkspaceFollowSink, WorkspaceRemote,
@@ -1001,7 +1001,7 @@ impl NativeTerminalRemote {
         Down: DeserializeOwned + Send + 'static,
         Up: Serialize + Send + 'static,
     {
-        let (output, receiver) = tokio::sync::mpsc::unbounded_channel();
+        let (output, receiver) = tokio::sync::mpsc::channel(TERMINAL_STREAM_CHANNEL_FRAMES);
         let client = self.client.clone();
         let endpoint = endpoint.to_owned();
         self.runtime.spawn(async move {
@@ -1031,7 +1031,7 @@ async fn run_mux_stream<Down, Up>(
     args: Value,
     cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
     mut uplink: tokio::sync::mpsc::UnboundedReceiver<Up>,
-    output: tokio::sync::mpsc::UnboundedSender<Result<Down, String>>,
+    output: tokio::sync::mpsc::Sender<Result<Down, String>>,
 ) where
     Down: DeserializeOwned + Send + 'static,
     Up: Serialize + Send + 'static,
@@ -1059,7 +1059,7 @@ async fn run_mux_stream<Down, Up>(
     let socket = match connect(&client).await {
         Ok(socket) => socket,
         Err(error) => {
-            let _ = output.send(Err(error));
+            let _ = output.send(Err(error)).await;
             return;
         }
     };
@@ -1072,9 +1072,11 @@ async fn run_mux_stream<Down, Up>(
         "payload": { "args": args },
     });
     if let Err(error) = writer.send(Message::Text(open.to_string().into())).await {
-        let _ = output.send(Err(format!(
-            "gateway/internal: Remote stream open failed: {error}"
-        )));
+        let _ = output
+            .send(Err(format!(
+                "gateway/internal: Remote stream open failed: {error}"
+            )))
+            .await;
         return;
     }
 
@@ -1087,13 +1089,13 @@ async fn run_mux_stream<Down, Up>(
                 let frame = match frame {
                     Ok(frame) => frame,
                     Err(error) => {
-                        let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}")));
+                        let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}"))).await;
                         break;
                     }
                 };
                 let Message::Text(text) = frame else {
                     if matches!(frame, Message::Close(_)) {
-                        let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into()));
+                        let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into())).await;
                         break;
                     }
                     continue;
@@ -1101,7 +1103,7 @@ async fn run_mux_stream<Down, Up>(
                 let message: Value = match serde_json::from_str(&text) {
                     Ok(message) => message,
                     Err(error) => {
-                        let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}")));
+                        let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}"))).await;
                         break;
                     }
                 };
@@ -1113,12 +1115,12 @@ async fn run_mux_stream<Down, Up>(
                         let value = message.get("value").cloned().unwrap_or(Value::Null);
                         match serde_json::from_value::<Down>(value) {
                             Ok(item) => {
-                                if output.send(Ok(item)).is_err() {
+                                if output.send(Ok(item)).await.is_err() {
                                     cancelled = true;
                                 }
                             }
                             Err(error) => {
-                                let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}")));
+                                let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}"))).await;
                                 break;
                             }
                         }
@@ -1127,7 +1129,7 @@ async fn run_mux_stream<Down, Up>(
                         let error = message.get("error").cloned().unwrap_or(Value::Null);
                         let code = error.get("code").and_then(Value::as_str).unwrap_or("gateway/internal");
                         let text = error.get("message").and_then(Value::as_str).unwrap_or("Remote stream failed");
-                        let _ = output.send(Err(format!("{code}: {text}")));
+                        let _ = output.send(Err(format!("{code}: {text}"))).await;
                         break;
                     }
                     Some("end") => break,
@@ -1140,13 +1142,13 @@ async fn run_mux_stream<Down, Up>(
                         let value = match serde_json::to_value(command) {
                             Ok(value) => value,
                             Err(error) => {
-                                let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}")));
+                                let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}"))).await;
                                 break;
                             }
                         };
                         let item = json!({ "type": "item", "streamId": stream_id, "value": value });
                         if let Err(error) = writer.send(Message::Text(item.to_string().into())).await {
-                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}")));
+                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}"))).await;
                             break;
                         }
                     }

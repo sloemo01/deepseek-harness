@@ -1,6 +1,6 @@
 //! One reference-counted terminal roster stream per watched Session.
 
-use super::remote::TerminalRemote;
+use super::remote::{TerminalRemote, is_carrier_failure};
 use crate::units::u004b::signal::CancelToken;
 use crate::units::u004b::types::{SessionId, WebTerminalInfo};
 use dsh_prelude::tokio::task::JoinHandle;
@@ -124,6 +124,10 @@ impl TerminalRosters {
                     .lock()
                     .expect("terminal roster listeners poisoned")
                     .is_empty()
+                && !*entry
+                    .stopped
+                    .lock()
+                    .expect("terminal roster entry poisoned")
             {
                 self.open(&session, &entry);
             }
@@ -176,9 +180,11 @@ impl TerminalRosters {
         let task_entry = Arc::clone(entry);
         let received = Arc::clone(&self.received);
         let failed = Arc::clone(&self.failed);
+        let rosters = std::sync::Arc::downgrade(self);
         let task = self.runtime.spawn(async move {
             let entry = task_entry;
             let mut accepted = false;
+            let mut carrier_lost = false;
             while let Some(item) = receiver.recv().await {
                 match item {
                     Ok(terminals) => {
@@ -200,28 +206,44 @@ impl TerminalRosters {
                         }
                     }
                     Err(error) => {
-                        failed(error);
+                        if is_carrier_failure(&error) {
+                            carrier_lost = true;
+                        } else {
+                            failed(error);
+                        }
                         break;
                     }
                 }
-            }
-            if !*entry
-                .stopped
-                .lock()
-                .expect("terminal roster entry poisoned")
-            {
-                let name = format!("terminal roster {session}");
-                failed(if accepted {
-                    format!("{name} ended before release")
-                } else {
-                    format!("{name} ended before its first frame")
-                });
             }
             entry
                 .cancellation
                 .lock()
                 .expect("terminal roster entry poisoned")
                 .take();
+            if *entry
+                .stopped
+                .lock()
+                .expect("terminal roster entry poisoned")
+            {
+                return;
+            }
+            if carrier_lost {
+                if let Some(rosters) = rosters.upgrade() {
+                    let runtime = rosters.runtime.clone();
+                    runtime.spawn(async move {
+                        dsh_prelude::tokio::time::sleep(std::time::Duration::from_millis(200))
+                            .await;
+                        rosters.resume();
+                    });
+                }
+                return;
+            }
+            let name = format!("terminal roster {session}");
+            failed(if accepted {
+                format!("{name} ended before release")
+            } else {
+                format!("{name} ended before its first frame")
+            });
         });
         *entry.task.lock().expect("terminal roster task poisoned") = Some(task);
     }

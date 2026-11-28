@@ -11,15 +11,24 @@ use crate::units::u004b::types::{
 use dsh_prelude::tokio::sync::mpsc;
 use std::sync::Mutex;
 
+/// Small frame-count backlog at the native transport boundary. Count bounding
+/// prevents an active websocket reader from outpacing the emulator without
+/// changing the Host follower or Client input byte budgets.
+pub const TERMINAL_STREAM_CHANNEL_FRAMES: usize = 8;
+
+pub(crate) fn is_carrier_failure(error: &str) -> bool {
+    error.starts_with("gateway/carrier-lost")
+}
+
 /// Physical output stream plus uplink handle for one terminal attachment generation.
 pub struct TerminalAttachmentStream {
-    receiver: Mutex<Option<mpsc::UnboundedReceiver<Result<TerminalFrame, String>>>>,
+    receiver: Mutex<Option<mpsc::Receiver<Result<TerminalFrame, String>>>>,
     sender: mpsc::UnboundedSender<TerminalInput>,
 }
 
 impl TerminalAttachmentStream {
     pub fn new(
-        receiver: mpsc::UnboundedReceiver<Result<TerminalFrame, String>>,
+        receiver: mpsc::Receiver<Result<TerminalFrame, String>>,
         sender: mpsc::UnboundedSender<TerminalInput>,
     ) -> Self {
         Self {
@@ -28,7 +37,7 @@ impl TerminalAttachmentStream {
         }
     }
 
-    pub fn take_receiver(&self) -> Option<mpsc::UnboundedReceiver<Result<TerminalFrame, String>>> {
+    pub fn take_receiver(&self) -> Option<mpsc::Receiver<Result<TerminalFrame, String>>> {
         self.receiver
             .lock()
             .expect("terminal attachment stream poisoned")
@@ -42,7 +51,7 @@ impl TerminalAttachmentStream {
 }
 
 /// Simplex remote stream used by retain/watch operations.
-pub type RemoteOutput<T> = mpsc::UnboundedReceiver<Result<T, String>>;
+pub type RemoteOutput<T> = mpsc::Receiver<Result<T, String>>;
 
 /// Generated terminal namespace's native-facing operations.
 #[dsh_prelude::async_trait]

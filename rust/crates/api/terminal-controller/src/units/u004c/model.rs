@@ -1,7 +1,7 @@
 //! React-free terminal state and reconnecting Remote-stream ownership.
 
 use super::inventory::TerminalInventory;
-use super::remote::{TerminalAttachmentStream, TerminalRemote};
+use super::remote::{TerminalAttachmentStream, TerminalRemote, is_carrier_failure};
 use super::shell_preference::{preferred_shell, remember_shell};
 use super::storage::KeyValueStorage;
 use super::store::SnapshotStore;
@@ -113,6 +113,7 @@ pub struct TerminalView {
     render_acknowledged: Notify,
     revision: Mutex<u64>,
     operation_lock: dsh_prelude::tokio::sync::Mutex<()>,
+    close_lock: dsh_prelude::tokio::sync::Mutex<()>,
     runtime: dsh_prelude::tokio::runtime::Handle,
 }
 
@@ -144,6 +145,7 @@ impl TerminalView {
             render_acknowledged: Notify::new(),
             revision: Mutex::new(0),
             operation_lock: dsh_prelude::tokio::sync::Mutex::new(()),
+            close_lock: dsh_prelude::tokio::sync::Mutex::new(()),
             runtime: dsh_prelude::tokio::runtime::Handle::current(),
         })
     }
@@ -380,7 +382,7 @@ impl TerminalView {
             .expect("terminal view render poisoned");
         if *pending == Some(revision) {
             *pending = None;
-            self.render_acknowledged.notify_waiters();
+            self.render_acknowledged.notify_one();
         }
     }
 
@@ -433,7 +435,11 @@ impl TerminalView {
             self.fail_input(TerminalViewIssue::InputFull, "inputFull");
             return;
         }
-        self.flush_input(&attachment, &mut accounting);
+        if let Err(error) = self.flush_input(&attachment, &mut accounting) {
+            drop(accounting);
+            self.fail(&error);
+            self.detach();
+        }
     }
 
     /// Resize only from the currently writable view, ordered with keyboard input.
@@ -483,7 +489,11 @@ impl TerminalView {
             self.fail_input(TerminalViewIssue::InputFull, "inputFull");
             return;
         }
-        self.flush_input(&attachment, &mut accounting);
+        if let Err(error) = self.flush_input(&attachment, &mut accounting) {
+            drop(accounting);
+            self.fail(&error);
+            self.detach();
+        }
     }
 
     fn send_or_queue(
@@ -518,26 +528,31 @@ impl TerminalView {
         true
     }
 
-    fn flush_input(&self, attachment: &Arc<ActiveAttachment>, accounting: &mut InputAccounting) {
+    fn flush_input(
+        &self,
+        attachment: &Arc<ActiveAttachment>,
+        accounting: &mut InputAccounting,
+    ) -> Result<(), String> {
         while self.state.get_snapshot().writable && !attachment.cancellation.is_aborted() {
             let Some((command, cost)) = accounting.queued.pop_front() else {
-                return;
+                return Ok(());
             };
             if let Some(window) = accounting.window {
                 if accounting.in_flight_bytes + cost.frame_bytes > window.max_bytes
                     || cost.frame_bytes > window.max_bytes
                 {
                     accounting.queued.push_front((command, cost));
-                    return;
+                    return Ok(());
                 }
             }
-            if attachment.stream.send(command.clone()).is_err() {
+            if let Err(error) = attachment.stream.send(command.clone()) {
                 accounting.queued.push_front((command, cost));
-                return;
+                return Err(error);
             }
             accounting.pending.insert(command.sequence(), cost);
             accounting.in_flight_bytes += cost.frame_bytes;
         }
+        Ok(())
     }
 
     fn fail_input(&self, issue: TerminalViewIssue, message: &str) {
@@ -575,6 +590,10 @@ impl TerminalView {
 
     /// Explicitly terminate this view's process independently of its UI lifetime.
     pub async fn close(&self) -> Result<(), String> {
+        let _close_operation = self.close_lock.lock().await;
+        if self.state.get_snapshot().phase == TerminalViewPhase::Closed {
+            return Ok(());
+        }
         self.patch(TerminalViewState {
             phase: TerminalViewPhase::Closing,
             writable: false,
@@ -635,9 +654,7 @@ impl TerminalView {
 
     async fn consume(
         self: Arc<Self>,
-        mut receiver: dsh_prelude::tokio::sync::mpsc::UnboundedReceiver<
-            Result<TerminalFrame, String>,
-        >,
+        mut receiver: dsh_prelude::tokio::sync::mpsc::Receiver<Result<TerminalFrame, String>>,
         attachment: Arc<ActiveAttachment>,
     ) {
         let mut sequence = 0u64;
@@ -667,6 +684,15 @@ impl TerminalView {
                             writable: false,
                             ..self.state.get_snapshot()
                         });
+                    } else if is_carrier_failure(&error) {
+                        self.patch(TerminalViewState {
+                            phase: TerminalViewPhase::Disconnected,
+                            writable: false,
+                            error: None,
+                            issue: None,
+                            ..self.state.get_snapshot()
+                        });
+                        self.schedule_reconnect(&attachment);
                     } else {
                         self.fail(&error);
                     }
@@ -721,13 +747,6 @@ impl TerminalView {
                         .accounting
                         .lock()
                         .expect("terminal input accounting poisoned");
-                    let Some(cost) = accounting.pending.remove(acknowledged) else {
-                        self.fail_issue(
-                            TerminalViewIssue::InvalidOutput,
-                            "Terminal input acknowledgement is out of order",
-                        );
-                        return;
-                    };
                     if *acknowledged != accounting.acknowledged + 1 {
                         self.fail_issue(
                             TerminalViewIssue::InvalidOutput,
@@ -735,6 +754,13 @@ impl TerminalView {
                         );
                         return;
                     }
+                    let Some(cost) = accounting.pending.remove(acknowledged) else {
+                        self.fail_issue(
+                            TerminalViewIssue::InvalidOutput,
+                            "Terminal input acknowledgement is out of order",
+                        );
+                        return;
+                    };
                     accounting.acknowledged = *acknowledged;
                     accounting.bytes = accounting.bytes.saturating_sub(cost.input_bytes);
                     accounting.buffered_bytes =
@@ -747,8 +773,11 @@ impl TerminalView {
                             writable: false,
                             ..self.state.get_snapshot()
                         });
-                    } else {
-                        self.flush_input(&attachment, &mut accounting);
+                    } else if let Err(error) = self.flush_input(&attachment, &mut accounting) {
+                        drop(accounting);
+                        self.fail(&error);
+                        self.detach();
+                        return;
                     }
                     continue;
                 }
@@ -807,8 +836,63 @@ impl TerminalView {
             .as_ref()
             .is_some_and(|current| Arc::ptr_eq(current, &attachment))
         {
-            self.fail_issue(TerminalViewIssue::AttachmentEnded, "attachmentEnded");
+            if self
+                .state
+                .get_snapshot()
+                .info
+                .as_ref()
+                .is_some_and(|info| info.state == TerminalProcessState::Exited)
+            {
+                self.patch(TerminalViewState {
+                    phase: TerminalViewPhase::Closed,
+                    writable: false,
+                    ..self.state.get_snapshot()
+                });
+            } else {
+                self.fail_issue(TerminalViewIssue::AttachmentEnded, "attachmentEnded");
+            }
         }
+    }
+
+    fn schedule_reconnect(self: &Arc<Self>, expected: &Arc<ActiveAttachment>) {
+        let view = Arc::clone(self);
+        let expected = Arc::clone(expected);
+        self.runtime.spawn(async move {
+            dsh_prelude::tokio::select! {
+                _ = dsh_prelude::tokio::time::sleep(std::time::Duration::from_millis(200)) => {}
+                _ = view.lifetime.cancelled() => return,
+            }
+            if !*view.mounted.lock().expect("terminal view mounted poisoned") || view.stopped() {
+                return;
+            }
+            if view.state.get_snapshot().phase != TerminalViewPhase::Disconnected {
+                return;
+            }
+            let current = view
+                .attachment
+                .lock()
+                .expect("terminal view attachment poisoned")
+                .as_ref()
+                .is_some_and(|current| Arc::ptr_eq(current, &expected));
+            if current {
+                let retain = Arc::clone(&view.retain);
+                match retain(view.lifetime.clone()).await {
+                    Ok(()) => {
+                        if *view.mounted.lock().expect("terminal view mounted poisoned")
+                            && !view.stopped()
+                            && view.state.get_snapshot().phase == TerminalViewPhase::Disconnected
+                        {
+                            view.connect();
+                        }
+                    }
+                    Err(error) => {
+                        if !view.stopped() {
+                            view.fail(&error);
+                        }
+                    }
+                }
+            }
+        });
     }
 
     fn stopped(&self) -> bool {
@@ -833,7 +917,11 @@ impl TerminalView {
             self.inventory.remove(&self.id);
         }
         self.patch(TerminalViewState {
-            phase: TerminalViewPhase::Failed,
+            phase: if is_carrier_failure(error) {
+                TerminalViewPhase::Disconnected
+            } else {
+                TerminalViewPhase::Failed
+            },
             writable: false,
             issue,
             error: Some(error.into()),
