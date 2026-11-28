@@ -99,12 +99,7 @@ pub const ANCHORED_OVERLAY_MARGIN: f32 = 12.0;
 /// * `bottom_edge` — the element's bottom edge in viewport coordinates.
 /// * `margin` — viewport top margin floor in px; callers under fixed chrome
 ///   raise it past their chrome's height.
-pub fn anchored_max_height(
-    cap: f32,
-    bottom_edge: f32,
-    margin: f32,
-    frame: FrameClearance,
-) -> f32 {
+pub fn anchored_max_height(cap: f32, bottom_edge: f32, margin: f32, frame: FrameClearance) -> f32 {
     let top = overlay_top_margin(margin, None, 0.0, frame);
     cap.min((bottom_edge - top).max(0.0))
 }
@@ -161,15 +156,7 @@ mod tests {
     #[test]
     fn overlay_margin_uses_clearance_plus_20_floored_at_min() {
         assert_eq!(overlay_top_margin(12.0, None, 0.0, FRAME), 48.0);
-        assert_eq!(
-            overlay_top_margin(
-                60.0,
-                None,
-                0.0,
-                FRAME
-            ),
-            60.0
-        );
+        assert_eq!(overlay_top_margin(60.0, None, 0.0, FRAME), 60.0);
         // Fullscreen drops the clearance.
         assert_eq!(
             overlay_top_margin(
@@ -236,9 +223,24 @@ mod tests {
             top: 200.0,
             bottom: 300.0,
         };
-        assert!(!dismisses_on_outside_pointer(Some(root), Some(portal), 50.0, 50.0));
-        assert!(!dismisses_on_outside_pointer(Some(root), Some(portal), 250.0, 250.0));
-        assert!(dismisses_on_outside_pointer(Some(root), Some(portal), 150.0, 150.0));
+        assert!(!dismisses_on_outside_pointer(
+            Some(root),
+            Some(portal),
+            50.0,
+            50.0
+        ));
+        assert!(!dismisses_on_outside_pointer(
+            Some(root),
+            Some(portal),
+            250.0,
+            250.0
+        ));
+        assert!(dismisses_on_outside_pointer(
+            Some(root),
+            Some(portal),
+            150.0,
+            150.0
+        ));
         assert!(dismisses_on_outside_pointer(Some(root), None, 250.0, 250.0));
     }
 }

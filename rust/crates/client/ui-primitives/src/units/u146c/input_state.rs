@@ -108,7 +108,14 @@ impl AutomaticFocus {
 
     /// A keydown restores styling when it is an unmodified navigation key
     /// outside IME composition; returns whether the key was such a key.
-    pub fn keydown(&mut self, key: &str, is_composing: bool, ctrl: bool, alt: bool, meta: bool) -> bool {
+    pub fn keydown(
+        &mut self,
+        key: &str,
+        is_composing: bool,
+        ctrl: bool,
+        alt: bool,
+        meta: bool,
+    ) -> bool {
         let navigate = !is_composing && !ctrl && !alt && !meta && NAVIGATION_KEYS.contains(&key);
         if navigate {
             self.active = false;
@@ -228,11 +235,27 @@ mod tests {
             "iPhone",
             5
         ));
-        assert!(is_mobile_device("mozilla/5.0 (linux; android 14)", "Linux armv81", 5));
+        assert!(is_mobile_device(
+            "mozilla/5.0 (linux; android 14)",
+            "Linux armv81",
+            5
+        ));
         // Desktop-mode iPad: MacIntel with touch.
-        assert!(is_mobile_device("Mozilla/5.0 (Macintosh; Intel Mac OS X)", "MacIntel", 5));
-        assert!(!is_mobile_device("Mozilla/5.0 (Macintosh; Intel Mac OS X)", "MacIntel", 0));
-        assert!(!is_mobile_device("Mozilla/5.0 (X11; Linux x86_64)", "Linux x86_64", 0));
+        assert!(is_mobile_device(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X)",
+            "MacIntel",
+            5
+        ));
+        assert!(!is_mobile_device(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X)",
+            "MacIntel",
+            0
+        ));
+        assert!(!is_mobile_device(
+            "Mozilla/5.0 (X11; Linux x86_64)",
+            "Linux x86_64",
+            0
+        ));
     }
 
     #[test]

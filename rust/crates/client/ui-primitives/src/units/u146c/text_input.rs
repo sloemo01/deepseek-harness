@@ -8,10 +8,10 @@ use std::ops::Range;
 use dsh_ui_prelude::composer::{Draft, Motion};
 use dsh_ui_prelude::gpui::prelude::*;
 use dsh_ui_prelude::gpui::{
-    self, App, Bounds, div, ClipboardItem, Context, Element, ElementId, ElementInputHandler, Entity,
-    EntityInputHandler, EventEmitter, FocusHandle, Focusable, GlobalElementId,
-    InspectorElementId, KeyDownEvent, LayoutId, MouseButton, Pixels, Point, Render, ShapedLine,
-    Style, TextRun, UTF16Selection, UnderlineStyle, Window, fill, point, relative, size,
+    self, App, Bounds, ClipboardItem, Context, Element, ElementId, ElementInputHandler, Entity,
+    EntityInputHandler, EventEmitter, FocusHandle, Focusable, GlobalElementId, InspectorElementId,
+    KeyDownEvent, LayoutId, MouseButton, Pixels, Point, Render, ShapedLine, Style, TextRun,
+    UTF16Selection, UnderlineStyle, Window, div, fill, point, relative, size,
 };
 use dsh_ui_prelude::{ActiveTheme, px};
 
@@ -109,14 +109,24 @@ impl TextInput {
         cx.notify();
     }
 
-    pub(crate) fn select_at(&mut self, position: Point<Pixels>, extend: bool, cx: &mut Context<Self>) {
+    pub(crate) fn select_at(
+        &mut self,
+        position: Point<Pixels>,
+        extend: bool,
+        cx: &mut Context<Self>,
+    ) {
         if let Some(layout) = &self.layout {
             self.draft.select_to(layout.index(position), extend);
             cx.notify();
         }
     }
 
-    pub(crate) fn key_down(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn key_down(
+        &mut self,
+        event: &KeyDownEvent,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.disabled || self.draft.is_composing() {
             return;
         }

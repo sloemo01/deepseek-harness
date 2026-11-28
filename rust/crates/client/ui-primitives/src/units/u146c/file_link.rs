@@ -75,12 +75,7 @@ fn decode_uri_component(value: &str) -> Option<String> {
             index += 1;
         }
     }
-    Some(
-        percent_decode_str(value)
-            .decode_utf8()
-            .ok()?
-            .into_owned(),
-    )
+    Some(percent_decode_str(value).decode_utf8().ok()?.into_owned())
 }
 
 /// Parse the trailing `:line` or `:line-column` / `:line-end` suffix.
@@ -147,7 +142,10 @@ pub fn parse_file_link(value: &str) -> Option<FileLink> {
         return None;
     }
     let mut path = decode_uri_component(destination)?;
-    if path.is_empty() || path.chars().any(|c| ('\u{0}'..='\u{1f}').contains(&c) || c == '\u{7f}')
+    if path.is_empty()
+        || path
+            .chars()
+            .any(|c| ('\u{0}'..='\u{1f}').contains(&c) || c == '\u{7f}')
     {
         return None;
     }
@@ -354,7 +352,10 @@ pub fn windows_destination_url(parsed: &str, raw: &str) -> String {
 /// decision is needed here.
 ///
 /// Returns `(alt, destination)`.
-pub fn parse_local_image_reference(text: &str, is_image_path: impl Fn(&str) -> bool) -> Option<(String, String)> {
+pub fn parse_local_image_reference(
+    text: &str,
+    is_image_path: impl Fn(&str) -> bool,
+) -> Option<(String, String)> {
     // ^!\[([^\]\n]*)\]\(((?:\/(?!\/)|\.{1,2}\/|[a-z]:[\\/])[^\n<>()[\]"']+\.[a-z\d]+)\)$
     let inner = text.strip_prefix("![")?;
     let close = inner.find(']')?;
@@ -529,10 +530,7 @@ mod tests {
         // Non-windows destinations parse unchanged.
         assert_eq!(windows_destination_url("./a b", "./a b"), "./a b");
         // Character references still decode inside windows paths.
-        assert_eq!(
-            windows_destination_url("x", "D:\\a&amp;b\\c"),
-            "D:\\a&b\\c"
-        );
+        assert_eq!(windows_destination_url("x", "D:\\a&amp;b\\c"), "D:\\a&b\\c");
     }
 
     #[test]
@@ -550,8 +548,7 @@ mod tests {
         assert!(parse_local_image_reference("![a](my image.png)", image).is_none());
         // Windows drive path.
         assert_eq!(
-            parse_local_image_reference("![x](D:\\my pics\\a.png)", image)
-                .map(|(alt, _)| alt),
+            parse_local_image_reference("![x](D:\\my pics\\a.png)", image).map(|(alt, _)| alt),
             Some("x".into())
         );
     }

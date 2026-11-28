@@ -31,7 +31,9 @@ pub fn fence_code_block(
     let copy: Rc<dyn Fn(&mut Window, &mut App)> = {
         let code = code.to_string();
         Rc::new(move |_, cx| {
-            cx.write_to_clipboard(dsh_ui_prelude::gpui::ClipboardItem::new_string(code.clone()));
+            cx.write_to_clipboard(dsh_ui_prelude::gpui::ClipboardItem::new_string(
+                code.clone(),
+            ));
         })
     };
     div()

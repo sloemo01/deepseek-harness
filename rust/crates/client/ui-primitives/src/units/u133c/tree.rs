@@ -111,9 +111,7 @@ pub fn parse_markdown(source: &str) -> Vec<MdNode> {
             meta.map(str::to_string),
         )
     };
-    for (event, span) in Parser::new_ext(source, parse_options())
-        .into_offset_iter()
-    {
+    for (event, span) in Parser::new_ext(source, parse_options()).into_offset_iter() {
         let range = span.start..span.end;
         let node = |kind: MdKind| MdNode::new(kind, range.clone());
         if let Event::Start(tag) = event {
@@ -232,9 +230,7 @@ pub fn parse_markdown(source: &str) -> Vec<MdNode> {
                 }
                 continue;
             }
-            Event::FootnoteReference(name) => {
-                node(MdKind::FootnoteReference(name.into_string()))
-            }
+            Event::FootnoteReference(name) => node(MdKind::FootnoteReference(name.into_string())),
         };
         if let Some(parent) = stack.last_mut() {
             parent.children.push(item);
@@ -244,7 +240,6 @@ pub fn parse_markdown(source: &str) -> Vec<MdNode> {
     }
     top
 }
-
 
 /// Collect footnote definitions keyed by their uppercase identifier in
 /// document order; the first definition wins (`collectFootnotes`).
@@ -288,7 +283,9 @@ mod tests {
 
     #[test]
     fn parses_gfm_blocks_with_exact_structure() {
-        let tree = parse_markdown("# Head\n\n**strong** ~~strike~~ `code`\n\n- [x] done\n- [ ] todo\n\n1. one\n2. two\n");
+        let tree = parse_markdown(
+            "# Head\n\n**strong** ~~strike~~ `code`\n\n- [x] done\n- [ ] todo\n\n1. one\n2. two\n",
+        );
         assert!(matches!(tree[0].kind, MdKind::Heading(1)));
         let paragraph = &tree[1];
         assert!(matches!(paragraph.kind, MdKind::Paragraph));
@@ -310,12 +307,18 @@ mod tests {
                 .iter()
                 .any(|n| matches!(n.kind, MdKind::InlineCode(_)))
         );
-        let list = tree.iter().find(|n| matches!(n.kind, MdKind::List { ordered: false, .. })).unwrap();
+        let list = tree
+            .iter()
+            .find(|n| matches!(n.kind, MdKind::List { ordered: false, .. }))
+            .unwrap();
         let MdKind::ListItem { checked } = list.children[0].kind else {
             panic!()
         };
         assert_eq!(checked, Some(true));
-        let ordered = tree.iter().find(|n| matches!(n.kind, MdKind::List { ordered: true, .. })).unwrap();
+        let ordered = tree
+            .iter()
+            .find(|n| matches!(n.kind, MdKind::List { ordered: true, .. }))
+            .unwrap();
         let MdKind::List { start, ordered } = ordered.kind else {
             panic!()
         };
@@ -357,7 +360,8 @@ mod tests {
 
     #[test]
     fn footnote_definitions_collect_in_order_first_wins() {
-        let tree = parse_markdown("text[^a] more[^b]\n\n[^a]: first\n[^b]: second\n[^a]: ignored\n");
+        let tree =
+            parse_markdown("text[^a] more[^b]\n\n[^a]: first\n[^b]: second\n[^a]: ignored\n");
         let definitions = collect_footnote_definitions(&tree);
         assert_eq!(definitions.len(), 2);
         assert_eq!(definitions[0].0, "A");

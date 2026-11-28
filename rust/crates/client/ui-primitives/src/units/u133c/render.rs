@@ -201,15 +201,12 @@ fn push_link(state: &mut InlineState, start: usize, span: LinkSpan) {
     }
 }
 
-fn link_style(state: &InlineState) -> HighlightStyle {
-    HighlightStyle {
-        color: Some(state.palette.alias_link.into()),
-        font_weight: Some(FontWeight::MEDIUM),
-        ..HighlightStyle::default()
-    }
-}
-
-fn inline_nodes(nodes: &[MdNode], state: &mut InlineState, style: HighlightStyle, context: &mut MarkdownRenderContext) {
+fn inline_nodes(
+    nodes: &[MdNode],
+    state: &mut InlineState,
+    style: HighlightStyle,
+    context: &mut MarkdownRenderContext,
+) {
     for node in nodes {
         inline_node(node, state, style.clone(), context);
     }
@@ -308,7 +305,12 @@ fn inline_node(
                 context.footnote_order.push(id.clone());
             }
             *context.footnote_counts.entry(id.clone()).or_insert(0) += 1;
-            let number = context.footnote_order.iter().position(|seen| *seen == id).unwrap_or(0) + 1;
+            let number = context
+                .footnote_order
+                .iter()
+                .position(|seen| *seen == id)
+                .unwrap_or(0)
+                + 1;
             let mut sup = style.clone();
             sup.color = Some(state.palette.alias_link.into());
             push_text(state, &number.to_string(), &sup);
@@ -380,7 +382,12 @@ fn render_anchor(
     context.in_link = true;
     inline_nodes(&node.children, state, link, context);
     context.in_link = was_in_link;
-    let external = matches!(url::Url::parse(&safe).map(|u| u.scheme().to_string()).as_deref(), Ok("http" | "https"));
+    let external = matches!(
+        url::Url::parse(&safe)
+            .map(|u| u.scheme().to_string())
+            .as_deref(),
+        Ok("http" | "https")
+    );
     push_link(
         state,
         start,
@@ -417,7 +424,11 @@ fn render_image_inline(
         Some(src) => Some(src),
         None => image_source(
             url,
-            context.delegate.path_images.as_ref().map(|r| r.as_ref() as &dyn Fn(&str) -> Option<String>),
+            context
+                .delegate
+                .path_images
+                .as_ref()
+                .map(|r| r.as_ref() as &dyn Fn(&str) -> Option<String>),
             load,
         ),
     };
@@ -469,11 +480,7 @@ fn markdown_text_id(text: &str) -> dsh_ui_prelude::gpui::ElementId {
 }
 
 /// Render flattened inline content as shaped text with clickable link spans.
-pub fn styled_inline(
-    inline: InlineMarkdown,
-    delegate: MarkdownDelegate,
-    _cx: &App,
-) -> AnyElement {
+pub fn styled_inline(inline: InlineMarkdown, delegate: MarkdownDelegate, _cx: &App) -> AnyElement {
     let id = markdown_text_id(&inline.text);
     let text = StyledText::new(inline.text.clone()).with_highlights(inline.highlights.clone());
     if inline.links.is_empty() {
@@ -531,13 +538,23 @@ fn markdown_image(
     };
     let resolved = file
         .as_ref()
-        .and_then(|file| context.delegate.file_images.as_ref().and_then(|r| r(&file.path)))
+        .and_then(|file| {
+            context
+                .delegate
+                .file_images
+                .as_ref()
+                .and_then(|r| r(&file.path))
+        })
         .map(|src| fresh_image_url(&src, load));
     let src = match resolved {
         Some(src) => Some(src),
         None => image_source(
             destination,
-            context.delegate.path_images.as_ref().map(|r| r.as_ref() as &dyn Fn(&str) -> Option<String>),
+            context
+                .delegate
+                .path_images
+                .as_ref()
+                .map(|r| r.as_ref() as &dyn Fn(&str) -> Option<String>),
             load,
         ),
     };
@@ -571,7 +588,12 @@ fn heading_font(depth: u8, content_size: f32) -> MarkdownFont {
         _ => (14.0, 24.0, FontWeight::SEMIBOLD),
     };
     MarkdownFont {
-        size: base_size + if depth <= 3 { delta } else { content_size - 14.0 },
+        size: base_size
+            + if depth <= 3 {
+                delta
+            } else {
+                content_size - 14.0
+            },
         line_height: base_line + delta,
         weight,
     }
@@ -618,13 +640,7 @@ fn render_fence(
             return tex(code, true, cx);
         }
     }
-    super::fence::fence_code_block(
-        language,
-        code,
-        context.streaming,
-        &context.labels.code,
-        cx,
-    )
+    super::fence::fence_code_block(language, code, context.streaming, &context.labels.code, cx)
 }
 
 /// Render one block node. Mirrors `renderNode`'s block arms.
@@ -637,7 +653,8 @@ pub fn markdown_block(
     let content_size = cx.theme().typography.content_font_size;
     match &node.kind {
         MdKind::Paragraph => {
-            let (text, images) = markdown_inline_element(&node.children, &context.delegate.clone(), context, cx);
+            let (text, images) =
+                markdown_inline_element(&node.children, &context.delegate.clone(), context, cx);
             let font = base_font(content_size);
             let mut block = div()
                 .my(px(16.0))
@@ -650,7 +667,8 @@ pub fn markdown_block(
             Some(block.into_any_element())
         }
         MdKind::Heading(depth) => {
-            let (text, _) = markdown_inline_element(&node.children, &context.delegate.clone(), context, cx);
+            let (text, _) =
+                markdown_inline_element(&node.children, &context.delegate.clone(), context, cx);
             let font = heading_font(*depth, content_size);
             let margin_top = if *depth <= 3 { 32.0 } else { 16.0 };
             let margin_bottom = 16.0;
@@ -706,7 +724,13 @@ pub fn markdown_block(
                         .into_any_element(),
                 );
             }
-            Some(render_fence(lang.as_deref(), meta.as_deref(), value, context, cx))
+            Some(render_fence(
+                lang.as_deref(),
+                meta.as_deref(),
+                value,
+                context,
+                cx,
+            ))
         }
         MdKind::Math { display, value } => {
             if context.streaming {
@@ -745,7 +769,8 @@ pub fn markdown_block(
         }
         _ => {
             // Inline kinds at block level (hand-built trees) render as text.
-            let (text, _) = markdown_inline_element(&[node.clone()], &context.delegate.clone(), context, cx);
+            let (text, _) =
+                markdown_inline_element(&[node.clone()], &context.delegate.clone(), context, cx);
             Some(div().child(text).into_any_element())
         }
     }
@@ -761,9 +786,10 @@ fn render_list(
     let p = cx.theme().palette;
     let content_size = cx.theme().typography.content_font_size;
     let font = base_font(content_size);
-    let has_tasks = node.children.iter().any(|item| {
-        matches!(&item.kind, MdKind::ListItem { checked: Some(_) })
-    });
+    let has_tasks = node
+        .children
+        .iter()
+        .any(|item| matches!(&item.kind, MdKind::ListItem { checked: Some(_) }));
     let mut list = div()
         .flex()
         .flex_col()
@@ -802,7 +828,11 @@ fn render_list(
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(icon("check-outline").size(12.0).color(p.alias_label_primary_foreground)),
+                        .child(
+                            icon("check-outline")
+                                .size(12.0)
+                                .color(p.alias_label_primary_foreground),
+                        ),
                 );
             }
             control.into_any_element()
@@ -831,7 +861,14 @@ fn render_list(
                 .items_start()
                 .gap(px(8.0))
                 .child(div().flex_none().w(px(20.0)).child(marker))
-                .child(div().flex().flex_col().flex_1().min_w_0().children(children)),
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_w_0()
+                        .children(children),
+                ),
         );
     }
     let _ = has_tasks; // `contains-task-list` is a CSS hook without native effect
@@ -845,53 +882,51 @@ fn render_table(
     cx: &App,
 ) -> AnyElement {
     let p = cx.theme().palette;
-    let columns = alignments.len().max(
-        node.children
-            .first()
-            .map_or(0, |row| row.children.len()),
-    );
+    let columns = alignments
+        .len()
+        .max(node.children.first().map_or(0, |row| row.children.len()));
     // Four or more columns read as a comparison matrix: natural width with
     // horizontal clipping; narrower tables — and any table inside a
     // blockquote — fill the column and wrap instead.
     let wide = columns >= 4 && !context.in_blockquote;
-    let rows = node
-        .children
-        .iter()
-        .enumerate()
-        .map(|(row_index, row)| {
-            let head = row_index == 0;
-            // Every row renders exactly one cell per column, padding or
-            // truncating the row (mdast-util-to-hast parity).
-            let cells: Vec<AnyElement> = (0..columns.max(1))
-                .map(|index| {
-                    let cell = row.children.get(index);
-                    let alignment = alignments.get(index).copied().unwrap_or(MdAlign::None);
-                    let mut content = div().flex_1().min_w_0().px(px(8.0)).py(px(6.0));
-                    if head {
-                        content = content.font_weight(FontWeight::SEMIBOLD);
-                    }
-                    if let Some(cell) = cell {
-                        let (text, _) =
-                            markdown_inline_element(&cell.children, &context.delegate.clone(), context, cx);
-                        content = content.child(text);
-                    }
-                    // hast's tableCellAlignToStyle inline style.
-                    let content: AnyElement = match alignment {
-                        MdAlign::Right => content.text_right().into_any_element(),
-                        MdAlign::Center => content.text_center().into_any_element(),
-                        _ => content.into_any_element(),
-                    };
-                    div()
-                        .flex()
-                        .flex_row()
-                        .border(px(0.5))
-                        .border_color(p.alias_border_l2)
-                        .child(content)
-                        .into_any_element()
-                })
-                .collect();
-            div().flex().flex_row().children(cells).into_any_element()
-        });
+    let rows = node.children.iter().enumerate().map(|(row_index, row)| {
+        let head = row_index == 0;
+        // Every row renders exactly one cell per column, padding or
+        // truncating the row (mdast-util-to-hast parity).
+        let cells: Vec<AnyElement> = (0..columns.max(1))
+            .map(|index| {
+                let cell = row.children.get(index);
+                let alignment = alignments.get(index).copied().unwrap_or(MdAlign::None);
+                let mut content = div().flex_1().min_w_0().px(px(8.0)).py(px(6.0));
+                if head {
+                    content = content.font_weight(FontWeight::SEMIBOLD);
+                }
+                if let Some(cell) = cell {
+                    let (text, _) = markdown_inline_element(
+                        &cell.children,
+                        &context.delegate.clone(),
+                        context,
+                        cx,
+                    );
+                    content = content.child(text);
+                }
+                // hast's tableCellAlignToStyle inline style.
+                let content: AnyElement = match alignment {
+                    MdAlign::Right => content.text_right().into_any_element(),
+                    MdAlign::Center => content.text_center().into_any_element(),
+                    _ => content.into_any_element(),
+                };
+                div()
+                    .flex()
+                    .flex_row()
+                    .border(px(0.5))
+                    .border_color(p.alias_border_l2)
+                    .child(content)
+                    .into_any_element()
+            })
+            .collect();
+        div().flex().flex_row().children(cells).into_any_element()
+    });
     let mut table = div()
         .flex()
         .flex_col()
@@ -962,11 +997,7 @@ pub fn render_footnote_section(
         for (index, child) in children.into_iter().enumerate() {
             body = body.child(child);
             if index == last {
-                body = body.child(
-                    div()
-                        .text_color(p.alias_link)
-                        .child(format!(" {backrefs}")),
-                );
+                body = body.child(div().text_color(p.alias_link).child(format!(" {backrefs}")));
             }
         }
         items.push(

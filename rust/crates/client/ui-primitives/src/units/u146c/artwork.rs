@@ -7,8 +7,8 @@
 
 use std::borrow::Cow;
 
-use dsh_ui_prelude::gpui::{self, AssetSource, SharedString};
 use dsh_ui_prelude::gpui::prelude::*;
+use dsh_ui_prelude::gpui::{self, AssetSource, SharedString};
 
 /// Native viewBox of [`FISH_LOGO_PATH`] (width and height in user units).
 pub const FISH_LOGO_VIEWBOX: (f32, f32) = (23.16, 17.04);
@@ -38,7 +38,9 @@ pub struct UiPrimitivesAssets;
 impl AssetSource for UiPrimitivesAssets {
     fn load(&self, path: &str) -> dsh_prelude::anyhow::Result<Option<Cow<'static, [u8]>>> {
         Ok(match path {
-            GUIDE_ARTWORK_BROWSER_ASSET => Some(Cow::Borrowed(GUIDE_ARTWORK_BROWSER_SVG.as_bytes())),
+            GUIDE_ARTWORK_BROWSER_ASSET => {
+                Some(Cow::Borrowed(GUIDE_ARTWORK_BROWSER_SVG.as_bytes()))
+            }
             GUIDE_ARTWORK_FILES_ASSET => Some(Cow::Borrowed(GUIDE_ARTWORK_FILES_SVG.as_bytes())),
             _ => None,
         })
@@ -59,14 +61,12 @@ impl AssetSource for UiPrimitivesAssets {
 /// (`GuideArtworkBrowser`): an ornamental image hidden from assistive
 /// technology in the browser; the native port exposes no accessibility tree.
 pub fn guide_artwork_browser(size: f32) -> gpui::Img {
-    gpui::img(GUIDE_ARTWORK_BROWSER_ASSET)
-        .size(gpui::px(size))
+    gpui::img(GUIDE_ARTWORK_BROWSER_ASSET).size(gpui::px(size))
 }
 
 /// Render fixed-palette artwork for a sidebar guide entry (`GuideArtworkFiles`).
 pub fn guide_artwork_files(size: f32) -> gpui::Img {
-    gpui::img(GUIDE_ARTWORK_FILES_ASSET)
-        .size(gpui::px(size))
+    gpui::img(GUIDE_ARTWORK_FILES_ASSET).size(gpui::px(size))
 }
 
 /// `CODE_FILE_ICON_ID_TOKEN` (`code-file-icon-artwork.ts`, owned by unit u131b):
@@ -111,7 +111,10 @@ mod tests {
         assert!(!rewritten.contains(CODE_FILE_ICON_ID_TOKEN));
         assert_eq!(rewritten.matches("dsh-code-icon-7a").count(), 2);
         let document = code_file_icon_document(art, "dsh-code-icon-7");
-        assert!(document.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\">"));
+        assert!(
+            document
+                .starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\">")
+        );
         assert!(document.ends_with("</svg>"));
     }
 

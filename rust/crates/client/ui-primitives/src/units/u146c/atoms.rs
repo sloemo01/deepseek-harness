@@ -91,7 +91,9 @@ pub fn button(
     if disabled {
         element = element.cursor(CursorStyle::Arrow).opacity(0.4);
     } else {
-        element = element.cursor_pointer().hover(move |style| style.bg(hover_fill));
+        element = element
+            .cursor_pointer()
+            .hover(move |style| style.bg(hover_fill));
         if variant == ButtonVariant::Ghost {
             element = element.active(move |style| style.bg(p.alias_interactive_bg_active));
         }
@@ -153,7 +155,11 @@ pub fn checkbox(
                 .items_center()
                 .justify_center()
                 .text_color(p.alias_label_primary_foreground)
-                .child(icon("check-outline").size(12.0).color(p.alias_label_primary_foreground)),
+                .child(
+                    icon("check-outline")
+                        .size(12.0)
+                        .color(p.alias_label_primary_foreground),
+                ),
         );
     }
     let mut row = div()
@@ -215,7 +221,9 @@ pub fn pill(
         });
     if active {
         // `box-shadow: inset 0 0 0 1px ghost-active-border`.
-        element = element.border(px(1.0)).border_color(p.alias_button_ghost_active_border);
+        element = element
+            .border(px(1.0))
+            .border_color(p.alias_button_ghost_active_border);
     }
     if interactive && !disabled {
         let hover = p.alias_interactive_bg_hover;
@@ -407,11 +415,7 @@ pub fn path_label(path: &str, clipped: bool, cx: &App) -> gpui::Div {
         text = text.mr_auto();
     }
     if !directory.is_empty() {
-        text = text.child(
-            div()
-                .text_color(p.alias_label_tertiary)
-                .child(directory),
-        );
+        text = text.child(div().text_color(p.alias_label_tertiary).child(directory));
     }
     text = text.child(div().text_color(p.alias_label_primary).child(name));
     div()
@@ -698,8 +702,14 @@ mod tests {
 
     #[test]
     fn path_parts_split_directory_and_name_at_the_final_separator() {
-        assert_eq!(path_parts("src/main.rs"), ("src/".to_string(), "main.rs".to_string()));
-        assert_eq!(path_parts("main.rs"), (String::new(), "main.rs".to_string()));
+        assert_eq!(
+            path_parts("src/main.rs"),
+            ("src/".to_string(), "main.rs".to_string())
+        );
+        assert_eq!(
+            path_parts("main.rs"),
+            (String::new(), "main.rs".to_string())
+        );
         assert_eq!(
             path_parts("D:\\repo\\x.rs"),
             ("D:\\repo\\".to_string(), "x.rs".to_string())
@@ -710,7 +720,10 @@ mod tests {
     #[test]
     fn json_block_body_pretty_prints_caps_and_appends_the_footer() {
         let payload = dsh_prelude::serde_json::json!({"a": 1});
-        assert_eq!(json_block_body(&payload, &|_| "x".into()), "{\n  \"a\": 1\n}");
+        assert_eq!(
+            json_block_body(&payload, &|_| "x".into()),
+            "{\n  \"a\": 1\n}"
+        );
         let large = dsh_prelude::serde_json::Value::String("x".repeat(JSON_BLOCK_MAX_CHARS + 100));
         let body = json_block_body(&large, &|total| format!("truncated {total}"));
         assert!(body.ends_with(&format!("truncated {}", JSON_BLOCK_MAX_CHARS + 102)));

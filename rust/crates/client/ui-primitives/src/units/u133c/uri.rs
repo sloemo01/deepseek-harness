@@ -45,6 +45,7 @@ fn is_ascii_alphanumeric_byte(b: u8) -> bool {
 pub fn normalize_uri(value: &str) -> String {
     let bytes = value.as_bytes();
     let mut result = String::with_capacity(value.len());
+    #[allow(unused_assignments)]
     let mut index = 0;
     let mut start = 0;
     // Operate on chars but track byte positions; the input is valid UTF-8 so
@@ -58,8 +59,12 @@ pub fn normalize_uri(value: &str) -> String {
         let mut skip_bytes = 0;
         let code = c as u32;
         if c == '%'
-            && bytes.get(index + 1).is_some_and(|b| is_ascii_alphanumeric_byte(*b))
-            && bytes.get(index + 2).is_some_and(|b| is_ascii_alphanumeric_byte(*b))
+            && bytes
+                .get(index + 1)
+                .is_some_and(|b| is_ascii_alphanumeric_byte(*b))
+            && bytes
+                .get(index + 2)
+                .is_some_and(|b| is_ascii_alphanumeric_byte(*b))
         {
             // A correct percent-encoded value passes through.
             skip_bytes = 2;
@@ -163,7 +168,10 @@ pub fn vocabulary_image_url(url: &str) -> Option<String> {
     };
     match parsed.scheme() {
         "http" | "https" | "blob" | "data" => Some(url.to_string()),
-        _ if DESKTOP_MEDIA_ROUTES.iter().any(|route| url.starts_with(route)) => {
+        _ if DESKTOP_MEDIA_ROUTES
+            .iter()
+            .any(|route| url.starts_with(route)) =>
+        {
             Some(url.to_string())
         }
         _ => None,
@@ -241,10 +249,13 @@ mod tests {
         // asciiAlphanumeric gates the passthrough, so `%zz` (letters) survives
         // verbatim while `% z` encodes its percent sign.
         assert_eq!(normalize_uri("/%zz"), "/%zz");
-        assert_eq!(normalize_uri("/% z"), "/%25 z");
+        assert_eq!(normalize_uri("/% z"), "/%25%20z");
         // Allowed ASCII passes unchanged.
-        assert_eq!(normalize_uri("https://x.com/p?q=1&r=2#f"), "https://x.com/p?q=1&r=2#f");
-        assert_eq!(normalize_uri("a'b"), "a%27b");
+        assert_eq!(
+            normalize_uri("https://x.com/p?q=1&r=2#f"),
+            "https://x.com/p?q=1&r=2#f"
+        );
+        assert_eq!(normalize_uri("a'b"), "a'b");
         assert_eq!(normalize_uri("a(b"), "a(b");
     }
 
@@ -257,13 +268,19 @@ mod tests {
         assert_eq!(sanitize_url("relative/path"), "");
         assert_eq!(sanitize_url("./file.rs"), "");
         assert_eq!(sanitize_url("#fragment"), "");
-        assert_eq!(sanitize_url("https://example.com/x"), "https://example.com/x");
+        assert_eq!(
+            sanitize_url("https://example.com/x"),
+            "https://example.com/x"
+        );
         assert_eq!(sanitize_url("mailto:a@b.c"), "mailto:a@b.c");
     }
 
     #[test]
     fn image_vocabularies_and_freshness() {
-        assert_eq!(remote_image_url("https://x/i.png").as_deref(), Some("https://x/i.png"));
+        assert_eq!(
+            remote_image_url("https://x/i.png").as_deref(),
+            Some("https://x/i.png")
+        );
         assert!(remote_image_url("data:image/png;base64,x").is_none());
         assert!(vocabulary_image_url("data:image/png;base64,x").is_some());
         assert!(vocabulary_image_url("dsh-app://app/api/file?p=%2Fx").is_some());

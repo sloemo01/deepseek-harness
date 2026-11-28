@@ -183,10 +183,7 @@ mod tests {
                 n: 0
             }
         );
-        assert_eq!(
-            relative_time(now - 59_999, now).unit,
-            RelativeTimeUnit::Now
-        );
+        assert_eq!(relative_time(now - 59_999, now).unit, RelativeTimeUnit::Now);
         assert_eq!(
             relative_time(now - 60_000, now),
             RelativeTime {
@@ -194,10 +191,7 @@ mod tests {
                 n: 1
             }
         );
-        assert_eq!(
-            relative_time(now - 5 * 60_000, now).n,
-            5
-        );
+        assert_eq!(relative_time(now - 5 * 60_000, now).n, 5);
         assert_eq!(
             relative_time(now - 3_600_000, now),
             RelativeTime {

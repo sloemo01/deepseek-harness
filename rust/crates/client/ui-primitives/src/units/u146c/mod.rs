@@ -44,8 +44,8 @@ pub use drag::{
     PreparedFileDrag, SharedFileDragActions,
 };
 pub use file_link::{
-    FileLink, is_explicit_file_path, is_windows_path, parse_file_link,
-    parse_local_image_reference, windows_destination_url,
+    FileLink, is_explicit_file_path, is_windows_path, parse_file_link, parse_local_image_reference,
+    windows_destination_url,
 };
 pub use input_state::{
     AutomaticFocus, ClipboardCopy, CompositionEvent, CompositionGuard, CopyOutcome,
