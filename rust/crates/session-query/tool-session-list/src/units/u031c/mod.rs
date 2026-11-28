@@ -8,6 +8,7 @@
 //! narrow documented facades in `facades.rs` until the owning registry,
 //! Session query, projection, cache, and Cordis tool-runtime units land.
 
+pub mod adapters;
 pub mod error;
 pub mod facades;
 pub mod list;
@@ -16,6 +17,7 @@ pub mod schema;
 pub mod time;
 pub mod tool;
 
+pub use adapters::RegistryProjectionCache;
 pub use error::{AbortError, InvalidTimestampError, SessionListError, ToolArgsError};
 pub use facades::{
     CachedListSnapshot, LiveListMetadata, LiveSessionMetadataFacade, SessionListMetadata,

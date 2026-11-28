@@ -4865,6 +4865,8 @@ dependencies = [
  "async-trait",
  "dsh-core",
  "dsh-prelude",
+ "dsh-session-session-projection",
+ "dsh-session-session-projection-cache",
  "serde",
  "serde_json",
  "tokio",
