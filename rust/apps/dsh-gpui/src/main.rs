@@ -1,6 +1,7 @@
 //! Native GPUI shell for DeepSeek Harness: AppFrame columns, sidebar, conversation and composer.
 
 mod launch;
+mod models_settings;
 mod remote;
 mod resilience;
 mod terminal;
@@ -99,6 +100,7 @@ use dsh_ui_prelude::{
     ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
     Locale, Localize, Platform, Theme, WindowDragRegion, icon,
 };
+use models_settings::NativeModelsSection;
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
 use terminal::{ProcessState, TerminalManager, TerminalSnapshot, discover_shells};
@@ -320,25 +322,51 @@ impl HostBridge {
     }
 }
 
+#[derive(Clone, Debug)]
+struct RpcFailure {
+    code: String,
+    message: String,
+}
+
+impl RpcFailure {
+    fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+}
+
 async fn host_rpc(
     backend: &Arc<BackendController<ProcessBackend>>,
     method: &str,
     args: Vec<Value>,
 ) -> Result<Value, String> {
+    host_rpc_full(backend, method, args)
+        .await
+        .map_err(|error| error.message)
+}
+
+async fn host_rpc_full(
+    backend: &Arc<BackendController<ProcessBackend>>,
+    method: &str,
+    args: Vec<Value>,
+) -> Result<Value, RpcFailure> {
+    let infrastructure = |message: String| RpcFailure::new("gateway/internal", message);
     let (_, process_backend) = backend
         .host()
-        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+        .ok_or_else(|| infrastructure("desktop backend is not ready".to_owned()))?;
     let process = process_backend
         .process()
-        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+        .ok_or_else(|| infrastructure("desktop host process is not ready".to_owned()))?;
     let mut ready_receiver = process.ready_receiver();
     let ready = ready_receiver
         .wait_for(Option::is_some)
         .await
-        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .map_err(|_| infrastructure("desktop host readiness channel closed".to_owned()))?
         .clone()
         .expect("ready receiver settled")
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| infrastructure(error.to_string()))?;
     let url = format!(
         "{}/api/{method}",
         ready.url.trim_end_matches('/'),
@@ -357,29 +385,34 @@ async fn host_rpc(
         .json(&body)
         .send()
         .await
-        .map_err(|error| format!("transport failure for {method}: {error}"))?;
+        .map_err(|error| infrastructure(format!("transport failure for {method}: {error}")))?;
     if !response.status().is_success() {
-        return Err(format!(
+        return Err(infrastructure(format!(
             "transport failure for {method}: HTTP {}",
             response.status()
-        ));
+        )));
     }
     let envelope: Value = response
         .json()
         .await
-        .map_err(|error| format!("invalid response for {method}: {error}"))?;
+        .map_err(|error| infrastructure(format!("invalid response for {method}: {error}")))?;
     let result = envelope
         .get("result")
-        .ok_or_else(|| format!("invalid response for {method}: missing result"))?;
+        .ok_or_else(|| infrastructure(format!("invalid response for {method}: missing result")))?;
     if result.get("ok").and_then(Value::as_bool) == Some(true) {
         Ok(result.get("value").cloned().unwrap_or(Value::Null))
     } else {
-        Err(result
-            .get("error")
-            .and_then(|error| error.get("message"))
-            .and_then(Value::as_str)
-            .unwrap_or("remote settings call failed")
-            .to_owned())
+        let error = result.get("error").cloned().unwrap_or(Value::Null);
+        Err(RpcFailure::new(
+            error
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("gateway/internal"),
+            error
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("remote settings call failed"),
+        ))
     }
 }
 
@@ -406,6 +439,7 @@ struct HarnessShell {
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
+    models_section: Entity<NativeModelsSection>,
     agent_presets: Option<Value>,
     plugin_bundles: Option<Value>,
     connection_indicator: Option<ConnectionIndicatorState>,
@@ -627,6 +661,7 @@ impl HarnessShell {
         let mut sidebar_state = SidebarState::default();
         sidebar_state.collapsed = !sidebar_open;
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
+        let models_section = cx.new(|cx| NativeModelsSection::new(host_bridge.clone(), window, cx));
         let (host_events, host_rx) = mpsc::channel();
         let mut this = Self {
             sidebar_open,
@@ -645,6 +680,7 @@ impl HarnessShell {
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
+            models_section,
             agent_presets: None,
             plugin_bundles: None,
             connection_indicator: Some(ConnectionIndicatorState::Connecting),
@@ -3445,6 +3481,7 @@ impl HarnessShell {
     ) -> gpui::AnyElement {
         match active.unwrap_or("general") {
             "general" => self.general_settings_body(cx).into_any_element(),
+            "models" => self.models_section.clone().into_any_element(),
             other => self.simple_settings_body(other, cx).into_any_element(),
         }
     }
