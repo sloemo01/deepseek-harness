@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/bash-local/src/index.ts",
+      "lines": 405,
+      "bytes": 18581
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "finalOutput",
+    "assertPositiveFinite",
+    "assertServiceableBashConfig"
+  ],
+  "jsxRoots": 0
+}
