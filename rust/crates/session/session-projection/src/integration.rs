@@ -34,7 +34,14 @@ use dsh_experimental_timeline::units::u057a::{
     TIMELINE_PROJECTION_KEY, TIMELINE_STATE_VERSION, TimelineProjection, TimelineSessionEvent,
     TimelineSessionHeader, TimelineState,
 };
+use dsh_llm_token_meter::units::u090b::{
+    MeasurementProjectionDefinition, MeasurementState, TokenMeterEvent,
+};
 use dsh_prelude::serde_json::{self, Value};
+use dsh_session_query_session_query::list_metadata_projection::{
+    SESSION_LIST_METADATA_PROJECTION_KEY, SESSION_LIST_METADATA_STATE_VERSION,
+    apply_session_list_metadata, initial_session_list_metadata_state,
+};
 use dsh_session_session_stats::units::u028c::{
     SessionStatsProjectionDefinition, SessionStatsState,
 };
@@ -175,8 +182,10 @@ impl SessionProjectionRuntime {
 
     /// Register every implementation-ready projection unit: `todos`
     /// (tool-todo `u026c`), `turnOutline` (session-turn-outline `u032b`),
-    /// `sessionStats` (session-stats `u028c`), and `timeline` (timeline
-    /// `u057a`). Returns the registered keys in registration order.
+    /// `sessionStats` (session-stats `u028c`), `timeline` (timeline `u057a`),
+    /// token-meter's measurement/usage/pressure/breakdown units, and
+    /// `sessionListMetadata` (session-query). Returns the registered keys in
+    /// registration order.
     pub fn register_ready_units(&self) -> Result<Vec<String>, String> {
         let mut keys = Vec::new();
         for definition in [
@@ -184,6 +193,11 @@ impl SessionProjectionRuntime {
             turn_outline_definition(),
             session_stats_definition(),
             timeline_definition(),
+            token_measurement_definition(),
+            token_usage_definition(),
+            context_pressure_definition(),
+            context_breakdown_definition(),
+            session_list_metadata_definition(),
         ] {
             keys.push(self.register(definition)?.key);
         }
@@ -354,6 +368,108 @@ pub fn session_stats_definition() -> ProjectionDefinition {
             summary: SessionStatsProjectionDefinition::SUMMARY,
         }),
         state_version: u64::from(SessionStatsProjectionDefinition::STATE_VERSION),
+    }
+}
+
+/// Convert the registry event view into token-meter's lossless event envelope.
+fn token_meter_event(event: &ProjectionEvent) -> TokenMeterEvent {
+    TokenMeterEvent {
+        kind: event.kind.clone(),
+        seq: event.seq,
+        time: event.time,
+        data: event.data.clone(),
+        surface_op: event.surface_op.clone(),
+        source_event_seqs: None,
+        ignorable: None,
+    }
+}
+
+/// The host-only `tokenMeasurement` projection of token-meter (`u090b`).
+pub fn token_measurement_definition() -> ProjectionDefinition {
+    ProjectionDefinition {
+        key: MeasurementProjectionDefinition::KEY.to_string(),
+        init: Box::new(|_, _| {
+            serde_json::to_value(MeasurementProjectionDefinition::init()).unwrap_or(Value::Null)
+        }),
+        apply: Box::new(|state, event| {
+            let Ok(decoded) = serde_json::from_value::<MeasurementState>(state.clone()) else {
+                return state.clone();
+            };
+            let next = MeasurementProjectionDefinition::apply(&decoded, &token_meter_event(event));
+            serde_json::to_value(next).unwrap_or_else(|_| state.clone())
+        }),
+        wire: None,
+        state_version: u64::from(MeasurementProjectionDefinition::STATE_VERSION),
+    }
+}
+
+/// The canonical oracle-owned `tokenUsage` projection fold.
+pub fn token_usage_definition() -> ProjectionDefinition {
+    let unit = dsh_llm_token_meter::usage_projection::token_usage_projection_definition();
+    ProjectionDefinition {
+        key: unit.id().to_string(),
+        init: Box::new(move |_, _| unit.initial_state()),
+        apply: Box::new(move |state, event| unit.apply(state, &token_meter_event(event))),
+        wire: Some(ProjectionWire {
+            view: Box::new(move |state| unit.wire_view(state).unwrap_or(Value::Null)),
+            summary: true,
+        }),
+        state_version: u64::from(unit.version()),
+    }
+}
+
+/// The canonical oracle-owned `contextPressure` projection fold.
+pub fn context_pressure_definition() -> ProjectionDefinition {
+    let unit = dsh_llm_token_meter::pressure_projection::context_pressure_projection_definition();
+    ProjectionDefinition {
+        key: unit.id().to_string(),
+        init: Box::new(move |_, _| unit.initial_state()),
+        apply: Box::new(move |state, event| unit.apply(state, &token_meter_event(event))),
+        wire: Some(ProjectionWire {
+            view: Box::new(move |state| unit.wire_view(state).unwrap_or(Value::Null)),
+            summary: false,
+        }),
+        state_version: u64::from(unit.version()),
+    }
+}
+
+/// The canonical oracle-owned `contextBreakdown` projection fold.
+pub fn context_breakdown_definition() -> ProjectionDefinition {
+    let unit = dsh_llm_token_meter::breakdown_projection::context_breakdown_projection_definition();
+    ProjectionDefinition {
+        key: unit.id().to_string(),
+        init: Box::new(move |_, _| unit.initial_state()),
+        apply: Box::new(move |state, event| unit.apply(state, &token_meter_event(event))),
+        wire: Some(ProjectionWire {
+            view: Box::new(move |state| unit.wire_view(state).unwrap_or(Value::Null)),
+            summary: false,
+        }),
+        state_version: u64::from(unit.version()),
+    }
+}
+
+/// The `sessionListMetadata` projection of session-query, registered here in
+/// the same central runtime as the other session folds.
+pub fn session_list_metadata_definition() -> ProjectionDefinition {
+    ProjectionDefinition {
+        key: SESSION_LIST_METADATA_PROJECTION_KEY.to_string(),
+        init: Box::new(|_, _| {
+            serde_json::to_value(initial_session_list_metadata_state()).unwrap_or(Value::Null)
+        }),
+        apply: Box::new(|state, event| {
+            let Ok(decoded) = serde_json::from_value::<
+                dsh_session_query_session_query::units::u026c::types::SessionListMetadata,
+            >(state.clone()) else {
+                return state.clone();
+            };
+            let next = apply_session_list_metadata(&decoded, &event.kind, event.time, &event.data);
+            serde_json::to_value(next).unwrap_or_else(|_| state.clone())
+        }),
+        wire: Some(ProjectionWire {
+            view: Box::new(|state| state.clone()),
+            summary: true,
+        }),
+        state_version: u64::from(SESSION_LIST_METADATA_STATE_VERSION),
     }
 }
 
@@ -626,7 +742,17 @@ mod tests {
         let keys = runtime.register_ready_units().expect("register");
         assert_eq!(
             keys,
-            vec!["todos", "turnOutline", "sessionStats", "timeline"]
+            vec![
+                "todos",
+                "turnOutline",
+                "sessionStats",
+                "timeline",
+                "tokenMeasurement",
+                "tokenUsage",
+                "contextPressure",
+                "contextBreakdown",
+                "sessionListMetadata",
+            ]
         );
 
         let session = LiveSession::new(header("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e6f"), Vec::new())
@@ -643,7 +769,10 @@ mod tests {
             ))
             .expect("append");
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
 
         let snapshot = runtime
@@ -656,6 +785,90 @@ mod tests {
         assert_eq!(stats["steps"], json!(0));
         let timeline = &snapshot.values["timeline"];
         assert!(timeline.is_object());
+    }
+
+    #[test]
+    fn token_and_list_metadata_projections_drive_from_committed_events() {
+        let runtime = SessionProjectionRuntime::new();
+        runtime.register_ready_units().expect("register");
+        let session = LiveSession::new(header("018f4f3c-9b7a-7c8a-8f3a-2c9a1b4d5e77"), Vec::new())
+            .expect("session");
+        let attached = runtime.attach(&session);
+
+        session
+            .append(surface_input(
+                "user/message",
+                json!({
+                    "id": "u1",
+                    "role": "user",
+                    "content": [{ "type": "text", "text": "abcd" }],
+                    "source": { "kind": "user" },
+                }),
+            ))
+            .expect("append user");
+        session
+            .append(input("turn/start", json!({ "turn": 1 })))
+            .expect("append turn");
+        session
+            .append(input("step/start", json!({ "turn": 1, "step": 0 })))
+            .expect("append step start");
+        session
+            .append(surface_input(
+                "assistant/message",
+                json!({
+                    "turn": 1,
+                    "step": 0,
+                    "stream": [],
+                    "message": {
+                        "id": "a1",
+                        "role": "assistant",
+                        "content": [{ "type": "text", "text": "abcd" }],
+                        "source": { "kind": "model", "provider": "mock", "model": "mock" },
+                    },
+                    "usage": { "inputTokens": 100, "outputTokens": 10 },
+                }),
+            ))
+            .expect("append assistant");
+        session
+            .append(input("step/end", json!({ "turn": 1, "step": 0 })))
+            .expect("append step end");
+
+        let snapshot = runtime
+            .registry()
+            .snapshot(attached.facade().as_ref(), None);
+        assert_eq!(
+            snapshot.values["tokenUsage"],
+            json!({
+                "uncachedInputTokens": 100,
+                "outputTokens": 10,
+                "cacheReadTokens": 0,
+                "cacheWriteTokens": 0,
+            })
+        );
+        assert_eq!(
+            snapshot.values["contextPressure"]["pressureTokens"],
+            json!(100)
+        );
+        assert_eq!(
+            snapshot.values["contextPressure"]["projectedTokens"],
+            json!(109)
+        );
+        assert_eq!(
+            snapshot.values["contextBreakdown"]["messageTokens"],
+            json!(18)
+        );
+        assert_eq!(
+            snapshot.values["sessionListMetadata"]["blank"],
+            json!(false)
+        );
+        assert!(snapshot.values["sessionListMetadata"]["lastPromptAt"].is_number());
+
+        let checkpoint = runtime.registry().checkpoint(attached.facade().as_ref());
+        assert_eq!(checkpoint["tokenMeasurement"].ver, 2);
+        assert_eq!(checkpoint["tokenUsage"].ver, 2);
+        assert_eq!(checkpoint["contextPressure"].ver, 6);
+        assert_eq!(checkpoint["contextBreakdown"].ver, 7);
+        assert_eq!(checkpoint["sessionListMetadata"].ver, 1);
     }
 
     #[test]
@@ -682,7 +895,10 @@ mod tests {
             ))
             .expect("append");
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
         // Next turn start clears the standing todo list.
         session
@@ -714,7 +930,10 @@ mod tests {
             ))
             .expect("append");
         source
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
 
         let fork = source
@@ -756,7 +975,10 @@ mod tests {
             .append(input("turn/start", json!({ "turn": 1 })))
             .expect("append");
         session
-            .append(input("tool/call", json!({ "callId": "c1" })))
+            .append(input(
+                "tool/call",
+                json!({ "turn": 1, "step": 0, "callId": "c1", "name": "bash", "arguments": "{}" }),
+            ))
             .expect("append");
 
         let state = reader.state_of(id);
@@ -779,13 +1001,18 @@ mod tests {
             .append(surface_input(
                 "user/message",
                 json!({
+                    "id": "u-outline",
+                    "role": "user",
                     "source": { "kind": "user" },
                     "content": [{ "type": "text", "text": "hello outline" }],
                 }),
             ))
             .expect("append");
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
 
         let snapshot = runtime
@@ -846,7 +1073,10 @@ mod tests {
 
         cordis.shutdown().await;
         session
-            .append(input("turn/end", json!({ "turn": 1 })))
+            .append(input(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            ))
             .expect("append");
         let snapshot = runtime
             .registry()
