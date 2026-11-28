@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/tool-worktree/src/index.ts",
+      "lines": 87,
+      "bytes": 4301
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}

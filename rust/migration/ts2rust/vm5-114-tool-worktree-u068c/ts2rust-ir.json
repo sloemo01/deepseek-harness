@@ -1,0 +1,150 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:17:05.804Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/experimental/tool-worktree/src/index.ts",
+      "bytes": 4301,
+      "lines": 87,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-experimental-worktree",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorktreeError",
+                "local": "WorktreeError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              },
+              {
+                "imported": "ToolContextUnavailableError",
+                "local": "ToolContextUnavailableError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tool-worktree'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tool-worktree'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['tools', 'worktrees']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['tools', 'worktrees']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ENTERED_SCHEMA = {\n  type: 'object',\n  additionalProperties: false,\n  properties: {\n    path: { type: 'string', required: true },\n    branch: { type: 'string' },\n    baseCommit: { type: 'string' },\n    repositoryRoot: { type: 'string', required: true },\n    created: { type: 'boolean', required: true },\n  },\n} as const",
+          "variables": [
+            {
+              "name": "ENTERED_SCHEMA",
+              "type": null,
+              "initializer": "{\n  type: 'object',\n  additionalProperties: false,\n  properties: {\n    path: { type: 'string', required: true },\n    branch: { type: 'string' },\n    baseCommit: { type: 'string' },\n    repositoryRoot: { type: 'string', required: true },\n    created: { type: 'boolean', required: true },\n  },\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EXITED_SCHEMA = {\n  type: 'object',\n  additionalProperties: false,\n  properties: {\n    path: { type: 'string', required: true },\n    branch: { type: 'string' },\n    baseCommit: { type: 'string' },\n    repositoryRoot: { type: 'string', required: true },\n  },\n} as const",
+          "variables": [
+            {
+              "name": "EXITED_SCHEMA",
+              "type": null,
+              "initializer": "{\n  type: 'object',\n  additionalProperties: false,\n  properties: {\n    path: { type: 'string', required: true },\n    branch: { type: 'string' },\n    baseCommit: { type: 'string' },\n    repositoryRoot: { type: 'string', required: true },\n  },\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void {\n  ctx.tools.register(defineTool({\n    name: 'enter_worktree',\n    description: 'Change this session\\'s working directory to a Git worktree of the checkout it is in. An existing worktree named name is entered as it is. Otherwise a new branch and worktree are created from a local commit, branch, or tag, and uncommitted files stay in the source checkout. exit_worktree returns to the source checkout.',\n    parameters: {\n      name: { type: 'string', description: 'Worktree to enter, also the branch name and checkout directory of a new one: a few lowercase words joined by hyphens that describe the task, such as fix-login-retry. Omit to create a worktree with a generated name.' },\n      from: { type: 'string', description: 'Local commit, branch, or tag a new worktree starts from. Defaults to HEAD; no fetch is performed. Fails when the worktree already exists.' },\n    },\n    output: {\n      schema: ENTERED_SCHEMA,\n      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],\n    },\n    async execute({ name, from }, exec) {\n      if (exec.agent === undefined) throw new ToolContextUnavailableError('enter_worktree requires a calling agent')\n      // A start revision asks for a new worktree, as does a call without a name.\n      if (name !== undefined && from === undefined) {\n        try {\n          return { ...await ctx.worktrees.enter(exec.agent, { name }, exec.signal), created: false }\n        } catch (error) {\n          if (!(error instanceof WorktreeError && error.code === 'WORKTREE_NOT_FOUND')) throw error\n        }\n      }\n      // The parameter object is open, so only the declared fields reach the runtime; it never fetches for this tool.\n      const request = { ...name === undefined ? {} : { name }, ...from === undefined ? {} : { from } }\n      return { ...await ctx.worktrees.create(exec.agent, request, exec.signal), created: true }\n    },\n    presentCall: args => ({ card: 'generic', title: 'enter_worktree', rawInput: args }),\n  }))\n  ctx.tools.register(defineTool({\n    name: 'exit_worktree',\n    description: 'Change this session\\'s working directory from the worktree it is in back to the checkout it entered that worktree from, and report the worktree left. The worktree and its branch remain.',\n    parameters: {},\n    output: {\n      schema: EXITED_SCHEMA,\n      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],\n    },\n    async execute(_args: Record<string, never>, exec) {\n      if (exec.agent === undefined) throw new ToolContextUnavailableError('exit_worktree requires a calling agent')\n      return ctx.worktrees.exit(exec.agent, exec.signal)\n    },\n    presentCall: args => ({ card: 'generic', title: 'exit_worktree', rawInput: args }),\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.tools.register(defineTool({\n    name: 'enter_worktree',\n    description: 'Change this session\\'s working directory to a Git worktree of the checkout it is in. An existing worktree named name is entered as it is. Otherwise a new branch and worktree are created from a local commit, branch, or tag, and uncommitted files stay in the source checkout. exit_worktree returns to the source checkout.',\n    parameters: {\n      name: { type: 'string', description: 'Worktree to enter, also the branch name and checkout directory of a new one: a few lowercase words joined by hyphens that describe the task, such as fix-login-retry. Omit to create a worktree with a generated name.' },\n      from: { type: 'string', description: 'Local commit, branch, or tag a new worktree starts from. Defaults to HEAD; no fetch is performed. Fails when the worktree already exists.' },\n    },\n    output: {\n      schema: ENTERED_SCHEMA,\n      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],\n    },\n    async execute({ name, from }, exec) {\n      if (exec.agent === undefined) throw new ToolContextUnavailableError('enter_worktree requires a calling agent')\n      // A start revision asks for a new worktree, as does a call without a name.\n      if (name !== undefined && from === undefined) {\n        try {\n          return { ...await ctx.worktrees.enter(exec.agent, { name }, exec.signal), created: false }\n        } catch (error) {\n          if (!(error instanceof WorktreeError && error.code === 'WORKTREE_NOT_FOUND')) throw error\n        }\n      }\n      // The parameter object is open, so only the declared fields reach the runtime; it never fetches for this tool.\n      const request = { ...name === undefined ? {} : { name }, ...from === undefined ? {} : { from } }\n      return { ...await ctx.worktrees.create(exec.agent, request, exec.signal), created: true }\n    },\n    presentCall: args => ({ card: 'generic', title: 'enter_worktree', rawInput: args }),\n  }))\n  ctx.tools.register(defineTool({\n    name: 'exit_worktree',\n    description: 'Change this session\\'s working directory from the worktree it is in back to the checkout it entered that worktree from, and report the worktree left. The worktree and its branch remain.',\n    parameters: {},\n    output: {\n      schema: EXITED_SCHEMA,\n      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }],\n    },\n    async execute(_args: Record<string, never>, exec) {\n      if (exec.agent === undefined) throw new ToolContextUnavailableError('exit_worktree requires a calling agent')\n      return ctx.worktrees.exit(exec.agent, exec.signal)\n    },\n    presentCall: args => ({ card: 'generic', title: 'exit_worktree', rawInput: args }),\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
