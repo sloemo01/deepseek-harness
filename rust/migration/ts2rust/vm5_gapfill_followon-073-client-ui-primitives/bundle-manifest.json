@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-073-client-ui-primitives",
+  "file_count": 15,
+  "files": [
+    "packages/client/ui-primitives/src/AnimatedRows.tsx",
+    "packages/client/ui-primitives/src/DetailDocument.tsx",
+    "packages/client/ui-primitives/src/DiffBlock.tsx",
+    "packages/client/ui-primitives/src/DisclosureRow.tsx",
+    "packages/client/ui-primitives/src/LinkIcon.tsx",
+    "packages/client/ui-primitives/src/PermissionIcon.tsx",
+    "packages/client/ui-primitives/src/QuotePreview.tsx",
+    "packages/client/ui-primitives/src/ReadBlock.tsx",
+    "packages/client/ui-primitives/src/SegmentedControl.tsx",
+    "packages/client/ui-primitives/src/SiteGlyph.tsx",
+    "packages/client/ui-primitives/src/WebBlock.tsx",
+    "packages/client/ui-primitives/src/icons/artwork.ts",
+    "packages/client/ui-primitives/src/index.ts",
+    "packages/client/ui-primitives/src/useMenuSubmenu.ts",
+    "packages/client/ui-primitives/src/useModalLayer.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

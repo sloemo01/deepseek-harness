@@ -1,0 +1,176 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-primitives/src/AnimatedRows.tsx",
+      "lines": 196,
+      "bytes": 7270
+    },
+    {
+      "path": "packages/client/ui-primitives/src/DetailDocument.tsx",
+      "lines": 121,
+      "bytes": 5193
+    },
+    {
+      "path": "packages/client/ui-primitives/src/DiffBlock.tsx",
+      "lines": 222,
+      "bytes": 8426
+    },
+    {
+      "path": "packages/client/ui-primitives/src/DisclosureRow.tsx",
+      "lines": 125,
+      "bytes": 4470
+    },
+    {
+      "path": "packages/client/ui-primitives/src/LinkIcon.tsx",
+      "lines": 119,
+      "bytes": 7047
+    },
+    {
+      "path": "packages/client/ui-primitives/src/PermissionIcon.tsx",
+      "lines": 118,
+      "bytes": 5914
+    },
+    {
+      "path": "packages/client/ui-primitives/src/QuotePreview.tsx",
+      "lines": 134,
+      "bytes": 5631
+    },
+    {
+      "path": "packages/client/ui-primitives/src/ReadBlock.tsx",
+      "lines": 152,
+      "bytes": 6159
+    },
+    {
+      "path": "packages/client/ui-primitives/src/SegmentedControl.tsx",
+      "lines": 141,
+      "bytes": 5433
+    },
+    {
+      "path": "packages/client/ui-primitives/src/SiteGlyph.tsx",
+      "lines": 150,
+      "bytes": 4491
+    },
+    {
+      "path": "packages/client/ui-primitives/src/WebBlock.tsx",
+      "lines": 197,
+      "bytes": 7743
+    },
+    {
+      "path": "packages/client/ui-primitives/src/icons/artwork.ts",
+      "lines": 162,
+      "bytes": 84405
+    },
+    {
+      "path": "packages/client/ui-primitives/src/index.ts",
+      "lines": 144,
+      "bytes": 8641
+    },
+    {
+      "path": "packages/client/ui-primitives/src/useMenuSubmenu.ts",
+      "lines": 186,
+      "bytes": 8914
+    },
+    {
+      "path": "packages/client/ui-primitives/src/useModalLayer.ts",
+      "lines": 112,
+      "bytes": 5309
+    }
+  ],
+  "interfaces": [
+    "AnimatedRowsProps",
+    "RowPosition",
+    "RowSnapshot",
+    "DetailDocumentCopy",
+    "DetailDocumentLabels",
+    "DiffHunk",
+    "DiffBlockProps",
+    "DiffBlockLabels",
+    "DiffRow",
+    "DisclosureRowProps",
+    "LinkIconProps",
+    "WeightedLinkIconProps",
+    "PermissionIconArtworkProps",
+    "QuotePreviewRemoval",
+    "QuoteSummary",
+    "QuotePreviewProps",
+    "ReadBlockLine",
+    "ReadBlockProps",
+    "ReadBlockLabels",
+    "SegmentedControlOption",
+    "SiteGlyphProps",
+    "WebSourceView",
+    "WebSearchBlockProps",
+    "WebFetchBlockProps",
+    "WebBlockLabels",
+    "IconArtwork",
+    "MenuSubmenu"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Viewport",
+    "DetailDocumentState",
+    "DetailDocumentRead",
+    "LinkIconKind",
+    "WalkKey",
+    "WebBlockProps",
+    "IconGlyph",
+    "IconWeight",
+    "IconSymbolId"
+  ],
+  "functions": [
+    "sameRows",
+    "visibleViewport",
+    "intersects",
+    "detailDocumentState",
+    "useDetailDocumentLabels",
+    "DetailDocument",
+    "assertNever",
+    "localHunks",
+    "diffTotals",
+    "buildRows",
+    "contentLines",
+    "copyText",
+    "DiffBlock",
+    "classifyLinkPath",
+    "assertNever",
+    "LinkIconArtwork",
+    "LinkIconRegular",
+    "LinkIconMedium",
+    "ReadOnlyArtwork",
+    "WorkspaceWriteArtwork",
+    "FullAccessArtwork",
+    "AutoReviewArtwork",
+    "PermissionIconReadOnlyRegular",
+    "PermissionIconReadOnlyMedium",
+    "PermissionIconWorkspaceWriteRegular",
+    "PermissionIconWorkspaceWriteMedium",
+    "PermissionIconFullAccessRegular",
+    "PermissionIconFullAccessMedium",
+    "PermissionIconAutoReviewRegular",
+    "PermissionIconAutoReviewMedium",
+    "QuoteMarkIcon",
+    "QuotePreview",
+    "renderSpans",
+    "ReadBlock",
+    "isWalkKey",
+    "walk",
+    "SegmentedControl",
+    "siteIcon",
+    "siteGlyph",
+    "safeHref",
+    "linkLabel",
+    "SafeLink",
+    "SourceItem",
+    "WebSearchBlock",
+    "WebFetchBlock",
+    "WebBlock",
+    "iconSymbolId",
+    "menuHoverAllowed",
+    "useMenuSubmenu",
+    "closeTopModal",
+    "isBehindModal",
+    "useModalLayer"
+  ],
+  "jsxRoots": 47
+}
