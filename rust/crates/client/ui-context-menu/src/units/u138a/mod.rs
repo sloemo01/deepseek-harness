@@ -6,6 +6,9 @@ use std::{
     rc::{Rc, Weak},
 };
 
+mod view;
+pub use view::{Menu, Renderers};
+
 struct Provider {
     kind: String,
     id: String,
@@ -238,11 +241,10 @@ impl<T, A> Occurrence<T, A> {
         let (leaf, parents) = path.split_last()?;
         let mut actions = &mut group.actions;
         for id in parents {
-            actions = actions
+            let parent = actions
                 .iter_mut()
-                .find(|action| action.view.id == *id)?
-                .children
-                .as_mut()?;
+                .find(|action| action.view.id == *id && !action.view.disabled)?;
+            actions = parent.children.as_mut()?;
         }
         let leaf = actions.iter_mut().find(|action| action.view.id == *leaf)?;
         if leaf.children.is_some() || leaf.view.disabled {
@@ -338,5 +340,21 @@ mod tests {
             Some(2)
         );
         assert!(menu.select("later", &["submenu", "edit"]).is_none());
+    }
+
+    #[test]
+    fn disabled_parent_revokes_its_entire_submenu() {
+        let mut registry = Registry::default();
+        let _provider = registry
+            .register("file".into(), "actions".into(), 0)
+            .unwrap();
+        let mut menu = registry.open("file", ());
+        let mut parent = item("parent", 0);
+        parent.view.disabled = true;
+        parent.children = Some(vec![item("child", 1)]);
+        let read = menu.prepare("actions", false).unwrap();
+        assert_eq!(menu.settle(read, Some(vec![parent])), Settled::Published);
+        assert!(menu.select("actions", &["parent", "child"]).is_none());
+        assert_eq!(menu.actions().count(), 1);
     }
 }
