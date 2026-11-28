@@ -2317,10 +2317,25 @@ impl SqliteSessionHandle {
             state.closing = true;
         }
         let mut failures = Vec::new();
-        if let Err(error) = self.drain_live().await {
-            failures.push(error.to_string());
+        // Admission remains legal while close is draining. Alternate the live
+        // drain with the explicit-write barrier until no event admitted during
+        // either wait remains, then join the barrier one final time.
+        loop {
+            if let Err(error) = self.drain_live().await {
+                failures.push(error.to_string());
+                break;
+            }
+            drop(self.shared.write_lock.lock().await);
+            if self
+                .shared
+                .live
+                .lock()
+                .expect("sqlite live mutex poisoned")
+                .is_empty()
+            {
+                break;
+            }
         }
-        // Join one queued explicit operation.
         drop(self.shared.write_lock.lock().await);
         {
             let mut state = self.lock_handle_state();
