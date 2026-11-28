@@ -329,7 +329,13 @@ fn item_glyph(id: &str) -> &'static str {
     }
 }
 
-fn artwork(glyph: &'static str, size: f32, row: bool, cx: &App) -> AnyElement {
+fn artwork(
+    source: Option<&str>,
+    glyph: &'static str,
+    size: f32,
+    row: bool,
+    cx: &App,
+) -> AnyElement {
     let p = cx.theme().palette;
     let edge = if row { 40.0 } else { style::cards::ICON };
     div()
@@ -342,7 +348,19 @@ fn artwork(glyph: &'static str, size: f32, row: bool, cx: &App) -> AnyElement {
         .border(px(0.5))
         .border_color(p.alias_border_l3)
         .text_color(p.alias_label_secondary)
-        .child(icon(glyph).size(size).color(p.alias_label_secondary))
+        .child(source.map_or_else(
+            || {
+                icon(glyph)
+                    .size(size)
+                    .color(p.alias_label_secondary)
+                    .into_any_element()
+            },
+            |source| {
+                dsh_ui_prelude::gpui::img(SharedString::from(source.to_owned()))
+                    .size(px(size))
+                    .into_any_element()
+            },
+        ))
         .into_any_element()
 }
 
@@ -537,7 +555,13 @@ fn package_card(
             &title,
             description,
             tags,
-            artwork("cordis-plugin-outline", CARD_ARTWORK_SIZE, false, cx),
+            artwork(
+                pkg.meta.as_ref().and_then(|meta| meta.icon.as_deref()),
+                "cordis-plugin-outline",
+                CARD_ARTWORK_SIZE,
+                false,
+                cx,
+            ),
             Some(enable_switch(
                 pkg,
                 &title,
@@ -605,7 +629,7 @@ fn item_card(
             &item.label,
             summary_text,
             std::mem::take(&mut tags),
-            artwork(item_glyph(&item.id), CARD_ARTWORK_SIZE, false, cx),
+            artwork(None, item_glyph(&item.id), CARD_ARTWORK_SIZE, false, cx),
             None,
             PageGesture::Navigate(View::Item {
                 id: item.id.clone(),
@@ -766,7 +790,16 @@ fn row_view(
         .items_center()
         .gap(px(style::detail::ROW_LINE_GAP))
         .py(px(style::detail::ROW_PAD_Y))
-        .child(artwork("agent-preset-outline", ROW_ARTWORK_SIZE, true, cx))
+        .child(artwork(
+            row.declared
+                .meta
+                .as_ref()
+                .and_then(|meta| meta.icon.as_deref()),
+            "agent-preset-outline",
+            ROW_ARTWORK_SIZE,
+            true,
+            cx,
+        ))
         .child(main)
         .child(
             div()
@@ -1240,7 +1273,13 @@ fn package_detail(
         .gap(px(style::detail::SECTIONS_GAP))
         .child(detail_top(
             crumb_root,
-            artwork("cordis-plugin-outline", CARD_ARTWORK_SIZE, false, cx),
+            artwork(
+                pkg.meta.as_ref().and_then(|meta| meta.icon.as_deref()),
+                "cordis-plugin-outline",
+                CARD_ARTWORK_SIZE,
+                false,
+                cx,
+            ),
             actions,
             back,
             dispatch,
@@ -1330,7 +1369,7 @@ fn item_detail(
         .gap(px(style::detail::SECTIONS_GAP))
         .child(detail_top(
             tr0(locale, "crumbRoot"),
-            artwork(item_glyph(&item.id), CARD_ARTWORK_SIZE, false, cx),
+            artwork(None, item_glyph(&item.id), CARD_ARTWORK_SIZE, false, cx),
             actions,
             PageGesture::Navigate(View::List),
             dispatch,
@@ -1858,6 +1897,10 @@ pub fn render_plugin_manager_page(
                     .child(detail_top(
                         pkg_title,
                         artwork(
+                            row.declared
+                                .meta
+                                .as_ref()
+                                .and_then(|meta| meta.icon.as_deref()),
                             item_glyph(&row.declared.row_id),
                             CARD_ARTWORK_SIZE,
                             false,
