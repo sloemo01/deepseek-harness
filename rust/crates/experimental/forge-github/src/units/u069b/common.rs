@@ -132,7 +132,7 @@ fn refused_http_status(stderr: &str) -> bool {
                 return true;
             }
         }
-        rest = &tail[1..];
+        rest = tail.get(1..).unwrap_or("");
     }
     false
 }
@@ -150,8 +150,8 @@ pub async fn send_mutation(
     cancellation: Cancellation,
 ) -> MutationResult {
     let request = serde_json::json!({
-        "query": mutation.query,
-        "variables": mutation.variables,
+        "query": &mutation.query,
+        "variables": &mutation.variables,
     })
     .to_string();
     let args = vec![
