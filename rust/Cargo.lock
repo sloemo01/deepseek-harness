@@ -4257,7 +4257,10 @@ dependencies = [
 name = "dsh-session-session-format-catalog"
 version = "0.0.0"
 dependencies = [
+ "dsh-core",
  "dsh-prelude",
+ "dsh-session-session-format",
+ "serde_json",
 ]
 
 [[package]]
