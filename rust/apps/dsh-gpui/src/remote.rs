@@ -91,6 +91,14 @@ impl HostUnaryClient {
         self.unary_args(endpoint, json!({})).await
     }
 
+    /// Read one bounded Session history page through the generated `session/events` face.
+    pub async fn session_events_page(
+        &self,
+        request: &SessionPageRequest,
+    ) -> RemoteResult<SessionPage> {
+        self.unary("session/events", "request", request).await
+    }
+
     /// Invoke one generated unary endpoint with its exact wire argument object.
     pub async fn unary_args<Response>(&self, endpoint: &str, args: Value) -> RemoteResult<Response>
     where
