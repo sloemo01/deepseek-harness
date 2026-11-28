@@ -8,3 +8,6 @@ publish = false
 [dependencies]
 dsh-core = { path = ".." }
 dsh-prelude = { path = "../../prelude" }
+
+serde_json = { workspace = true, features = ["preserve_order"] }
+serde = { workspace = true }
