@@ -102,7 +102,8 @@ use dsh_client_ui_sidebar_terminal::units::u168c::{
     TerminalPhase, TerminalProcessState, TerminalStatus, fit_grid, status_locale_key,
     terminal_copy, terminal_status,
 };
-use dsh_client_ui_theme::units::u138a::locales::t as theme_copy;
+use dsh_client_ui_theme::units::u138a::{FontRole, ThemeRuntime, ThemeSettings, ThemeSnapshot};
+use dsh_client_ui_theme::units::u138b::{AppearanceRow as ThemeAppearanceRow, FontSettingsGroup};
 use dsh_client_ui_workflow_run::units::u156c::{SessionId, SubagentAddress, WorkflowRunPanel};
 use dsh_client_ui_workspace::units::u163a::model as ui_workspace_model;
 use dsh_client_ui_workspace::units::u163a::stores::{SessionGroupBy, WorkspaceViewStore};
@@ -821,6 +822,13 @@ struct HarnessShell {
     settings_loading: bool,
     settings_writable: bool,
     settings_error: Option<String>,
+    language_menu_open: bool,
+    theme_runtime: Arc<ThemeRuntime>,
+    appearance_row: Entity<ThemeAppearanceRow>,
+    font_settings_group: Entity<FontSettingsGroup>,
+    theme_snapshot: ThemeSnapshot,
+    default_text_family: String,
+    default_code_family: String,
     models_store: Arc<ModelsSettingsStore>,
     browser_settings_report: BrowserActivationReport,
     account_ui: Entity<AccountUi>,
@@ -917,8 +925,9 @@ impl HarnessShell {
         host_bridge: HostBridge,
     ) -> Self {
         let runtime_handle = host_bridge.runtime.clone();
-        let appearance = cx.observe_window_appearance(window, |_, window, cx| {
+        let appearance = cx.observe_window_appearance(window, |this, window, cx| {
             let system = appearance_from_window(window.appearance());
+            this.theme_runtime.set_system_dark(system.is_dark());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
             cx.notify();
         });
@@ -1165,6 +1174,27 @@ impl HarnessShell {
         sidebar_state.width = layout::SIDEBAR_DEFAULT;
         let (host_events, host_rx) = mpsc::channel();
         let (terminal_roster_sender, terminal_roster_receiver) = mpsc::channel();
+        let theme_runtime = ThemeRuntime::new(
+            None,
+            matches!(
+                appearance_from_window(window.appearance()),
+                Appearance::Dark
+            ),
+            None,
+        );
+        let appearance_row =
+            cx.new(|cx| ThemeAppearanceRow::new(theme_runtime.clone(), locale.code(), cx));
+        let font_settings_group =
+            cx.new(|cx| FontSettingsGroup::new(theme_runtime.clone(), locale.code(), window, cx));
+        let appearance_events = cx.observe(&appearance_row, |this, _, cx| {
+            this.theme_rows_changed(cx);
+        });
+        let font_events = cx.observe(&font_settings_group, |this, _, cx| {
+            this.theme_rows_changed(cx);
+        });
+        let theme_snapshot = theme_runtime.snapshot();
+        let default_text_family = cx.theme().typography.text_family.to_string();
+        let default_code_family = cx.theme().typography.code_family.to_string();
         let mut this = Self {
             sidebar_open,
             sidebar_state,
@@ -1182,6 +1212,13 @@ impl HarnessShell {
             settings_loading: false,
             settings_writable: false,
             settings_error: None,
+            language_menu_open: false,
+            theme_runtime,
+            appearance_row,
+            font_settings_group,
+            theme_snapshot,
+            default_text_family,
+            default_code_family,
             models_store,
             browser_settings_report,
             account_ui,
@@ -1277,6 +1314,8 @@ impl HarnessShell {
                 terminal_shutdown,
                 files_events,
                 document_events,
+                appearance_events,
+                font_events,
             ],
         };
         this.refresh_workspace(cx);
@@ -1375,6 +1414,25 @@ impl HarnessShell {
                             || self.settings_values.len() < 128)
                     {
                         self.settings_values.insert(ns.to_owned(), value);
+                        if ns == "locale" {
+                            self.adopt_locale_preference(cx);
+                        } else if ns == "ui-theme" {
+                            let theme_value = self
+                                .settings_values
+                                .get("ui-theme")
+                                .and_then(|namespace| namespace.get("value"))
+                                .cloned()
+                                .unwrap_or_else(|| json!({}));
+                            if let Ok(section) =
+                                serde_json::from_value::<ThemeSettings>(theme_value)
+                            {
+                                self.theme_runtime.adopt(section);
+                                let snapshot = self.theme_runtime.snapshot();
+                                self.theme_snapshot = snapshot.clone();
+                                self.apply_theme_snapshot(&snapshot, cx);
+                                self.appearance_row.update(cx, |row, cx| row.sync(cx));
+                            }
+                        }
                     }
                 }
                 Err(error) => {
@@ -1458,29 +1516,28 @@ impl HarnessShell {
                 }
             }
         }
-        if let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) {
-            if let Some(locale) = Locale::ALL
-                .iter()
-                .copied()
-                .find(|locale| locale.code() == preference)
-            {
-                cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(locale));
-            }
+        self.adopt_locale_preference(cx);
+
+        let theme_value = self
+            .settings_values
+            .get("ui-theme")
+            .and_then(|namespace| namespace.get("value"))
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        if let Ok(section) = serde_json::from_value::<ThemeSettings>(theme_value) {
+            self.theme_runtime.adopt(section);
+            let snapshot = self.theme_runtime.snapshot();
+            self.theme_snapshot = snapshot.clone();
+            self.apply_theme_snapshot(&snapshot, cx);
         }
-        if let Some(preference) = self
-            .setting("ui-theme", "preference")
-            .and_then(Value::as_str)
-        {
-            let preference = match preference {
-                "light" => Some(dsh_ui_prelude::ThemePreference::Light),
-                "dark" => Some(dsh_ui_prelude::ThemePreference::Dark),
-                "system" => Some(dsh_ui_prelude::ThemePreference::System),
-                _ => None,
-            };
-            if let Some(preference) = preference {
-                cx.update_global::<Theme, _>(|theme, _| theme.set_preference(preference));
-            }
-        }
+        let writable = self.settings_writable;
+        self.appearance_row.update(cx, |row, cx| {
+            row.set_writable(writable, cx);
+            row.sync(cx);
+        });
+        self.font_settings_group.update(cx, |row, cx| {
+            row.set_writable(writable, cx);
+        });
         if let Some(enabled) = self
             .setting("ui-settings", "enabled")
             .and_then(Value::as_bool)
@@ -1510,18 +1567,130 @@ impl HarnessShell {
     }
 
     fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
+        self.persist_settings_ops(
+            ns,
+            vec![json!({ "op": "set", "path": [key], "value": value })],
+        );
+    }
+
+    fn persist_settings_ops(&mut self, ns: &'static str, ops: Vec<Value>) {
+        if ops.is_empty() {
+            return;
+        }
         let revision = self
             .settings_values
             .get(ns)
             .and_then(|namespace| namespace.get("revision"))
             .and_then(Value::as_u64);
-        let ops = json!([{ "op": "set", "path": [key], "value": value }]);
-        let mut args = vec![json!(ns), ops];
+        let mut args = vec![json!(ns), Value::Array(ops)];
         if let Some(revision) = revision {
             args.push(json!(revision));
         }
         self.host_bridge
             .spawn_rpc("settings/mutate", args, self.host_events.clone());
+    }
+
+    fn configured_family(normalized: &str, fallback: &str) -> String {
+        let first = normalized
+            .split(',')
+            .next()
+            .map(str::trim)
+            .unwrap_or_default()
+            .trim_matches('"')
+            .trim_matches('\'');
+        if first.is_empty() {
+            fallback.to_owned()
+        } else {
+            format!("{first}, {fallback}")
+        }
+    }
+
+    fn apply_theme_snapshot(&mut self, snapshot: &ThemeSnapshot, cx: &mut Context<Self>) {
+        let text_family = Self::configured_family(
+            snapshot.font_families.get(FontRole::Text),
+            &self.default_text_family,
+        );
+        let code_family = Self::configured_family(
+            snapshot.font_families.get(FontRole::Code),
+            &self.default_code_family,
+        );
+        cx.update_global::<Theme, _>(|theme, _| {
+            theme.set_preference(snapshot.preference);
+            theme.typography.text_family = text_family.into();
+            theme.typography.code_family = code_family.into();
+            theme.set_content_font_size(snapshot.font_sizes.get(FontRole::Text) as f32);
+            theme.typography.code_font_size = snapshot.font_sizes.get(FontRole::Code) as f32;
+        });
+    }
+
+    fn adopt_locale_preference(&self, cx: &mut Context<Self>) {
+        let Some(preference) = self.setting("locale", "preference").and_then(Value::as_str) else {
+            return;
+        };
+        if let Some(locale) = Locale::ALL
+            .iter()
+            .copied()
+            .find(|locale| locale.code() == preference)
+        {
+            cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(locale));
+            let code = locale.code();
+            self.appearance_row
+                .update(cx, |row, cx| row.set_locale(code, cx));
+            self.font_settings_group
+                .update(cx, |row, cx| row.set_locale(code, cx));
+        }
+    }
+
+    fn select_locale(&mut self, locale: Locale, cx: &mut Context<Self>) {
+        cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(locale));
+        let code = locale.code();
+        self.appearance_row
+            .update(cx, |row, cx| row.set_locale(code, cx));
+        self.font_settings_group
+            .update(cx, |row, cx| row.set_locale(code, cx));
+        self.persist_setting("locale", "preference", json!(locale.code()));
+        self.language_menu_open = false;
+        cx.notify();
+    }
+
+    fn persist_theme_delta(&mut self, previous: &ThemeSnapshot, next: &ThemeSnapshot) {
+        let mut ops = Vec::new();
+        if previous.preference != next.preference {
+            ops.push(json!({
+                "op": "set",
+                "path": ["preference"],
+                "value": next.preference.as_str(),
+            }));
+        }
+        for role in FontRole::ALL {
+            let size = next.font_sizes.get(role);
+            if previous.font_sizes.get(role) != size {
+                ops.push(json!({
+                    "op": "set",
+                    "path": [role.spec().field],
+                    "value": size,
+                }));
+            }
+            let family = next.font_families.get(role);
+            if previous.font_families.get(role) != family {
+                ops.push(json!({
+                    "op": "set",
+                    "path": [role.family_field()],
+                    "value": family,
+                }));
+            }
+        }
+        self.persist_settings_ops("ui-theme", ops);
+    }
+
+    fn theme_rows_changed(&mut self, cx: &mut Context<Self>) {
+        let next = self.theme_runtime.snapshot();
+        if next != self.theme_snapshot {
+            self.persist_theme_delta(&self.theme_snapshot.clone(), &next);
+            self.theme_snapshot = next.clone();
+            self.apply_theme_snapshot(&next, cx);
+        }
+        cx.notify();
     }
 
     fn account_client_metadata(&self, cx: &App) -> Value {
@@ -3959,6 +4128,14 @@ impl HarnessShell {
         let title = terminal_copy(cx, "title", &[]);
         let new_label = terminal_copy(cx, "new", &[]);
         let body_height = (height - 118.0).max(80.0);
+        let terminal_size = self.theme_snapshot.font_sizes.get(FontRole::Terminal) as f32;
+        let terminal_scale = terminal_size / 13.0;
+        let terminal_cell_width = 7.8 * terminal_scale;
+        let terminal_line_height = 18.0 * terminal_scale;
+        let terminal_family = Self::configured_family(
+            self.theme_snapshot.font_families.get(FontRole::Terminal),
+            "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        );
         let active = self.active_terminal().map(|(key, view)| {
             let session = self.terminal_sidebar.session_id.clone();
             let host_state = view.state.get_snapshot();
@@ -3971,8 +4148,8 @@ impl HarnessShell {
                 && let Some((cols, rows)) = fit_grid(
                     width - 18.0,
                     body_height,
-                    7.8,
-                    18.0,
+                    terminal_cell_width,
+                    terminal_line_height,
                     projected.max_cols,
                     projected.max_rows,
                 )
@@ -4266,9 +4443,9 @@ impl HarnessShell {
                     } else {
                         p.alias_label_secondary
                     })
-                    .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
-                    .text_size(px(13.0))
-                    .line_height(px(18.0))
+                    .font_family(terminal_family.clone())
+                    .text_size(px(terminal_size))
+                    .line_height(px(terminal_line_height))
                     .track_focus(&self.terminal_focus)
                     .focus_ring(cx)
                     .on_key_down(cx.listener(Self::terminal_key))
@@ -4288,10 +4465,10 @@ impl HarnessShell {
                             this.child(
                                 div()
                                     .absolute()
-                                    .left(px(8.0 + f32::from(cursor_col) * 7.8))
-                                    .top(px(8.0 + f32::from(cursor_row) * 18.0))
-                                    .w(px(8.0))
-                                    .h(px(17.0))
+                                    .left(px(8.0 + f32::from(cursor_col) * terminal_cell_width))
+                                    .top(px(8.0 + f32::from(cursor_row) * terminal_line_height))
+                                    .w(px(terminal_cell_width.max(4.0)))
+                                    .h(px((terminal_line_height - 1.0).max(4.0)))
                                     .rounded(px(1.0))
                                     .bg(p.alias_state_business_primary)
                                     .opacity(0.75),
@@ -4461,29 +4638,6 @@ impl HarnessShell {
             .child(body)
     }
 
-    fn cycle_locale(&mut self, cx: &mut Context<Self>) {
-        let current = cx.global::<Catalog>().locale();
-        let index = Locale::ALL.iter().position(|l| *l == current).unwrap_or(0);
-        let next = Locale::ALL[(index + 1) % Locale::ALL.len()];
-        cx.update_global::<Catalog, _>(|catalog, _| catalog.set_locale(next));
-        self.persist_setting("locale", "preference", json!(next.code()));
-        cx.notify();
-    }
-
-    fn cycle_appearance(&mut self, cx: &mut Context<Self>) {
-        let preference = cx.theme().preference.next();
-        cx.update_global::<Theme, _>(|theme, _| {
-            theme.set_preference(preference);
-        });
-        let stored = match preference {
-            dsh_ui_prelude::ThemePreference::System => "system",
-            dsh_ui_prelude::ThemePreference::Light => "light",
-            dsh_ui_prelude::ThemePreference::Dark => "dark",
-        };
-        self.persist_setting("ui-theme", "preference", json!(stored));
-        cx.notify();
-    }
-
     fn settings_rows(&self, cx: &App) -> Vec<SettingsSectionRow> {
         let locale = cx.global::<Catalog>().locale();
         let language = locale.code();
@@ -4634,42 +4788,109 @@ impl HarnessShell {
             );
         }
 
-        col = col.child(self.settings_row(
-            language_title,
-            None,
-            Some(self.settings_button(
-                "settings-language",
-                language_label.into(),
-                |this, _, cx| {
-                    if this.settings_writable {
-                        this.cycle_locale(cx);
-                    }
-                },
+        let menu_open = self.language_menu_open;
+        let mut language_control = div().relative().flex_none().child(
+            div()
+                .id("settings-language-selector")
+                .flex()
+                .items_center()
+                .gap(px(12.0))
+                .h(px(36.0))
+                .px(px(14.0))
+                .rounded(px(8.0))
+                .bg(p.alias_bg_module_platform)
+                .hover(|style| style.bg(p.alias_interactive_bg_hover))
+                .cursor_pointer()
+                .text_size(px(14.0))
+                .text_color(p.alias_label_primary)
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, _, _, cx| {
+                        this.language_menu_open = !this.language_menu_open;
+                        cx.stop_propagation();
+                        cx.notify();
+                    }),
+                )
+                .child(language_label)
+                .child(
+                    icon("chevron-down-outline")
+                        .size(16.0)
+                        .color(p.alias_label_secondary),
+                ),
+        );
+        if menu_open {
+            language_control = language_control.child(
+                div()
+                    .absolute()
+                    .top(px(40.0))
+                    .right(px(0.0))
+                    .min_w(px(144.0))
+                    .p(px(4.0))
+                    .rounded(px(16.0))
+                    .bg(p.alias_bg_layer_3)
+                    .shadow(cx.theme().elevation_panel(p.alias_border_l2))
+                    .flex()
+                    .flex_col()
+                    .children(
+                        [
+                            Locale::Zh,
+                            Locale::En,
+                            Locale::Ja,
+                            Locale::Es,
+                            Locale::Fr,
+                            Locale::De,
+                            Locale::Ru,
+                            Locale::Pt,
+                        ]
+                        .into_iter()
+                        .map(|option| {
+                            let selected = option == locale;
+                            div()
+                                .id(SharedString::from(format!(
+                                    "settings-language-option-{}",
+                                    option.code()
+                                )))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(16.0))
+                                .h(px(34.0))
+                                .px(px(8.0))
+                                .rounded(px(12.0))
+                                .cursor_pointer()
+                                .text_size(px(13.0))
+                                .text_color(p.alias_label_primary)
+                                .hover(|style| style.bg(p.alias_interactive_bg_hover))
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(move |this, _, _, cx| {
+                                        if this.settings_writable {
+                                            this.select_locale(option, cx);
+                                        }
+                                        cx.stop_propagation();
+                                    }),
+                                )
+                                .child(option.endonym())
+                                .child(div().w(px(16.0)).when(selected, |check| {
+                                    check.child(
+                                        icon("check-outline")
+                                            .size(16.0)
+                                            .color(p.alias_label_secondary),
+                                    )
+                                }))
+                        }),
+                    ),
+            );
+        }
+        col = col
+            .child(self.settings_row(
+                language_title,
+                None,
+                Some(language_control.into_any_element()),
                 cx,
-            )),
-            cx,
-        ));
-
-        let appearance = match cx.theme().preference {
-            dsh_ui_prelude::ThemePreference::System => theme_copy(language, "appearance.system"),
-            dsh_ui_prelude::ThemePreference::Light => theme_copy(language, "appearance.light"),
-            dsh_ui_prelude::ThemePreference::Dark => theme_copy(language, "appearance.dark"),
-        };
-        col = col.child(self.settings_row(
-            theme_copy(language, "appearance.title"),
-            None,
-            Some(self.settings_button(
-                "settings-appearance",
-                appearance.into(),
-                |this, _, cx| {
-                    if this.settings_writable {
-                        this.cycle_appearance(cx);
-                    }
-                },
-                cx,
-            )),
-            cx,
-        ));
+            ))
+            .child(self.appearance_row.clone())
+            .child(self.font_settings_group.clone());
 
         let dev_title = settings_shell::copy(locale, "developerTools.title");
         let dev_description = settings_shell::copy(locale, "developerTools.description");
@@ -5826,13 +6047,40 @@ impl Render for HarnessShell {
             .on_action(cx.listener(Self::open_settings))
             .on_action(cx.listener(|_, _: &FocusNext, window, _| window.focus_next()))
             .on_action(cx.listener(|_, _: &FocusPrevious, window, _| window.focus_prev()))
-            .capture_key_down(cx.listener(|_, _: &KeyDownEvent, _, cx| {
+            .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
                 if InputModality::set(cx, InputModality::Keyboard) {
                     cx.notify();
                 }
+                if event.is_held
+                    || !this.settings_writable
+                    || this.terminal_focus.is_focused(window)
+                {
+                    return;
+                }
+                let modifiers = event.keystroke.modifiers;
+                let primary = if cfg!(target_os = "macos") {
+                    modifiers.platform && !modifiers.control
+                } else {
+                    modifiers.control && !modifiers.platform
+                };
+                if !primary || modifiers.alt || modifiers.function {
+                    return;
+                }
+                let delta = match event.keystroke.key.as_str() {
+                    "=" => 1,
+                    "-" if !modifiers.shift => -1,
+                    _ => return,
+                };
+                this.theme_runtime.adjust_font_sizes(delta);
+                this.theme_rows_changed(cx);
+                cx.stop_propagation();
             }))
-            .capture_any_mouse_down(cx.listener(|_, _, _, cx| {
+            .capture_any_mouse_down(cx.listener(|this, _, _, cx| {
                 if InputModality::set(cx, InputModality::Pointer) {
+                    cx.notify();
+                }
+                if this.language_menu_open {
+                    this.language_menu_open = false;
                     cx.notify();
                 }
             }))

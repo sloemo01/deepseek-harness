@@ -4,7 +4,6 @@ use std::sync::Arc;
 
 use dsh_ui_prelude::{
     ActiveTheme, FocusRing,
-    composer::{ComposerInput, ComposerInputEvent, Draft},
     gpui::{
         self, Context, Entity, FocusHandle, Focusable, Render, Subscription, Window, div,
         prelude::*, px,
@@ -17,6 +16,7 @@ use crate::units::u138a::{
     runtime::ThemeRuntime,
     settings::{FontRole, ThemePreference, normalize_font_family},
 };
+use crate::units::u138b::input::{FamilyFieldEvent, FamilyFieldInput};
 
 fn key(role: FontRole, suffix: &str) -> String {
     format!("fontSize.{}.{}", role.as_str(), suffix)
@@ -52,6 +52,14 @@ impl AppearanceRow {
         }
     }
 
+    pub fn set_locale(&mut self, locale: impl Into<String>, cx: &mut Context<Self>) {
+        let locale = locale.into();
+        if self.locale != locale {
+            self.locale = locale;
+            cx.notify();
+        }
+    }
+
     pub fn sync(&mut self, cx: &mut Context<Self>) {
         cx.notify();
     }
@@ -83,12 +91,12 @@ impl Render for AppearanceRow {
                     .gap(px(12.0))
                     .children(
                         [
-                            (ThemePreference::Light, "appearance.light", "sun-outline"),
-                            (ThemePreference::Dark, "appearance.dark", "moon-outline"),
+                            (ThemePreference::Light, "appearance.light", "light-outline"),
+                            (ThemePreference::Dark, "appearance.dark", "dark-outline"),
                             (
                                 ThemePreference::System,
                                 "appearance.system",
-                                "follow-system-outline",
+                                "followsystem-outline",
                             ),
                         ]
                         .into_iter()
@@ -159,7 +167,7 @@ pub struct FontSettingsGroup {
     open: bool,
     writable: bool,
     focus: FocusHandle,
-    inputs: Vec<(FontRole, Entity<ComposerInput>)>,
+    inputs: Vec<(FontRole, Entity<FamilyFieldInput>)>,
     synced_revision: u64,
     _subscriptions: Vec<Subscription>,
 }
@@ -178,9 +186,8 @@ impl FontSettingsGroup {
             let value = snapshot.font_families.get(role).to_owned();
             let placeholder = locales::t(&locale, "fontFamily.placeholder");
             let input = cx.new(|cx| {
-                let mut input = ComposerInput::new(Draft::new(&value), placeholder, cx);
-                // Empty is meaningful here: it restores the built-in family stack.
-                input.set_can_submit(|_| true);
+                let mut input = FamilyFieldInput::new(&value, window, cx);
+                input.set_placeholder(placeholder, cx);
                 input
             });
             inputs.push((role, input));
@@ -190,13 +197,9 @@ impl FontSettingsGroup {
         for (role, input) in &inputs {
             let role = *role;
             subscriptions.push(cx.subscribe(input, move |this, _, event, cx| {
-                if matches!(event, ComposerInputEvent::Submit { .. }) {
+                if matches!(event, FamilyFieldEvent::Enter | FamilyFieldEvent::Blur) {
                     this.commit_family(role, cx);
                 }
-            }));
-            let focus = input.read(cx).focus_handle(cx);
-            subscriptions.push(cx.on_blur(&focus, window, move |this, _, cx| {
-                this.commit_family(role, cx);
             }));
         }
 
@@ -219,13 +222,21 @@ impl FontSettingsGroup {
         }
     }
 
+    pub fn set_locale(&mut self, locale: impl Into<String>, cx: &mut Context<Self>) {
+        let locale = locale.into();
+        if self.locale != locale {
+            self.locale = locale;
+            cx.notify();
+        }
+    }
+
     pub fn contains_focus(&self, window: &Window, cx: &gpui::App) -> bool {
         self.inputs
             .iter()
             .any(|(_, input)| input.read(cx).focus_handle(cx).is_focused(window))
     }
 
-    fn input(&self, role: FontRole) -> &Entity<ComposerInput> {
+    fn input(&self, role: FontRole) -> &Entity<FamilyFieldInput> {
         &self
             .inputs
             .iter()
@@ -240,14 +251,14 @@ impl FontSettingsGroup {
             return;
         }
         let input = self.input(role).clone();
-        let mut value = input.read(cx).draft().text().to_owned();
+        let mut value = input.read(cx).value().to_owned();
         if value.chars().count() > 200 {
             value = value.chars().take(200).collect();
         }
         let normalized = normalize_font_family(&value);
         if normalized != value {
             input.update(cx, |input, cx| {
-                input.set_draft(Draft::new(&normalized), cx);
+                input.set_value(&normalized, cx);
             });
         }
         self.runtime.set_font_family(role, &normalized);
@@ -264,9 +275,7 @@ impl FontSettingsGroup {
             let value = snapshot.font_families.get(role).to_owned();
             let input = self.input(role).clone();
             input.update(cx, |input, cx| {
-                if input.draft().text() != value {
-                    input.set_draft(Draft::new(&value), cx);
-                }
+                input.set_value(&value, cx);
             });
         }
     }
@@ -352,7 +361,6 @@ impl FontSettingsGroup {
                                     .child(
                                         div()
                                             .id(gpui::SharedString::from(up_id))
-                                            .cursor_pointer()
                                             .when(value >= spec.max || !writable, |style| {
                                                 style.opacity(0.35)
                                             })
@@ -370,7 +378,6 @@ impl FontSettingsGroup {
                                     .child(
                                         div()
                                             .id(gpui::SharedString::from(down_id))
-                                            .cursor_pointer()
                                             .when(value <= spec.min || !writable, |style| {
                                                 style.opacity(0.35)
                                             })
