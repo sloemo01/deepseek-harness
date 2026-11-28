@@ -18,7 +18,9 @@ fn count(value: &Value) -> bool {
 }
 
 fn count_value(value: &Value) -> Option<u64> {
-    count(value).then(|| value.as_u64()).flatten()
+    count(value)
+        .then(|| value.as_f64().map(|number| number as u64))
+        .flatten()
 }
 
 /// Derive the compact todo list from a todo_write call.

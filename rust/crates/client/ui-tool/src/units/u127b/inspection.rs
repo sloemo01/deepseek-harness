@@ -149,17 +149,30 @@ fn cordis_details(
                 t,
             ));
         }
-        let fallback = args
-            .get("pluginId")
-            .or_else(|| args.get("packageId"))
-            .and_then(Value::as_str)
-            .or_else(|| object.get("mode").and_then(Value::as_str))
-            .unwrap_or("undefined");
-        return Some(detail_list(
-            inspection_items(value, t, 0),
-            fallback.to_string(),
-            t,
-        ));
+        fn js_primitive_string(value: Option<&Value>) -> Option<String> {
+            match value? {
+                Value::Null => None,
+                Value::String(text) => Some(text.clone()),
+                Value::Number(number) => Some(number.to_string()),
+                Value::Bool(boolean) => Some(boolean.to_string()),
+                Value::Array(entries) => Some(
+                    entries
+                        .iter()
+                        .map(|entry| match entry {
+                            Value::Null => String::new(),
+                            primitive => js_primitive_string(Some(primitive)).unwrap_or_default(),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(","),
+                ),
+                Value::Object(_) => Some("[object Object]".into()),
+            }
+        }
+        let fallback = js_primitive_string(args.get("pluginId"))
+            .or_else(|| js_primitive_string(args.get("packageId")))
+            .or_else(|| js_primitive_string(object.get("mode")))
+            .unwrap_or_else(|| "undefined".into());
+        return Some(detail_list(inspection_items(value, t, 0), fallback, t));
     }
     None
 }
@@ -516,7 +529,7 @@ fn trace_details(name: &str, text: &str, t: &Translate, locale: &str) -> Option<
             item.description = Some(tr(t, "detail.none"));
         } else {
             item.lines = Some(
-                body.lines()
+                body.split('\n')
                     .map(|line| {
                         line.strip_prefix("- ")
                             .map(str::to_string)
