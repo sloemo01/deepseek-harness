@@ -1,0 +1,111 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/document/office-kit/src/errors.ts",
+      "lines": 20,
+      "bytes": 770
+    },
+    {
+      "path": "packages/document/office-kit/src/identity.ts",
+      "lines": 32,
+      "bytes": 1494
+    },
+    {
+      "path": "packages/document/office-kit/src/index.ts",
+      "lines": 485,
+      "bytes": 27159
+    },
+    {
+      "path": "packages/document/office-kit/src/locate.ts",
+      "lines": 94,
+      "bytes": 4707
+    },
+    {
+      "path": "packages/document/office-kit/src/output.ts",
+      "lines": 70,
+      "bytes": 3312
+    },
+    {
+      "path": "packages/document/office-kit/src/outputs.ts",
+      "lines": 219,
+      "bytes": 10076
+    },
+    {
+      "path": "packages/document/office-kit/src/queue.ts",
+      "lines": 318,
+      "bytes": 14533
+    },
+    {
+      "path": "packages/document/office-kit/src/types.ts",
+      "lines": 169,
+      "bytes": 7527
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "LoadedKit",
+    "Slot",
+    "OutputStoreOptions",
+    "Entry",
+    "QueueRequest",
+    "Reader",
+    "Job",
+    "OfficeKitSource",
+    "OfficeKitRequest",
+    "OfficeImagesRequest",
+    "OfficeImage",
+    "OfficeImagesResult",
+    "OfficeOutputTarget",
+    "OfficeConversionRequest",
+    "OfficeRecalculationRequest",
+    "OfficeFileResult",
+    "OfficeKitResult",
+    "RenderedDocumentBytes"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "OfficeSourceKey",
+    "OfficeKitGeneration",
+    "OfficeKitKey",
+    "KitModule",
+    "EnginePackageResolver",
+    "KitEntryLookup",
+    "KitModuleResolution",
+    "EntryLookup",
+    "OfficeOperation",
+    "OfficeOperationOutput",
+    "OutputOf",
+    "QueueResult",
+    "Stored",
+    "Convert",
+    "OfficeExtension",
+    "OfficeKitPriority",
+    "OfficeImageInputExtension",
+    "OfficeDocumentExtension",
+    "OfficeWorkbookExtension",
+    "OfficeConversionFormat",
+    "OfficeRecalculationFormat",
+    "OfficeKitErrorCode"
+  ],
+  "functions": [
+    "OfficeSourceKey",
+    "OfficeKitGeneration",
+    "OfficeKitKey",
+    "resolveKitModule",
+    "createEnginePackageResolver",
+    "lookupEntry",
+    "unpackedPath",
+    "readOutput",
+    "readPdf",
+    "readPng",
+    "ownerDirectory",
+    "writeOutput",
+    "isMissingPath",
+    "generatedDirectories",
+    "outputBytes",
+    "copyOutput",
+    "exhausted"
+  ],
+  "jsxRoots": 0
+}
