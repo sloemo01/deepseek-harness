@@ -24,6 +24,7 @@ use dsh_api_terminal_controller::units::u004b::types::{
 };
 use dsh_api_terminal_controller::units::u004c::remote::{
     RemoteOutput, TERMINAL_STREAM_QUEUE_CAPACITY, TerminalAttachmentStream, TerminalRemote,
+    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TerminalAttachmentStream, TerminalRemote,
 };
 use dsh_api_workspace_controller::units::u005a::{
     self as workspace_api, WorkspaceFollowSink, WorkspaceRemote,
@@ -1011,6 +1012,7 @@ impl NativeTerminalRemote {
         Up: Serialize + Send + 'static,
     {
         let (output, receiver) = tokio::sync::mpsc::channel(TERMINAL_STREAM_QUEUE_CAPACITY);
+        let (output, receiver) = tokio::sync::mpsc::channel(TERMINAL_STREAM_CHANNEL_FRAMES);
         let client = self.client.clone();
         let endpoint = endpoint.to_owned();
         self.runtime.spawn(async move {
@@ -1086,6 +1088,7 @@ async fn run_mux_stream<Down, Up>(
         let _ = output
             .send(Err(format!(
                 "gateway/carrier-lost: Remote stream open failed: {error}"
+                "gateway/internal: Remote stream open failed: {error}"
             )))
             .await;
         return;

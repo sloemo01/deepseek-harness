@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "X03-terminal-controller-e2e",
+  "file_count": 4,
+  "files": [
+    "packages/api/terminal-controller/src/client/model.ts",
+    "packages/api/terminal-controller/src/types.ts",
+    "packages/client/ui-sidebar-terminal/src/client/terminal-theme.ts",
+    "packages/client/ui-sidebar-terminal/src/client/terminal.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
