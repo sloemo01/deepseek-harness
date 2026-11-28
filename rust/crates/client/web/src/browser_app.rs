@@ -230,6 +230,7 @@ struct ShellState {
     presets: RwSignal<Vec<PresetRow>>,
     selected_preset: RwSignal<String>,
     sending: RwSignal<bool>,
+    performance_usage: RwSignal<String>,
     locale: RwSignal<String>,
 }
 
@@ -255,6 +256,72 @@ fn supported_locale(tag: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn settings_namespace<'a>(describe: &'a Value, ns: &str) -> Option<&'a Value> {
+    describe
+        .get("namespaces")
+        .and_then(Value::as_array)?
+        .iter()
+        .find(|namespace| namespace.get("ns").and_then(Value::as_str) == Some(ns))?
+        .get("value")
+}
+
+/// Apply the durable ui-theme fields exactly where the TypeScript boot script
+/// and ThemePresenter write them: body custom properties plus the dark-mode
+/// content attribute. Missing fields use the schema defaults, and `system`
+/// resolves through the browser media query rather than being treated as dark.
+fn apply_browser_theme_settings(theme: &Value) {
+    let Some(window) = web_sys::window() else {
+        return;
+    };
+    let Some(document) = window.document() else {
+        return;
+    };
+    let Some(body) = document.body() else {
+        return;
+    };
+    let preference = theme
+        .get("preference")
+        .and_then(Value::as_str)
+        .unwrap_or("system");
+    let dark = match preference {
+        "dark" => true,
+        "light" => false,
+        _ => window
+            .match_media("(prefers-color-scheme: dark)")
+            .ok()
+            .flatten()
+            .map(|query| query.matches())
+            .unwrap_or(false),
+    };
+    if dark {
+        let _ = body.set_attribute("data-ds-dark-theme", "");
+    } else {
+        let _ = body.remove_attribute("data-ds-dark-theme");
+    }
+    let style = body.style();
+    for (key, variable, default) in [
+        ("fontSize", "--dsh-content-font-size", 14.0),
+        ("codeFontSize", "--dsh-code-font-size", 11.0),
+        ("terminalFontSize", "--dsh-terminal-font-size", 13.0),
+    ] {
+        let size = theme.get(key).and_then(Value::as_f64).unwrap_or(default);
+        let _ = style.set_property(variable, &format!("{size}px"));
+    }
+    for (key, variable) in [
+        ("textFontFamily", "--dsh-font-family-text"),
+        ("codeFontFamily", "--dsh-font-family-code"),
+        ("terminalFontFamily", "--dsh-font-family-terminal"),
+    ] {
+        if let Some(value) = theme.get(key).and_then(Value::as_str) {
+            if value.is_empty() {
+                let _ = style.remove_property(variable);
+            } else {
+                let _ = style.set_property(variable, value);
+            }
+        }
+    }
 }
 
 fn detect_locale() -> String {
@@ -1371,6 +1438,7 @@ fn BrowserApp() -> impl IntoView {
         presets: RwSignal::new(Vec::new()),
         selected_preset: RwSignal::new("standard".to_owned()),
         sending: RwSignal::new(false),
+        performance_usage: RwSignal::new("detailed".to_owned()),
         locale,
     };
     install_menu_lifecycle(state);
@@ -1406,6 +1474,17 @@ fn BrowserApp() -> impl IntoView {
             Err(error) => state.connection_error.set(Some(error)),
         }
         if let Ok(value) = unary_call("settings/describe", json!({})).await {
+            if let Some(theme) = settings_namespace(&value, "ui-theme") {
+                apply_browser_theme_settings(theme);
+            }
+            if let Some(mode) = settings_namespace(&value, "ui-chat")
+                .and_then(|chat| chat.get("performanceUsage"))
+                .and_then(Value::as_str)
+            {
+                if mode == "compact" || mode == "detailed" {
+                    state.performance_usage.set(mode.to_owned());
+                }
+            }
             if let Some(preference) = value
                 .get("namespaces")
                 .and_then(Value::as_array)
@@ -1485,9 +1564,12 @@ fn BrowserApp() -> impl IntoView {
                             view! { <div class="tm-userStack"><div class="tm-bubble" data-message-bubble="">{message.text.clone()}</div></div> }.into_any()
                           } else {
                             view! { <div class="tm-assistantText">{message.text.clone()}</div>
-                              {message.usage.map(|(input, output, total)| view! {
-                                <div class="tm-turnStats">{format!("{} in · {} out · {} total · Completed in {}s", input, output, total, message.duration_ms.unwrap_or(1000).max(1000) / 1000)}</div>
-                              })}
+                              {move || {
+                                (state.performance_usage.get() == "detailed")
+                                  .then(|| message.usage.map(|(input, output, total)| view! {
+                                    <div class="tm-turnStats">{format!("{} in · {} out · {} total · Completed in {}s", input, output, total, message.duration_ms.unwrap_or(1000).max(1000) / 1000)}</div>
+                                  }))
+                              }}
                           }.into_any()
                           }}
                         </div>

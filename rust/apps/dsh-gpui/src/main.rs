@@ -77,7 +77,9 @@ use dsh_client_ui_chat::units::u115a::compaction::{
 };
 use dsh_client_ui_chat::units::u115a::format::format_run_duration;
 use dsh_client_ui_chat::units::u115a::locale::t as chat_t;
-use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
+use dsh_client_ui_chat::units::u115a::settings::{
+    CollapseTiming, FoldedReplies, LinkOpening, PerformanceUsageMode, TranscriptViewMode,
+};
 use dsh_client_ui_chat::units::u115a::stats_pills::{
     self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, SessionStatsWireProjection,
     StatPillModel, StatsPillDispatch, TOKEN_USAGE_KEY, TokenUsageWireProjection, WindowStats,
@@ -92,6 +94,9 @@ use dsh_client_ui_chat::units::u115a::transcript::{
 };
 use dsh_client_ui_chat::units::u116c::framework::{SessionEventLikeRef, SurfaceOp};
 use dsh_client_ui_chat::units::u116c::turn_tail::transcript_tail_rows;
+use dsh_client_ui_chat::units::u116d::transcript_view_row::{
+    TranscriptPreferenceSelection, TranscriptViewRowView,
+};
 use dsh_client_ui_chat::units::u120a::{
     builtin_composer_dock_entries, fork_at_plan, resolve_composer_dock_entries,
 };
@@ -2330,6 +2335,8 @@ struct HarnessShell {
     settings_writable: bool,
     settings_error: Option<String>,
     language_menu_open: bool,
+    preference_menu_open: Option<String>,
+    transcript_preferences: Entity<TranscriptViewRowView>,
     theme_runtime: Arc<ThemeRuntime>,
     appearance_row: Entity<ThemeAppearanceRow>,
     font_settings_group: Entity<FontSettingsGroup>,
@@ -3343,6 +3350,29 @@ impl HarnessShell {
         let font_events = cx.observe(&font_settings_group, |this, _, cx| {
             this.theme_rows_changed(cx);
         });
+        let transcript_bridge = host_bridge.clone();
+        let transcript_events = host_events.clone();
+        let transcript_preferences = cx.new(|_| {
+            TranscriptViewRowView::new(Arc::new(move |selection, _, _| {
+                let (key, value) = match selection {
+                    TranscriptPreferenceSelection::Mode(mode) => ("transcriptView", mode.as_str()),
+                    TranscriptPreferenceSelection::CollapseTiming(timing) => {
+                        ("collapseTiming", timing.as_str())
+                    }
+                    TranscriptPreferenceSelection::FoldedReplies(replies) => {
+                        ("foldedReplies", replies.as_str())
+                    }
+                };
+                transcript_bridge.spawn_rpc(
+                    "settings/mutate",
+                    vec![
+                        json!("ui-chat"),
+                        json!([{ "op": "set", "path": [key], "value": value }]),
+                    ],
+                    transcript_events.clone(),
+                );
+            }))
+        });
         let theme_snapshot = theme_runtime.snapshot();
         let default_text_family = cx.theme().typography.text_family.to_string();
         let default_code_family = cx.theme().typography.code_family.to_string();
@@ -3462,6 +3492,8 @@ impl HarnessShell {
             settings_writable: false,
             settings_error: None,
             language_menu_open: false,
+            preference_menu_open: None,
+            transcript_preferences,
             theme_runtime,
             appearance_row,
             font_settings_group,
@@ -3854,6 +3886,7 @@ impl HarnessShell {
         }
         self.settings_values.insert(ns, value);
         self.project_permission_picker(cx);
+        self.sync_chat_preference_rows(cx);
     }
 
     fn spawn_permission_read(&mut self, read: permission_domain::Read, cx: &mut Context<Self>) {
@@ -4473,6 +4506,7 @@ impl HarnessShell {
                 dsh_client_ui_chat::units::u115a::stats_pills::StatsPillGesture::CloseAll,
             );
         }
+        self.sync_chat_preference_rows(cx);
     }
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
@@ -4496,6 +4530,35 @@ impl HarnessShell {
             Some("compact") => PerformanceUsageMode::Compact,
             _ => PerformanceUsageMode::Detailed,
         }
+    }
+
+    /// Mirror the Chat-owned General settings rows from the authoritative Host
+    /// section. GPUI is the desktop composition, so an absent transcript-mode
+    /// preference uses Standard rather than the Web client's Detailed default.
+    fn sync_chat_preference_rows(&mut self, cx: &mut Context<Self>) {
+        let mode = TranscriptViewMode::parse_saved(
+            self.setting("ui-chat", "transcriptView")
+                .and_then(Value::as_str),
+            TranscriptViewMode::Standard,
+        );
+        let timing = self
+            .setting("ui-chat", "collapseTiming")
+            .and_then(Value::as_str)
+            .and_then(CollapseTiming::parse)
+            .unwrap_or_default();
+        let replies = self
+            .setting("ui-chat", "foldedReplies")
+            .and_then(Value::as_str)
+            .and_then(FoldedReplies::parse)
+            .unwrap_or_default();
+        let width = self.last_viewport;
+        self.transcript_preferences.update(cx, |row, cx| {
+            row.mode = mode;
+            row.collapse_timing = timing;
+            row.folded_replies = replies;
+            row.width = width;
+            cx.notify();
+        });
     }
 
     fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
@@ -10142,6 +10205,141 @@ impl HarnessShell {
         row
     }
 
+    /// Chat preference selector row shared by link opening and performance
+    /// detail. The menu and row geometry follow the oracle PreferenceRow:
+    /// 16px vertical padding, a bottom hairline, a 36px selector pill, and a
+    /// check-marked menu. Writes go directly through settings/mutate.
+    fn chat_preference_menu_row(
+        &mut self,
+        id: &'static str,
+        title: String,
+        description: String,
+        selected: String,
+        options: Vec<(String, String)>,
+        ns: &'static str,
+        key: &'static str,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let p = cx.theme().palette;
+        let open = self.preference_menu_open.as_deref() == Some(id);
+        let selected_value = selected.clone();
+        let mut selector = div().relative().flex_none().child(
+            div()
+                .id(SharedString::from(format!("{id}-selector")))
+                .flex()
+                .items_center()
+                .gap(px(12.0))
+                .h(px(36.0))
+                .px(px(14.0))
+                .rounded(px(radius::MD))
+                .bg(p.alias_bg_module_platform)
+                .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                .cursor_pointer()
+                .text_size(px(14.0))
+                .line_height(px(22.0))
+                .text_color(p.alias_label_primary)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.preference_menu_open = if this.preference_menu_open.as_deref() == Some(id)
+                    {
+                        None
+                    } else {
+                        Some(id.to_owned())
+                    };
+                    cx.notify();
+                }))
+                .child(selected)
+                .child(
+                    icon("chevron-down-outline")
+                        .size(16.0)
+                        .color(p.alias_label_primary),
+                ),
+        );
+        if open {
+            let mut menu_items = div().flex().flex_col();
+            for (value, label) in options {
+                let is_selected = value == selected_value;
+                let write_value = value.clone();
+                menu_items = menu_items.child(
+                    div()
+                        .id(SharedString::from(format!("{id}-option-{value}")))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(16.0))
+                        .h(px(34.0))
+                        .px(px(8.0))
+                        .rounded(px(radius::MD))
+                        .cursor_pointer()
+                        .text_size(px(13.0))
+                        .line_height(px(20.0))
+                        .text_color(p.alias_label_primary)
+                        .hover(move |style| style.bg(p.alias_interactive_bg_hover))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.preference_menu_open = None;
+                            this.persist_setting(ns, key, json!(write_value.clone()));
+                            cx.notify();
+                        }))
+                        .child(label)
+                        .child(div().w(px(16.0)).when(is_selected, |check| {
+                            check.child(
+                                icon("check-outline")
+                                    .size(16.0)
+                                    .color(p.alias_label_secondary),
+                            )
+                        })),
+                );
+            }
+            selector = selector.child(
+                div()
+                    .id(SharedString::from(format!("{id}-menu")))
+                    .absolute()
+                    .top(px(40.0))
+                    .right(px(0.0))
+                    .min_w(px(144.0))
+                    .p(px(4.0))
+                    .rounded(px(radius::LG))
+                    .bg(p.specific_menu)
+                    .shadow(cx.theme().elevation_panel(p.alias_border_l1))
+                    .on_mouse_down_out(cx.listener(|this, _, _, cx| {
+                        this.preference_menu_open = None;
+                        cx.notify();
+                    }))
+                    .child(menu_items),
+            );
+        }
+        div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .py(px(16.0))
+            .border_b(px(0.5))
+            .border_color(p.alias_border_l2)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(4.0))
+                    .pr(px(48.0))
+                    .child(
+                        div()
+                            .text_size(px(14.0))
+                            .line_height(px(22.0))
+                            .text_color(p.alias_label_primary)
+                            .child(title),
+                    )
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .line_height(px(18.0))
+                            .text_color(p.alias_label_tertiary)
+                            .child(description),
+                    ),
+            )
+            .child(selector)
+    }
+
     fn settings_button(
         &self,
         id: &'static str,
@@ -10864,7 +11062,8 @@ impl HarnessShell {
                 cx,
             ))
             .child(self.appearance_row.clone())
-            .child(self.font_settings_group.clone());
+            .child(self.font_settings_group.clone())
+            .child(self.transcript_preferences.clone());
 
         let dev_title = settings_shell::copy(locale, "developerTools.title");
         let dev_description = settings_shell::copy(locale, "developerTools.description");
@@ -10930,6 +11129,59 @@ impl HarnessShell {
             });
         }
         col = col.child(shortcut_row);
+
+        // Oracle order 17: Chat HTTP(S) links. This native composition always
+        // has its built-in browser surface, matching the oracle availability test.
+        let link_opening = self
+            .setting("ui-chat", "linkOpening")
+            .and_then(Value::as_str)
+            .and_then(LinkOpening::parse)
+            .unwrap_or_default();
+        let link_label = |mode: LinkOpening| match mode {
+            LinkOpening::Sidebar => "settings.links.sidebar",
+            LinkOpening::NewTab => "settings.links.newTab",
+        };
+        let link_options = LinkOpening::ALL
+            .iter()
+            .map(|mode| (mode.as_str().to_owned(), chat_t(locale, link_label(*mode))))
+            .collect();
+        col = col.child(self.chat_preference_menu_row(
+            "link-opening",
+            chat_t(locale, "settings.links.title"),
+            chat_t(locale, "settings.links.description"),
+            chat_t(locale, link_label(link_opening)),
+            link_options,
+            "ui-chat",
+            "linkOpening",
+            cx,
+        ));
+
+        // Oracle order 30: performance and usage detail. The same accepted
+        // value already drives composer pills and turn-tail usage rendering.
+        let performance_mode = self.performance_usage_mode();
+        let performance_label = |mode: PerformanceUsageMode| match mode {
+            PerformanceUsageMode::Compact => "settings.performance.compact",
+            PerformanceUsageMode::Detailed => "settings.performance.detailed",
+        };
+        let performance_options = PerformanceUsageMode::ALL
+            .iter()
+            .map(|mode| {
+                (
+                    mode.as_str().to_owned(),
+                    chat_t(locale, performance_label(*mode)),
+                )
+            })
+            .collect();
+        col = col.child(self.chat_preference_menu_row(
+            "performance-usage",
+            chat_t(locale, "settings.performance.title"),
+            chat_t(locale, "settings.performance.description"),
+            chat_t(locale, performance_label(performance_mode)),
+            performance_options,
+            "ui-chat",
+            "performanceUsage",
+            cx,
+        ));
 
         let permission_unavailable =
             self.settings_descriptor_ready && !self.settings_values.contains_key("permission");
