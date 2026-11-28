@@ -731,10 +731,15 @@ impl Render for ModelListEditor {
             )
         });
         let rows = self.rows.read(cx).models();
-        let mut root = div().flex().flex_col().child(self.rows.clone());
+        let mut content = div()
+            .flex()
+            .flex_col()
+            .gap(px(12.))
+            .child(self.rows.clone());
         if let Some(message) = &self.failure {
-            root = root.child(error(message.clone(), cx));
+            content = content.child(error(message.clone(), cx));
         }
+        let mut root = div().flex().flex_col().child(content);
         if let Some(picker) = &self.picker {
             self.query.update(cx, |query, cx| {
                 query.configure(copy.text("fetchSearch"), false, false, false, cx)
