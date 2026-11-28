@@ -193,14 +193,21 @@ async fn stopping(closed: &mut watch::Receiver<bool>, stop: &mut watch::Receiver
 }
 
 fn report(result: Reconciliation) {
+    if let Some(reason) = result.restart_reason {
+        tracing::warn!("restart required: {reason}");
+    }
+    if !result.pending.is_empty() {
+        let files: Vec<_> = result
+            .pending
+            .iter()
+            .map(|item| format!("{} ({})", item.file.display(), item.reason))
+            .collect();
+        tracing::warn!(
+            "changed modules keep running their previous code until a restart: {files:?}"
+        );
+    }
     for warning in result.warnings {
         tracing::warn!("{warning}");
-    }
-    if let Some(reason) = result.restart_reason {
-        tracing::warn!(?reason, "restart required");
-    }
-    for item in result.pending {
-        tracing::warn!(file = %item.file.display(), reason = ?item.reason, "changed module keeps its previous code until restart");
     }
 }
 

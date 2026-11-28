@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-047-hmr-u100a",
+  "file_count": 5,
+  "files": [
+    "packages/boot/hmr/src/error.ts",
+    "packages/boot/hmr/src/index.ts",
+    "packages/boot/hmr/src/module-files.ts",
+    "packages/boot/hmr/src/package-manifest.ts",
+    "packages/boot/hmr/src/watch-config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
