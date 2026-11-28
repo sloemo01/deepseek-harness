@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-096-voice-input-bundle-u076a",
+  "file_count": 2,
+  "files": [
+    "packages/experimental/voice-input-bundle/src/index.ts",
+    "packages/experimental/voice-input-bundle/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
