@@ -675,6 +675,7 @@ struct HarnessShell {
     transcript_list: ListState,
     transcript_limits: ResidencyLimits,
     turn_anchor_rows: RefCell<HashMap<u64, usize>>,
+    turn_by_row: Rc<RefCell<HashMap<usize, u32>>>,
     sidebar_scroll: ScrollHandle,
     _central_effects: CentralWorkflowEffects,
     central_engine: CentralConversationEngine,
@@ -785,6 +786,26 @@ impl HarnessShell {
         let central_effects = register_central_definitions(&registry)
             .expect("central workflow definitions register once");
         let central_engine = CentralConversationEngine::new(registry);
+
+        let turn_by_row = Rc::new(RefCell::new(HashMap::new()));
+        let transcript_list = ListState::new(0, ListAlignment::Bottom, px(600.0));
+        let scroll_rows = Rc::clone(&turn_by_row);
+        let scroll_runtime = runtime.clone();
+        transcript_list.set_scroll_handler(move |event, _window, cx| {
+            let active = event
+                .visible_range
+                .clone()
+                .find_map(|index| scroll_rows.borrow().get(&index).copied());
+            let Some(active) = active else {
+                return;
+            };
+            scroll_runtime.update(cx, |runtime, cx| {
+                if runtime.navigator_active_turn != Some(active) {
+                    runtime.navigator_active_turn = Some(active);
+                    cx.notify();
+                }
+            });
+        });
 
         let entity = cx.entity();
         let sidebar_entity = entity.clone();
@@ -917,9 +938,10 @@ impl HarnessShell {
             terminal_pump_started: false,
             runtime,
             runtime_revision: 0,
-            transcript_list: ListState::new(0, ListAlignment::Bottom, px(600.0)),
+            transcript_list,
             transcript_limits: ResidencyLimits::default(),
             turn_anchor_rows: RefCell::new(HashMap::new()),
+            turn_by_row,
             sidebar_scroll: ScrollHandle::new(),
             _central_effects: central_effects,
             central_engine,
@@ -4461,6 +4483,25 @@ impl HarnessShell {
                 .iter()
                 .enumerate()
                 .map(|(index, row)| (row_seq(row), index))
+                .collect();
+            let latest_outline_turn = turn_outline
+                .as_array()
+                .and_then(|entries| entries.last())
+                .and_then(|entry| entry.get("turn"))
+                .and_then(Value::as_u64)
+                .and_then(|turn| u32::try_from(turn).ok());
+            *self.turn_by_row.borrow_mut() = transcript_rows
+                .iter()
+                .enumerate()
+                .filter_map(|(index, row)| {
+                    let seq = row_seq(row);
+                    let turn = if seq == u64::MAX {
+                        latest_outline_turn
+                    } else {
+                        outline_turn_for_seq(&turn_outline, seq as i64)
+                    };
+                    turn.map(|turn| (index, turn))
+                })
                 .collect();
             let loaded_turn_items = runtime_turn_navigation_items(&runtime_entries, &turn_outline);
             let rail_items = merge_turn_rail_items(&loaded_turn_items, &turn_outline);
