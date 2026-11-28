@@ -81,7 +81,7 @@ impl Markers {
         )
     }
 
-    pub fn capture(&self, retained: &str, truncated: bool, fallback: &Output) -> Output {
+    pub fn capture(&self, retained: &str, _truncated: bool, fallback: &Output) -> Output {
         let cleaned;
         let retained = if self.dialect == Dialect::PowerShell && retained.contains(&self.wrapper) {
             cleaned = retained.replace(&self.wrapper, "");
@@ -122,17 +122,25 @@ impl Markers {
                 incomplete: true,
             };
         }
-        if retained.is_empty() || !truncated {
-            let mut output = fallback.clone();
-            if !fallback.text.is_empty() && fallback.text.contains(&self.start) {
-                output = self.capture(&fallback.text, fallback.incomplete, &Output::default());
+        let fallback_start = fallback.text.rfind(&self.start);
+        let after_start = match fallback_start {
+            Some(index) => {
+                let slice = &fallback.text[index + self.start.len()..];
+                slice
+                    .strip_prefix("\r\n")
+                    .or_else(|| slice.strip_prefix('\n'))
+                    .unwrap_or(slice)
             }
-            return output;
-        }
+            None => fallback.text.as_str(),
+        };
+        let before_end = match after_start.rfind(&self.end) {
+            Some(index) => &after_start[..index],
+            None => after_start,
+        };
         Output {
-            text: self.trim(retained).to_owned(),
+            text: self.trim(before_end).to_owned(),
             exit_code: None,
-            incomplete: true,
+            incomplete: fallback.incomplete || fallback_start.is_none(),
         }
     }
 
@@ -221,5 +229,33 @@ mod tests {
             markers.capture(&output, false, &fallback).render(1024),
             "hello\r\n\n[Command finished with exit code 1]"
         );
+    }
+
+    #[test]
+    fn partial_output_prefers_fallback_when_scrollback_lacks_start() {
+        let markers = Markers::new(Dialect::Bash, "true");
+        let retained = format!("earliest retained line\nmore output\n{}x\n", markers.end);
+        // The end marker without a parseable status line keeps the command
+        // unsettled; the partial render falls back to incremental output.
+        let fallback = Output {
+            text: format!("{}\nincremental line\n", markers.start),
+            exit_code: None,
+            incomplete: false,
+        };
+        let capture = markers.capture(&retained, true, &fallback);
+        assert_eq!(capture.text, "incremental line");
+        assert!(!capture.incomplete);
+        assert_eq!(capture.exit_code, None);
+        // Without the start marker anywhere, the raw fallback is used and the
+        // truncation of the fallback stream is reflected in `incomplete`.
+        let fallback = Output {
+            text: "dropped beginning\n".into(),
+            exit_code: None,
+            incomplete: true,
+        };
+        let capture = markers.capture(&retained, true, &fallback);
+        assert_eq!(capture.text, "dropped beginning");
+        assert!(capture.incomplete);
+        assert!(capture.render(1024).starts_with(LOST));
     }
 }
