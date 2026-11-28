@@ -61,6 +61,7 @@ members = [
     "crates/client/ui-connector-account",
     "crates/client/ui-context-menu",
     "crates/client/ui-conversation",
+    "crates/client/ui-core",
     "crates/client/ui-creation-recommendations",
     "crates/client/ui-deliverables",
     "crates/client/ui-directory-picker-browse",

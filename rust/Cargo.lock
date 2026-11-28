@@ -2347,6 +2347,7 @@ dependencies = [
 name = "dsh-client-locale"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -2421,6 +2422,7 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "dsh-client-store",
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -2503,6 +2505,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-client-store",
  "dsh-client-ui-conversation",
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -2541,6 +2544,7 @@ dependencies = [
  "async-trait",
  "dsh-attachment-attachment",
  "dsh-client-store",
+ "dsh-client-ui-core",
  "dsh-client-ui-primitives",
  "dsh-prelude",
  "dsh-ui-prelude",
@@ -2548,6 +2552,19 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.21",
  "tokio",
+]
+
+[[package]]
+name = "dsh-client-ui-core"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "chrono",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+ "unicode-segmentation",
 ]
 
 [[package]]
@@ -2990,6 +3007,7 @@ dependencies = [
 name = "dsh-client-ui-theme"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -3013,6 +3031,7 @@ dependencies = [
 name = "dsh-client-ui-trajectory"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "dsh-util-values",
@@ -3042,6 +3061,7 @@ dependencies = [
 name = "dsh-client-ui-workspace"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
 ]
@@ -6031,6 +6051,7 @@ name = "dsh-ui-prelude"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "dsh-client-ui-core",
  "dsh-prelude",
  "gpui",
  "pulldown-cmark",
