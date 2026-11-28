@@ -19,14 +19,15 @@ use crate::units::u115a::format::{
 use crate::units::u115a::locale::{plural_key, t, t_with};
 use crate::units::u115a::markdown_view::{MarkdownLinkHandler, markdown_document};
 use crate::units::u115a::model::{
-    AssistantBlock, AssistantStatus, ChatNode, ChatNodeData, CommandOutcomeKind, ContentBlock,
-    ProcessActivity, ToolCallBlock, TurnTokenUsage,
+    AssistantBlock, AssistantStatus, ChatGroupTree, ChatNode, ChatNodeData, CommandOutcomeKind,
+    ContentBlock, ProcessActivity, ToolCallBlock, TurnTokenUsage, is_at_or_outside,
 };
 use crate::units::u115a::projection::{
     ChatProjection, GroupSnapshot, RenderEntry, TurnNavigationItem,
 };
 use crate::units::u115a::settings::{
-    CollapseTiming, FoldedReplies, LinkOpening, PerformanceUsageMode, TranscriptViewMode,
+    ChatPresentationPolicy, CollapseTiming, FoldedReplies, LinkOpening, PerformanceUsageMode,
+    StepGrouping, TranscriptViewMode, presentation_policy_for,
 };
 use crate::units::u115a::store::ChatStoreState;
 
@@ -121,6 +122,7 @@ pub struct ChatChrome {
     pub active_turn: Option<u32>,
     pub history_state: HistoryChrome,
     pub file_open_error: Option<FileOpenError>,
+    pub presentation: ChatPresentationPolicy,
     pub store: ChatStoreState,
 }
 
@@ -134,6 +136,11 @@ impl Default for ChatChrome {
             active_turn: None,
             history_state: HistoryChrome::Start,
             file_open_error: None,
+            presentation: presentation_policy_for(
+                TranscriptViewMode::Detailed,
+                CollapseTiming::Completion,
+                FoldedReplies::All,
+            ),
             store: ChatStoreState::default(),
         }
     }
@@ -228,7 +235,7 @@ fn activity_glyph(activity: ProcessActivity) -> &'static str {
 /// Join ranked process activities exactly like `processTitle`: no counts, shared
 /// leading prefix elision for two items, comma joining for three, and `more`
 /// only when evidence exists beyond the displayed three.
-pub fn process_summary_text(group: &GroupSnapshot, locale: Locale) -> String {
+pub fn process_summary_text(group: &GroupSnapshot, live_detail: bool, locale: Locale) -> String {
     if let Some(running) = group.data.summary.running {
         let label = if group.data.summary.preparing {
             let key = if running == ProcessActivity::Tools {
@@ -240,7 +247,7 @@ pub fn process_summary_text(group: &GroupSnapshot, locale: Locale) -> String {
         } else {
             t(locale, &activity_key(running, true, false))
         };
-        if group.data.summary.running_detail.is_empty() {
+        if group.data.summary.running_detail.is_empty() || !live_detail {
             return label;
         }
         return format!(
@@ -386,6 +393,7 @@ fn reasoning_row(
     text: &str,
     running: bool,
     open: bool,
+    settled_preview: bool,
     dispatch: &ChatDispatch,
     cx: &App,
 ) -> AnyElement {
@@ -420,7 +428,7 @@ fn reasoning_row(
                 })
                 .child(icon("think-outline").size(14.0))
                 .child(t(locale, "message.think"))
-                .when(!preview.is_empty(), |d| {
+                .when(!preview.is_empty() && (running || settled_preview), |d| {
                     d.child(
                         div()
                             .min_w_0()
@@ -455,6 +463,7 @@ fn reasoning_row(
 fn assistant_row(
     node: &ChatNode,
     group_part: Option<&str>,
+    policy: &ChatPresentationPolicy,
     store: &ChatStoreState,
     dispatch: &ChatDispatch,
     cx: &App,
@@ -479,6 +488,7 @@ fn assistant_row(
                     text,
                     data.status == AssistantStatus::Running,
                     store.reasoning_open(&node.key),
+                    policy.settled_reasoning_preview,
                     dispatch,
                     cx,
                 ));
@@ -861,6 +871,7 @@ fn retry_row(node: &ChatNode, cx: &App) -> AnyElement {
 fn process_group_row(
     group: &GroupSnapshot,
     open: bool,
+    live_detail: bool,
     dispatch: &ChatDispatch,
     cx: &App,
 ) -> AnyElement {
@@ -887,7 +898,7 @@ fn process_group_row(
                 cx.theme().palette.alias_label_secondary
             })
             .child(icon(activity_glyph(first)).size(14.0))
-            .child(process_summary_text(group, locale))
+            .child(process_summary_text(group, live_detail, locale))
             .child(
                 div()
                     .ml_auto()
@@ -1231,11 +1242,104 @@ fn context_row(node: &ChatNode, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
+fn node_turn(node: &ChatNode) -> Option<u32> {
+    node.location.coordinates().0
+}
+
+fn turn_process_state(projection: &ChatProjection, chrome: &ChatChrome, turn: u32) -> Option<bool> {
+    let presentation = projection.process.get(&turn)?;
+    Some(crate::units::u115a::store::turn_process_open(
+        &chrome.store,
+        &presentation.spec,
+        false,
+    ))
+}
+
+/// Approximate the ChatNodeSeat process-member calculation as a pure visibility
+/// decision. Live, aborted, interrupted, and interleaved processes never fold;
+/// reply rows follow the folded-replies setting exactly.
+fn process_member_hidden(
+    projection: &ChatProjection,
+    chrome: &ChatChrome,
+    node: &ChatNode,
+    group_part: Option<&str>,
+) -> bool {
+    let policy = chrome.presentation;
+    if !policy.fold_completed_turns {
+        return false;
+    }
+    let Some(turn) = node_turn(node) else {
+        return false;
+    };
+    let Some(presentation) = projection.process.get(&turn) else {
+        return false;
+    };
+    let spec = &presentation.spec;
+    if presentation.turn != spec.turn || (!presentation.turn_started && !presentation.turn_closed) {
+        return false;
+    }
+    let keep_replies = policy.folded_replies == FoldedReplies::All;
+    let reply_row = keep_replies
+        && matches!(&node.data, ChatNodeData::AssistantStep(data) if crate::units::u115a::model::has_assistant_reply_content(&data.blocks))
+        && group_part != Some("reasoning");
+    let live_process = !presentation.turn_closed;
+    let process_member = !reply_row
+        && !is_at_or_outside(node.group_tree, ChatGroupTree::Turn)
+        && node.anchor_seq >= spec.process_start_seq
+        && (live_process
+            || spec.answer_anchor_seq.is_none()
+            || node.anchor_seq < spec.answer_anchor_seq.unwrap_or(u64::MAX)
+            || (group_part == Some("reasoning")
+                && matches!(&node.data, ChatNodeData::AssistantStep(data) if Some(data.step) == spec.answer_step)));
+    if !process_member {
+        return false;
+    }
+    let reason = node
+        .location
+        .turn_context()
+        .and_then(|turn| turn.end_reason);
+    let always_open = live_process
+        || presentation.has_interleaved_input
+        || matches!(
+            reason,
+            Some(
+                crate::units::u115a::model::TurnEndReason::Aborted
+                    | crate::units::u115a::model::TurnEndReason::Interrupted
+                    | crate::units::u115a::model::TurnEndReason::Error
+            )
+        );
+    if always_open {
+        return false;
+    }
+    !turn_process_state(projection, chrome, turn).unwrap_or(false)
+}
+
+fn render_visible_node(
+    projection: &ChatProjection,
+    chrome: &ChatChrome,
+    node: &ChatNode,
+    group_part: Option<&str>,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> Option<AnyElement> {
+    (!process_member_hidden(projection, chrome, node, group_part)).then(|| {
+        render_chat_node_with_state(
+            node,
+            group_part,
+            &chrome.presentation,
+            &chrome.store,
+            dispatch,
+            cx,
+        )
+    })
+}
+
 /// Render one materialized node. Group membership is supplied by the flow entries;
 /// this function is deliberately independent of ordering and scrolling.
 pub fn render_chat_node_with_state(
     node: &ChatNode,
     group_part: Option<&str>,
+    policy: &ChatPresentationPolicy,
     store: &ChatStoreState,
     dispatch: &ChatDispatch,
     cx: &App,
@@ -1243,7 +1347,9 @@ pub fn render_chat_node_with_state(
     match &node.data {
         ChatNodeData::User(_) => user_row(node, false, cx),
         ChatNodeData::Steering(_) => user_row(node, true, cx),
-        ChatNodeData::AssistantStep(_) => assistant_row(node, group_part, store, dispatch, cx),
+        ChatNodeData::AssistantStep(_) => {
+            assistant_row(node, group_part, policy, store, dispatch, cx)
+        }
         ChatNodeData::ToolCall(_) => tool_row(node, cx),
         ChatNodeData::Command(_) => command_row(node, cx),
         ChatNodeData::ManualCompaction(_) | ChatNodeData::Compaction(_) => {
@@ -1263,7 +1369,18 @@ pub fn render_chat_node_with_state(
 
 /// Compatibility wrapper using a fresh, all-collapsed disclosure state.
 pub fn render_chat_node(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
-    render_chat_node_with_state(node, None, &ChatStoreState::default(), dispatch, cx)
+    render_chat_node_with_state(
+        node,
+        None,
+        &presentation_policy_for(
+            TranscriptViewMode::Detailed,
+            CollapseTiming::Completion,
+            FoldedReplies::All,
+        ),
+        &ChatStoreState::default(),
+        dispatch,
+        cx,
+    )
 }
 
 fn history_control(state: HistoryChrome, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
@@ -1465,10 +1582,11 @@ pub fn render_chat(
                                 format!("chat-row-{key}").into(),
                             ))
                             .min_w_0()
-                            .child(render_chat_node_with_state(
+                            .children(render_visible_node(
+                                projection,
+                                chrome,
                                 node,
                                 group_part.as_deref(),
-                                &chrome.store,
                                 dispatch,
                                 cx,
                             )),
@@ -1478,21 +1596,53 @@ pub fn render_chat(
             RenderEntry::Group { key } => {
                 if let Some(group) = projection.groups.get(key) {
                     let open = chrome.store.process_group_open(&group.key);
+                    if group.members.first().and_then(|member| {
+                        projection.nodes.get(&member.key).map(|node| {
+                            process_member_hidden(
+                                projection,
+                                chrome,
+                                node,
+                                member.group_part.as_deref(),
+                            )
+                        })
+                    }) == Some(true)
+                    {
+                        continue;
+                    }
+                    let turn_closed = projection
+                        .process
+                        .get(&group.data.turn)
+                        .map(|presentation| presentation.turn_closed)
+                        .unwrap_or(group.data.closed);
+                    let grouped = match chrome.presentation.step_grouping {
+                        StepGrouping::Collapsed => true,
+                        StepGrouping::History => turn_closed,
+                        StepGrouping::None => false,
+                    };
                     let mut seat = div()
                         .id(dsh_ui_prelude::gpui::ElementId::Name(
                             format!("chat-group-{key}").into(),
                         ))
-                        .min_w_0()
-                        .child(process_group_row(group, open, dispatch, cx));
-                    if open {
+                        .min_w_0();
+                    if grouped {
+                        seat = seat.child(process_group_row(
+                            group,
+                            open,
+                            chrome.presentation.live_process_detail,
+                            dispatch,
+                            cx,
+                        ));
+                    }
+                    if !grouped || open {
                         seat =
                             seat.child(div().flex().flex_col().gap(px(4.0)).ml(px(20.0)).children(
                                 group.members.iter().filter_map(|member| {
-                                    projection.nodes.get(&member.key).map(|node| {
-                                        render_chat_node_with_state(
+                                    projection.nodes.get(&member.key).and_then(|node| {
+                                        render_visible_node(
+                                            projection,
+                                            chrome,
                                             node,
                                             member.group_part.as_deref(),
-                                            &chrome.store,
                                             dispatch,
                                             cx,
                                         )
@@ -1824,7 +1974,7 @@ mod tests {
             },
         };
         assert_eq!(
-            process_summary_text(&group, Locale::En),
+            process_summary_text(&group, true, Locale::En),
             "Read files and searched code"
         );
         group
@@ -1844,7 +1994,7 @@ mod tests {
                 count: 1,
             });
         assert_eq!(
-            process_summary_text(&group, Locale::En),
+            process_summary_text(&group, true, Locale::En),
             "Read files, searched code, edited files, etc."
         );
     }
