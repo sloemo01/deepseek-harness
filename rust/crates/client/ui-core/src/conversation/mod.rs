@@ -1,8 +1,8 @@
 //! Neutral transcript event folding and row projection.
 
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::collections::HashSet;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -110,6 +110,12 @@ impl TranscriptRow {
     }
 }
 
+#[derive(Clone, Debug, Default)]
+struct LiveStreamBlock {
+    kind: Option<TranscriptRowKind>,
+    text: String,
+}
+
 /// Reconnect-safe transcript projection. A snapshot replaces durable state;
 /// event sequence numbers are never appended twice. Cursorless assistant stream
 /// rows are transient and vanish when their attempt commits or is abandoned.
@@ -117,8 +123,8 @@ impl TranscriptRow {
 pub struct TranscriptProjection {
     pub rows: Vec<TranscriptRow>,
     seen_sequences: HashSet<i64>,
-    live_row_key: Option<String>,
-    live_text: String,
+    live_attempt_id: Option<String>,
+    live_blocks: BTreeMap<usize, LiveStreamBlock>,
 }
 
 impl TranscriptProjection {
@@ -131,8 +137,8 @@ impl TranscriptProjection {
             } => {
                 self.rows.clear();
                 self.seen_sequences.clear();
-                self.live_row_key = None;
-                self.live_text.clear();
+                self.live_attempt_id = None;
+                self.live_blocks.clear();
                 for record in records {
                     self.append_event(&record.event);
                 }
@@ -150,8 +156,7 @@ impl TranscriptProjection {
             return;
         }
         if self.live_committed_by(event) {
-            self.live_row_key = None;
-            self.live_text.clear();
+            self.clear_live();
         }
         let rows = project_event(event);
         self.append_projected_rows(rows);
@@ -184,7 +189,7 @@ impl TranscriptProjection {
     }
 
     fn live_committed_by(&self, event: &SessionWireEvent) -> bool {
-        self.live_row_key.is_some()
+        self.live_attempt_id.is_some()
             && matches!(
                 event.event_type.as_str(),
                 "assistant/message" | "assistant/attempt"
@@ -198,14 +203,17 @@ impl TranscriptProjection {
         let attempt_id = active
             .get("attemptId")
             .and_then(Value::as_str)
-            .unwrap_or("live");
-        let mut text = String::new();
+            .unwrap_or("live")
+            .to_owned();
+        self.start_live_attempt(&attempt_id);
         if let Some(items) = active.get("stream").and_then(Value::as_array) {
             for item in items {
-                append_chunk_text(item.get("chunk").unwrap_or(item), &mut text);
+                for chunk in expand_compact_stream_record(item) {
+                    self.apply_stream_chunk(&chunk);
+                }
             }
         }
-        self.publish_live(attempt_id, text, true);
+        self.sync_live_rows();
     }
 
     fn apply_assistant_frame(&mut self, frame: &Value) {
@@ -215,79 +223,175 @@ impl TranscriptProjection {
                     .get("attemptId")
                     .and_then(Value::as_str)
                     .unwrap_or("live");
-                self.publish_live(id, String::new(), true);
+                self.start_live_attempt(id);
             }
             Some("chunk") => {
                 let id = frame
                     .get("attemptId")
                     .and_then(Value::as_str)
                     .unwrap_or("live");
-                if self.live_row_key.as_deref() != Some(live_key(id).as_str()) {
-                    self.publish_live(id, String::new(), true);
+                if self.live_attempt_id.as_deref() != Some(id) {
+                    self.start_live_attempt(id);
                 }
-                append_chunk_text(
-                    frame.get("chunk").unwrap_or(&Value::Null),
-                    &mut self.live_text,
-                );
-                self.publish_live(id, self.live_text.clone(), true);
+                self.apply_stream_chunk(frame.get("chunk").unwrap_or(&Value::Null));
+                self.sync_live_rows();
             }
             Some("end") => {
                 let id = frame
                     .get("attemptId")
                     .and_then(Value::as_str)
                     .unwrap_or("live");
-                let key = live_key(id);
-                self.rows.retain(|row| row.key != key);
-                if self.live_row_key.as_deref() == Some(key.as_str()) {
-                    self.live_row_key = None;
-                    self.live_text.clear();
+                if self.live_attempt_id.as_deref() == Some(id) {
+                    self.clear_live();
                 }
             }
             _ => {}
         }
     }
 
-    fn publish_live(&mut self, attempt_id: &str, text: String, streaming: bool) {
-        let key = live_key(attempt_id);
-        self.live_row_key = Some(key.clone());
-        self.live_text = text.clone();
-        let row = TranscriptRow {
-            key: key.clone(),
-            kind: TranscriptRowKind::Assistant,
-            text,
-            detail: Some("Streaming".into()),
-            seq: None,
-            streaming,
+    fn start_live_attempt(&mut self, attempt_id: &str) {
+        self.clear_live();
+        self.live_attempt_id = Some(attempt_id.to_owned());
+        self.live_blocks.clear();
+    }
+
+    fn clear_live(&mut self) {
+        self.rows.retain(|row| !row.key.starts_with("live:"));
+        self.live_attempt_id = None;
+        self.live_blocks.clear();
+    }
+
+    fn apply_stream_chunk(&mut self, chunk: &Value) {
+        let index = chunk.get("index").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let block = self.live_blocks.entry(index).or_default();
+        match chunk.get("type").and_then(Value::as_str) {
+            Some("block-start") => {
+                block.kind = Some(match chunk.get("blockType").and_then(Value::as_str) {
+                    Some("reasoning") => TranscriptRowKind::Reasoning,
+                    Some("tool-call") => TranscriptRowKind::Process,
+                    _ => TranscriptRowKind::Assistant,
+                });
+            }
+            Some("text-delta") => {
+                block.kind.get_or_insert(TranscriptRowKind::Assistant);
+                if let Some(text) = chunk.get("text").and_then(Value::as_str) {
+                    block.text.push_str(text);
+                }
+            }
+            Some("reasoning-delta") => {
+                block.kind = Some(TranscriptRowKind::Reasoning);
+                if let Some(text) = chunk.get("text").and_then(Value::as_str) {
+                    block.text.push_str(text);
+                }
+            }
+            Some("tool-call-delta") => {
+                block.kind = Some(TranscriptRowKind::Process);
+                if block.text.is_empty() {
+                    let name = chunk.get("name").and_then(Value::as_str).unwrap_or("tool");
+                    block.text = format!("Calling {name}");
+                }
+            }
+            Some("block-end") => {
+                let end_block = chunk.get("block").unwrap_or(&Value::Null);
+                match end_block.get("type").and_then(Value::as_str) {
+                    Some("text") => {
+                        block.kind = Some(TranscriptRowKind::Assistant);
+                        block.text = end_block
+                            .get("text")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_owned();
+                    }
+                    Some("reasoning") => {
+                        block.kind = Some(TranscriptRowKind::Reasoning);
+                        block.text = end_block
+                            .get("text")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_owned();
+                    }
+                    Some("tool-call") => {
+                        block.kind = Some(TranscriptRowKind::Process);
+                        block.text = format!(
+                            "Calling {}",
+                            end_block
+                                .get("name")
+                                .and_then(Value::as_str)
+                                .unwrap_or("tool")
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn sync_live_rows(&mut self) {
+        let Some(attempt_id) = self.live_attempt_id.clone() else {
+            return;
         };
-        if let Some(existing) = self.rows.iter_mut().find(|row| row.key == key) {
-            *existing = row;
-        } else {
-            self.rows.push(row);
+        self.rows.retain(|row| !row.key.starts_with("live:"));
+        for (index, block) in &self.live_blocks {
+            if block.text.trim().is_empty() {
+                continue;
+            }
+            self.rows.push(TranscriptRow {
+                key: format!("live:{attempt_id}:{index}"),
+                kind: block.kind.clone().unwrap_or(TranscriptRowKind::Assistant),
+                text: block.text.clone(),
+                detail: Some("Streaming".into()),
+                seq: None,
+                streaming: true,
+            });
         }
     }
 }
 
-fn live_key(attempt_id: &str) -> String {
-    format!("live:{attempt_id}")
-}
-
-fn append_chunk_text(chunk: &Value, output: &mut String) {
-    match chunk.get("type").and_then(Value::as_str) {
-        Some("text-delta") | Some("reasoning-delta") => {
-            if let Some(text) = chunk.get("text").and_then(Value::as_str) {
-                output.push_str(text);
-            }
+fn expand_compact_stream_record(record: &Value) -> Vec<Value> {
+    match record.get("type").and_then(Value::as_str) {
+        Some("chunk") => record.get("chunk").cloned().into_iter().collect::<Vec<_>>(),
+        Some("text-chunks") | Some("reasoning-chunks") => {
+            let delta_type = if record.get("type").and_then(Value::as_str) == Some("text-chunks") {
+                "text-delta"
+            } else {
+                "reasoning-delta"
+            };
+            let index = record.get("index").cloned().unwrap_or(json!(0));
+            record
+                .get("texts")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|text| json!({"type":delta_type,"index":index,"text":text}))
+                .collect()
         }
-        Some("block-end") => {
-            if let Some(text) = chunk.pointer("/block/text").and_then(Value::as_str) {
-                output.push_str(text);
-            }
+        Some("tool-call-chunks") => {
+            let index = record.get("index").cloned().unwrap_or(json!(0));
+            let id = record.get("id").cloned().unwrap_or(Value::Null);
+            let name = record.get("name").cloned();
+            record
+                .get("args")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(|arguments| {
+                    let mut chunk = json!({
+                        "type":"tool-call-delta",
+                        "index":index,
+                        "id":id,
+                        "argumentsDelta":arguments,
+                    });
+                    if let Some(name) = &name {
+                        chunk["name"] = name.clone();
+                    }
+                    chunk
+                })
+                .collect()
         }
-        _ => {
-            if let Some(text) = chunk.get("text").and_then(Value::as_str) {
-                output.push_str(text);
-            }
-        }
+        _ => Vec::new(),
     }
 }
 
@@ -538,5 +642,59 @@ mod tests {
         assert_eq!(projection.rows[0].detail.as_deref(), Some("2 steps"));
         assert!(projection.rows[0].text.contains("Running read"));
         assert!(projection.rows[0].text.contains("Running write"));
+    }
+
+    #[test]
+    fn compact_assistant_baseline_expands_text_and_reasoning() {
+        let mut projection = TranscriptProjection::default();
+        projection.apply_frame(SessionFollowFrame::Snapshot {
+            cursor: 0,
+            records: vec![],
+            has_more: false,
+            projections: Value::Null,
+            assistant_stream: Some(json!({
+                "revision": 1,
+                "activeAttempt": {
+                    "attemptId": "a1",
+                    "startedAfterSeq": 0,
+                    "turn": 1,
+                    "step": 1,
+                    "nextIndex": 2,
+                    "stream": [
+                        {"type":"text-chunks","time0":1,"index":0,"dt":[],"texts":["hel","lo"]},
+                        {"type":"reasoning-chunks","time0":1,"index":1,"dt":[],"texts":["think"]}
+                    ]
+                }
+            })),
+        });
+        assert_eq!(projection.rows.len(), 2);
+        assert!(
+            projection
+                .rows
+                .iter()
+                .any(|row| row.kind == TranscriptRowKind::Assistant && row.text == "hello")
+        );
+        assert!(
+            projection
+                .rows
+                .iter()
+                .any(|row| row.kind == TranscriptRowKind::Reasoning && row.text == "think")
+        );
+    }
+
+    #[test]
+    fn assistant_end_retires_transient_rows() {
+        let mut projection = TranscriptProjection::default();
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"start","attemptId":"a1","revision":1,"startedAfterSeq":0,"turn":1,"step":1}),
+        });
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"chunk","attemptId":"a1","revision":1,"index":0,"time":1,"chunk":{"type":"text-delta","index":0,"text":"live"}}),
+        });
+        assert!(projection.rows.iter().any(|row| row.streaming));
+        projection.apply_frame(SessionFollowFrame::AssistantStream {
+            frame: json!({"type":"end","attemptId":"a1","revision":1,"index":1,"outcome":{"kind":"abandoned"}}),
+        });
+        assert!(projection.rows.iter().all(|row| !row.streaming));
     }
 }
