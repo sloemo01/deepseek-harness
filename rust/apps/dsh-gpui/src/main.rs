@@ -316,7 +316,7 @@ fn install_session_runtime(
     };
     let reference = Arc::new(reference);
     let entity = runtime_entity.clone();
-    let Ok(generation) = entity.update(cx, |runtime, cx| {
+    let generation = entity.update(cx, |runtime, cx| {
         let generation = runtime.session_generation.wrapping_add(1);
         runtime.session_generation = generation;
         if let Some(previous) = runtime.session_runtime.take() {
@@ -332,9 +332,7 @@ fn install_session_runtime(
         runtime.replace_entries(Vec::new());
         cx.notify();
         generation
-    }) else {
-        return;
-    };
+    });
 
     let weak = entity.downgrade();
     let ready_reference = Arc::clone(&reference);
