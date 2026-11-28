@@ -542,6 +542,17 @@ impl Agent {
         TurnBoundaryProjection::from_events(&self.inner.session.events())
     }
 
+    /// `agent.model.current()` — the detached model choice for the next step:
+    /// recorded pending selection, then the last recorded request, then the
+    /// live options route fallback.
+    pub fn model_current(&self) -> Option<crate::units::u031b::ModelSelection> {
+        let mut projection = crate::units::u031b::ModelSelectionProjectionState::default();
+        for event in self.inner.session.events() {
+            projection.apply(&event);
+        }
+        projection.current(&self.options())
+    }
+
     /// The current lifecycle state: `running` while turn-driving owns the
     /// agent, `idle` otherwise (maintenance does not publish `running`).
     pub fn status(&self) -> AgentRuntimeStatus {
@@ -1590,5 +1601,48 @@ mod tests {
         assert!(!waiter.is_finished());
         agent.end_driver_turn(1);
         waiter.await.unwrap();
+    }
+}
+
+#[cfg(test)]
+mod model_selection_tests {
+    use super::*;
+    use dsh_core::events::SESSION_FORMAT_VERSION;
+    use dsh_core::session_header::SessionHeader;
+    use dsh_prelude::serde_json::json;
+
+    #[test]
+    fn model_current_precedence_recorded_then_header_then_options() {
+        let header = SessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: SessionId::from("m-1"),
+            created_at: 1,
+            is_seeded: false,
+            cwd: None,
+            parent_session: None,
+            origin: None,
+            delegation_depth: None,
+            agent_preset: None,
+        };
+        let session = LiveSession::new(header, vec![]).unwrap();
+        let agent = Agent::compose(
+            session,
+            AgentOptions {
+                provider: Some("deepseek".into()),
+                model: Some("deepseek-chat".into()),
+                reasoning_effort: None,
+                max_tokens: None,
+            },
+        )
+        .unwrap();
+        // Live options supply the route before any recording.
+        assert_eq!(agent.model_current().unwrap().model, "deepseek-chat");
+        agent
+            .append_event(
+                "model/selection",
+                json!({ "provider": "deepseek", "model": "deepseek-reasoner" }),
+            )
+            .unwrap();
+        assert_eq!(agent.model_current().unwrap().model, "deepseek-reasoner");
     }
 }
