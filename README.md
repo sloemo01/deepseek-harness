@@ -4,6 +4,14 @@ English | [中文](README.zh.md)
 
 > **Work in progress:** this repository is an experimental native Rust rewrite of DeepSeek Harness with a GPUI desktop UI and a planned Rust-native browser UI. It is **not yet a complete or drop-in replacement** for DeepSeek Harness. The TypeScript source tree is temporarily retained as the migration oracle while implementation, integration, and parity validation continue. Expect incomplete features, breaking changes, and unstable behavior.
 
+## Rewrite scope
+
+- Native Rust backend and plugin/runtime infrastructure.
+- Native GPUI desktop application.
+- Browser-accessible web UI written in Rust, compiled to WebAssembly, and served by a Rust Axum backend.
+- Compatibility support for existing and third-party DeepSeek Harness plugins, including a narrow JavaScript bridge for legacy `!!js` plugins.
+- No Electron, React, Vite, or TypeScript runtime in the shipped product; the original TypeScript tree is present only temporarily as the migration oracle.
+
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
 It is built on an **everything-is-a-plugin** architecture and powered by [Cordis](https://github.com/cordiverse/cordis), whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
