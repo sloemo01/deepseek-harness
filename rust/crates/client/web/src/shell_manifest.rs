@@ -45,11 +45,7 @@ mod tests {
     use crate::composition::{BrowserPluginComposition, static_manifest_activation_order};
 
     fn block_on<F: std::future::Future>(future: F) -> F::Output {
-        dsh_ui_prelude::tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap()
-            .block_on(future)
+        futures::executor::block_on(future)
     }
 
     #[test]
