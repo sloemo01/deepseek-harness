@@ -30,7 +30,6 @@ use super::prompt::render_goal_round_prompt;
 
 pub const NAME: &str = "goal-round-driver";
 pub const INJECT: [&str; 3] = ["agents", "goals", "sessions"];
-pub const SERVICE_KEY: &str = "goalRoundDriver";
 
 pub type BoxFuture<T> = Pin<Box<dyn Future<Output = T> + Send + 'static>>;
 
