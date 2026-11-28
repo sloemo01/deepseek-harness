@@ -13,13 +13,12 @@ use dsh_llm_llm::units::u085a::{
 };
 
 use super::listing_config::MAX_TIMER_DELAY_MS;
+use super::request_pricing::{DEFAULT_MAX_IMAGES_PER_REQUEST, DEFAULT_MAX_REQUEST_FILES_BYTES, MAX_IMAGE_BYTES};
 use super::types::{
     DeepSeekCatalogModel, DeepSeekConnectionOptions, DeepSeekFilePolicy, ImagePixelBudget,
     ImagePixelBudgetLow, RequestDefaults,
 };
 
-/// Provider hard encoded-byte limit for one request image.
-pub const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 /// Default explicit lifetime for uploaded images.
 pub const DEFAULT_FILE_EXPIRY_SECONDS: u64 = 7 * 24 * 60 * 60;
 /// Default proactive refresh window for indexed file ids.
@@ -34,11 +33,6 @@ pub const MAX_FILE_UPLOAD_RETRIES: u64 = 2;
 pub const DEFAULT_FILE_UPLOAD_RETRY_DELAY_MS: u64 = 500;
 /// Default deadline for resolving one request image through the Files API.
 pub const DEFAULT_FILES_API_TIMEOUT_MS: u64 = 20_000;
-/// Default bound on accumulated base64 image payload after Files API fallback.
-pub const DEFAULT_MAX_REQUEST_FILES_BYTES: u64 = 128 * 1024 * 1024;
-/// Default per-request image count cap.
-pub const DEFAULT_MAX_IMAGES_PER_REQUEST: u64 = 600;
-
 pub const DEFAULT_STREAM_IDLE_TIMEOUT_MS: u64 = 300_000;
 pub const DEFAULT_CONTEXT_WINDOW: u64 = 1_000_000;
 pub const DEFAULT_MAX_TOKENS: u64 = 256_000;

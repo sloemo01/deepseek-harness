@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use dsh_llm_llm::units::u085a::{LlmError, LlmModelBadge, ModelModality, ToolUpdate};
 
-use super::config::MAX_IMAGE_BYTES;
+use super::request_pricing::MAX_IMAGE_BYTES;
 use super::listing::{ClientRequirement, ListedBadge, ListedCapabilities, ListingEntry};
 use super::types::{DeepSeekCatalogModel, ImagePixelBudget};
 
