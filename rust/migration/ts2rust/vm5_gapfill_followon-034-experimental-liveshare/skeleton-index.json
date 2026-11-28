@@ -1,0 +1,61 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/liveshare/src/client/ShareDialog.tsx",
+      "lines": 382,
+      "bytes": 17642
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/ShareEditPanel.tsx",
+      "lines": 501,
+      "bytes": 22251
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/owner-login.ts",
+      "lines": 401,
+      "bytes": 17051
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/share-relay-address.ts",
+      "lines": 370,
+      "bytes": 15666
+    }
+  ],
+  "interfaces": [
+    "LiveshareShareDialogProps",
+    "UseShareEditOptions",
+    "ShareEditState",
+    "ShareEditPanelProps",
+    "OwnerLoginTicket",
+    "OwnerLoginHost",
+    "OwnerLoginPopup",
+    "OwnerLoginPage",
+    "RelayState",
+    "RelaySaveIdentity",
+    "ShareRelayAddressOptions",
+    "ShareRelayAddress"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "OwnerLoginPhase",
+    "OwnerLoginFailure",
+    "OwnerLoginResult",
+    "RelayConnectivity",
+    "RelayPermission"
+  ],
+  "functions": [
+    "LiveshareShareDialog",
+    "useShareEdit",
+    "ShareEditPanel",
+    "readOwnerLoginFailure",
+    "readOwnerLoginCode",
+    "readText",
+    "readRecord",
+    "readLoginUrl",
+    "hostOwnerLogin",
+    "beginOwnerLogin",
+    "useShareRelayAddress"
+  ],
+  "jsxRoots": 2
+}

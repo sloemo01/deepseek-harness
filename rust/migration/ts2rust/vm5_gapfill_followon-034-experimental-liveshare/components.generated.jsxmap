@@ -1,0 +1,391 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/liveshare/src/client/ShareDialog.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "Modal",
+      "props": {
+        "open": "true",
+        "headless": "true",
+        "onClose": "{requestClose}",
+        "title": "{t('dialog.title')}",
+        "className": "{css.modal as string}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.panel}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "header",
+              "props": {
+                "className": "{css.panelHeader}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.panelTitleBlock}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "h2",
+                      "props": {
+                        "className": "{css.panelTitle}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('dialog.title')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.sessionTitle}",
+                        "title": "{sessionTitle}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "sessionTitle"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "Tooltip",
+                  "props": {
+                    "label": "{t('dialog.help')}",
+                    "side": "\"bottom\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "button",
+                      "props": {
+                        "type": "\"button\"",
+                        "className": "{css.iconAction}",
+                        "aria-label": "{t('dialog.help')}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "IconQuestionOutlineRegular",
+                          "props": {
+                            "size": "{14}"
+                          },
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.headerGap}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "onManage === undefined ? null : (\n              <button type=\"button\" className={css.textAction} disabled={busy} onClick={onManage}>\n                {t('dialog.manage')}\n              </button>\n            )"
+                },
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconAction}",
+                    "aria-label": "{t(link === '' ? 'dialog.cancel' : 'dialog.done')}",
+                    "onClick": "{requestClose}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconCloseOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.body}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.field}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.label}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('dialog.relay')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.linkRow}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "Input",
+                          "props": {
+                            "className": "{css.relayInput as string}",
+                            "value": "{relayDraft}",
+                            "disabled": "{relayBusy}",
+                            "aria-label": "{t('dialog.relay')}",
+                            "title": "{relayDraft}",
+                            "placeholder": "{t('dialog.relayUnset')}",
+                            "onChange": "{(event) => { editDraft(event.target.value) }}",
+                            "onBlur": "{() => {\n                    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)\n                  }}",
+                            "onKeyDown": "{(event) => {\n                    if (event.key === 'Enter') {\n                      event.preventDefault()\n                      void saveRelay(relayDraft)\n                    }\n                  }}"
+                          },
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "text": "relayDraftUnsaved() ? <span className={css.hint}>{t('dialog.relayUnsavedHint')}</span> : null"
+                    },
+                    {
+                      "type": "expression",
+                      "text": "relayError === '' ? null : <span className={css.testFail} role=\"alert\">{relayError}</span>"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "link === '' ? null : (\n              <div className={css.field}>\n                <span className={css.label}>{t('dialog.shareLink')}</span>\n                <div className={css.linkRow}>\n                  <Input\n                    className={css.relayInput as string}\n                    value={link}\n                    readOnly\n                    aria-label={t('dialog.shareLink')}\n                    onFocus={(event) => { event.target.select() }}\n                  />\n                  <Button variant=\"outline\" onClick={() => { void copy() }}>\n                    {t(copied ? 'dialog.copied' : 'dialog.copy')}\n                  </Button>\n                </div>\n                <span className={css.hint}>{t('dialog.linkHelp')}</span>\n              </div>\n            )"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.accountRow}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "ownerIdentity.state === 'verified' ? (\n                <>\n                  {ownerIdentity.avatarUrl !== undefined\n                && <img className={css.identityAvatar} src={ownerIdentity.avatarUrl} alt=\"\" />}\n                  <span className={css.identityName} title={identityTooltip()}>{identityName()}</span>\n                  <span className={css.headerGap} />\n                  <button\n                    type=\"button\"\n                    className={css.textAction}\n                    disabled={busy || loginBusy || !mayVerify()}\n                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                    onClick={beginLogin}\n                  >\n                    {t('dialog.identity.reverify')}\n                  </button>\n                </>\n              ) : (\n                <>\n                  {needsVerification ? (\n                    <Button\n                      variant=\"primary\"\n                      size=\"sm\"\n                      disabled={busy || loginBusy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={beginLogin}\n                    >\n                      {t('dialog.identity.verify')}\n                    </Button>\n                  ) : ownerIdentity.state === 'unknown' ? (\n                    <Button\n                      variant=\"ghost\"\n                      size=\"sm\"\n                      disabled={busy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={() => { refreshIdentity() }}\n                    >\n                      {t('dialog.identity.retry')}\n                    </Button>\n                  ) : null}\n                </>\n              )"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{statusClass()}",
+                    "role": "{statusAlerts() ? 'alert' : 'status'}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "statusLine()"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "link === '' ? <ShareCreateForm form={createForm} disabled={!canConfigure()} t={t} /> : null"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "element",
+                  "tag": "ShareEditPanel",
+                  "props": {
+                    "visible": "{link !== ''}",
+                    "edit": "{edit}",
+                    "t": "{t}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null"
+                },
+                {
+                  "type": "expression",
+                  "text": "error === '' ? null : <div className={css.error} role=\"alert\">{error}</div>"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "footer",
+              "props": {
+                "className": "{css.panelFooter}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "link === ''\n              ? <>\n                <Button variant=\"outline\" disabled={busy} onClick={onClose}>{t('dialog.cancel')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={busy || testing || !relayNamed || relayDraftUnsaved() || connectivity === 'unreachable'\n                  || permission === 'blocked' || !mayCreateShare(ownerIdentity)}\n                  title={createBlockedReason()}\n                  onClick={() => { void create() }}\n                >\n                  {busy ? t('dialog.creating') : testing ? t('dialog.testing') : t('dialog.create')}\n                </Button>\n              </>\n              : <>\n                {/* The save sits outside the scrolling body, so a long list cannot push it out of view. */}\n                {edit.dirty ? (\n                  <span className={edit.discardWarned ? css.testWarn : css.hint}>\n                    {t(edit.discardWarned ? 'dialog.permissions.discard' : 'dialog.permissions.unsaved')}\n                  </span>\n                ) : null}\n                <span className={css.headerGap} />\n                <Button variant=\"outline\" onClick={requestClose}>{t('dialog.done')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={!edit.dirty || edit.saveBusy || edit.editableShare === undefined}\n                  onClick={() => { void edit.savePermissions() }}\n                >\n                  {t(edit.saveBusy ? 'dialog.permissions.saving' : 'dialog.permissions.save')}\n                </Button>\n              </>"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/liveshare/src/client/ShareEditPanel.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.permissions}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "SharePermissionFields",
+          "props": {
+            "sessionMode": "{edit.shareMode}",
+            "allowsFork": "{edit.shareFork}",
+            "offered": "{edit.offered}",
+            "pluginAccess": "{edit.pluginAccess}",
+            "capabilities": "{edit.capabilities}",
+            "disabled": "{edit.saveBusy}",
+            "sessionModeControlId": "{edit.shareModeControlId}",
+            "capabilityControlId": "{edit.capabilityControlId}",
+            "onSessionMode": "{(mode) => { edit.pickMode(mode) }}",
+            "onAllowsFork": "{(value) => { edit.pickFork(value) }}",
+            "onPluginAccess": "{(next) => { edit.pickPluginAccess(next) }}",
+            "onCapabilities": "{(next) => { edit.pickCapabilities(next) }}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.row}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.rowLabel}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('dialog.expiry')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.description}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "edit.expiresAt === undefined\n              ? t('dialog.expiry.never')\n              : t('dialog.expiry.until', { time: new Date(edit.expiresAt).toISOString().slice(0, 10) })"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "edit.expiresAt === undefined ? null : (\n            <Button variant=\"ghost\" size=\"sm\" disabled={edit.saveBusy} onClick={edit.clearExpiry}>\n              {t('dialog.expiry.clear')}\n            </Button>\n          )"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.field}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.label}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('dialog.linkSharing')"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "edit.access === undefined ? (\n            <p className={css.description}>{t('dialog.accessUnavailable')}</p>\n          ) : (\n            <>\n              <p className={css.description}>\n                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}\n              </p>\n              {edit.access.mode !== 'selected' ? null : (\n                <>\n                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>\n                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>\n                </>\n              )}\n              {edit.access.deploymentCount > 0\n                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>\n                : null}\n            </>\n          )"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>"
+        },
+        {
+          "type": "expression",
+          "text": "edit.saveError === '' ? null : <span className={css.testFail} role=\"alert\">{edit.saveError}</span>"
+        }
+      ]
+    }
+  ]
+}

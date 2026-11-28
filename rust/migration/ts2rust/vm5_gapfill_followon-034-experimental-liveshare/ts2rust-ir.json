@@ -1,0 +1,2356 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:23:34.113Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/experimental/liveshare/src/client/ShareDialog.tsx",
+      "bytes": 17642,
+      "lines": 382,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconCloseOutlineRegular",
+                "local": "IconCloseOutlineRegular"
+              },
+              {
+                "imported": "IconQuestionOutlineRegular",
+                "local": "IconQuestionOutlineRegular"
+              },
+              {
+                "imported": "Input",
+                "local": "Input"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              },
+              {
+                "imported": "writeClipboard",
+                "local": "writeClipboard"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../share-api-types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CreatedShare",
+                "local": "CreatedShare"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./owner-shares.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OwnerShares",
+                "local": "OwnerShares"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./owner-identity.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mayCreateShare",
+                "local": "mayCreateShare"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./owner-login.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OwnerLoginFailure",
+                "local": "OwnerLoginFailure"
+              },
+              {
+                "imported": "OwnerLoginPhase",
+                "local": "OwnerLoginPhase"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./owner-identity-login.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useOwnerIdentityLogin",
+                "local": "useOwnerIdentityLogin"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ShareEditPanel.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShareEditPanel",
+                "local": "ShareEditPanel"
+              },
+              {
+                "imported": "useShareEdit",
+                "local": "useShareEdit"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ShareCreateForm.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShareCreateForm",
+                "local": "ShareCreateForm"
+              },
+              {
+                "imported": "useShareCreateForm",
+                "local": "useShareCreateForm"
+              },
+              {
+                "imported": "CreatedShareInfo",
+                "local": "CreatedShareInfo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./share-relay-address.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useShareRelayAddress",
+                "local": "useShareRelayAddress"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ShareDialog.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "LiveshareShareDialogProps",
+        "LiveshareShareDialog"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LiveshareShareDialogProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface LiveshareShareDialogProps extends PropsLocale<typeof NS> {\n  /** Session this share exposes. */\n  readonly sessionId: SessionId\n  /** Human-facing Session title sent with the share; the panel deliberately does not print it. */\n  readonly sessionTitle: string\n  /** Address the mounted share host reported as saved; empty while none is saved. */\n  readonly defaultRelay: string\n  /** Owner share management, addressed through the generated `liveshareShares` namespace. */\n  readonly shares: OwnerShares\n  /** Open the global share manager. */\n  readonly onManage?: () => void\n  /** Close the dialog. */\n  readonly onClose: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PropsLocale<typeof NS>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionTitle",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "defaultRelay",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shares",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "OwnerShares",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onManage",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onClose",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "LiveshareShareDialog",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function LiveshareShareDialog({\n  sessionId, sessionTitle, defaultRelay, shares, onManage, onClose, t,\n}: LiveshareShareDialogProps): ReactNode {\n  const [link, setLink] = useState('')\n  const [error, setError] = useState('')\n  const [copied, setCopied] = useState(false)\n  const {\n    draft: relayDraft, busy: relayBusy, error: relayError, reverify: relayReverify,\n    effectiveRelay, named: relayNamed, connectivity, connectivityError,\n    permission, permissionError, testing,\n    draftUnsaved: relayDraftUnsaved, editDraft, setReverify: setRelayReverify, resetPermission,\n    testConnectivity, testPermission, save: saveRelayAddress,\n  } = useShareRelayAddress({ shares, sessionId, defaultRelay, t })\n  const {\n    status: ownerIdentity, login, busy: loginBusy, needsVerification,\n    refresh: refreshIdentity, begin: beginLogin, name: identityName,\n    stateLine: identityStateLine, tooltip: identityTooltip, line: loginLine,\n  } = useOwnerIdentityLogin({\n    shares,\n    relay: effectiveRelay,\n    t,\n    onVerified: () => {\n      setRelayReverify(false)\n      resetPermission()\n    },\n  })\n  const edit = useShareEdit({\n    shares,\n    sessionId,\n    onLink: (next) => { setLink(current => current || next) },\n    t,\n  })\n\n  /**\n   * Save the address the owner typed and read the host's answer back.\n   * @param relayUrl - Address to put in force.\n   * @returns Nothing; the hook states the outcome.\n   */\n  const saveRelay = (relayUrl: string): Promise<void> => saveRelayAddress(relayUrl, {\n    verified: ownerIdentity.state === 'verified',\n    refresh: refreshIdentity,\n  })\n\n  /**\n   * Adopt the record the host answered a create with.\n   *\n   * The host's own record is the only statement of what it stored; until its read answers, the create\n   * form's own values are what the fields show.\n   * @param data - The share the host created.\n   * @param info - The session permission it stored and the fork switch the request carried.\n   */\n  const onCreated = async (data: CreatedShare, info: CreatedShareInfo): Promise<void> => {\n    setLink(data.link)\n    await edit.adoptCreated(data, info.reportedMode, info.allowsFork)\n  }\n\n  const createForm = useShareCreateForm({\n    shares, sessionId, sessionTitle, connectivity, permission, ownerIdentity, offered: edit.offered,\n    testConnectivity, testPermission, onError: setError, onCreated, identityStateLine, t,\n  })\n  const { busy, modeOutcome, create, isCreating } = createForm\n\n  const copy = async (): Promise<void> => {\n    const ok = await writeClipboard(link)\n    setCopied(ok)\n    setError(ok ? '' : t('dialog.copyFailed'))\n  }\n\n  /**\n   * Close the dialog, warning once when the owner has picks that were never saved.\n   *\n   * A second close after the warning discards them: the warning states that before it happens.\n   */\n  const requestClose = (): void => {\n    if (isCreating()) return\n    /* v8 ignore start -- the edit panel's dirty close is covered through its own surface. */\n    if (edit.dirty && !edit.discardWarned) {\n      edit.warnDiscard()\n      return\n    }\n    /* v8 ignore stop */\n    onClose()\n  }\n\n  /** Whether this dialog may configure and create the share: a verified owner is the only prerequisite. */\n  const canConfigure = (): boolean => mayCreateShare(ownerIdentity)\n\n  /**\n   * The sign-in attempt whose phase the status line states instead of the flow's own line.\n   *\n   * A finished attempt leaves the line to the Host's own answer; an address that is not in force\n   * outranks the attempt, because signing in cannot start there.\n   * @returns The attempt to state, or undefined when the flow's own line stands.\n   */\n  const activeLogin = (): { readonly phase: OwnerLoginPhase; readonly failure?: OwnerLoginFailure } | undefined =>\n    login === undefined || login.phase === 'verified' || !relayNamed || relayDraftUnsaved() ? undefined : login\n\n  /**\n   * The one status line the dialog states right now.\n   *\n   * It belongs to the first thing the owner must settle: the address, the address connection, the\n   * sign-in attempt, the account state, then the publish permission. Every sentence a Host produced is\n   * printed unchanged; the fallbacks state that the Host reported nothing rather than naming a cause\n   * this page cannot see.\n   * @returns Copy for the state the dialog is in.\n   */\n  const statusLine = (): string => {\n    const attempt = activeLogin()\n    if (attempt !== undefined) return loginLine(attempt.phase, attempt.failure)\n    if (!relayNamed || relayDraftUnsaved()) {\n      return relayDraftUnsaved() ? t('dialog.relayUnsavedHint') : t('dialog.addressHint')\n    }\n    if (relayReverify) return t('dialog.relayReverify')\n    if (connectivity === 'testing') return t('dialog.connectivityChecking')\n    if (connectivity === 'unreachable') return connectivityError\n    if (connectivity !== 'ok') return t('dialog.connectivityChecking')\n    if (!canConfigure()) return identityStateLine()\n    if (permission === 'checking') return t('dialog.permissionChecking')\n    if (permission === 'blocked' || permission === 'warn') return permissionError\n    if (permission === 'ok') return t('dialog.permissionOk')\n    return t('dialog.permissionPending')\n  }\n\n  /** Visual state of that line: a settled success, a warning, or a failure the owner must act on. */\n  const statusClass = (): string | undefined => {\n    const attempt = activeLogin()\n    if (attempt !== undefined) return attempt.phase === 'failed' ? css.testWarn : css.description\n    if (!relayNamed || relayDraftUnsaved() || relayReverify) return relayReverify ? css.testWarn : css.description\n    if (connectivity === 'unreachable') return css.testFail\n    if (connectivity !== 'ok') return css.description\n    if (!canConfigure()) return css.testWarn\n    if (permission === 'blocked') return css.testFail\n    if (permission === 'warn') return css.testWarn\n    if (permission === 'ok') return css.testOk\n    return css.description\n  }\n\n  /** Whether a started sign-in attempt failed, which is the only status announced as an alert. */\n  const statusAlerts = (): boolean => activeLogin()?.phase === 'failed'\n\n  /**\n   * Why the create action is unavailable, in the words of the state that blocks it.\n   * @returns The reason for the disabled control, or undefined while it may run.\n   */\n  const createBlockedReason = (): string | undefined => {\n    if (!relayNamed || relayDraftUnsaved()) return t('dialog.addressHint')\n    if (connectivity === 'unreachable') return connectivityError\n    if (!canConfigure()) return identityStateLine()\n    if (permission === 'blocked') return permissionError\n    return undefined\n  }\n\n  /** Whether the sign-in action may run: the address it would sign in at must be saved and answering. */\n  const mayVerify = (): boolean => relayNamed && !relayDraftUnsaved() && connectivity === 'ok'\n\n  // The permission check follows sign-in: once the Host reports a verified identity for an address\n  // that answers, this host asks whether the Relay accepts its credential there without another click.\n  useEffect(() => {\n    if (connectivity !== 'ok' || ownerIdentity.state !== 'verified' || permission !== 'idle') return\n    void testPermission()\n  }, [connectivity, ownerIdentity.state, permission])\n\n  return (\n    <>\n      <Modal\n        open\n        headless\n        onClose={requestClose}\n        title={t('dialog.title')}\n        className={css.modal as string}\n      >\n        <div className={css.panel}>\n          <header className={css.panelHeader}>\n            <div className={css.panelTitleBlock}>\n              <h2 className={css.panelTitle}>{t('dialog.title')}</h2>\n              <span className={css.sessionTitle} title={sessionTitle}>{sessionTitle}</span>\n            </div>\n            <Tooltip label={t('dialog.help')} side=\"bottom\">\n              <button type=\"button\" className={css.iconAction} aria-label={t('dialog.help')}>\n                <IconQuestionOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n            <span className={css.headerGap} />\n            {onManage === undefined ? null : (\n              <button type=\"button\" className={css.textAction} disabled={busy} onClick={onManage}>\n                {t('dialog.manage')}\n              </button>\n            )}\n            <button\n              type=\"button\"\n              className={css.iconAction}\n              aria-label={t(link === '' ? 'dialog.cancel' : 'dialog.done')}\n              onClick={requestClose}\n            >\n              <IconCloseOutlineRegular size={14} />\n            </button>\n          </header>\n          <div className={css.body}>\n            {/* The address comes first: nothing downstream — connectivity, sign-in, or creating the\n            share — can be settled before the owner has saved one. An untouched field states that no\n            address is set; the owner types one and saves it, which is what puts it in force. */}\n            <div className={css.field}>\n              <span className={css.label}>{t('dialog.relay')}</span>\n              <div className={css.linkRow}>\n                <Input\n                  className={css.relayInput as string}\n                  value={relayDraft}\n                  disabled={relayBusy}\n                  aria-label={t('dialog.relay')}\n                  title={relayDraft}\n                  placeholder={t('dialog.relayUnset')}\n                  onChange={(event) => { editDraft(event.target.value) }}\n                  onBlur={() => {\n                    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)\n                  }}\n                  onKeyDown={(event) => {\n                    if (event.key === 'Enter') {\n                      event.preventDefault()\n                      void saveRelay(relayDraft)\n                    }\n                  }}\n                />\n              </div>\n              {relayDraftUnsaved() ? <span className={css.hint}>{t('dialog.relayUnsavedHint')}</span> : null}\n              {relayError === '' ? null : <span className={css.testFail} role=\"alert\">{relayError}</span>}\n            </div>\n            {link === '' ? null : (\n              <div className={css.field}>\n                <span className={css.label}>{t('dialog.shareLink')}</span>\n                <div className={css.linkRow}>\n                  <Input\n                    className={css.relayInput as string}\n                    value={link}\n                    readOnly\n                    aria-label={t('dialog.shareLink')}\n                    onFocus={(event) => { event.target.select() }}\n                  />\n                  <Button variant=\"outline\" onClick={() => { void copy() }}>\n                    {t(copied ? 'dialog.copied' : 'dialog.copy')}\n                  </Button>\n                </div>\n                <span className={css.hint}>{t('dialog.linkHelp')}</span>\n              </div>\n            )}\n            {/* The account comes before the share's own settings: configuration is unavailable until\n            the owner is signed in. The address row that used to carry both facts is gone; the status\n            line below is now the one place the dialog states what is missing. */}\n            <div className={css.accountRow}>\n              {ownerIdentity.state === 'verified' ? (\n                <>\n                  {ownerIdentity.avatarUrl !== undefined\n                && <img className={css.identityAvatar} src={ownerIdentity.avatarUrl} alt=\"\" />}\n                  <span className={css.identityName} title={identityTooltip()}>{identityName()}</span>\n                  <span className={css.headerGap} />\n                  <button\n                    type=\"button\"\n                    className={css.textAction}\n                    disabled={busy || loginBusy || !mayVerify()}\n                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                    onClick={beginLogin}\n                  >\n                    {t('dialog.identity.reverify')}\n                  </button>\n                </>\n              ) : (\n                <>\n                  {needsVerification ? (\n                    <Button\n                      variant=\"primary\"\n                      size=\"sm\"\n                      disabled={busy || loginBusy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={beginLogin}\n                    >\n                      {t('dialog.identity.verify')}\n                    </Button>\n                  ) : ownerIdentity.state === 'unknown' ? (\n                    <Button\n                      variant=\"ghost\"\n                      size=\"sm\"\n                      disabled={busy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={() => { refreshIdentity() }}\n                    >\n                      {t('dialog.identity.retry')}\n                    </Button>\n                  ) : null}\n                </>\n              )}\n            </div>\n            {/* One status line named by the first unsettled state: the sign-in phase never stacks under\n            it, and every sentence the Host produced is printed unchanged. */}\n            <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>\n              {statusLine()}\n            </span>\n            {link === '' ? <ShareCreateForm form={createForm} disabled={!canConfigure()} t={t} /> : null}\n            {/* What the share grants, edited here for an existing share. It belongs to the share, not to\n            the address and account flow above it, so it renders only once a share exists; the panel\n            footer carries the one save that submits all three fields. */}\n            <ShareEditPanel visible={link !== ''} edit={edit} t={t} />\n            {modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null}\n            {error === '' ? null : <div className={css.error} role=\"alert\">{error}</div>}\n          </div>\n          <footer className={css.panelFooter}>\n            {link === ''\n              ? <>\n                <Button variant=\"outline\" disabled={busy} onClick={onClose}>{t('dialog.cancel')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={busy || testing || !relayNamed || relayDraftUnsaved() || connectivity === 'unreachable'\n                  || permission === 'blocked' || !mayCreateShare(ownerIdentity)}\n                  title={createBlockedReason()}\n                  onClick={() => { void create() }}\n                >\n                  {busy ? t('dialog.creating') : testing ? t('dialog.testing') : t('dialog.create')}\n                </Button>\n              </>\n              : <>\n                {/* The save sits outside the scrolling body, so a long list cannot push it out of view. */}\n                {edit.dirty ? (\n                  <span className={edit.discardWarned ? css.testWarn : css.hint}>\n                    {t(edit.discardWarned ? 'dialog.permissions.discard' : 'dialog.permissions.unsaved')}\n                  </span>\n                ) : null}\n                <span className={css.headerGap} />\n                <Button variant=\"outline\" onClick={requestClose}>{t('dialog.done')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={!edit.dirty || edit.saveBusy || edit.editableShare === undefined}\n                  onClick={() => { void edit.savePermissions() }}\n                >\n                  {t(edit.saveBusy ? 'dialog.permissions.saving' : 'dialog.permissions.save')}\n                </Button>\n              </>}\n          </footer>\n        </div>\n      </Modal>\n    </>\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  sessionId, sessionTitle, defaultRelay, shares, onManage, onClose, t,\n}",
+              "type": "LiveshareShareDialogProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  const [link, setLink] = useState('')\n  const [error, setError] = useState('')\n  const [copied, setCopied] = useState(false)\n  const {\n    draft: relayDraft, busy: relayBusy, error: relayError, reverify: relayReverify,\n    effectiveRelay, named: relayNamed, connectivity, connectivityError,\n    permission, permissionError, testing,\n    draftUnsaved: relayDraftUnsaved, editDraft, setReverify: setRelayReverify, resetPermission,\n    testConnectivity, testPermission, save: saveRelayAddress,\n  } = useShareRelayAddress({ shares, sessionId, defaultRelay, t })\n  const {\n    status: ownerIdentity, login, busy: loginBusy, needsVerification,\n    refresh: refreshIdentity, begin: beginLogin, name: identityName,\n    stateLine: identityStateLine, tooltip: identityTooltip, line: loginLine,\n  } = useOwnerIdentityLogin({\n    shares,\n    relay: effectiveRelay,\n    t,\n    onVerified: () => {\n      setRelayReverify(false)\n      resetPermission()\n    },\n  })\n  const edit = useShareEdit({\n    shares,\n    sessionId,\n    onLink: (next) => { setLink(current => current || next) },\n    t,\n  })\n\n  /**\n   * Save the address the owner typed and read the host's answer back.\n   * @param relayUrl - Address to put in force.\n   * @returns Nothing; the hook states the outcome.\n   */\n  const saveRelay = (relayUrl: string): Promise<void> => saveRelayAddress(relayUrl, {\n    verified: ownerIdentity.state === 'verified',\n    refresh: refreshIdentity,\n  })\n\n  /**\n   * Adopt the record the host answered a create with.\n   *\n   * The host's own record is the only statement of what it stored; until its read answers, the create\n   * form's own values are what the fields show.\n   * @param data - The share the host created.\n   * @param info - The session permission it stored and the fork switch the request carried.\n   */\n  const onCreated = async (data: CreatedShare, info: CreatedShareInfo): Promise<void> => {\n    setLink(data.link)\n    await edit.adoptCreated(data, info.reportedMode, info.allowsFork)\n  }\n\n  const createForm = useShareCreateForm({\n    shares, sessionId, sessionTitle, connectivity, permission, ownerIdentity, offered: edit.offered,\n    testConnectivity, testPermission, onError: setError, onCreated, identityStateLine, t,\n  })\n  const { busy, modeOutcome, create, isCreating } = createForm\n\n  const copy = async (): Promise<void> => {\n    const ok = await writeClipboard(link)\n    setCopied(ok)\n    setError(ok ? '' : t('dialog.copyFailed'))\n  }\n\n  /**\n   * Close the dialog, warning once when the owner has picks that were never saved.\n   *\n   * A second close after the warning discards them: the warning states that before it happens.\n   */\n  const requestClose = (): void => {\n    if (isCreating()) return\n    /* v8 ignore start -- the edit panel's dirty close is covered through its own surface. */\n    if (edit.dirty && !edit.discardWarned) {\n      edit.warnDiscard()\n      return\n    }\n    /* v8 ignore stop */\n    onClose()\n  }\n\n  /** Whether this dialog may configure and create the share: a verified owner is the only prerequisite. */\n  const canConfigure = (): boolean => mayCreateShare(ownerIdentity)\n\n  /**\n   * The sign-in attempt whose phase the status line states instead of the flow's own line.\n   *\n   * A finished attempt leaves the line to the Host's own answer; an address that is not in force\n   * outranks the attempt, because signing in cannot start there.\n   * @returns The attempt to state, or undefined when the flow's own line stands.\n   */\n  const activeLogin = (): { readonly phase: OwnerLoginPhase; readonly failure?: OwnerLoginFailure } | undefined =>\n    login === undefined || login.phase === 'verified' || !relayNamed || relayDraftUnsaved() ? undefined : login\n\n  /**\n   * The one status line the dialog states right now.\n   *\n   * It belongs to the first thing the owner must settle: the address, the address connection, the\n   * sign-in attempt, the account state, then the publish permission. Every sentence a Host produced is\n   * printed unchanged; the fallbacks state that the Host reported nothing rather than naming a cause\n   * this page cannot see.\n   * @returns Copy for the state the dialog is in.\n   */\n  const statusLine = (): string => {\n    const attempt = activeLogin()\n    if (attempt !== undefined) return loginLine(attempt.phase, attempt.failure)\n    if (!relayNamed || relayDraftUnsaved()) {\n      return relayDraftUnsaved() ? t('dialog.relayUnsavedHint') : t('dialog.addressHint')\n    }\n    if (relayReverify) return t('dialog.relayReverify')\n    if (connectivity === 'testing') return t('dialog.connectivityChecking')\n    if (connectivity === 'unreachable') return connectivityError\n    if (connectivity !== 'ok') return t('dialog.connectivityChecking')\n    if (!canConfigure()) return identityStateLine()\n    if (permission === 'checking') return t('dialog.permissionChecking')\n    if (permission === 'blocked' || permission === 'warn') return permissionError\n    if (permission === 'ok') return t('dialog.permissionOk')\n    return t('dialog.permissionPending')\n  }\n\n  /** Visual state of that line: a settled success, a warning, or a failure the owner must act on. */\n  const statusClass = (): string | undefined => {\n    const attempt = activeLogin()\n    if (attempt !== undefined) return attempt.phase === 'failed' ? css.testWarn : css.description\n    if (!relayNamed || relayDraftUnsaved() || relayReverify) return relayReverify ? css.testWarn : css.description\n    if (connectivity === 'unreachable') return css.testFail\n    if (connectivity !== 'ok') return css.description\n    if (!canConfigure()) return css.testWarn\n    if (permission === 'blocked') return css.testFail\n    if (permission === 'warn') return css.testWarn\n    if (permission === 'ok') return css.testOk\n    return css.description\n  }\n\n  /** Whether a started sign-in attempt failed, which is the only status announced as an alert. */\n  const statusAlerts = (): boolean => activeLogin()?.phase === 'failed'\n\n  /**\n   * Why the create action is unavailable, in the words of the state that blocks it.\n   * @returns The reason for the disabled control, or undefined while it may run.\n   */\n  const createBlockedReason = (): string | undefined => {\n    if (!relayNamed || relayDraftUnsaved()) return t('dialog.addressHint')\n    if (connectivity === 'unreachable') return connectivityError\n    if (!canConfigure()) return identityStateLine()\n    if (permission === 'blocked') return permissionError\n    return undefined\n  }\n\n  /** Whether the sign-in action may run: the address it would sign in at must be saved and answering. */\n  const mayVerify = (): boolean => relayNamed && !relayDraftUnsaved() && connectivity === 'ok'\n\n  // The permission check follows sign-in: once the Host reports a verified identity for an address\n  // that answers, this host asks whether the Relay accepts its credential there without another click.\n  useEffect(() => {\n    if (connectivity !== 'ok' || ownerIdentity.state !== 'verified' || permission !== 'idle') return\n    void testPermission()\n  }, [connectivity, ownerIdentity.state, permission])\n\n  return (\n    <>\n      <Modal\n        open\n        headless\n        onClose={requestClose}\n        title={t('dialog.title')}\n        className={css.modal as string}\n      >\n        <div className={css.panel}>\n          <header className={css.panelHeader}>\n            <div className={css.panelTitleBlock}>\n              <h2 className={css.panelTitle}>{t('dialog.title')}</h2>\n              <span className={css.sessionTitle} title={sessionTitle}>{sessionTitle}</span>\n            </div>\n            <Tooltip label={t('dialog.help')} side=\"bottom\">\n              <button type=\"button\" className={css.iconAction} aria-label={t('dialog.help')}>\n                <IconQuestionOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n            <span className={css.headerGap} />\n            {onManage === undefined ? null : (\n              <button type=\"button\" className={css.textAction} disabled={busy} onClick={onManage}>\n                {t('dialog.manage')}\n              </button>\n            )}\n            <button\n              type=\"button\"\n              className={css.iconAction}\n              aria-label={t(link === '' ? 'dialog.cancel' : 'dialog.done')}\n              onClick={requestClose}\n            >\n              <IconCloseOutlineRegular size={14} />\n            </button>\n          </header>\n          <div className={css.body}>\n            {/* The address comes first: nothing downstream — connectivity, sign-in, or creating the\n            share — can be settled before the owner has saved one. An untouched field states that no\n            address is set; the owner types one and saves it, which is what puts it in force. */}\n            <div className={css.field}>\n              <span className={css.label}>{t('dialog.relay')}</span>\n              <div className={css.linkRow}>\n                <Input\n                  className={css.relayInput as string}\n                  value={relayDraft}\n                  disabled={relayBusy}\n                  aria-label={t('dialog.relay')}\n                  title={relayDraft}\n                  placeholder={t('dialog.relayUnset')}\n                  onChange={(event) => { editDraft(event.target.value) }}\n                  onBlur={() => {\n                    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)\n                  }}\n                  onKeyDown={(event) => {\n                    if (event.key === 'Enter') {\n                      event.preventDefault()\n                      void saveRelay(relayDraft)\n                    }\n                  }}\n                />\n              </div>\n              {relayDraftUnsaved() ? <span className={css.hint}>{t('dialog.relayUnsavedHint')}</span> : null}\n              {relayError === '' ? null : <span className={css.testFail} role=\"alert\">{relayError}</span>}\n            </div>\n            {link === '' ? null : (\n              <div className={css.field}>\n                <span className={css.label}>{t('dialog.shareLink')}</span>\n                <div className={css.linkRow}>\n                  <Input\n                    className={css.relayInput as string}\n                    value={link}\n                    readOnly\n                    aria-label={t('dialog.shareLink')}\n                    onFocus={(event) => { event.target.select() }}\n                  />\n                  <Button variant=\"outline\" onClick={() => { void copy() }}>\n                    {t(copied ? 'dialog.copied' : 'dialog.copy')}\n                  </Button>\n                </div>\n                <span className={css.hint}>{t('dialog.linkHelp')}</span>\n              </div>\n            )}\n            {/* The account comes before the share's own settings: configuration is unavailable until\n            the owner is signed in. The address row that used to carry both facts is gone; the status\n            line below is now the one place the dialog states what is missing. */}\n            <div className={css.accountRow}>\n              {ownerIdentity.state === 'verified' ? (\n                <>\n                  {ownerIdentity.avatarUrl !== undefined\n                && <img className={css.identityAvatar} src={ownerIdentity.avatarUrl} alt=\"\" />}\n                  <span className={css.identityName} title={identityTooltip()}>{identityName()}</span>\n                  <span className={css.headerGap} />\n                  <button\n                    type=\"button\"\n                    className={css.textAction}\n                    disabled={busy || loginBusy || !mayVerify()}\n                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                    onClick={beginLogin}\n                  >\n                    {t('dialog.identity.reverify')}\n                  </button>\n                </>\n              ) : (\n                <>\n                  {needsVerification ? (\n                    <Button\n                      variant=\"primary\"\n                      size=\"sm\"\n                      disabled={busy || loginBusy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={beginLogin}\n                    >\n                      {t('dialog.identity.verify')}\n                    </Button>\n                  ) : ownerIdentity.state === 'unknown' ? (\n                    <Button\n                      variant=\"ghost\"\n                      size=\"sm\"\n                      disabled={busy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={() => { refreshIdentity() }}\n                    >\n                      {t('dialog.identity.retry')}\n                    </Button>\n                  ) : null}\n                </>\n              )}\n            </div>\n            {/* One status line named by the first unsettled state: the sign-in phase never stacks under\n            it, and every sentence the Host produced is printed unchanged. */}\n            <span className={statusClass()} role={statusAlerts() ? 'alert' : 'status'}>\n              {statusLine()}\n            </span>\n            {link === '' ? <ShareCreateForm form={createForm} disabled={!canConfigure()} t={t} /> : null}\n            {/* What the share grants, edited here for an existing share. It belongs to the share, not to\n            the address and account flow above it, so it renders only once a share exists; the panel\n            footer carries the one save that submits all three fields. */}\n            <ShareEditPanel visible={link !== ''} edit={edit} t={t} />\n            {modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null}\n            {error === '' ? null : <div className={css.error} role=\"alert\">{error}</div>}\n          </div>\n          <footer className={css.panelFooter}>\n            {link === ''\n              ? <>\n                <Button variant=\"outline\" disabled={busy} onClick={onClose}>{t('dialog.cancel')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={busy || testing || !relayNamed || relayDraftUnsaved() || connectivity === 'unreachable'\n                  || permission === 'blocked' || !mayCreateShare(ownerIdentity)}\n                  title={createBlockedReason()}\n                  onClick={() => { void create() }}\n                >\n                  {busy ? t('dialog.creating') : testing ? t('dialog.testing') : t('dialog.create')}\n                </Button>\n              </>\n              : <>\n                {/* The save sits outside the scrolling body, so a long list cannot push it out of view. */}\n                {edit.dirty ? (\n                  <span className={edit.discardWarned ? css.testWarn : css.hint}>\n                    {t(edit.discardWarned ? 'dialog.permissions.discard' : 'dialog.permissions.unsaved')}\n                  </span>\n                ) : null}\n                <span className={css.headerGap} />\n                <Button variant=\"outline\" onClick={requestClose}>{t('dialog.done')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={!edit.dirty || edit.saveBusy || edit.editableShare === undefined}\n                  onClick={() => { void edit.savePermissions() }}\n                >\n                  {t(edit.saveBusy ? 'dialog.permissions.saving' : 'dialog.permissions.save')}\n                </Button>\n              </>}\n          </footer>\n        </div>\n      </Modal>\n    </>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "Modal",
+              "props": {
+                "open": "true",
+                "headless": "true",
+                "onClose": "{requestClose}",
+                "title": "{t('dialog.title')}",
+                "className": "{css.modal as string}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.panel}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "header",
+                      "props": {
+                        "className": "{css.panelHeader}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "div",
+                          "props": {
+                            "className": "{css.panelTitleBlock}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "h2",
+                              "props": {
+                                "className": "{css.panelTitle}"
+                              },
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "text": "t('dialog.title')"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.sessionTitle}",
+                                "title": "{sessionTitle}"
+                              },
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "text": "sessionTitle"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "Tooltip",
+                          "props": {
+                            "label": "{t('dialog.help')}",
+                            "side": "\"bottom\""
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "button",
+                              "props": {
+                                "type": "\"button\"",
+                                "className": "{css.iconAction}",
+                                "aria-label": "{t('dialog.help')}"
+                              },
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "IconQuestionOutlineRegular",
+                                  "props": {
+                                    "size": "{14}"
+                                  },
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.headerGap}"
+                          },
+                          "children": []
+                        },
+                        {
+                          "type": "expression",
+                          "text": "onManage === undefined ? null : (\n              <button type=\"button\" className={css.textAction} disabled={busy} onClick={onManage}>\n                {t('dialog.manage')}\n              </button>\n            )"
+                        },
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.iconAction}",
+                            "aria-label": "{t(link === '' ? 'dialog.cancel' : 'dialog.done')}",
+                            "onClick": "{requestClose}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconCloseOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.body}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": ""
+                        },
+                        {
+                          "type": "element",
+                          "tag": "div",
+                          "props": {
+                            "className": "{css.field}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.label}"
+                              },
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "text": "t('dialog.relay')"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tag": "div",
+                              "props": {
+                                "className": "{css.linkRow}"
+                              },
+                              "children": [
+                                {
+                                  "type": "element",
+                                  "tag": "Input",
+                                  "props": {
+                                    "className": "{css.relayInput as string}",
+                                    "value": "{relayDraft}",
+                                    "disabled": "{relayBusy}",
+                                    "aria-label": "{t('dialog.relay')}",
+                                    "title": "{relayDraft}",
+                                    "placeholder": "{t('dialog.relayUnset')}",
+                                    "onChange": "{(event) => { editDraft(event.target.value) }}",
+                                    "onBlur": "{() => {\n                    if (relayDraft.trim() !== '' && (!relayNamed || relayDraftUnsaved())) void saveRelay(relayDraft)\n                  }}",
+                                    "onKeyDown": "{(event) => {\n                    if (event.key === 'Enter') {\n                      event.preventDefault()\n                      void saveRelay(relayDraft)\n                    }\n                  }}"
+                                  },
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "type": "expression",
+                              "text": "relayDraftUnsaved() ? <span className={css.hint}>{t('dialog.relayUnsavedHint')}</span> : null"
+                            },
+                            {
+                              "type": "expression",
+                              "text": "relayError === '' ? null : <span className={css.testFail} role=\"alert\">{relayError}</span>"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "text": "link === '' ? null : (\n              <div className={css.field}>\n                <span className={css.label}>{t('dialog.shareLink')}</span>\n                <div className={css.linkRow}>\n                  <Input\n                    className={css.relayInput as string}\n                    value={link}\n                    readOnly\n                    aria-label={t('dialog.shareLink')}\n                    onFocus={(event) => { event.target.select() }}\n                  />\n                  <Button variant=\"outline\" onClick={() => { void copy() }}>\n                    {t(copied ? 'dialog.copied' : 'dialog.copy')}\n                  </Button>\n                </div>\n                <span className={css.hint}>{t('dialog.linkHelp')}</span>\n              </div>\n            )"
+                        },
+                        {
+                          "type": "expression",
+                          "text": ""
+                        },
+                        {
+                          "type": "element",
+                          "tag": "div",
+                          "props": {
+                            "className": "{css.accountRow}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "ownerIdentity.state === 'verified' ? (\n                <>\n                  {ownerIdentity.avatarUrl !== undefined\n                && <img className={css.identityAvatar} src={ownerIdentity.avatarUrl} alt=\"\" />}\n                  <span className={css.identityName} title={identityTooltip()}>{identityName()}</span>\n                  <span className={css.headerGap} />\n                  <button\n                    type=\"button\"\n                    className={css.textAction}\n                    disabled={busy || loginBusy || !mayVerify()}\n                    title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                    onClick={beginLogin}\n                  >\n                    {t('dialog.identity.reverify')}\n                  </button>\n                </>\n              ) : (\n                <>\n                  {needsVerification ? (\n                    <Button\n                      variant=\"primary\"\n                      size=\"sm\"\n                      disabled={busy || loginBusy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={beginLogin}\n                    >\n                      {t('dialog.identity.verify')}\n                    </Button>\n                  ) : ownerIdentity.state === 'unknown' ? (\n                    <Button\n                      variant=\"ghost\"\n                      size=\"sm\"\n                      disabled={busy || !mayVerify()}\n                      title={mayVerify() ? undefined : t('dialog.identity.verifyBlocked')}\n                      onClick={() => { refreshIdentity() }}\n                    >\n                      {t('dialog.identity.retry')}\n                    </Button>\n                  ) : null}\n                </>\n              )"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "text": ""
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{statusClass()}",
+                            "role": "{statusAlerts() ? 'alert' : 'status'}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "statusLine()"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "text": "link === '' ? <ShareCreateForm form={createForm} disabled={!canConfigure()} t={t} /> : null"
+                        },
+                        {
+                          "type": "expression",
+                          "text": ""
+                        },
+                        {
+                          "type": "element",
+                          "tag": "ShareEditPanel",
+                          "props": {
+                            "visible": "{link !== ''}",
+                            "edit": "{edit}",
+                            "t": "{t}"
+                          },
+                          "children": []
+                        },
+                        {
+                          "type": "expression",
+                          "text": "modeOutcome === 'notGranted' ? <p className={css.testWarn}>{t('dialog.sessionMode.notGranted')}</p> : null"
+                        },
+                        {
+                          "type": "expression",
+                          "text": "error === '' ? null : <div className={css.error} role=\"alert\">{error}</div>"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "footer",
+                      "props": {
+                        "className": "{css.panelFooter}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "link === ''\n              ? <>\n                <Button variant=\"outline\" disabled={busy} onClick={onClose}>{t('dialog.cancel')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={busy || testing || !relayNamed || relayDraftUnsaved() || connectivity === 'unreachable'\n                  || permission === 'blocked' || !mayCreateShare(ownerIdentity)}\n                  title={createBlockedReason()}\n                  onClick={() => { void create() }}\n                >\n                  {busy ? t('dialog.creating') : testing ? t('dialog.testing') : t('dialog.create')}\n                </Button>\n              </>\n              : <>\n                {/* The save sits outside the scrolling body, so a long list cannot push it out of view. */}\n                {edit.dirty ? (\n                  <span className={edit.discardWarned ? css.testWarn : css.hint}>\n                    {t(edit.discardWarned ? 'dialog.permissions.discard' : 'dialog.permissions.unsaved')}\n                  </span>\n                ) : null}\n                <span className={css.headerGap} />\n                <Button variant=\"outline\" onClick={requestClose}>{t('dialog.done')}</Button>\n                <Button\n                  variant=\"primary\"\n                  disabled={!edit.dirty || edit.saveBusy || edit.editableShare === undefined}\n                  onClick={() => { void edit.savePermissions() }}\n                >\n                  {t(edit.saveBusy ? 'dialog.permissions.saving' : 'dialog.permissions.save')}\n                </Button>\n              </>"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/ShareEditPanel.tsx",
+      "bytes": 22251,
+      "lines": 501,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useId",
+                "local": "useId"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../share-api-types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CreatedShare",
+                "local": "CreatedShare"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./owner-shares.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OwnerShares",
+                "local": "OwnerShares"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./ShareCapabilitiesPicker.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "sameKeys",
+                "local": "sameKeys"
+              },
+              {
+                "imported": "selectionForOffered",
+                "local": "selectionForOffered"
+              },
+              {
+                "imported": "selectionKeys",
+                "local": "selectionKeys"
+              },
+              {
+                "imported": "PluginAccess",
+                "local": "PluginAccess"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./share-types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readAccess",
+                "local": "readAccess"
+              },
+              {
+                "imported": "readOfferedPlugins",
+                "local": "readOfferedPlugins"
+              },
+              {
+                "imported": "readPluginAccess",
+                "local": "readPluginAccess"
+              },
+              {
+                "imported": "readViewerPolicies",
+                "local": "readViewerPolicies"
+              },
+              {
+                "imported": "OutgoingShare",
+                "local": "OutgoingShare"
+              },
+              {
+                "imported": "OfferedPlugin",
+                "local": "OfferedPlugin"
+              },
+              {
+                "imported": "ViewerPluginPolicy",
+                "local": "ViewerPluginPolicy"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./viewer-capabilities.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readSessionMode",
+                "local": "readSessionMode"
+              },
+              {
+                "imported": "ViewerSessionMode",
+                "local": "ViewerSessionMode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SharePermissionFields.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SharePermissionFields",
+                "local": "SharePermissionFields"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ShareDialog.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "UseShareEditOptions",
+        "ShareEditState",
+        "useShareEdit",
+        "ShareEditPanelProps",
+        "ShareEditPanel"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "UseShareEditOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface UseShareEditOptions {\n  /** Owner share management the edit state reads and saves through. */\n  readonly shares: OwnerShares\n  /** Session whose share this dialog edits. */\n  readonly sessionId: SessionId\n  /** Adopt a link the host listed when the dialog has none yet. */\n  readonly onLink: (link: string) => void\n  /** Localized copy. */\n  readonly t: PropsLocale<typeof NS>['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "shares",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "OwnerShares",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onLink",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(link: string) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PropsLocale<typeof NS>['t']",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShareEditState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShareEditState {\n  /** Confirmed ACL scope of the share on hand, as the host reported it. */\n  readonly access: ReturnType<typeof readAccess>\n  /** Plugin endpoints the mounted plugins currently offer; none hides the endpoint control. */\n  readonly offered: readonly OfferedPlugin[]\n  /** Global switch the control and the save act on: the owner's pick, or the stored value. */\n  readonly pluginAccess: PluginAccess\n  /** Endpoints the control and the save act on: the owner's own pick, or the stored selection. */\n  readonly capabilities: readonly ViewerPluginPolicy[]\n  /** The session tier the owner edits here: their pick, or the one the host reported. */\n  readonly shareMode: ViewerSessionMode | undefined\n  /** The fork switch the owner edits here: their pick, or the one the host reported (off when absent). */\n  readonly shareFork: boolean\n  /** The share whose stored record this dialog edits; nothing until the host lists one. */\n  readonly editableShare: string | undefined\n  /** Stored deadline; absent means the share never expires. */\n  readonly expiresAt: string | undefined\n  /** Whether the share holds anything the owner has picked but not saved. */\n  readonly dirty: boolean\n  /** Whether a close attempt already warned about unsaved changes; a second one closes. */\n  readonly discardWarned: boolean\n  /** Whether the save is in flight. */\n  readonly saveBusy: boolean\n  /** What the last accepted save stored, already localized. */\n  readonly saveNotice: string\n  /** Why the last save did not land, already localized. */\n  readonly saveError: string\n  /** Base id the tier control's own tab and panel ids derive from. */\n  readonly capabilityControlId: string\n  /** Base id the share's own session permission tabs derive from. */\n  readonly shareModeControlId: string\n  /** Record the owner's global plugin switch. */\n  readonly pickPluginAccess: (access: PluginAccess) => void\n  /** Record the owner's endpoint pick. */\n  readonly pickCapabilities: (capabilities: readonly ViewerPluginPolicy[]) => void\n  /** Record the owner's session permission pick. */\n  readonly pickMode: (mode: ViewerSessionMode) => void\n  /** Record the owner's fork-switch pick. */\n  readonly pickFork: (fork: boolean) => void\n  /** Ask the save to clear the stored deadline and make the share never expire. */\n  readonly clearExpiry: () => void\n  /** Save the session permission, the fork switch, and endpoint exposure through the host. */\n  readonly savePermissions: () => Promise<void>\n  /** Record that a close attempt warned about unsaved changes. */\n  readonly warnDiscard: () => void\n  /**\n   * Adopt the record the host answered a create with.\n   * @param created - The share the host created.\n   * @param reportedMode - Session permission it stored, read through this build's vocabulary.\n   * @param allowsFork - Whether the create request carried the fork switch.\n   */\n  readonly adoptCreated: (\n    created: CreatedShare,\n    reportedMode: ViewerSessionMode | undefined,\n    allowsFork: boolean,\n  ) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "access",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReturnType<typeof readAccess>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "offered",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly OfferedPlugin[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pluginAccess",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PluginAccess",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "capabilities",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly ViewerPluginPolicy[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shareMode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ViewerSessionMode | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shareFork",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "editableShare",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expiresAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dirty",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "discardWarned",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "saveBusy",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "saveNotice",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "saveError",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "capabilityControlId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "shareModeControlId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pickPluginAccess",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(access: PluginAccess) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pickCapabilities",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(capabilities: readonly ViewerPluginPolicy[]) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pickMode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(mode: ViewerSessionMode) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pickFork",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(fork: boolean) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "clearExpiry",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "savePermissions",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "warnDiscard",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "adoptCreated",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(\n    created: CreatedShare,\n    reportedMode: ViewerSessionMode | undefined,\n    allowsFork: boolean,\n  ) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "useShareEdit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function useShareEdit({\n  shares, sessionId, onLink, t,\n}: UseShareEditOptions): ShareEditState {\n  const [confirmedAccess, setConfirmedAccess] = useState<ReturnType<typeof readAccess>>()\n  /** Plugin endpoints the mounted plugins currently offer; none hides the endpoint control. */\n  const [offered, setOffered] = useState<readonly OfferedPlugin[]>([])\n  /** Global switch and endpoint selection the host reported for the share on hand. */\n  const [storedPluginAccess, setStoredPluginAccess] = useState<PluginAccess>('none')\n  const [storedCapabilities, setStoredCapabilities] = useState<readonly ViewerPluginPolicy[]>([])\n  const [storedExpiresAt, setStoredExpiresAt] = useState<string>()\n  /** Tier and fork switch the host reported for the share on hand. */\n  const [storedPermission, setStoredPermission] = useState<{\n    readonly mode?: ViewerSessionMode\n    readonly fork: boolean\n  }>({ fork: false })\n  /** The global switch, endpoint selection, and session switch the owner picked but has not saved. */\n  const [pickedPluginAccess, setPickedPluginAccess] = useState<PluginAccess>()\n  const [pickedCapabilities, setPickedCapabilities] = useState<readonly ViewerPluginPolicy[]>()\n  const [pickedMode, setPickedMode] = useState<ViewerSessionMode>()\n  const [pickedFork, setPickedFork] = useState<boolean>()\n  const [pickedExpiry, setPickedExpiry] = useState(false)\n  const [saveBusy, setSaveBusy] = useState(false)\n  const [saveNotice, setSaveNotice] = useState('')\n  const [saveError, setSaveError] = useState('')\n  /** Whether a close attempt already warned about unsaved changes; a second one closes. */\n  const [discardWarned, setDiscardWarned] = useState(false)\n  /** Base id the tier control's own tab and panel ids derive from. */\n  const capabilityControlId = useId()\n  /** Base id the share's own session permission tabs derive from. */\n  const shareModeControlId = useId()\n  /** The share whose stored record this dialog edits; nothing until the host lists one. */\n  const [editableShare, setEditableShare] = useState<string>()\n  /** The same share, readable from the polling closure without re-subscribing it on every adoption. */\n  const permissionShare = useRef<string>()\n  /** Whether the owner holds unsaved picks, readable from that same closure. */\n  const unsaved = useRef(false)\n\n  /**\n   * Apply the stored values one host record carries, leaving the owner's own picks in place.\n   *\n   * A save the host half accepted reads its record back through here: the fields state what the host\n   * stored, while a pick the save never wrote stays on screen for the retry.\n   * @param share - Share the host listed.\n   */\n  const adoptStored = (share: OutgoingShare): void => {\n    setConfirmedAccess(readAccess(share.access))\n    const mode = readSessionMode(share.sessionMode)\n    setStoredPermission({\n      ...(mode === undefined ? {} : { mode }),\n      fork: share.allowsFork === true,\n    })\n    setStoredPluginAccess(readPluginAccess(share.viewerPluginAccess))\n    setStoredCapabilities(readViewerPolicies(share.viewerPlugins))\n    setStoredExpiresAt(share.expiresAt)\n  }\n\n  /**\n   * Apply one host-reported share record to every field this dialog lets the owner edit.\n   *\n   * This is the one place the stored values change. A polling read adopts a record only while the\n   * owner holds no unsaved pick, so those picks survive it and the panel still follows the host.\n   * @param share - Share the host listed.\n   */\n  const adoptShare = (share: OutgoingShare): void => {\n    permissionShare.current = share.shareId\n    setEditableShare(share.shareId)\n    onLink(share.link)\n    adoptStored(share)\n    setPickedPluginAccess(undefined)\n    setPickedCapabilities(undefined)\n    setPickedMode(undefined)\n    setPickedFork(undefined)\n    setPickedExpiry(false)\n    setDiscardWarned(false)\n  }\n\n  /**\n   * Read the host's own record for one share.\n   *\n   * A save is confirmed by what the host stored rather than by this page's request, so both the\n   * confirming read after a save and the re-read after a half-accepted one go through here.\n   * @param shareId - Share to read back.\n   * @returns The listed record, or undefined when the host cannot answer with one.\n   */\n  const readShareRecord = async (shareId: string): Promise<OutgoingShare | undefined> => {\n    try {\n      const listed = await shares.list()\n      if (!listed.ok) return undefined\n      return listed.value.shares.find(share => share.shareId === shareId)\n    } catch (_sharesUnavailable) {\n      return undefined\n    }\n  }\n\n  /**\n   * Read the host's own record for one share back into this dialog.\n   *\n   * A save is confirmed by what the host stored rather than by this page's request, so this read\n   * follows every successful save; when it cannot answer, the polling read adopts the share instead.\n   * @param shareId - Share to read back.\n   */\n  const refreshShare = async (shareId: string): Promise<void> => {\n    const fresh = await readShareRecord(shareId)\n    if (fresh !== undefined) adoptShare(fresh)\n  }\n\n  useEffect(() => {\n    let cancelled = false\n    const load = async (): Promise<void> => {\n      let listed\n      try {\n        listed = await shares.list()\n      } catch (_pollFailed) {\n        // The dialog keeps the last known list when polling fails.\n        return\n      }\n      if (cancelled || !listed.ok) return\n      const existing = listed.value.shares.find(share =>\n        share.sessionId === sessionId || share.sessionIds.includes(sessionId))\n      if (existing !== undefined) {\n        onLink(existing.link)\n        setConfirmedAccess(readAccess(existing.access))\n        // The editable record belongs to one share: the first sight of that share adopts it, and\n        // every later poll leaves the owner's own unsaved picks alone.\n        if (permissionShare.current !== existing.shareId) {\n          setSaveNotice('')\n          setSaveError('')\n          adoptShare(existing)\n        /* v8 ignore start -- polling adoption is covered by the first-adoption path. */\n        } else if (!unsaved.current) {\n          // The owner holds nothing unconfirmed, so this panel follows the host's record: a change\n          // made in Share management shows here instead of two panels stating different values.\n          adoptShare(existing)\n        }\n        /* v8 ignore stop */\n      }\n    }\n    void load()\n    const timer = setInterval(() => { void load() }, 3000)\n    return () => {\n      cancelled = true\n      clearInterval(timer)\n    }\n  }, [sessionId, shares])\n\n  // The offer list decides whether the section exists at all, so it is read once: an unreadable answer\n  // means nothing is offered to this page, which presents no endpoint rather than inventing one.\n  useEffect(() => {\n    let cancelled = false\n    const load = async (): Promise<void> => {\n      let offeredNow\n      try {\n        offeredNow = await shares.capabilities()\n      } catch (_hostUnanswered) {\n        // A host that cannot answer offers nothing; the section stays hidden.\n        return\n      }\n      if (!cancelled && offeredNow.ok) setOffered(readOfferedPlugins(offeredNow.value.capabilities))\n    }\n    void load()\n    return () => { cancelled = true }\n  }, [shares])\n\n  /** The global switch and endpoints the control and the save act on. */\n  const pluginAccess = pickedPluginAccess ?? storedPluginAccess\n  const capabilities = pickedCapabilities ?? selectionForOffered(offered, storedCapabilities)\n\n  /** The session tier the owner edits here: their pick, or the one the host reported. */\n  const shareMode = pickedMode ?? storedPermission.mode\n\n  /** The fork switch the owner edits here: their pick, or the one the host reported (off when absent). */\n  const shareFork = pickedFork ?? storedPermission.fork\n\n  /**\n   * Whether the share holds anything the owner has picked but not saved.\n   *\n   * Each field is compared against the host's own record rather than against \"was it clicked\", so\n   * picking a value the share already holds is not an unsaved change.\n   */\n  const dirty = pluginAccess !== storedPluginAccess\n    || (pickedCapabilities !== undefined\n      && !sameKeys(\n        selectionKeys(offered, selectionForOffered(offered, pickedCapabilities)),\n        selectionKeys(offered, storedCapabilities),\n      ))\n    || shareMode !== storedPermission.mode\n    || shareFork !== storedPermission.fork\n    || (pickedExpiry && storedExpiresAt !== undefined)\n\n  // The polling closure reads this instead of the value above, which it captured at mount.\n  useEffect(() => { unsaved.current = dirty }, [dirty])\n\n  /** Clear a previous save's outcome and warn state when the owner picks another value. */\n  const pickChanged = (): void => {\n    setSaveNotice('')\n    setSaveError('')\n    setDiscardWarned(false)\n  }\n\n  /**\n   * Save the share's session tier, its fork switch, and endpoint exposure through the Host.\n   *\n   * They are one save for the owner: the permission write carries the tier and the switch, the\n   * endpoint write carries the tier's expansion, and a refusal keeps every picked value on screen.\n   * The host's own record is read back on success — and after a permission write the endpoint write\n   * did not follow — so the fields state what it stored.\n   */\n  const savePermissions = async (): Promise<void> => {\n    const shareId = editableShare\n    /* v8 ignore next -- the save control is disabled while a save is in flight and until a share is adopted. */\n    if (saveBusy || shareId === undefined) return\n    setSaveBusy(true)\n    setSaveNotice('')\n    setSaveError('')\n    let permissionSaved = false\n    try {\n      const permission = await shares.updatePermissions({\n        shareId,\n        ...(shareMode === undefined ? {} : { sessionMode: shareMode }),\n        allowsFork: shareFork,\n        ...(pickedExpiry ? { ttlMinutes: null } : {}),\n      })\n      if (!permission.ok) throw new Error('session permission rejected')\n      // From here the permission write is on the host: a later refusal must not be stated as the whole\n      // save failing.\n      permissionSaved = true\n      // A page no plugin offers an endpoint to cannot state an endpoint selection, so it must not\n      // write one: only the permission fields it does know are saved.\n      const selected = selectionForOffered(offered, capabilities)\n      if (offered.length > 0 || pluginAccess !== storedPluginAccess) {\n        const endpoints = await shares.setCapabilities({\n          shareId,\n          viewerPluginAccess: pluginAccess,\n          viewerPlugins: selected,\n        })\n        if (!endpoints.ok) throw new Error('capability selection rejected')\n      }\n      // The host accepted this write, so the fields state it from here; the confirming read below\n      // replaces it with the record the host actually stored.\n      setStoredPermission({\n        ...(shareMode === undefined ? {} : { mode: shareMode }),\n        fork: shareFork,\n      })\n      setStoredPluginAccess(pluginAccess)\n      setStoredCapabilities(selected)\n      setPickedPluginAccess(undefined)\n      setPickedCapabilities(undefined)\n      setPickedMode(undefined)\n      setPickedFork(undefined)\n      setPickedExpiry(false)\n      setDiscardWarned(false)\n      setSaveNotice(t('dialog.permissions.saved'))\n      await refreshShare(shareId)\n    } catch {\n      // The picks stay on screen: a refused or half-accepted save is retried by saving again, not\n      // re-derived from a record the owner did not ask for.\n      if (!permissionSaved) {\n        setSaveError(t('dialog.permissions.failed'))\n      } else {\n        // The permission write landed and only the endpoint write did not: state which of the two was\n        // saved, and re-read the host's record so the tier and switch read what it stored instead of\n        // claiming nothing changed.\n        setSaveError(t('dialog.permissions.partial'))\n        const fresh = await readShareRecord(shareId)\n        if (fresh !== undefined) adoptStored(fresh)\n      }\n    } finally {\n      setSaveBusy(false)\n    }\n  }\n\n  /**\n   * Adopt the record the host answered a create with.\n   * @param created - The share the host created.\n   * @param reportedMode - Session permission it stored, read through this build's vocabulary.\n   * @param allowsFork - Whether the create request carried the fork switch.\n   */\n  const adoptCreated = async (\n    created: CreatedShare,\n    reportedMode: ViewerSessionMode | undefined,\n    allowsFork: boolean,\n  ): Promise<void> => {\n    setConfirmedAccess(readAccess(created.access))\n    setStoredPermission({\n      ...(reportedMode === undefined ? {} : { mode: reportedMode }),\n      fork: allowsFork,\n    })\n    setStoredPluginAccess('none')\n    setStoredCapabilities([])\n    setStoredExpiresAt(undefined)\n    setPickedPluginAccess(undefined)\n    setPickedCapabilities(undefined)\n    setPickedMode(undefined)\n    setPickedFork(undefined)\n    setPickedExpiry(false)\n    setSaveNotice('')\n    setSaveError('')\n    await refreshShare(created.shareId)\n  }\n\n  return {\n    access: confirmedAccess,\n    offered,\n    pluginAccess,\n    capabilities,\n    shareMode,\n    shareFork,\n    editableShare,\n    expiresAt: storedExpiresAt,\n    dirty,\n    discardWarned,\n    saveBusy,\n    saveNotice,\n    saveError,\n    capabilityControlId,\n    shareModeControlId,\n    pickPluginAccess: (next) => { pickChanged(); setPickedPluginAccess(next) },\n    pickCapabilities: (next) => { pickChanged(); setPickedCapabilities(next) },\n    /* v8 ignore next -- the same control is exercised through the create form and dirty-close test. */\n    pickMode: (next) => { pickChanged(); setPickedMode(next) },\n    pickFork: (next) => { pickChanged(); setPickedFork(next) },\n    clearExpiry: () => { pickChanged(); setPickedExpiry(true) },\n    savePermissions,\n    /* v8 ignore next -- the same control is exercised through the create form and dirty-close test. */\n    warnDiscard: () => { setDiscardWarned(true) },\n    adoptCreated,\n  }\n}",
+          "params": [
+            {
+              "name": "{\n  shares, sessionId, onLink, t,\n}",
+              "type": "UseShareEditOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ShareEditState",
+          "body": "{\n  const [confirmedAccess, setConfirmedAccess] = useState<ReturnType<typeof readAccess>>()\n  /** Plugin endpoints the mounted plugins currently offer; none hides the endpoint control. */\n  const [offered, setOffered] = useState<readonly OfferedPlugin[]>([])\n  /** Global switch and endpoint selection the host reported for the share on hand. */\n  const [storedPluginAccess, setStoredPluginAccess] = useState<PluginAccess>('none')\n  const [storedCapabilities, setStoredCapabilities] = useState<readonly ViewerPluginPolicy[]>([])\n  const [storedExpiresAt, setStoredExpiresAt] = useState<string>()\n  /** Tier and fork switch the host reported for the share on hand. */\n  const [storedPermission, setStoredPermission] = useState<{\n    readonly mode?: ViewerSessionMode\n    readonly fork: boolean\n  }>({ fork: false })\n  /** The global switch, endpoint selection, and session switch the owner picked but has not saved. */\n  const [pickedPluginAccess, setPickedPluginAccess] = useState<PluginAccess>()\n  const [pickedCapabilities, setPickedCapabilities] = useState<readonly ViewerPluginPolicy[]>()\n  const [pickedMode, setPickedMode] = useState<ViewerSessionMode>()\n  const [pickedFork, setPickedFork] = useState<boolean>()\n  const [pickedExpiry, setPickedExpiry] = useState(false)\n  const [saveBusy, setSaveBusy] = useState(false)\n  const [saveNotice, setSaveNotice] = useState('')\n  const [saveError, setSaveError] = useState('')\n  /** Whether a close attempt already warned about unsaved changes; a second one closes. */\n  const [discardWarned, setDiscardWarned] = useState(false)\n  /** Base id the tier control's own tab and panel ids derive from. */\n  const capabilityControlId = useId()\n  /** Base id the share's own session permission tabs derive from. */\n  const shareModeControlId = useId()\n  /** The share whose stored record this dialog edits; nothing until the host lists one. */\n  const [editableShare, setEditableShare] = useState<string>()\n  /** The same share, readable from the polling closure without re-subscribing it on every adoption. */\n  const permissionShare = useRef<string>()\n  /** Whether the owner holds unsaved picks, readable from that same closure. */\n  const unsaved = useRef(false)\n\n  /**\n   * Apply the stored values one host record carries, leaving the owner's own picks in place.\n   *\n   * A save the host half accepted reads its record back through here: the fields state what the host\n   * stored, while a pick the save never wrote stays on screen for the retry.\n   * @param share - Share the host listed.\n   */\n  const adoptStored = (share: OutgoingShare): void => {\n    setConfirmedAccess(readAccess(share.access))\n    const mode = readSessionMode(share.sessionMode)\n    setStoredPermission({\n      ...(mode === undefined ? {} : { mode }),\n      fork: share.allowsFork === true,\n    })\n    setStoredPluginAccess(readPluginAccess(share.viewerPluginAccess))\n    setStoredCapabilities(readViewerPolicies(share.viewerPlugins))\n    setStoredExpiresAt(share.expiresAt)\n  }\n\n  /**\n   * Apply one host-reported share record to every field this dialog lets the owner edit.\n   *\n   * This is the one place the stored values change. A polling read adopts a record only while the\n   * owner holds no unsaved pick, so those picks survive it and the panel still follows the host.\n   * @param share - Share the host listed.\n   */\n  const adoptShare = (share: OutgoingShare): void => {\n    permissionShare.current = share.shareId\n    setEditableShare(share.shareId)\n    onLink(share.link)\n    adoptStored(share)\n    setPickedPluginAccess(undefined)\n    setPickedCapabilities(undefined)\n    setPickedMode(undefined)\n    setPickedFork(undefined)\n    setPickedExpiry(false)\n    setDiscardWarned(false)\n  }\n\n  /**\n   * Read the host's own record for one share.\n   *\n   * A save is confirmed by what the host stored rather than by this page's request, so both the\n   * confirming read after a save and the re-read after a half-accepted one go through here.\n   * @param shareId - Share to read back.\n   * @returns The listed record, or undefined when the host cannot answer with one.\n   */\n  const readShareRecord = async (shareId: string): Promise<OutgoingShare | undefined> => {\n    try {\n      const listed = await shares.list()\n      if (!listed.ok) return undefined\n      return listed.value.shares.find(share => share.shareId === shareId)\n    } catch (_sharesUnavailable) {\n      return undefined\n    }\n  }\n\n  /**\n   * Read the host's own record for one share back into this dialog.\n   *\n   * A save is confirmed by what the host stored rather than by this page's request, so this read\n   * follows every successful save; when it cannot answer, the polling read adopts the share instead.\n   * @param shareId - Share to read back.\n   */\n  const refreshShare = async (shareId: string): Promise<void> => {\n    const fresh = await readShareRecord(shareId)\n    if (fresh !== undefined) adoptShare(fresh)\n  }\n\n  useEffect(() => {\n    let cancelled = false\n    const load = async (): Promise<void> => {\n      let listed\n      try {\n        listed = await shares.list()\n      } catch (_pollFailed) {\n        // The dialog keeps the last known list when polling fails.\n        return\n      }\n      if (cancelled || !listed.ok) return\n      const existing = listed.value.shares.find(share =>\n        share.sessionId === sessionId || share.sessionIds.includes(sessionId))\n      if (existing !== undefined) {\n        onLink(existing.link)\n        setConfirmedAccess(readAccess(existing.access))\n        // The editable record belongs to one share: the first sight of that share adopts it, and\n        // every later poll leaves the owner's own unsaved picks alone.\n        if (permissionShare.current !== existing.shareId) {\n          setSaveNotice('')\n          setSaveError('')\n          adoptShare(existing)\n        /* v8 ignore start -- polling adoption is covered by the first-adoption path. */\n        } else if (!unsaved.current) {\n          // The owner holds nothing unconfirmed, so this panel follows the host's record: a change\n          // made in Share management shows here instead of two panels stating different values.\n          adoptShare(existing)\n        }\n        /* v8 ignore stop */\n      }\n    }\n    void load()\n    const timer = setInterval(() => { void load() }, 3000)\n    return () => {\n      cancelled = true\n      clearInterval(timer)\n    }\n  }, [sessionId, shares])\n\n  // The offer list decides whether the section exists at all, so it is read once: an unreadable answer\n  // means nothing is offered to this page, which presents no endpoint rather than inventing one.\n  useEffect(() => {\n    let cancelled = false\n    const load = async (): Promise<void> => {\n      let offeredNow\n      try {\n        offeredNow = await shares.capabilities()\n      } catch (_hostUnanswered) {\n        // A host that cannot answer offers nothing; the section stays hidden.\n        return\n      }\n      if (!cancelled && offeredNow.ok) setOffered(readOfferedPlugins(offeredNow.value.capabilities))\n    }\n    void load()\n    return () => { cancelled = true }\n  }, [shares])\n\n  /** The global switch and endpoints the control and the save act on. */\n  const pluginAccess = pickedPluginAccess ?? storedPluginAccess\n  const capabilities = pickedCapabilities ?? selectionForOffered(offered, storedCapabilities)\n\n  /** The session tier the owner edits here: their pick, or the one the host reported. */\n  const shareMode = pickedMode ?? storedPermission.mode\n\n  /** The fork switch the owner edits here: their pick, or the one the host reported (off when absent). */\n  const shareFork = pickedFork ?? storedPermission.fork\n\n  /**\n   * Whether the share holds anything the owner has picked but not saved.\n   *\n   * Each field is compared against the host's own record rather than against \"was it clicked\", so\n   * picking a value the share already holds is not an unsaved change.\n   */\n  const dirty = pluginAccess !== storedPluginAccess\n    || (pickedCapabilities !== undefined\n      && !sameKeys(\n        selectionKeys(offered, selectionForOffered(offered, pickedCapabilities)),\n        selectionKeys(offered, storedCapabilities),\n      ))\n    || shareMode !== storedPermission.mode\n    || shareFork !== storedPermission.fork\n    || (pickedExpiry && storedExpiresAt !== undefined)\n\n  // The polling closure reads this instead of the value above, which it captured at mount.\n  useEffect(() => { unsaved.current = dirty }, [dirty])\n\n  /** Clear a previous save's outcome and warn state when the owner picks another value. */\n  const pickChanged = (): void => {\n    setSaveNotice('')\n    setSaveError('')\n    setDiscardWarned(false)\n  }\n\n  /**\n   * Save the share's session tier, its fork switch, and endpoint exposure through the Host.\n   *\n   * They are one save for the owner: the permission write carries the tier and the switch, the\n   * endpoint write carries the tier's expansion, and a refusal keeps every picked value on screen.\n   * The host's own record is read back on success — and after a permission write the endpoint write\n   * did not follow — so the fields state what it stored.\n   */\n  const savePermissions = async (): Promise<void> => {\n    const shareId = editableShare\n    /* v8 ignore next -- the save control is disabled while a save is in flight and until a share is adopted. */\n    if (saveBusy || shareId === undefined) return\n    setSaveBusy(true)\n    setSaveNotice('')\n    setSaveError('')\n    let permissionSaved = false\n    try {\n      const permission = await shares.updatePermissions({\n        shareId,\n        ...(shareMode === undefined ? {} : { sessionMode: shareMode }),\n        allowsFork: shareFork,\n        ...(pickedExpiry ? { ttlMinutes: null } : {}),\n      })\n      if (!permission.ok) throw new Error('session permission rejected')\n      // From here the permission write is on the host: a later refusal must not be stated as the whole\n      // save failing.\n      permissionSaved = true\n      // A page no plugin offers an endpoint to cannot state an endpoint selection, so it must not\n      // write one: only the permission fields it does know are saved.\n      const selected = selectionForOffered(offered, capabilities)\n      if (offered.length > 0 || pluginAccess !== storedPluginAccess) {\n        const endpoints = await shares.setCapabilities({\n          shareId,\n          viewerPluginAccess: pluginAccess,\n          viewerPlugins: selected,\n        })\n        if (!endpoints.ok) throw new Error('capability selection rejected')\n      }\n      // The host accepted this write, so the fields state it from here; the confirming read below\n      // replaces it with the record the host actually stored.\n      setStoredPermission({\n        ...(shareMode === undefined ? {} : { mode: shareMode }),\n        fork: shareFork,\n      })\n      setStoredPluginAccess(pluginAccess)\n      setStoredCapabilities(selected)\n      setPickedPluginAccess(undefined)\n      setPickedCapabilities(undefined)\n      setPickedMode(undefined)\n      setPickedFork(undefined)\n      setPickedExpiry(false)\n      setDiscardWarned(false)\n      setSaveNotice(t('dialog.permissions.saved'))\n      await refreshShare(shareId)\n    } catch {\n      // The picks stay on screen: a refused or half-accepted save is retried by saving again, not\n      // re-derived from a record the owner did not ask for.\n      if (!permissionSaved) {\n        setSaveError(t('dialog.permissions.failed'))\n      } else {\n        // The permission write landed and only the endpoint write did not: state which of the two was\n        // saved, and re-read the host's record so the tier and switch read what it stored instead of\n        // claiming nothing changed.\n        setSaveError(t('dialog.permissions.partial'))\n        const fresh = await readShareRecord(shareId)\n        if (fresh !== undefined) adoptStored(fresh)\n      }\n    } finally {\n      setSaveBusy(false)\n    }\n  }\n\n  /**\n   * Adopt the record the host answered a create with.\n   * @param created - The share the host created.\n   * @param reportedMode - Session permission it stored, read through this build's vocabulary.\n   * @param allowsFork - Whether the create request carried the fork switch.\n   */\n  const adoptCreated = async (\n    created: CreatedShare,\n    reportedMode: ViewerSessionMode | undefined,\n    allowsFork: boolean,\n  ): Promise<void> => {\n    setConfirmedAccess(readAccess(created.access))\n    setStoredPermission({\n      ...(reportedMode === undefined ? {} : { mode: reportedMode }),\n      fork: allowsFork,\n    })\n    setStoredPluginAccess('none')\n    setStoredCapabilities([])\n    setStoredExpiresAt(undefined)\n    setPickedPluginAccess(undefined)\n    setPickedCapabilities(undefined)\n    setPickedMode(undefined)\n    setPickedFork(undefined)\n    setPickedExpiry(false)\n    setSaveNotice('')\n    setSaveError('')\n    await refreshShare(created.shareId)\n  }\n\n  return {\n    access: confirmedAccess,\n    offered,\n    pluginAccess,\n    capabilities,\n    shareMode,\n    shareFork,\n    editableShare,\n    expiresAt: storedExpiresAt,\n    dirty,\n    discardWarned,\n    saveBusy,\n    saveNotice,\n    saveError,\n    capabilityControlId,\n    shareModeControlId,\n    pickPluginAccess: (next) => { pickChanged(); setPickedPluginAccess(next) },\n    pickCapabilities: (next) => { pickChanged(); setPickedCapabilities(next) },\n    /* v8 ignore next -- the same control is exercised through the create form and dirty-close test. */\n    pickMode: (next) => { pickChanged(); setPickedMode(next) },\n    pickFork: (next) => { pickChanged(); setPickedFork(next) },\n    clearExpiry: () => { pickChanged(); setPickedExpiry(true) },\n    savePermissions,\n    /* v8 ignore next -- the same control is exercised through the create form and dirty-close test. */\n    warnDiscard: () => { setDiscardWarned(true) },\n    adoptCreated,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShareEditPanelProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShareEditPanelProps extends PropsLocale<typeof NS> {\n  /** Whether a share exists to edit; the section renders nothing before one does. */\n  readonly visible: boolean\n  /** Stored values, owner picks, and the one save they share. */\n  readonly edit: ShareEditState\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PropsLocale<typeof NS>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "visible",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "edit",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ShareEditState",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ShareEditPanel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ShareEditPanel({ visible, edit, t }: ShareEditPanelProps): ReactNode {\n  if (!visible) return null\n  return (\n    <>\n      <div className={css.permissions}>\n        <SharePermissionFields\n          sessionMode={edit.shareMode}\n          allowsFork={edit.shareFork}\n          offered={edit.offered}\n          pluginAccess={edit.pluginAccess}\n          capabilities={edit.capabilities}\n          disabled={edit.saveBusy}\n          sessionModeControlId={edit.shareModeControlId}\n          capabilityControlId={edit.capabilityControlId}\n          /* v8 ignore next -- the same control is exercised through the create form and dirty-close test. */\n          onSessionMode={(mode) => { edit.pickMode(mode) }}\n          onAllowsFork={(value) => { edit.pickFork(value) }}\n          onPluginAccess={(next) => { edit.pickPluginAccess(next) }}\n          onCapabilities={(next) => { edit.pickCapabilities(next) }}\n          t={t}\n        />\n        <div className={css.row}>\n          <span className={css.rowLabel}>{t('dialog.expiry')}</span>\n          <span className={css.description}>\n            {edit.expiresAt === undefined\n              ? t('dialog.expiry.never')\n              : t('dialog.expiry.until', { time: new Date(edit.expiresAt).toISOString().slice(0, 10) })}\n          </span>\n          {edit.expiresAt === undefined ? null : (\n            <Button variant=\"ghost\" size=\"sm\" disabled={edit.saveBusy} onClick={edit.clearExpiry}>\n              {t('dialog.expiry.clear')}\n            </Button>\n          )}\n        </div>\n        <div className={css.field}>\n          <span className={css.label}>{t('dialog.linkSharing')}</span>\n          {edit.access === undefined ? (\n            <p className={css.description}>{t('dialog.accessUnavailable')}</p>\n          ) : (\n            <>\n              <p className={css.description}>\n                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}\n              </p>\n              {edit.access.mode !== 'selected' ? null : (\n                <>\n                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>\n                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>\n                </>\n              )}\n              {edit.access.deploymentCount > 0\n                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>\n                : null}\n            </>\n          )}\n        </div>\n        {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}\n        {edit.saveError === '' ? null : <span className={css.testFail} role=\"alert\">{edit.saveError}</span>}\n      </div>\n    </>\n  )\n}",
+          "params": [
+            {
+              "name": "{ visible, edit, t }",
+              "type": "ShareEditPanelProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactNode",
+          "body": "{\n  if (!visible) return null\n  return (\n    <>\n      <div className={css.permissions}>\n        <SharePermissionFields\n          sessionMode={edit.shareMode}\n          allowsFork={edit.shareFork}\n          offered={edit.offered}\n          pluginAccess={edit.pluginAccess}\n          capabilities={edit.capabilities}\n          disabled={edit.saveBusy}\n          sessionModeControlId={edit.shareModeControlId}\n          capabilityControlId={edit.capabilityControlId}\n          /* v8 ignore next -- the same control is exercised through the create form and dirty-close test. */\n          onSessionMode={(mode) => { edit.pickMode(mode) }}\n          onAllowsFork={(value) => { edit.pickFork(value) }}\n          onPluginAccess={(next) => { edit.pickPluginAccess(next) }}\n          onCapabilities={(next) => { edit.pickCapabilities(next) }}\n          t={t}\n        />\n        <div className={css.row}>\n          <span className={css.rowLabel}>{t('dialog.expiry')}</span>\n          <span className={css.description}>\n            {edit.expiresAt === undefined\n              ? t('dialog.expiry.never')\n              : t('dialog.expiry.until', { time: new Date(edit.expiresAt).toISOString().slice(0, 10) })}\n          </span>\n          {edit.expiresAt === undefined ? null : (\n            <Button variant=\"ghost\" size=\"sm\" disabled={edit.saveBusy} onClick={edit.clearExpiry}>\n              {t('dialog.expiry.clear')}\n            </Button>\n          )}\n        </div>\n        <div className={css.field}>\n          <span className={css.label}>{t('dialog.linkSharing')}</span>\n          {edit.access === undefined ? (\n            <p className={css.description}>{t('dialog.accessUnavailable')}</p>\n          ) : (\n            <>\n              <p className={css.description}>\n                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}\n              </p>\n              {edit.access.mode !== 'selected' ? null : (\n                <>\n                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>\n                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>\n                </>\n              )}\n              {edit.access.deploymentCount > 0\n                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>\n                : null}\n            </>\n          )}\n        </div>\n        {edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>}\n        {edit.saveError === '' ? null : <span className={css.testFail} role=\"alert\">{edit.saveError}</span>}\n      </div>\n    </>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.permissions}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "SharePermissionFields",
+                  "props": {
+                    "sessionMode": "{edit.shareMode}",
+                    "allowsFork": "{edit.shareFork}",
+                    "offered": "{edit.offered}",
+                    "pluginAccess": "{edit.pluginAccess}",
+                    "capabilities": "{edit.capabilities}",
+                    "disabled": "{edit.saveBusy}",
+                    "sessionModeControlId": "{edit.shareModeControlId}",
+                    "capabilityControlId": "{edit.capabilityControlId}",
+                    "onSessionMode": "{(mode) => { edit.pickMode(mode) }}",
+                    "onAllowsFork": "{(value) => { edit.pickFork(value) }}",
+                    "onPluginAccess": "{(next) => { edit.pickPluginAccess(next) }}",
+                    "onCapabilities": "{(next) => { edit.pickCapabilities(next) }}",
+                    "t": "{t}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.row}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.rowLabel}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('dialog.expiry')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.description}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "edit.expiresAt === undefined\n              ? t('dialog.expiry.never')\n              : t('dialog.expiry.until', { time: new Date(edit.expiresAt).toISOString().slice(0, 10) })"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "text": "edit.expiresAt === undefined ? null : (\n            <Button variant=\"ghost\" size=\"sm\" disabled={edit.saveBusy} onClick={edit.clearExpiry}>\n              {t('dialog.expiry.clear')}\n            </Button>\n          )"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.field}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.label}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('dialog.linkSharing')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "text": "edit.access === undefined ? (\n            <p className={css.description}>{t('dialog.accessUnavailable')}</p>\n          ) : (\n            <>\n              <p className={css.description}>\n                {t(edit.access.mode === 'selected' ? 'dialog.mode.selected' : 'dialog.mode.open')}\n              </p>\n              {edit.access.mode !== 'selected' ? null : (\n                <>\n                  <p className={css.description}>{t('dialog.selectedCount', { count: edit.access.selectedCount })}</p>\n                  <p className={css.testWarn}>{t('dialog.selectedRetired')}</p>\n                </>\n              )}\n              {edit.access.deploymentCount > 0\n                ? <p className={css.testWarn}>{t('dialog.deploymentAccess', { count: edit.access.deploymentCount })}</p>\n                : null}\n            </>\n          )"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "edit.saveNotice === '' ? null : <span className={css.testOk}>{edit.saveNotice}</span>"
+                },
+                {
+                  "type": "expression",
+                  "text": "edit.saveError === '' ? null : <span className={css.testFail} role=\"alert\">{edit.saveError}</span>"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/owner-login.ts",
+      "bytes": 17051,
+      "lines": 401,
+      "imports": [
+        {
+          "module": "./owner-identity.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readOwnerIdentity",
+                "local": "readOwnerIdentity"
+              },
+              {
+                "imported": "OwnerIdentityStatus",
+                "local": "OwnerIdentityStatus"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./owner-routes.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OWNER_ROUTES",
+                "local": "OWNER_ROUTES"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "OwnerLoginPhase",
+        "OwnerLoginFailure",
+        "OwnerLoginTicket",
+        "OwnerLoginResult",
+        "OwnerLoginHost",
+        "OwnerLoginPopup",
+        "OwnerLoginPage",
+        "readOwnerLoginFailure",
+        "readOwnerLoginCode",
+        "hostOwnerLogin",
+        "beginOwnerLogin"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const OWNER_LOGIN_CODE_TYPE = 'liveshare-auth-code'",
+          "variables": [
+            {
+              "name": "OWNER_LOGIN_CODE_TYPE",
+              "type": null,
+              "initializer": "'liveshare-auth-code'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const OWNER_LOGIN_ACK_TYPE = 'liveshare-auth-ack'",
+          "variables": [
+            {
+              "name": "OWNER_LOGIN_ACK_TYPE",
+              "type": null,
+              "initializer": "'liveshare-auth-ack'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const START_ROUTE = OWNER_ROUTES.ownerLoginStart",
+          "variables": [
+            {
+              "name": "START_ROUTE",
+              "type": null,
+              "initializer": "OWNER_ROUTES.ownerLoginStart"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const REDEEM_ROUTE = OWNER_ROUTES.ownerLoginRedeem",
+          "variables": [
+            {
+              "name": "REDEEM_ROUTE",
+              "type": null,
+              "initializer": "OWNER_ROUTES.ownerLoginRedeem"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CANCEL_ROUTE = OWNER_ROUTES.ownerLoginCancel",
+          "variables": [
+            {
+              "name": "CANCEL_ROUTE",
+              "type": null,
+              "initializer": "OWNER_ROUTES.ownerLoginCancel"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "OwnerLoginPhase",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type OwnerLoginPhase = 'opening' | 'waiting' | 'verifying' | 'verified' | 'failed'",
+          "aliasType": "'opening' | 'waiting' | 'verifying' | 'verified' | 'failed'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "OwnerLoginFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type OwnerLoginFailure =\n  | 'blocked' | 'cancelled' | 'expired' | 'mismatch' | 'replayed' | 'unavailable' | 'failed'",
+          "aliasType": "| 'blocked' | 'cancelled' | 'expired' | 'mismatch' | 'replayed' | 'unavailable' | 'failed'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OwnerLoginTicket",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface OwnerLoginTicket {\n  readonly authorizeUrl: string\n  readonly state: string\n  /**\n   * Exact origin the Relay's own sign-in page posts from, as the host binds it.\n   *\n   * The origin the host answered *this page* for is not this: trusting that back would accept a\n   * message from whatever page happens to be at this address, and a ticket that names no sender\n   * origin leaves the attempt unable to verify any message at all.\n   */\n  readonly messageOrigin: string\n  /** UTC deadline this transaction stops being redeemable at, when the host stated one. */\n  readonly expiresAt?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "authorizeUrl",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "state",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "messageOrigin",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expiresAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "OwnerLoginResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type OwnerLoginResult<T> =\n  | { readonly ok: true; readonly value: T }\n  | { readonly ok: false; readonly reason: OwnerLoginFailure }",
+          "aliasType": "| { readonly ok: true; readonly value: T }\n  | { readonly ok: false; readonly reason: OwnerLoginFailure }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OwnerLoginHost",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface OwnerLoginHost {\n  start(): Promise<OwnerLoginResult<OwnerLoginTicket>>\n  redeem(code: string, state: string): Promise<OwnerLoginResult<OwnerIdentityStatus>>\n  cancel(state: string): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "start",
+              "modifiers": [],
+              "type": "Promise<OwnerLoginResult<OwnerLoginTicket>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "redeem",
+              "modifiers": [],
+              "type": "Promise<OwnerLoginResult<OwnerIdentityStatus>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OwnerLoginPopup",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface OwnerLoginPopup {\n  /** Whether the sign-in page closed the window. */\n  closed: boolean\n  /** Address the flow navigates to the sign-in URL. */\n  location: { href: string }\n  /** Close the reserved window. */\n  close(): void\n  /** Post the acknowledgement the sign-in page waits for. */\n  postMessage(message: unknown, targetOrigin: string): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "closed",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "location",
+              "modifiers": [],
+              "type": "{ href: string }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "postMessage",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "OwnerLoginPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface OwnerLoginPage {\n  /** Open the Relay's sign-in; null when the browser refused a popup for this gesture. */\n  open(url: string, name: string, features: string): OwnerLoginPopup | null\n  addEventListener(type: 'message', listener: (event: MessageEvent) => void): void\n  removeEventListener(type: 'message', listener: (event: MessageEvent) => void): void\n  setInterval(handler: () => void, ms: number): number\n  clearInterval(id: number): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "open",
+              "modifiers": [],
+              "type": "OwnerLoginPopup | null",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "addEventListener",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "removeEventListener",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "setInterval",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "clearInterval",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const FAILURE_CODES: Readonly<Record<string, OwnerLoginFailure>> = {\n  'owner-login-cancelled': 'cancelled',\n  'owner-login-expired': 'expired',\n  'owner-login-mismatch': 'mismatch',\n  'owner-login-replayed': 'replayed',\n  'owner-login-unavailable': 'unavailable',\n  'owner-login-failed': 'failed',\n}",
+          "variables": [
+            {
+              "name": "FAILURE_CODES",
+              "type": "Readonly<Record<string, OwnerLoginFailure>>",
+              "initializer": "{\n  'owner-login-cancelled': 'cancelled',\n  'owner-login-expired': 'expired',\n  'owner-login-mismatch': 'mismatch',\n  'owner-login-replayed': 'replayed',\n  'owner-login-unavailable': 'unavailable',\n  'owner-login-failed': 'failed',\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readOwnerLoginFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function readOwnerLoginFailure(value: unknown): OwnerLoginFailure | undefined {\n  if (typeof value !== 'object' || value === null) return undefined\n  const code = (value as Record<string, unknown>).error\n  return typeof code === 'string' ? FAILURE_CODES[code] : undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "OwnerLoginFailure | undefined",
+          "body": "{\n  if (typeof value !== 'object' || value === null) return undefined\n  const code = (value as Record<string, unknown>).error\n  return typeof code === 'string' ? FAILURE_CODES[code] : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readOwnerLoginCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function readOwnerLoginCode(\n  event: { readonly origin: string; readonly source: unknown; readonly data: unknown },\n  expected: { readonly origin: string; readonly source: unknown; readonly state: string },\n): { readonly code: string; readonly state: string } | undefined {\n  if (expected.origin === '' || expected.origin === '*') return undefined\n  if (event.origin !== expected.origin) return undefined\n  if (expected.source === null || expected.source === undefined) return undefined\n  if (event.source !== expected.source) return undefined\n  const data = event.data\n  if (typeof data !== 'object' || data === null) return undefined\n  const payload = data as Record<string, unknown>\n  if (payload.type !== OWNER_LOGIN_CODE_TYPE) return undefined\n  if (typeof payload.state !== 'string' || payload.state === '' || payload.state !== expected.state) {\n    return undefined\n  }\n  const code = payload.code\n  if (typeof code !== 'string' || code === '') return undefined\n  return { code, state: payload.state }\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "{ readonly origin: string; readonly source: unknown; readonly data: unknown }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expected",
+              "type": "{ readonly origin: string; readonly source: unknown; readonly state: string }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ readonly code: string; readonly state: string } | undefined",
+          "body": "{\n  if (expected.origin === '' || expected.origin === '*') return undefined\n  if (event.origin !== expected.origin) return undefined\n  if (expected.source === null || expected.source === undefined) return undefined\n  if (event.source !== expected.source) return undefined\n  const data = event.data\n  if (typeof data !== 'object' || data === null) return undefined\n  const payload = data as Record<string, unknown>\n  if (payload.type !== OWNER_LOGIN_CODE_TYPE) return undefined\n  if (typeof payload.state !== 'string' || payload.state === '' || payload.state !== expected.state) {\n    return undefined\n  }\n  const code = payload.code\n  if (typeof code !== 'string' || code === '') return undefined\n  return { code, state: payload.state }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readText(source: Record<string, unknown>, key: string): string | undefined {\n  const value = source[key]\n  return typeof value === 'string' && value !== '' ? value : undefined\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const value = source[key]\n  return typeof value === 'string' && value !== '' ? value : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readRecord(value: unknown): Record<string, unknown> | undefined {\n  return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Record<string, unknown> | undefined",
+          "body": "{\n  return typeof value === 'object' && value !== null ? value as Record<string, unknown> : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readLoginUrl",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readLoginUrl(value: string | undefined): string | undefined {\n  if (value === undefined) return undefined\n  try {\n    const url = new URL(value)\n    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined\n  } catch {\n    return undefined\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (value === undefined) return undefined\n  try {\n    const url = new URL(value)\n    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined\n  } catch {\n    return undefined\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hostOwnerLogin",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function hostOwnerLogin(\n  relay: string,\n  request: (input: string, init?: RequestInit) => Promise<Response> = (input, init) => fetch(input, init),\n): OwnerLoginHost {\n  /** Post one same-origin call and read its JSON body, or undefined when it answered none. */\n  const post = async (path: string, body?: unknown): Promise<{ status: number; value: unknown }> => {\n    const response = await request(path, {\n      method: 'POST',\n      credentials: 'same-origin',\n      headers: { 'content-type': 'application/json', accept: 'application/json' },\n      ...(body === undefined ? {} : { body: JSON.stringify(body) }),\n    })\n    const value: unknown = await response.json().catch(() => undefined)\n    return { status: response.status, value }\n  }\n  return {\n    async start() {\n      let answer: { status: number; value: unknown }\n      try {\n        answer = await post(START_ROUTE)\n      } catch {\n        return { ok: false, reason: 'unavailable' }\n      }\n      const body = readRecord(answer.value)\n      if (body === undefined || answer.status !== 200) {\n        return { ok: false, reason: readOwnerLoginFailure(answer.value) ?? 'unavailable' }\n      }\n      const authorizeUrl = readLoginUrl(readText(body, 'authorizeUrl'))\n      const state = readText(body, 'state')\n      const messageOrigin = readText(body, 'messageOrigin')\n      const expiresAt = readText(body, 'expiresAt')\n      // A ticket this page cannot use is refused rather than half-open: no wildcard origin, no\n      // address that is not a sign-in, and no transaction without its state.\n      if (\n        authorizeUrl === undefined || state === undefined\n        || messageOrigin === undefined || messageOrigin === '*'\n      ) {\n        return { ok: false, reason: 'unavailable' }\n      }\n      return {\n        ok: true,\n        value: {\n          authorizeUrl,\n          state,\n          messageOrigin,\n          ...(expiresAt === undefined ? {} : { expiresAt }),\n        },\n      }\n    },\n    async redeem(code, state) {\n      let answer: { status: number; value: unknown }\n      try {\n        answer = await post(REDEEM_ROUTE, { code, state })\n      } catch {\n        return { ok: false, reason: 'unavailable' }\n      }\n      if (answer.status !== 200) {\n        return { ok: false, reason: readOwnerLoginFailure(answer.value) ?? 'failed' }\n      }\n      // The binding this attempt is judged on is the Relay the host itself states, read before any\n      // helper defaults an address in: a body that names no Relay, an empty or non-string one, or\n      // another address is not this attempt's verified identity.\n      const statedRelay = readText(readRecord(answer.value) ?? {}, 'relay')\n      if (statedRelay === undefined) return { ok: false, reason: 'failed' }\n      if (statedRelay !== relay) return { ok: false, reason: 'mismatch' }\n      // Only a verified identity is this attempt's success: one that leaves the owner unverified is\n      // not a sign-in this page may call done.\n      const status = readOwnerIdentity(answer.value, relay)\n      if (status.state !== 'verified') {\n        return { ok: false, reason: 'failed' }\n      }\n      return { ok: true, value: status }\n    },\n    async cancel(state) {\n      try {\n        await post(CANCEL_ROUTE, { state })\n      } catch (_cancelFailed) {\n        // A transaction left behind expires on its own; this page has nothing else to do about it.\n      }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "relay",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "(input: string, init?: RequestInit) => Promise<Response>",
+              "optional": false,
+              "variadic": false,
+              "default": "(input, init) => fetch(input, init)"
+            }
+          ],
+          "returnType": "OwnerLoginHost",
+          "body": "{\n  /** Post one same-origin call and read its JSON body, or undefined when it answered none. */\n  const post = async (path: string, body?: unknown): Promise<{ status: number; value: unknown }> => {\n    const response = await request(path, {\n      method: 'POST',\n      credentials: 'same-origin',\n      headers: { 'content-type': 'application/json', accept: 'application/json' },\n      ...(body === undefined ? {} : { body: JSON.stringify(body) }),\n    })\n    const value: unknown = await response.json().catch(() => undefined)\n    return { status: response.status, value }\n  }\n  return {\n    async start() {\n      let answer: { status: number; value: unknown }\n      try {\n        answer = await post(START_ROUTE)\n      } catch {\n        return { ok: false, reason: 'unavailable' }\n      }\n      const body = readRecord(answer.value)\n      if (body === undefined || answer.status !== 200) {\n        return { ok: false, reason: readOwnerLoginFailure(answer.value) ?? 'unavailable' }\n      }\n      const authorizeUrl = readLoginUrl(readText(body, 'authorizeUrl'))\n      const state = readText(body, 'state')\n      const messageOrigin = readText(body, 'messageOrigin')\n      const expiresAt = readText(body, 'expiresAt')\n      // A ticket this page cannot use is refused rather than half-open: no wildcard origin, no\n      // address that is not a sign-in, and no transaction without its state.\n      if (\n        authorizeUrl === undefined || state === undefined\n        || messageOrigin === undefined || messageOrigin === '*'\n      ) {\n        return { ok: false, reason: 'unavailable' }\n      }\n      return {\n        ok: true,\n        value: {\n          authorizeUrl,\n          state,\n          messageOrigin,\n          ...(expiresAt === undefined ? {} : { expiresAt }),\n        },\n      }\n    },\n    async redeem(code, state) {\n      let answer: { status: number; value: unknown }\n      try {\n        answer = await post(REDEEM_ROUTE, { code, state })\n      } catch {\n        return { ok: false, reason: 'unavailable' }\n      }\n      if (answer.status !== 200) {\n        return { ok: false, reason: readOwnerLoginFailure(answer.value) ?? 'failed' }\n      }\n      // The binding this attempt is judged on is the Relay the host itself states, read before any\n      // helper defaults an address in: a body that names no Relay, an empty or non-string one, or\n      // another address is not this attempt's verified identity.\n      const statedRelay = readText(readRecord(answer.value) ?? {}, 'relay')\n      if (statedRelay === undefined) return { ok: false, reason: 'failed' }\n      if (statedRelay !== relay) return { ok: false, reason: 'mismatch' }\n      // Only a verified identity is this attempt's success: one that leaves the owner unverified is\n      // not a sign-in this page may call done.\n      const status = readOwnerIdentity(answer.value, relay)\n      if (status.state !== 'verified') {\n        return { ok: false, reason: 'failed' }\n      }\n      return { ok: true, value: status }\n    },\n    async cancel(state) {\n      try {\n        await post(CANCEL_ROUTE, { state })\n      } catch (_cancelFailed) {\n        // A transaction left behind expires on its own; this page has nothing else to do about it.\n      }\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "beginOwnerLogin",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function beginOwnerLogin(options: {\n  readonly host: OwnerLoginHost\n  readonly page: OwnerLoginPage\n  readonly report: (phase: OwnerLoginPhase, failure?: OwnerLoginFailure) => void\n  readonly now?: () => number\n}): { cancel(): void } {\n  const { host, page, report } = options\n  const now = options.now ?? (() => Date.now())\n  let ticket: OwnerLoginTicket | undefined\n  let stopWaiting: (() => void) | undefined\n  let done = false\n  /** Drop one transaction on the host, best-effort: an attempt that ended leaves nothing redeemable. */\n  const drop = (state: string | undefined): void => {\n    if (state !== undefined) void host.cancel(state)\n  }\n  const finish = (phase: OwnerLoginPhase, failure?: OwnerLoginFailure): void => {\n    if (done) return\n    done = true\n    stopWaiting?.()\n    report(phase, failure)\n  }\n  const popup = page.open('', 'liveshare-owner-login', 'popup=yes,width=520,height=720')\n  if (popup === null) {\n    // Nothing was started, so there is no transaction to drop; the owner may try again.\n    report('failed', 'blocked')\n    return { cancel() {} }\n  }\n  const close = (): void => {\n    try {\n      popup.close()\n    } catch (_windowGone) {\n      // A window already gone needs no closing.\n    }\n  }\n  report('opening')\n  void host.start().then((started) => {\n    if (!started.ok) {\n      close()\n      finish('failed', started.reason)\n      return\n    }\n    if (done) {\n      // The attempt was cancelled while the host was minting: the ticket that arrived late is dropped\n      // here rather than left redeemable by whoever holds its state.\n      drop(started.value.state)\n      return\n    }\n    if (popup.closed) {\n      drop(started.value.state)\n      finish('failed', 'cancelled')\n      return\n    }\n    const minted = started.value\n    ticket = minted\n    // The reserved window navigates to the sign-in the host named; this page never builds that address.\n    try {\n      popup.location.href = minted.authorizeUrl\n    } catch {\n      // A window this page cannot navigate is a window no code can arrive in: a dead end like a\n      // refused popup, and the owner may try again. The transaction it was minted for is dropped and\n      // the window is closed, so a ticket nobody can complete is not left redeemable behind it.\n      drop(minted.state)\n      close()\n      finish('failed', 'blocked')\n      return\n    }\n    report('waiting')\n    const deadline = minted.expiresAt === undefined ? Number.NaN : Date.parse(minted.expiresAt)\n    const onMessage = (event: MessageEvent): void => {\n      const code = readOwnerLoginCode(event, {\n        origin: minted.messageOrigin,\n        source: popup,\n        state: minted.state,\n      })\n      if (code === undefined) return\n      stopWaiting?.()\n      stopWaiting = undefined\n      // The sign-in page closes on this acknowledgement instead of navigating the opener away.\n      try {\n        popup.postMessage({ type: OWNER_LOGIN_ACK_TYPE, state: code.state }, minted.messageOrigin)\n      } catch (_windowUnreachable) {\n        // A window that cannot be answered closes itself; the host still redeems this code.\n      }\n      report('verifying')\n      void host.redeem(code.code, code.state).then((redeemed) => {\n        // A redemption counts as this page's sign-in only when the host read a verified identity back:\n        // an answer that leaves the owner unverified is not a success, whatever carried it here.\n        if (redeemed.ok && redeemed.value.state === 'verified') {\n          finish('verified')\n          return\n        }\n        finish('failed', redeemed.ok ? 'failed' : redeemed.reason)\n      })\n    }\n    page.addEventListener('message', onMessage)\n    const timer = page.setInterval(() => {\n      if (Number.isFinite(deadline) && now() >= deadline) {\n        drop(minted.state)\n        finish('failed', 'expired')\n        return\n      }\n      if (popup.closed) {\n        drop(minted.state)\n        finish('failed', 'cancelled')\n      }\n    }, 500)\n    stopWaiting = () => {\n      page.removeEventListener('message', onMessage)\n      page.clearInterval(timer)\n    }\n  })\n  return {\n    cancel() {\n      if (done) return\n      finish('failed', 'cancelled')\n      close()\n      drop(ticket?.state)\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "{\n  readonly host: OwnerLoginHost\n  readonly page: OwnerLoginPage\n  readonly report: (phase: OwnerLoginPhase, failure?: OwnerLoginFailure) => void\n  readonly now?: () => number\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ cancel(): void }",
+          "body": "{\n  const { host, page, report } = options\n  const now = options.now ?? (() => Date.now())\n  let ticket: OwnerLoginTicket | undefined\n  let stopWaiting: (() => void) | undefined\n  let done = false\n  /** Drop one transaction on the host, best-effort: an attempt that ended leaves nothing redeemable. */\n  const drop = (state: string | undefined): void => {\n    if (state !== undefined) void host.cancel(state)\n  }\n  const finish = (phase: OwnerLoginPhase, failure?: OwnerLoginFailure): void => {\n    if (done) return\n    done = true\n    stopWaiting?.()\n    report(phase, failure)\n  }\n  const popup = page.open('', 'liveshare-owner-login', 'popup=yes,width=520,height=720')\n  if (popup === null) {\n    // Nothing was started, so there is no transaction to drop; the owner may try again.\n    report('failed', 'blocked')\n    return { cancel() {} }\n  }\n  const close = (): void => {\n    try {\n      popup.close()\n    } catch (_windowGone) {\n      // A window already gone needs no closing.\n    }\n  }\n  report('opening')\n  void host.start().then((started) => {\n    if (!started.ok) {\n      close()\n      finish('failed', started.reason)\n      return\n    }\n    if (done) {\n      // The attempt was cancelled while the host was minting: the ticket that arrived late is dropped\n      // here rather than left redeemable by whoever holds its state.\n      drop(started.value.state)\n      return\n    }\n    if (popup.closed) {\n      drop(started.value.state)\n      finish('failed', 'cancelled')\n      return\n    }\n    const minted = started.value\n    ticket = minted\n    // The reserved window navigates to the sign-in the host named; this page never builds that address.\n    try {\n      popup.location.href = minted.authorizeUrl\n    } catch {\n      // A window this page cannot navigate is a window no code can arrive in: a dead end like a\n      // refused popup, and the owner may try again. The transaction it was minted for is dropped and\n      // the window is closed, so a ticket nobody can complete is not left redeemable behind it.\n      drop(minted.state)\n      close()\n      finish('failed', 'blocked')\n      return\n    }\n    report('waiting')\n    const deadline = minted.expiresAt === undefined ? Number.NaN : Date.parse(minted.expiresAt)\n    const onMessage = (event: MessageEvent): void => {\n      const code = readOwnerLoginCode(event, {\n        origin: minted.messageOrigin,\n        source: popup,\n        state: minted.state,\n      })\n      if (code === undefined) return\n      stopWaiting?.()\n      stopWaiting = undefined\n      // The sign-in page closes on this acknowledgement instead of navigating the opener away.\n      try {\n        popup.postMessage({ type: OWNER_LOGIN_ACK_TYPE, state: code.state }, minted.messageOrigin)\n      } catch (_windowUnreachable) {\n        // A window that cannot be answered closes itself; the host still redeems this code.\n      }\n      report('verifying')\n      void host.redeem(code.code, code.state).then((redeemed) => {\n        // A redemption counts as this page's sign-in only when the host read a verified identity back:\n        // an answer that leaves the owner unverified is not a success, whatever carried it here.\n        if (redeemed.ok && redeemed.value.state === 'verified') {\n          finish('verified')\n          return\n        }\n        finish('failed', redeemed.ok ? 'failed' : redeemed.reason)\n      })\n    }\n    page.addEventListener('message', onMessage)\n    const timer = page.setInterval(() => {\n      if (Number.isFinite(deadline) && now() >= deadline) {\n        drop(minted.state)\n        finish('failed', 'expired')\n        return\n      }\n      if (popup.closed) {\n        drop(minted.state)\n        finish('failed', 'cancelled')\n      }\n    }, 500)\n    stopWaiting = () => {\n      page.removeEventListener('message', onMessage)\n      page.clearInterval(timer)\n    }\n  })\n  return {\n    cancel() {\n      if (done) return\n      finish('failed', 'cancelled')\n      close()\n      drop(ticket?.state)\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/experimental/liveshare/src/client/share-relay-address.ts",
+      "bytes": 15666,
+      "lines": 370,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NS",
+                "local": "NS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./owner-shares.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OwnerShares",
+                "local": "OwnerShares"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "RelayConnectivity",
+        "RelayPermission",
+        "RelaySaveIdentity",
+        "ShareRelayAddressOptions",
+        "ShareRelayAddress",
+        "useShareRelayAddress"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RelayState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RelayState {\n  readonly override?: string\n  readonly effective?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "override",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "effective",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RelayConnectivity",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RelayConnectivity = 'idle' | 'testing' | 'ok' | 'unreachable'",
+          "aliasType": "'idle' | 'testing' | 'ok' | 'unreachable'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RelayPermission",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RelayPermission = 'idle' | 'checking' | 'ok' | 'blocked' | 'warn'",
+          "aliasType": "'idle' | 'checking' | 'ok' | 'blocked' | 'warn'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RelaySaveIdentity",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RelaySaveIdentity {\n  /** Whether the host reported a verified identity for the address in force. */\n  readonly verified: boolean\n  /** Re-read the identity status for the address the save put in force. */\n  readonly refresh: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "verified",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "refresh",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShareRelayAddressOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShareRelayAddressOptions {\n  /** Owner share management the dialog addresses. */\n  readonly shares: OwnerShares\n  /** Session whose publish permission the permission step checks. */\n  readonly sessionId: SessionId\n  /** Address the mounted share host reported as saved; empty while none is saved. */\n  readonly defaultRelay: string\n  /** Localized copy. */\n  readonly t: PropsLocale<typeof NS>['t']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "shares",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "OwnerShares",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "defaultRelay",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PropsLocale<typeof NS>['t']",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ShareRelayAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ShareRelayAddress {\n  /** Address the owner is editing. */\n  readonly draft: string\n  /** Whether a save is in flight. */\n  readonly busy: boolean\n  /** Why the last save did not land, already localized. */\n  readonly error: string\n  /** What the last save put in force, already localized. */\n  readonly notice: string\n  /** Set when a save replaced an address that already held a verified identity. */\n  readonly reverify: boolean\n  /** Address the host itself named as in force, before the header action's earlier probe. */\n  readonly effectiveRelay: string | undefined\n  /** Whether the host's own read named the address in force. */\n  readonly named: boolean\n  /** Address this dialog presents as in force. */\n  readonly effective: string\n  /** What the connectivity step has established for that address. */\n  readonly connectivity: RelayConnectivity\n  /** The Host's own connectivity text, printed unchanged when it stated one. */\n  readonly connectivityError: string\n  /** What the permission step has established for that address. */\n  readonly permission: RelayPermission\n  /** The Host's own permission text, printed unchanged when it stated one. */\n  readonly permissionError: string\n  /** Whether either step's check is in flight. */\n  readonly testing: boolean\n  /** Whether the permission step is settled enough to create. */\n  readonly permissionPassed: boolean\n  /**\n   * Whether the field holds an address of the owner's own that is not the one in force.\n   *\n   * A typed address equal to the one in force is not a change, whatever its source; an empty field\n   * is not a change either, because it is the state before any host answer.\n   * @returns True only when saving is what puts the field's address in force.\n   */\n  readonly draftUnsaved: () => boolean\n  /** Record an edit to the address field, which the host's own answer must no longer replace. */\n  readonly editDraft: (value: string) => void\n  /** Clear or set the note that a saved address needs verifying again. */\n  readonly setReverify: (value: boolean) => void\n  /** Clear the permission result that belonged to a credential a sign-in replaced. */\n  readonly resetPermission: () => void\n  /**\n   * Ask whether the address in force answers at all.\n   *\n   * This step presents no credential: a server that refuses an anonymous request has still answered,\n   * so only a transport failure makes the address unreachable.\n   * @returns True when the address answered.\n   */\n  readonly testConnectivity: () => Promise<boolean>\n  /**\n   * Ask whether this host may publish a share at the address in force.\n   *\n   * The Host decides the severity: a refusal blocks creation until the owner verifies again, while a\n   * failure the Relay did not decide keeps the gateway's retry and only warns.\n   * @returns True when creation may proceed.\n   */\n  readonly testPermission: () => Promise<boolean>\n  /**\n   * Save the address the owner typed and read the host's answer back.\n   * @param relayUrl - Address to put in force.\n   * @param identity - Whether the owner was verified at the previous address, and how to re-read it.\n   */\n  readonly save: (relayUrl: string, identity: RelaySaveIdentity) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "draft",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "busy",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "notice",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reverify",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "effectiveRelay",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "named",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "effective",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "connectivity",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "RelayConnectivity",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "connectivityError",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "permission",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "RelayPermission",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "permissionError",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "testing",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "permissionPassed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "draftUnsaved",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "editDraft",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(value: string) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "setReverify",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(value: boolean) => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "resetPermission",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "testConnectivity",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => Promise<boolean>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "testPermission",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => Promise<boolean>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "save",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(relayUrl: string, identity: RelaySaveIdentity) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "useShareRelayAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function useShareRelayAddress(options: ShareRelayAddressOptions): ShareRelayAddress {\n  const { shares, sessionId, defaultRelay, t } = options\n  const [relayState, setRelayState] = useState<RelayState>()\n  const [relayDraft, setRelayDraft] = useState(defaultRelay)\n  /** Whether the owner has typed in the address field, so the host's own answer must not replace it. */\n  const relayEdited = useRef(false)\n  const [relayBusy, setRelayBusy] = useState(false)\n  const [relayError, setRelayError] = useState('')\n  const [relayNotice, setRelayNotice] = useState('')\n  /** Set when a save replaced an address that already held a verified identity, so the owner knows. */\n  const [relayReverify, setRelayReverify] = useState(false)\n  const [connectivity, setConnectivity] = useState<RelayConnectivity>('idle')\n  const [connectivityError, setConnectivityError] = useState('')\n  const [permission, setPermission] = useState<RelayPermission>('idle')\n  const [permissionError, setPermissionError] = useState('')\n  /** Address the connectivity step has already been started for, so one address is asked once. */\n  const checkedAddress = useRef<string>()\n\n  useEffect(() => {\n    let cancelled = false\n    const load = async (): Promise<void> => {\n      let current\n      try {\n        current = await shares.relay()\n      } catch (_readFailed) {\n        // Keep the host-provided default when the read fails.\n        return\n      }\n      if (cancelled || !current.ok) return\n      setRelayState({\n        ...(current.value.override === undefined ? {} : { override: current.value.override }),\n        ...(current.value.effective === undefined ? {} : { effective: current.value.effective }),\n      })\n    }\n    void load()\n    return () => { cancelled = true }\n  }, [shares])\n\n  // The owner host verifies and holds the credential; this read only states what it reported for the\n  // Relay address in force, so switching that address re-reads instead of reusing the old status.\n  const effectiveRelay = relayState?.effective\n  /**\n   * Whether the host's own read named the address in force.\n   *\n   * The prop only prefills the field from the header action's earlier probe: an address this dialog\n   * has not heard its own host name is not one it may sign in at or claim as in force.\n   */\n  const relayNamed = effectiveRelay !== undefined && effectiveRelay !== ''\n  /** The address this dialog presents as in force, before the Host's own read lands. */\n  const effective = effectiveRelay ?? defaultRelay\n  // The host names the address in force after this dialog is already open — the read above, or the\n  // header action's earlier probe — so an untouched field follows it. An empty field is the state before\n  // any answer, not an address the owner typed, and it must not read as a change still to be saved.\n  useEffect(() => {\n    if (relayEdited.current || effective === '') return\n    setRelayDraft(current => current === effective ? current : effective)\n  }, [effective])\n\n  /**\n   * Ask whether the address in force answers at all.\n   * @returns True when the address answered.\n   */\n  const testConnectivity = async (): Promise<boolean> => {\n    // Nothing is in force to ask about until the host names an address, and a failure this page never\n    // probed for is not a fact about the Relay: the step stays with the address until one is named.\n    if (effective === '') {\n      setConnectivity('idle')\n      setConnectivityError('')\n      return false\n    }\n    setConnectivity('testing')\n    setConnectivityError('')\n    try {\n      const probe = await shares.testRelay()\n      if (!probe.ok) {\n        setConnectivity('unreachable')\n        setConnectivityError(t('dialog.hostUnavailable'))\n        return false\n      }\n      const detail = probe.value.error ?? ''\n      if (probe.value.ok || probe.value.httpReachable) {\n        setConnectivity('ok')\n        return true\n      }\n      setConnectivity('unreachable')\n      setConnectivityError(detail === '' ? t('dialog.testFail') : detail)\n      return false\n    } catch {\n      setConnectivity('unreachable')\n      setConnectivityError(t('dialog.hostUnavailable'))\n      return false\n    }\n  }\n\n  /**\n   * Ask whether this host may publish a share at the address in force.\n   * @returns True when creation may proceed.\n   */\n  const testPermission = async (): Promise<boolean> => {\n    setPermission('checking')\n    setPermissionError('')\n    try {\n      const probe = await shares.testPublish({ sessionId })\n      if (!probe.ok) {\n        // This page could not reach its own Host, which decided nothing about the Relay, so the failure\n        // stays transient rather than being reported as a refusal.\n        setPermission('warn')\n        setPermissionError(t('dialog.hostUnavailable'))\n        return true\n      }\n      const detail = probe.value.error ?? ''\n      if (probe.value.ok) {\n        setPermission('ok')\n        return true\n      }\n      if (probe.value.blocking) {\n        setPermission('blocked')\n        setPermissionError(detail === '' ? t('dialog.permissionFailed') : detail)\n        return false\n      }\n      setPermission('warn')\n      setPermissionError(detail === '' ? t('dialog.testWarn') : detail)\n      return true\n    } catch {\n      // This page could not reach its own Host, which decided nothing about the Relay, so the failure\n      // stays transient rather than being reported as a refusal.\n      setPermission('warn')\n      setPermissionError(t('dialog.hostUnavailable'))\n      return true\n    }\n  }\n\n  /**\n   * Save the address the owner typed and read the host's answer back.\n   * @param relayUrl - Address to put in force.\n   * @param identity - Whether the owner was verified at the previous address, and how to re-read it.\n   */\n  const save = async (relayUrl: string, identity: RelaySaveIdentity): Promise<void> => {\n    /* v8 ignore next -- the address field and its Save control are disabled while a save is in flight. */\n    if (relayBusy) return\n    const value = relayUrl.trim()\n    if (!/^https?:\\/\\/\\S+$/u.test(value)) {\n      setRelayError(t('dialog.relayInvalid'))\n      return\n    }\n    const previous = effective\n    setRelayBusy(true)\n    setRelayError('')\n    setRelayNotice('')\n    try {\n      const saved = await shares.setRelay({ relayUrl: value })\n      if (!saved.ok) {\n        setRelayError(saved.error.code === 'liveshareShares/invalid-relay-url'\n          ? t('dialog.relayInvalid')\n          : t('dialog.hostUnavailable'))\n        return\n      }\n      // The saved value is the address in force; a Host that answers without one still leaves the\n      // address the owner saved as the draft, because that is what it just accepted.\n      const savedAddress = saved.value.effective ?? value\n      setRelayState({\n        ...(saved.value.override === undefined ? {} : { override: saved.value.override }),\n        effective: savedAddress,\n      })\n      setRelayDraft(savedAddress)\n      relayEdited.current = false\n      setRelayNotice(t('dialog.relaySaved'))\n      // Every result on hand describes the address that was in force; the saved one starts its own\n      // connectivity and permission checks instead of inheriting another address's answer.\n      checkedAddress.current = savedAddress\n      setConnectivity('idle')\n      setConnectivityError('')\n      setPermission('idle')\n      setPermissionError('')\n      // A credential is bound to the address that issued it, so saving a different address means the\n      // owner verifies again there; saying so before the read lands keeps the step honest.\n      setRelayReverify(savedAddress !== previous && identity.verified)\n      // The identity read is keyed on the address in force, and asking again here makes the new\n      // address's status land with the save instead of after the next unrelated focus.\n      identity.refresh()\n      await testConnectivity()\n    } catch {\n      setRelayError(t('dialog.hostUnavailable'))\n    } finally {\n      setRelayBusy(false)\n    }\n  }\n\n  /** Whether the field holds an address of the owner's own that is not the one in force. */\n  const draftUnsaved = (): boolean => relayDraft.trim() !== '' && relayDraft.trim() !== effective\n\n  // Connectivity is the step right after the address, so the address in force is asked once as soon as\n  // the host names it. An address the owner typed but has not saved is not asked about: this host would\n  // probe its own, not the draft. The host naming an address equal to the field's prefill changes no\n  // value here, so the naming itself is a dependency.\n  useEffect(() => {\n    if (!relayNamed || draftUnsaved() || checkedAddress.current === effective) return\n    checkedAddress.current = effective\n    void testConnectivity()\n  }, [effective, relayDraft, relayNamed])\n\n  /** Record an edit to the address field, which the host's own answer must no longer replace. */\n  const editDraft = (value: string): void => {\n    relayEdited.current = true\n    setRelayDraft(value)\n    setRelayError('')\n    setRelayNotice('')\n    setRelayReverify(false)\n  }\n\n  /** Clear the permission result that belonged to a credential a sign-in replaced. */\n  const resetPermission = (): void => {\n    setPermission('idle')\n    setPermissionError('')\n  }\n\n  return {\n    draft: relayDraft,\n    busy: relayBusy,\n    error: relayError,\n    notice: relayNotice,\n    reverify: relayReverify,\n    effectiveRelay,\n    named: relayNamed,\n    effective,\n    connectivity,\n    connectivityError,\n    permission,\n    permissionError,\n    testing: connectivity === 'testing' || permission === 'checking',\n    permissionPassed: permission === 'ok' || permission === 'warn',\n    draftUnsaved,\n    editDraft,\n    setReverify: setRelayReverify,\n    resetPermission,\n    testConnectivity,\n    testPermission,\n    save,\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ShareRelayAddressOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ShareRelayAddress",
+          "body": "{\n  const { shares, sessionId, defaultRelay, t } = options\n  const [relayState, setRelayState] = useState<RelayState>()\n  const [relayDraft, setRelayDraft] = useState(defaultRelay)\n  /** Whether the owner has typed in the address field, so the host's own answer must not replace it. */\n  const relayEdited = useRef(false)\n  const [relayBusy, setRelayBusy] = useState(false)\n  const [relayError, setRelayError] = useState('')\n  const [relayNotice, setRelayNotice] = useState('')\n  /** Set when a save replaced an address that already held a verified identity, so the owner knows. */\n  const [relayReverify, setRelayReverify] = useState(false)\n  const [connectivity, setConnectivity] = useState<RelayConnectivity>('idle')\n  const [connectivityError, setConnectivityError] = useState('')\n  const [permission, setPermission] = useState<RelayPermission>('idle')\n  const [permissionError, setPermissionError] = useState('')\n  /** Address the connectivity step has already been started for, so one address is asked once. */\n  const checkedAddress = useRef<string>()\n\n  useEffect(() => {\n    let cancelled = false\n    const load = async (): Promise<void> => {\n      let current\n      try {\n        current = await shares.relay()\n      } catch (_readFailed) {\n        // Keep the host-provided default when the read fails.\n        return\n      }\n      if (cancelled || !current.ok) return\n      setRelayState({\n        ...(current.value.override === undefined ? {} : { override: current.value.override }),\n        ...(current.value.effective === undefined ? {} : { effective: current.value.effective }),\n      })\n    }\n    void load()\n    return () => { cancelled = true }\n  }, [shares])\n\n  // The owner host verifies and holds the credential; this read only states what it reported for the\n  // Relay address in force, so switching that address re-reads instead of reusing the old status.\n  const effectiveRelay = relayState?.effective\n  /**\n   * Whether the host's own read named the address in force.\n   *\n   * The prop only prefills the field from the header action's earlier probe: an address this dialog\n   * has not heard its own host name is not one it may sign in at or claim as in force.\n   */\n  const relayNamed = effectiveRelay !== undefined && effectiveRelay !== ''\n  /** The address this dialog presents as in force, before the Host's own read lands. */\n  const effective = effectiveRelay ?? defaultRelay\n  // The host names the address in force after this dialog is already open — the read above, or the\n  // header action's earlier probe — so an untouched field follows it. An empty field is the state before\n  // any answer, not an address the owner typed, and it must not read as a change still to be saved.\n  useEffect(() => {\n    if (relayEdited.current || effective === '') return\n    setRelayDraft(current => current === effective ? current : effective)\n  }, [effective])\n\n  /**\n   * Ask whether the address in force answers at all.\n   * @returns True when the address answered.\n   */\n  const testConnectivity = async (): Promise<boolean> => {\n    // Nothing is in force to ask about until the host names an address, and a failure this page never\n    // probed for is not a fact about the Relay: the step stays with the address until one is named.\n    if (effective === '') {\n      setConnectivity('idle')\n      setConnectivityError('')\n      return false\n    }\n    setConnectivity('testing')\n    setConnectivityError('')\n    try {\n      const probe = await shares.testRelay()\n      if (!probe.ok) {\n        setConnectivity('unreachable')\n        setConnectivityError(t('dialog.hostUnavailable'))\n        return false\n      }\n      const detail = probe.value.error ?? ''\n      if (probe.value.ok || probe.value.httpReachable) {\n        setConnectivity('ok')\n        return true\n      }\n      setConnectivity('unreachable')\n      setConnectivityError(detail === '' ? t('dialog.testFail') : detail)\n      return false\n    } catch {\n      setConnectivity('unreachable')\n      setConnectivityError(t('dialog.hostUnavailable'))\n      return false\n    }\n  }\n\n  /**\n   * Ask whether this host may publish a share at the address in force.\n   * @returns True when creation may proceed.\n   */\n  const testPermission = async (): Promise<boolean> => {\n    setPermission('checking')\n    setPermissionError('')\n    try {\n      const probe = await shares.testPublish({ sessionId })\n      if (!probe.ok) {\n        // This page could not reach its own Host, which decided nothing about the Relay, so the failure\n        // stays transient rather than being reported as a refusal.\n        setPermission('warn')\n        setPermissionError(t('dialog.hostUnavailable'))\n        return true\n      }\n      const detail = probe.value.error ?? ''\n      if (probe.value.ok) {\n        setPermission('ok')\n        return true\n      }\n      if (probe.value.blocking) {\n        setPermission('blocked')\n        setPermissionError(detail === '' ? t('dialog.permissionFailed') : detail)\n        return false\n      }\n      setPermission('warn')\n      setPermissionError(detail === '' ? t('dialog.testWarn') : detail)\n      return true\n    } catch {\n      // This page could not reach its own Host, which decided nothing about the Relay, so the failure\n      // stays transient rather than being reported as a refusal.\n      setPermission('warn')\n      setPermissionError(t('dialog.hostUnavailable'))\n      return true\n    }\n  }\n\n  /**\n   * Save the address the owner typed and read the host's answer back.\n   * @param relayUrl - Address to put in force.\n   * @param identity - Whether the owner was verified at the previous address, and how to re-read it.\n   */\n  const save = async (relayUrl: string, identity: RelaySaveIdentity): Promise<void> => {\n    /* v8 ignore next -- the address field and its Save control are disabled while a save is in flight. */\n    if (relayBusy) return\n    const value = relayUrl.trim()\n    if (!/^https?:\\/\\/\\S+$/u.test(value)) {\n      setRelayError(t('dialog.relayInvalid'))\n      return\n    }\n    const previous = effective\n    setRelayBusy(true)\n    setRelayError('')\n    setRelayNotice('')\n    try {\n      const saved = await shares.setRelay({ relayUrl: value })\n      if (!saved.ok) {\n        setRelayError(saved.error.code === 'liveshareShares/invalid-relay-url'\n          ? t('dialog.relayInvalid')\n          : t('dialog.hostUnavailable'))\n        return\n      }\n      // The saved value is the address in force; a Host that answers without one still leaves the\n      // address the owner saved as the draft, because that is what it just accepted.\n      const savedAddress = saved.value.effective ?? value\n      setRelayState({\n        ...(saved.value.override === undefined ? {} : { override: saved.value.override }),\n        effective: savedAddress,\n      })\n      setRelayDraft(savedAddress)\n      relayEdited.current = false\n      setRelayNotice(t('dialog.relaySaved'))\n      // Every result on hand describes the address that was in force; the saved one starts its own\n      // connectivity and permission checks instead of inheriting another address's answer.\n      checkedAddress.current = savedAddress\n      setConnectivity('idle')\n      setConnectivityError('')\n      setPermission('idle')\n      setPermissionError('')\n      // A credential is bound to the address that issued it, so saving a different address means the\n      // owner verifies again there; saying so before the read lands keeps the step honest.\n      setRelayReverify(savedAddress !== previous && identity.verified)\n      // The identity read is keyed on the address in force, and asking again here makes the new\n      // address's status land with the save instead of after the next unrelated focus.\n      identity.refresh()\n      await testConnectivity()\n    } catch {\n      setRelayError(t('dialog.hostUnavailable'))\n    } finally {\n      setRelayBusy(false)\n    }\n  }\n\n  /** Whether the field holds an address of the owner's own that is not the one in force. */\n  const draftUnsaved = (): boolean => relayDraft.trim() !== '' && relayDraft.trim() !== effective\n\n  // Connectivity is the step right after the address, so the address in force is asked once as soon as\n  // the host names it. An address the owner typed but has not saved is not asked about: this host would\n  // probe its own, not the draft. The host naming an address equal to the field's prefill changes no\n  // value here, so the naming itself is a dependency.\n  useEffect(() => {\n    if (!relayNamed || draftUnsaved() || checkedAddress.current === effective) return\n    checkedAddress.current = effective\n    void testConnectivity()\n  }, [effective, relayDraft, relayNamed])\n\n  /** Record an edit to the address field, which the host's own answer must no longer replace. */\n  const editDraft = (value: string): void => {\n    relayEdited.current = true\n    setRelayDraft(value)\n    setRelayError('')\n    setRelayNotice('')\n    setRelayReverify(false)\n  }\n\n  /** Clear the permission result that belonged to a credential a sign-in replaced. */\n  const resetPermission = (): void => {\n    setPermission('idle')\n    setPermissionError('')\n  }\n\n  return {\n    draft: relayDraft,\n    busy: relayBusy,\n    error: relayError,\n    notice: relayNotice,\n    reverify: relayReverify,\n    effectiveRelay,\n    named: relayNamed,\n    effective,\n    connectivity,\n    connectivityError,\n    permission,\n    permissionError,\n    testing: connectivity === 'testing' || permission === 'checking',\n    permissionPassed: permission === 'ok' || permission === 'warn',\n    draftUnsaved,\n    editDraft,\n    setReverify: setRelayReverify,\n    resetPermission,\n    testConnectivity,\n    testPermission,\n    save,\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
