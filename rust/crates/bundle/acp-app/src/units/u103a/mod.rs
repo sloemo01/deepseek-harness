@@ -1,4 +1,7 @@
-//! Embedded composition data for the shipped acp-app bundle.
+//! Embedded composition data and startup behavior for the shipped acp-app bundle.
+
+mod startup;
+pub use startup::*;
 
 pub const NAME: &str = "@deepseek-ai/dsh-acp-app";
 pub const PATCHES: &[(&str, &str)] = &[(

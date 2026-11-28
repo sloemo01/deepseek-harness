@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/bundle/acp-app/src/index.ts",
+      "lines": 49,
+      "bytes": 1573
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "acpCommand",
+    "apply"
+  ],
+  "jsxRoots": 0
+}
