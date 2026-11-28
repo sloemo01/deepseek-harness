@@ -2,11 +2,12 @@
 //!
 //! The adapter preserves the oracle's object-identity contract: one live
 //! registry entry yields one `Arc<Agent>`, and this module's cache yields one
-//! `Arc<LiveAgentFacade>` for that exact allocation. Creation and resume use
-//! `LiveAgentRegistry::activate` only after a `LiveSession` has already been
-//! materialized. Durable persistence load, write leases, cross-process
-//! ownership, projection-registry computation, and Cordis scoped-world setup
-//! are not simulated here; they remain explicit neighboring-lane gaps.
+//! `Arc<LiveAgentFacade>` for that exact allocation. Persistence-backed Hosts
+//! construct, observe, repair, and resume durable Sessions through
+//! [`SessionPersistenceRuntime`]; the legacy in-memory constructor remains for
+//! tests and embeddings that deliberately materialize Sessions elsewhere.
+//! Projection-registry computation and Cordis scoped-world setup remain
+//! explicit neighboring-lane gaps.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -27,6 +28,9 @@ use dsh_core_session::units::u023a::{LiveSession, SessionStore};
 use dsh_fs_fs::FileSystem;
 use dsh_prelude::async_trait;
 use dsh_prelude::serde_json::{Value, json};
+use dsh_session_session_persistence::{
+    ParentForkSource, SessionInspection, SessionPersistenceRuntime, SessionPersistenceRuntimeError,
+};
 use dsh_session_session_projection::units::u038a::{
     ProjectionEvent, ProjectionRegistry, SessionView,
 };
@@ -337,8 +341,14 @@ pub trait MaterializedSessionProvider: Send + Sync {
     fn materialized_session(&self, session_id: &CoreSessionId) -> Option<LiveSession>;
 }
 
+impl MaterializedSessionProvider for SessionPersistenceRuntime {
+    fn materialized_session(&self, session_id: &CoreSessionId) -> Option<LiveSession> {
+        SessionPersistenceRuntime::materialized_session(self, session_id)
+    }
+}
+
 /// Process-local materialized-session index used by composition tests and by
-/// integrators that materialize sessions outside the missing persistence lane.
+/// integrators that deliberately materialize sessions outside persistence.
 #[derive(Default)]
 pub struct MaterializedSessionMap {
     sessions: RwLock<HashMap<CoreSessionId, LiveSession>>,
@@ -573,6 +583,50 @@ impl SessionView for LiveSessionProjectionView {
     }
 }
 
+fn observation_from_events(
+    header: &CoreSessionHeader,
+    events: &[EventEnvelope],
+    inherited_event_count: SessionLogOffset,
+    source: crate::units::u002::agent::ObservationSource,
+) -> Result<SessionObservation, ObserveFailure> {
+    let wire_events = events.iter().map(core_event_to_wire).collect::<Vec<_>>();
+    let cursor = events
+        .last()
+        .map(|event| event.seq.get() as i64)
+        .unwrap_or(-1);
+    let projections =
+        projection_baseline(header, events, cursor).map_err(ObserveFailure::Internal)?;
+    let persisted_event_count = match source {
+        crate::units::u002::agent::ObservationSource::Live => None,
+        crate::units::u002::agent::ObservationSource::Cold => Some(events.len()),
+    };
+    Ok(SessionObservation {
+        header: core_header_to_wire(header),
+        events: wire_events,
+        cursor,
+        inherited_event_count: inherited_event_count.get() as usize,
+        persisted_event_count,
+        projections: Some(projections),
+        source,
+    })
+}
+
+fn persistence_activation_error(
+    session_id: &str,
+    error: SessionPersistenceRuntimeError,
+) -> AgentServiceFailure {
+    match error {
+        SessionPersistenceRuntimeError::AlreadyOwned(_) => writer_held(session_id),
+        SessionPersistenceRuntimeError::NotFound(_) => {
+            AgentServiceFailure::NotFound(format!("session \"{session_id}\" not found"))
+        }
+        SessionPersistenceRuntimeError::AlreadyExists(_) => {
+            AgentServiceFailure::Internal(format!("session \"{session_id}\" already exists"))
+        }
+        other => AgentServiceFailure::Internal(other.to_string()),
+    }
+}
+
 /// Host adapter over the live Agent registry, a live Session store, and
 /// already-materialized cold Sessions.
 #[derive(Clone)]
@@ -587,6 +641,7 @@ pub struct LiveAgentHost {
     presets: Option<Arc<LiveAgentPresetRegistryFacade>>,
     projections: Option<ProjectionRegistry>,
     projection_observers: Arc<Mutex<HashMap<String, u64>>>,
+    persistence: Option<SessionPersistenceRuntime>,
 }
 
 impl LiveAgentHost {
@@ -603,6 +658,26 @@ impl LiveAgentHost {
             default_model,
             fs,
         )
+    }
+
+    /// Construct the production Host adapter over the durable persistence
+    /// lifecycle owner. The owner supplies the exact live Session store and
+    /// Agent registry, so creation, resume, disposal, flush, and facade object
+    /// identity share one ownership plane instead of parallel registries.
+    pub fn with_persistence_runtime(
+        runtime: SessionPersistenceRuntime,
+        default_model: Arc<dyn DefaultModelProvider>,
+        fs: Option<Arc<dyn FileSystem>>,
+    ) -> Self {
+        let mut host = Self::with_session_store(
+            runtime.agents(),
+            runtime.sessions(),
+            Arc::new(runtime.clone()),
+            default_model,
+            fs,
+        );
+        host.persistence = Some(runtime);
+        host
     }
 
     pub fn with_session_store(
@@ -638,6 +713,7 @@ impl LiveAgentHost {
             presets: None,
             projections: None,
             projection_observers,
+            persistence: None,
         }
     }
 
@@ -781,42 +857,45 @@ impl LiveAgentHost {
     ) -> Result<SessionObservation, ObserveFailure> {
         let header = session.header();
         let events = session.events();
-        let wire_events = events.iter().map(core_event_to_wire).collect::<Vec<_>>();
-        let cursor = events
-            .last()
-            .map(|event| event.seq.get() as i64)
-            .unwrap_or(-1);
-        let projections = match &self.projections {
-            Some(registry) => {
-                let view = LiveSessionProjectionView::new(session.clone());
-                let snapshot = registry
-                    .snapshot(&view, None)
-                    .map_err(|error| ObserveFailure::Internal(error.to_string()))?;
-                crate::units::u002::wire::SessionProjectionBaseline {
+        if let Some(registry) = &self.projections {
+            let view = LiveSessionProjectionView::new(session.clone());
+            let snapshot = registry
+                .snapshot(&view, None)
+                .map_err(|error| ObserveFailure::Internal(error.to_string()))?;
+            let wire_events = events.iter().map(core_event_to_wire).collect::<Vec<_>>();
+            let cursor = events
+                .last()
+                .map(|event| event.seq.get() as i64)
+                .unwrap_or(-1);
+            let persisted_event_count = match source {
+                crate::units::u002::agent::ObservationSource::Live => None,
+                crate::units::u002::agent::ObservationSource::Cold => Some(events.len()),
+            };
+            return Ok(SessionObservation {
+                header: core_header_to_wire(&header),
+                events: wire_events,
+                cursor,
+                inherited_event_count: session.inherited_event_count().get() as usize,
+                persisted_event_count,
+                projections: Some(SessionProjectionBaseline {
                     as_of_seq: snapshot.as_of_seq,
-                    values: snapshot
-                        .values
-                        .into_iter()
-                        .collect::<crate::units::u002::wire::JsonMap>(),
-                }
-            }
-            None => {
-                projection_baseline(&header, &events, cursor).map_err(ObserveFailure::Internal)?
-            }
-        };
-        let persisted_event_count = match source {
-            crate::units::u002::agent::ObservationSource::Live => None,
-            crate::units::u002::agent::ObservationSource::Cold => Some(events.len()),
-        };
-        Ok(SessionObservation {
-            header: core_header_to_wire(&header),
-            events: wire_events,
-            cursor,
-            inherited_event_count: session.inherited_event_count().get() as usize,
-            persisted_event_count,
-            projections: Some(projections),
-            source,
-        })
+                    values: snapshot.values.into_iter().collect::<JsonMap>(),
+                }),
+                source,
+            });
+        }
+        observation_from_events(&header, &events, session.inherited_event_count(), source)
+    }
+
+    fn observe_inspection(
+        inspection: &SessionInspection,
+    ) -> Result<SessionObservation, ObserveFailure> {
+        observation_from_events(
+            &inspection.meta,
+            &inspection.events,
+            inspection.inherited_event_count,
+            crate::units::u002::agent::ObservationSource::Cold,
+        )
     }
 }
 
@@ -853,6 +932,15 @@ impl AgentHostFacade for LiveAgentHost {
                 agent.session(),
                 crate::units::u002::agent::ObservationSource::Live,
             );
+        }
+        if let Some(persistence) = &self.persistence {
+            return match persistence.inspect_session(&id).await {
+                Ok(inspection) => Self::observe_inspection(&inspection),
+                Err(SessionPersistenceRuntimeError::NotFound(_)) => Err(ObserveFailure::NotFound(
+                    format!("session \"{session_id}\" not found"),
+                )),
+                Err(error) => Err(ObserveFailure::Internal(error.to_string())),
+            };
         }
         let Some(session) = self.materialized.materialized_session(&id) else {
             return Err(ObserveFailure::NotFound(format!(
@@ -915,6 +1003,27 @@ impl AgentHostFacade for LiveAgentHost {
         };
         let events = prepare_constructor_seed(&header, seed_events, inherited)
             .map_err(AgentServiceFailure::Internal)?;
+        if let Some(persistence) = &self.persistence {
+            let parent_source = request
+                .parent_source
+                .as_ref()
+                .map(|(parent_id, end)| {
+                    Ok::<ParentForkSource, AgentServiceFailure>(ParentForkSource {
+                        session_id: CoreSessionId::from(parent_id.as_str()),
+                        end_seq: inherited_count(*end).map_err(AgentServiceFailure::Internal)?,
+                        events: events.clone(),
+                    })
+                })
+                .transpose()?;
+            let session = persistence
+                .create_session_with_seed(header, events, inherited, parent_source)
+                .await
+                .map_err(|error| persistence_activation_error(&request.session_id, error))?;
+            let agent = persistence
+                .activate_agent(session, options_from_model(&request.model))
+                .map_err(|error| persistence_activation_error(&request.session_id, error))?;
+            return Ok(self.facade_for(agent) as Arc<dyn AgentFacade>);
+        }
         let session = LiveSession::new(header, events)
             .map_err(|error| AgentServiceFailure::Internal(error.to_string()))?;
         let facade = self
@@ -934,6 +1043,13 @@ impl AgentHostFacade for LiveAgentHost {
         let id = CoreSessionId::from(request.session_id.as_str());
         if self.registry.get(&id).is_some() {
             return Err(writer_held(&request.session_id));
+        }
+        if let Some(persistence) = &self.persistence {
+            let agent = persistence
+                .resume_agent(&id, options_from_model(&request.model))
+                .await
+                .map_err(|error| persistence_activation_error(&request.session_id, error))?;
+            return Ok(self.facade_for(agent) as Arc<dyn AgentFacade>);
         }
         let Some(session) = self.materialized.materialized_session(&id) else {
             return Err(AgentServiceFailure::NotFound(format!(
@@ -1047,6 +1163,10 @@ mod tests {
         ApiSessionCreateRequest,
     };
     use dsh_core_session::units::u023a::{SessionEventInput, build_fork_seed_events};
+    use dsh_session_session_persistence::{SessionAccess, SessionPersistence};
+    use dsh_session_session_persistence_jsonl::JsonlCompression;
+    use dsh_session_session_persistence_jsonl::units::u020b::JsonlSessionPersistence;
+    use std::path::PathBuf;
 
     fn model() -> ModelSelection {
         ModelSelection {
@@ -1092,6 +1212,33 @@ mod tests {
             model: model(),
             is_seeded: false,
         }
+    }
+
+    fn tempdir(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "dsh-api-persistence-{name}-{}-{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        std::fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    fn persistence_harness(
+        root: &std::path::Path,
+    ) -> (
+        LiveAgentHost,
+        SessionPersistenceRuntime,
+        JsonlSessionPersistence,
+    ) {
+        let backend = JsonlSessionPersistence::open_root(root, JsonlCompression::None).unwrap();
+        let runtime = SessionPersistenceRuntime::new(Arc::new(backend.clone()));
+        let host = LiveAgentHost::with_persistence_runtime(
+            runtime.clone(),
+            Arc::new(StaticDefaultModel(model())),
+            None,
+        );
+        (host, runtime, backend)
     }
 
     #[tokio::test]
@@ -1281,6 +1428,135 @@ mod tests {
         assert_eq!(child.header().parent_session, None);
         assert!(child.header().is_seeded);
         assert_eq!(child.events()[inherited].event_type, "session/end-seed");
+    }
+
+    #[tokio::test]
+    async fn persistence_runtime_create_observe_resume_roundtrip_through_jsonl() {
+        let root = tempdir("roundtrip");
+        let (host, runtime, _) = persistence_harness(&root);
+        let created = host.create_agent(composition("durable")).await.unwrap();
+        for index in 0..70 {
+            created
+                .append_event(
+                    "agent-preset/selected",
+                    json!({ "agentPreset": format!("preset-{index}") }),
+                )
+                .await
+                .unwrap();
+        }
+        runtime.flush_all().await.unwrap();
+        runtime.close_all().await.unwrap();
+
+        let verify_backend =
+            JsonlSessionPersistence::open_root(&root, JsonlCompression::None).unwrap();
+        let reader = verify_backend
+            .open(&CoreSessionId::from("durable"), SessionAccess::Read)
+            .await
+            .unwrap();
+        assert_eq!(reader.read(0, None).await.unwrap().events.len(), 70);
+        reader.close().await.unwrap();
+
+        let verify_runtime = SessionPersistenceRuntime::new(Arc::new(verify_backend));
+        let verify_host = LiveAgentHost::with_persistence_runtime(
+            verify_runtime.clone(),
+            Arc::new(StaticDefaultModel(model())),
+            None,
+        );
+        let observation = verify_host.observe_session("durable").await.unwrap();
+        assert_eq!(
+            observation.source,
+            crate::units::u002::agent::ObservationSource::Cold
+        );
+        assert_eq!(observation.events.len(), 70);
+        assert_eq!(observation.persisted_event_count, Some(70));
+
+        let resumed = verify_host
+            .resume_agent(composition("durable"))
+            .await
+            .unwrap();
+        assert_eq!(resumed.events().len(), 70);
+        let live = AgentHostFacade::live_agent(&verify_host, "durable").unwrap();
+        assert!(Arc::ptr_eq(&resumed, &live));
+        verify_runtime.close_all().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn persistence_runtime_resume_repairs_interrupted_tail_before_activation() {
+        let root = tempdir("repair");
+        let (host, runtime, _) = persistence_harness(&root);
+        let created = host.create_agent(composition("interrupted")).await.unwrap();
+        created
+            .append_event("turn/start", json!({ "turn": 1 }))
+            .await
+            .unwrap();
+        runtime.flush_all().await.unwrap();
+        runtime.close_all().await.unwrap();
+
+        let verify_backend =
+            JsonlSessionPersistence::open_root(&root, JsonlCompression::None).unwrap();
+        let verify_runtime = SessionPersistenceRuntime::new(Arc::new(verify_backend));
+        let verify_host = LiveAgentHost::with_persistence_runtime(
+            verify_runtime.clone(),
+            Arc::new(StaticDefaultModel(model())),
+            None,
+        );
+        let observation = verify_host.observe_session("interrupted").await.unwrap();
+        assert_eq!(observation.events.len(), 1);
+
+        let resumed = verify_host
+            .resume_agent(composition("interrupted"))
+            .await
+            .unwrap();
+        let events = resumed.events();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[1].event_type, "turn/end");
+        assert_eq!(events[1].data["reason"]["kind"], "interrupted");
+        verify_runtime.close_all().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn persistence_runtime_seeded_create_stores_parent_source_through_jsonl() {
+        let root = tempdir("fork");
+        let (host, runtime, _) = persistence_harness(&root);
+        let parent_agent = host.create_agent(composition("parent")).await.unwrap();
+        parent_agent
+            .append_event("turn/start", json!({ "turn": 1 }))
+            .await
+            .unwrap();
+        parent_agent
+            .append_event(
+                "turn/end",
+                json!({ "turn": 1, "reason": { "kind": "completed" } }),
+            )
+            .await
+            .unwrap();
+        runtime.flush_all().await.unwrap();
+        let parent = runtime
+            .materialized_session(&CoreSessionId::from("parent"))
+            .unwrap();
+        let seed = build_fork_seed_events(&parent.events(), 1).unwrap();
+        let inherited = parent.events().len();
+        let mut request = composition("child");
+        request.seed_events = Some(seed.iter().map(core_event_to_wire).collect());
+        request.parent_source = Some(("parent".into(), inherited));
+        request.inherited_event_count = Some(inherited);
+        request.is_seeded = true;
+        let child = host.create_agent(request).await.unwrap();
+        assert_eq!(child.inherited_event_count(), inherited);
+        runtime.flush_all().await.unwrap();
+        runtime.close_all().await.unwrap();
+
+        let verify_backend =
+            JsonlSessionPersistence::open_root(&root, JsonlCompression::None).unwrap();
+        let reader = verify_backend
+            .open(&CoreSessionId::from("child"), SessionAccess::Read)
+            .await
+            .unwrap();
+        assert_eq!(reader.inherited_event_count().get() as usize, inherited);
+        let stored = reader.read(0, None).await.unwrap().events;
+        assert_eq!(stored.len(), seed.len());
+        assert_eq!(stored[inherited].kind, "session/end-seed");
+        reader.close().await.unwrap();
     }
 
     #[tokio::test]

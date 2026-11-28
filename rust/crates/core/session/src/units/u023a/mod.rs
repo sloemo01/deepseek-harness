@@ -511,6 +511,21 @@ impl LiveSession {
             .clone()
     }
 
+    /// Copy at most `limit` committed events starting at the zero-based event
+    /// offset. Consumers draining a live log use this suffix view so they do
+    /// not duplicate the complete history for every append batch.
+    pub fn events_from(&self, offset: usize, limit: usize) -> Vec<EventEnvelope> {
+        self.inner
+            .read()
+            .expect("session lock poisoned")
+            .events
+            .iter()
+            .skip(offset)
+            .take(limit)
+            .cloned()
+            .collect()
+    }
+
     pub fn inherited_event_count(&self) -> SessionLogOffset {
         let guard = self.inner.read().expect("session lock poisoned");
         find_inherited_event_count(&guard.events)

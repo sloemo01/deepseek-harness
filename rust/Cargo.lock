@@ -1927,17 +1927,22 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "chrono",
+ "dsh-api-gateway",
+ "dsh-cordis",
  "dsh-core",
  "dsh-core-agent",
  "dsh-core-agent-loop",
+ "dsh-core-scope",
  "dsh-core-session",
  "dsh-core-tools",
  "dsh-fs-fs",
  "dsh-llm-llm",
  "dsh-llm-token-meter",
  "dsh-prelude",
+ "dsh-preset-agent-preset-registry",
  "dsh-session-query-session-query",
  "dsh-session-session-persistence",
+ "dsh-session-session-persistence-jsonl",
  "dsh-session-session-projection",
  "futures",
  "serde",
@@ -2201,6 +2206,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "tokio",
  "url",
 ]
 
@@ -3552,6 +3558,8 @@ dependencies = [
 name = "dsh-core-system-prompt"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-scope",
  "dsh-prelude",
 ]
 
@@ -3629,6 +3637,9 @@ dependencies = [
 name = "dsh-deliverables-deliverable-file-references"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-scope",
+ "dsh-core-system-prompt",
  "dsh-prelude",
 ]
 
@@ -4983,6 +4994,7 @@ dependencies = [
  "async-trait",
  "base64 0.22.1",
  "dsh-cordis",
+ "dsh-credentials-authorization",
  "dsh-credentials-credentials",
  "dsh-llm-llm",
  "dsh-prelude",
@@ -5133,6 +5145,9 @@ dependencies = [
 name = "dsh-plan-plan-mode"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-core-scope",
+ "dsh-core-system-prompt",
  "dsh-prelude",
  "serde",
  "serde_json",
@@ -5171,9 +5186,13 @@ dependencies = [
 name = "dsh-preset-agent-preset-registry"
 version = "0.0.0"
 dependencies = [
+ "dsh-api-gateway",
  "dsh-cordis",
  "dsh-prelude",
+ "dsh-session-session-projection",
+ "dsh-settings-settings",
  "serde",
+ "tokio",
 ]
 
 [[package]]
@@ -5181,6 +5200,8 @@ name = "dsh-preset-persona"
 version = "0.0.0"
 dependencies = [
  "dsh-cordis",
+ "dsh-core-scope",
+ "dsh-core-system-prompt",
  "dsh-prelude",
  "dsh-vendor-loader",
  "serde",
