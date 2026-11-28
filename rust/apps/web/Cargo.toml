@@ -8,3 +8,9 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+resvg = "0.45.1"
+usvg = "0.45.1"
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
