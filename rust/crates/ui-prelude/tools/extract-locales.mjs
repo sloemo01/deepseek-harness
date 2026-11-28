@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 /** Extract the exact runtime locale dictionaries from the TypeScript client oracle.
  *
- * The oracle's `lib/types` JavaScript is the compiler projection of the source
- * dictionaries, so spread imports (guide, pairing, onboarding, frequency,
- * recommendation and zoom copy) are already materialized. This script emits
- * stable JSON consumed by `gen_assets.py`; it writes nothing outside stdout.
+ * Source dictionaries are executed through the oracle checkout's `tsx` loader,
+ * so spread imports (guide, pairing, onboarding, frequency, recommendation and
+ * zoom copy) are materialized exactly as they are at runtime. A `lib/types`
+ * compiler projection is accepted only for older oracle checkouts whose source
+ * file is absent. This script emits stable JSON consumed by `gen_assets.py`;
+ * it writes nothing outside stdout.
  */
 import fs from 'node:fs'
 import path from 'node:path'
 import vm from 'node:vm'
+import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 
 const LANGS = ['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt']
@@ -123,20 +126,64 @@ function balanced(text, start, open, close) {
 
 function inlineApplyDictionaries(file) {
   const text = fs.readFileSync(file, 'utf8')
-  const marker = 'const dictionaries = '
-  const markerAt = text.indexOf(marker)
+  const markerAt = text.indexOf('const dictionaries')
   if (markerAt < 0) fail(`inline dictionary marker missing in ${file}`)
-  const arrayStart = text.indexOf('[', markerAt + marker.length)
+  const equalAt = text.indexOf('=', markerAt)
+  if (equalAt < 0) fail(`inline dictionary initializer missing in ${file}`)
+  const arrayStart = text.indexOf('[', equalAt + 1)
   const literal = balanced(text, arrayStart, '[', ']')
   const value = vm.runInNewContext(literal, Object.freeze({}), { filename: file })
   if (!Array.isArray(value)) fail(`inline dictionaries did not evaluate to an array in ${file}`)
   return Object.fromEntries(value)
 }
 
+function sourceCounterpart(file) {
+  if (!file.includes(`${path.sep}lib${path.sep}types${path.sep}`) || !file.endsWith('.js')) return null
+  const source = file
+    .replace(`${path.sep}lib${path.sep}types${path.sep}`, `${path.sep}src${path.sep}`)
+    .replace(/\.js$/, '.ts')
+  if (fs.existsSync(source)) return source
+  const tsx = source.replace(/\.ts$/, '.tsx')
+  return fs.existsSync(tsx) ? tsx : null
+}
+
+let typescriptLoader = null
+
+async function installTypescriptLoader(root) {
+  typescriptLoader ??= (async () => {
+    const oracleRequire = createRequire(path.join(root, 'package.json'))
+    const tsxApiPath = oracleRequire.resolve('tsx/esm/api')
+    const tsx = await import(pathToFileURL(tsxApiPath).href)
+    tsx.register({ tsconfig: path.join(root, 'tsconfig.base.json') })
+  })()
+  return typescriptLoader
+}
+
+async function importTypescriptModule(root, file) {
+  try {
+    await installTypescriptLoader(root)
+    return await import(pathToFileURL(file).href)
+  } catch (error) {
+    throw new Error(`cannot execute TypeScript source ${file}: ${error.message}`)
+  }
+}
+
+async function importOracleModule(root, file) {
+  if (/\.tsx?$/.test(file)) return importTypescriptModule(root, file)
+  const source = sourceCounterpart(file)
+  if (source !== null) return importTypescriptModule(root, source)
+  return import(pathToFileURL(file).href)
+}
+
+function oracleModuleFile(root, source) {
+  const compiled = path.join(root, 'packages/client', source.module)
+  return sourceCounterpart(compiled) ?? compiled
+}
+
 async function dictionariesFor(root, source) {
-  const file = path.join(root, 'packages/client', source.module)
+  const file = oracleModuleFile(root, source)
   if (source.mode === 'inlineApply') return inlineApplyDictionaries(file)
-  const module = await import(pathToFileURL(file).href)
+  const module = await importOracleModule(root, file)
   if (source.mode === 'wrapper') {
     if (typeof module.dictionaries !== 'object' || module.dictionaries === null) {
       fail(`${source.ns}: no exported dictionaries object`)
@@ -163,12 +210,27 @@ async function main() {
   const namespaces = {}
   for (const source of SOURCES) {
     const dicts = await dictionariesFor(root, source)
-    let count = 0
+    const referenceKeys = Object.keys(dicts.en ?? {})
     for (const lang of LANGS) {
       const dict = dicts[lang]
       if (typeof dict !== 'object' || dict === null) fail(`${source.ns}: missing ${lang} dictionary`)
+      const keys = Object.keys(dict)
+      const missing = referenceKeys.filter(key => !(key in dict))
+      const extra = keys.filter(key => !referenceKeys.includes(key))
+      if (missing.length !== 0 || extra.length !== 0) {
+        fail(`${source.ns}/${lang}: key set differs from en (missing ${missing.slice(0, 5).join(', ') || 'none'}; extra ${extra.slice(0, 5).join(', ') || 'none'})`)
+      }
+    }
+    let count = 0
+    for (const lang of LANGS) {
+      const dict = dicts[lang]
       for (const [key, message] of Object.entries(dict)) {
         if (typeof message !== 'string') fail(`${source.ns}/${lang}/${key}: message is not a string`)
+        const expected = [...(dicts.en[key] ?? '').matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort()
+        const actual = [...message.matchAll(/\{(\w+)\}/g)].map(match => match[1]).sort()
+        if (expected.join('\0') !== actual.join('\0')) {
+          fail(`${source.ns}/${lang}/${key}: placeholders differ from en (${actual.join(',') || 'none'} != ${expected.join(',') || 'none'})`)
+        }
         rows.push([source.ns, lang, key, message])
         count += 1
       }

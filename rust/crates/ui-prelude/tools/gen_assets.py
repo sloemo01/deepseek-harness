@@ -6,9 +6,9 @@ artwork (SVG glyphs), and every client runtime locale dictionary. Colour and
 icon projections are owned in `src/generated`; locale rows are owned by
 `dsh-client-ui-core` because its catalog cannot depend on this crate. The
 prelude locale module is only a compatibility re-export. Locale extraction
-reads the oracle's compiler output; when the rewrite checkout does not contain
-installed TypeScript workspace links, point DSH_TS_ORACLE_ROOT at a read-only
-full oracle checkout. Run from any directory:
+executes the oracle's current TypeScript sources through that checkout's tsx
+loader; point DSH_TS_ORACLE_ROOT at a read-only full oracle checkout with
+installed workspace links. Run from any directory:
 `python3 rust/crates/ui-prelude/tools/gen_assets.py`.
 """
 import json, os, re, pathlib, subprocess, sys
