@@ -2,9 +2,7 @@
 
 use dsh_prelude::serde_json::Value;
 
-use super::contract::{
-    ConversationLocation, SessionEventLike, StatsEventKind, StatsEventMetrics,
-};
+use super::contract::{ConversationLocation, SessionEventLike, StatsEventKind, StatsEventMetrics};
 use super::text::js_len_f64;
 
 /// Turn and step a Location resolves.
@@ -55,7 +53,9 @@ fn as_string(value: Option<&Value>) -> Option<String> {
 }
 
 fn as_f64(value: Option<&Value>) -> Option<f64> {
-    value.and_then(Value::as_f64).filter(|value| value.is_finite())
+    value
+        .and_then(Value::as_f64)
+        .filter(|value| value.is_finite())
 }
 
 fn as_bool(value: Option<&Value>) -> bool {

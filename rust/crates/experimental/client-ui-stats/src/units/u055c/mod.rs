@@ -72,9 +72,8 @@ pub const TOOLBAR_HORIZONTAL_MARGIN_PX: f32 = 20.0;
 
 /// Fixed proportional column widths in source order. Columns 1-3 are scope,
 /// prompt and did; columns 4-10 are the seven metric columns; column 11 is time.
-pub const COLUMN_WIDTHS_PERCENT: [f32; 11] = [
-    13.0, 15.0, 13.5, 5.5, 5.5, 6.5, 6.0, 6.0, 7.5, 6.0, 15.5,
-];
+pub const COLUMN_WIDTHS_PERCENT: [f32; 11] =
+    [13.0, 15.0, 13.5, 5.5, 5.5, 6.5, 6.0, 6.0, 7.5, 6.0, 15.5];
 
 /// CSS-module class keys referenced by the React implementation. Keeping them
 /// typed prevents the GPUI adapter from inventing divergent visual states.
@@ -349,7 +348,10 @@ mod tests {
     #[test]
     fn preserves_source_stylesheet_and_key_geometry() {
         assert!(STATS_MODULE_CSS.contains(".root {"));
-        assert!(STATS_MODULE_CSS.contains("padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);"));
+        assert!(
+            STATS_MODULE_CSS
+                .contains("padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);")
+        );
         assert!(STATS_MODULE_CSS.contains(".barTtft"));
         assert_eq!(COLUMN_WIDTHS_PERCENT.iter().sum::<f32>(), 100.0);
         assert_eq!(tool_tone(9), StatsClass::Tone1);

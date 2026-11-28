@@ -11,16 +11,19 @@ use super::contract::{
 use super::fold::{CALL_LIMIT, is_code_mode, tool_span_union};
 use super::usage::is_number;
 
-
 /// Total ordering wrapper for finite turn numbers in ordered maps.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct OrderedF64(f64);
 impl Eq for OrderedF64 {}
 impl PartialOrd for OrderedF64 {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { Some(self.cmp(other)) }
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
 }
 impl Ord for OrderedF64 {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering { self.0.total_cmp(&other.0) }
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.total_cmp(&other.0)
+    }
 }
 
 /// The trigger that opened one turn, kept from the highest-priority source.
@@ -99,7 +102,10 @@ fn tally_calls(calls: &[StatsCall]) -> Vec<StatsToolCount> {
 }
 
 /// Merge Code-Mode dispatches of one step into its row.
-fn merge_inner_calls(step: &StatsStepMetrics, inner: &[(f64, f64, Vec<StatsCall>)]) -> StatsStepMetrics {
+fn merge_inner_calls(
+    step: &StatsStepMetrics,
+    inner: &[(f64, f64, Vec<StatsCall>)],
+) -> StatsStepMetrics {
     if inner.is_empty() {
         return step.clone();
     }
@@ -121,8 +127,8 @@ fn merge_inner_calls(step: &StatsStepMetrics, inner: &[(f64, f64, Vec<StatsCall>
     merged.tools = tally_calls(&calls);
     merged.tool_output = Some(chars);
     merged.tool_wall = tool_span_union(&calls);
-    merged.tool_errors = step.tool_errors
-        + inner_calls.iter().filter(|call| call.error).count() as f64;
+    merged.tool_errors =
+        step.tool_errors + inner_calls.iter().filter(|call| call.error).count() as f64;
     merged.calls = calls;
     merged
 }
@@ -222,20 +228,48 @@ pub fn aggregate_turn(turn: f64, steps: Vec<StatsStepMetrics>) -> StatsTurnMetri
         steps,
         start_time,
         context,
-        ttft: if ttft_unknown == all { None } else { Some(ttft_sum) },
-        ttft_pending: if ttft_unknown == all { 0.0 } else { ttft_unknown },
-        model: if model_unknown == all { None } else { Some(model_sum) },
+        ttft: if ttft_unknown == all {
+            None
+        } else {
+            Some(ttft_sum)
+        },
+        ttft_pending: if ttft_unknown == all {
+            0.0
+        } else {
+            ttft_unknown
+        },
+        model: if model_unknown == all {
+            None
+        } else {
+            Some(model_sum)
+        },
         model_pending: model_unknown,
-        decode: if decode_unknown == all { None } else { Some(decode_sum) },
+        decode: if decode_unknown == all {
+            None
+        } else {
+            Some(decode_sum)
+        },
         tps: if decode_sum > 0.0 && output_sum > 0.0 {
             Some(output_sum / (decode_sum / 1000.0))
         } else {
             None
         },
-        output: if output_unknown == all { None } else { Some(output_sum) },
-        tool: if tool_pairable == 0.0 { None } else { Some(tool_sum) },
+        output: if output_unknown == all {
+            None
+        } else {
+            Some(output_sum)
+        },
+        tool: if tool_pairable == 0.0 {
+            None
+        } else {
+            Some(tool_sum)
+        },
         tool_wall: tool_wall_measured.then_some(tool_wall_sum),
-        tool_pending: if tool_pairable == 0.0 { 0.0 } else { tool_pending },
+        tool_pending: if tool_pairable == 0.0 {
+            0.0
+        } else {
+            tool_pending
+        },
         tools: tool_counts,
         cache_hit: cache_rate,
         cache_read,
@@ -326,7 +360,10 @@ pub fn build_turns(nodes: impl IntoIterator<Item = StatsViewNode>) -> Vec<StatsT
             }
             StatsContribution::Event { metrics } => {
                 if is_number(metrics.turn) {
-                    events.entry(OrderedF64(metrics.turn.unwrap_or(0.0))).or_default().push(metrics);
+                    events
+                        .entry(OrderedF64(metrics.turn.unwrap_or(0.0)))
+                        .or_default()
+                        .push(metrics);
                 }
             }
             StatsContribution::Compaction { metrics } => {
@@ -338,11 +375,17 @@ pub fn build_turns(nodes: impl IntoIterator<Item = StatsViewNode>) -> Vec<StatsT
                 }
             }
             StatsContribution::Inner { turn, step, calls } => {
-                inner.entry(format!("{turn}:{step}")).or_default().push((turn, step, calls));
+                inner
+                    .entry(format!("{turn}:{step}"))
+                    .or_default()
+                    .push((turn, step, calls));
             }
             StatsContribution::Step { metrics } => {
                 if is_number(Some(metrics.turn)) {
-                    grouped.entry(OrderedF64(metrics.turn)).or_default().push(metrics);
+                    grouped
+                        .entry(OrderedF64(metrics.turn))
+                        .or_default()
+                        .push(metrics);
                 }
             }
         }
@@ -351,14 +394,16 @@ pub fn build_turns(nodes: impl IntoIterator<Item = StatsViewNode>) -> Vec<StatsT
     let order: Vec<f64> = grouped.keys().map(|key| key.0).collect();
     let mut turns = Vec::new();
     for (index, turn) in order.iter().copied().enumerate() {
-        let Some(bucket) = grouped.get(&OrderedF64(turn)) else { continue };
+        let Some(bucket) = grouped.get(&OrderedF64(turn)) else {
+            continue;
+        };
         let mut steps = bucket.clone();
         steps.sort_by(|left, right| left.step.total_cmp(&right.step));
         let boundary = prompts.contains_key(&OrderedF64(turn))
             || closed_at.contains_key(&OrderedF64(turn))
-            || steps.iter().any(|step| {
-                step.start_time.is_some() || step.mark.as_deref() == Some("end")
-            });
+            || steps
+                .iter()
+                .any(|step| step.start_time.is_some() || step.mark.as_deref() == Some("end"));
         if !boundary {
             continue;
         }
@@ -375,9 +420,7 @@ pub fn build_turns(nodes: impl IntoIterator<Item = StatsViewNode>) -> Vec<StatsT
             if last.end_time.is_none() {
                 let index = steps.len() - 1;
                 steps[index].end_time = Some(close);
-                steps[index].wall = last
-                    .start_time
-                    .map(|start| (close - start).max(0.0));
+                steps[index].wall = last.start_time.map(|start| (close - start).max(0.0));
                 steps[index].running = false;
                 steps[index].aborted = true;
             }
@@ -392,7 +435,10 @@ pub fn build_turns(nodes: impl IntoIterator<Item = StatsViewNode>) -> Vec<StatsT
             })
             .collect();
         let mut aggregate = aggregate_turn(turn, merged);
-        let mut compaction_rows = compactions.get(&OrderedF64(turn)).cloned().unwrap_or_default();
+        let mut compaction_rows = compactions
+            .get(&OrderedF64(turn))
+            .cloned()
+            .unwrap_or_default();
         compaction_rows.sort_by(|left, right| left.start_time.total_cmp(&right.start_time));
         let mut event_rows = events.get(&OrderedF64(turn)).cloned().unwrap_or_default();
         event_rows.sort_by(|left, right| left.time.total_cmp(&right.time));
@@ -404,13 +450,22 @@ pub fn build_turns(nodes: impl IntoIterator<Item = StatsViewNode>) -> Vec<StatsT
         } else {
             aggregate.running
         };
-        if closed_kind.get(&OrderedF64(turn)).is_some_and(|kind| kind == "interrupted") {
+        if closed_kind
+            .get(&OrderedF64(turn))
+            .is_some_and(|kind| kind == "interrupted")
+        {
             aggregate.interrupted = true;
         }
         aggregate.prompt = prompt.and_then(|prompt| {
-            if prompt.text.is_empty() { None } else { Some(prompt.text.clone()) }
+            if prompt.text.is_empty() {
+                None
+            } else {
+                Some(prompt.text.clone())
+            }
         });
-        aggregate.prompt_images = prompt.map(|prompt| prompt.images.clone()).unwrap_or_default();
+        aggregate.prompt_images = prompt
+            .map(|prompt| prompt.images.clone())
+            .unwrap_or_default();
         aggregate.prompt_source = prompt.map(|prompt| prompt.source.clone());
         aggregate.prompt_sender = prompt.and_then(|prompt| prompt.sender.clone());
         turns.push(aggregate);
@@ -572,7 +627,12 @@ mod tests {
     use crate::units::u072a::contract::{ConversationLocation, StatsContribution};
 
     fn metrics(turn: f64, step: f64) -> StatsStepMetrics {
-        StatsStepMetrics { turn, step, tool_output: Some(0.0), ..Default::default() }
+        StatsStepMetrics {
+            turn,
+            step,
+            tool_output: Some(0.0),
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -625,7 +685,12 @@ mod tests {
         let mut step = metrics(2.0, 1.0);
         step.start_time = Some(10.0);
         step.running = true;
-        let root = StatsCall { call_id: "root".into(), seq: 1.0, name: Some("run_code".into()), ..Default::default() };
+        let root = StatsCall {
+            call_id: "root".into(),
+            seq: 1.0,
+            name: Some("run_code".into()),
+            ..Default::default()
+        };
         step.calls = vec![root];
         let inner = StatsCall {
             call_id: "sub".into(),
@@ -637,24 +702,54 @@ mod tests {
         };
         let nodes = vec![
             StatsViewNode {
-                key: "s".into(), kind: "stats-step".into(), id: "2:1".into(), target: "stats".into(), anchor_seq: 1.0,
+                key: "s".into(),
+                kind: "stats-step".into(),
+                id: "2:1".into(),
+                target: "stats".into(),
+                anchor_seq: 1.0,
                 location: ConversationLocation::Unresolved,
                 data: StatsContribution::Step { metrics: step },
             },
             StatsViewNode {
-                key: "i".into(), kind: "stats-code-mode".into(), id: "code".into(), target: "stats".into(), anchor_seq: 2.0,
+                key: "i".into(),
+                kind: "stats-code-mode".into(),
+                id: "code".into(),
+                target: "stats".into(),
+                anchor_seq: 2.0,
                 location: ConversationLocation::Unresolved,
-                data: StatsContribution::Inner { turn: 2.0, step: 1.0, calls: vec![inner] },
+                data: StatsContribution::Inner {
+                    turn: 2.0,
+                    step: 1.0,
+                    calls: vec![inner],
+                },
             },
             StatsViewNode {
-                key: "p".into(), kind: "stats-prompt".into(), id: "p".into(), target: "stats".into(), anchor_seq: 0.0,
+                key: "p".into(),
+                kind: "stats-prompt".into(),
+                id: "p".into(),
+                target: "stats".into(),
+                anchor_seq: 0.0,
                 location: ConversationLocation::Unresolved,
-                data: StatsContribution::Prompt { turn: 2.0, prompt: Some("question".into()), images: vec![], source: "user".into(), sender: None },
+                data: StatsContribution::Prompt {
+                    turn: 2.0,
+                    prompt: Some("question".into()),
+                    images: vec![],
+                    source: "user".into(),
+                    sender: None,
+                },
             },
             StatsViewNode {
-                key: "e".into(), kind: "stats-turn-end".into(), id: "e".into(), target: "stats".into(), anchor_seq: 3.0,
+                key: "e".into(),
+                kind: "stats-turn-end".into(),
+                id: "e".into(),
+                target: "stats".into(),
+                anchor_seq: 3.0,
                 location: ConversationLocation::Unresolved,
-                data: StatsContribution::End { turn: 2.0, close_kind: Some("interrupted".into()), end_time: Some(50.0) },
+                data: StatsContribution::End {
+                    turn: 2.0,
+                    close_kind: Some("interrupted".into()),
+                    end_time: Some(50.0),
+                },
             },
         ];
         let turns = build_turns(nodes);

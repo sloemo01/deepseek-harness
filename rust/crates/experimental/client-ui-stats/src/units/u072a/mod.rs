@@ -7,16 +7,34 @@ pub mod contract;
 pub mod definition;
 pub mod event;
 pub mod fold;
+pub mod format;
+pub mod locale;
+pub mod plugin;
+pub mod table;
 pub mod text;
 pub mod usage;
+pub mod view;
 
-pub use aggregate::{ContextMode, StatsTotals, aggregate_totals, aggregate_turn, build_turns, turn_context};
-pub use compaction::{compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state};
+pub use aggregate::{
+    ContextMode, StatsTotals, aggregate_totals, aggregate_turn, build_turns, turn_context,
+};
+pub use compaction::{
+    compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state,
+};
 pub use contract::*;
 pub use definition::{
-    END_KIND, EVENT_KIND, PROMPT_KIND, STEP_KIND, TARGET, STAT_DEFINITIONS,
-    StatsDefinitionRegistry, register_stats_definitions,
+    END_KIND, EVENT_KIND, PROMPT_KIND, STAT_DEFINITIONS, STEP_KIND, StatsDefinitionRegistry,
+    TARGET, register_stats_definitions,
 };
 pub use event::{event_metrics, location_turn_step};
-pub use fold::{CALL_LIMIT, fallback_state, fold_event, is_code_mode, new_state, prompt_of, step_metrics, tool_span_union, trigger_sender_of};
-pub use usage::{cache_hit_rate, cache_read_tokens, cache_write_tokens, context_tokens, is_number, output_tokens};
+pub use fold::{
+    CALL_LIMIT, fallback_state, fold_event, is_code_mode, new_state, prompt_of, step_metrics,
+    tool_span_union, trigger_sender_of,
+};
+pub use format::*;
+pub use plugin::*;
+pub use table::*;
+pub use usage::{
+    cache_hit_rate, cache_read_tokens, cache_write_tokens, context_tokens, is_number, output_tokens,
+};
+pub use view::*;

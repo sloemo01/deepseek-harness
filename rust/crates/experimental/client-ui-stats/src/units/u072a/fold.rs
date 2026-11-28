@@ -5,15 +5,17 @@
 //! handled event kinds participate, exactly as the TypeScript static types
 //! describe.
 
-use indexmap::IndexMap;
 use dsh_prelude::serde_json::{Map, Value, json};
+use indexmap::IndexMap;
 
 use super::contract::{
-    ImageAttachmentRef, SessionEventLike, StatsCall, StatsStepMetrics, StatsStepState,
-    StatsToolCount, StatsUsage,
+    ImageAttachmentRef, ImageOriginalDimensions, SessionEventLike, StatsCall, StatsStepMetrics,
+    StatsStepState, StatsToolCount, StatsUsage,
 };
 use super::text::{js_len, js_len_f64, js_slice};
-use super::usage::{cache_hit_rate, cache_read_tokens, cache_write_tokens, context_tokens, is_number, output_tokens};
+use super::usage::{
+    cache_hit_rate, cache_read_tokens, cache_write_tokens, context_tokens, is_number, output_tokens,
+};
 
 /// Result text kept per call for the accordion panel.
 const TEXT_LIMIT: usize = 16_000;
@@ -31,7 +33,9 @@ const ANSWER_LIMIT: usize = 400;
 const ANSWER_BODY_LIMIT: usize = 16_000;
 
 fn value_f64(value: Option<&Value>) -> Option<f64> {
-    value.and_then(Value::as_f64).filter(|value| value.is_finite())
+    value
+        .and_then(Value::as_f64)
+        .filter(|value| value.is_finite())
 }
 
 fn event_f64(event: &SessionEventLike, key: &str) -> Option<f64> {
@@ -83,10 +87,12 @@ fn short_path(value: Option<String>) -> Option<String> {
 fn arguments_of(raw: Option<&Value>) -> Option<Map<String, Value>> {
     match raw? {
         Value::Object(object) => Some(object.clone()),
-        Value::String(raw) if !raw.is_empty() => match dsh_prelude::serde_json::from_str::<Value>(raw) {
-            Ok(Value::Object(object)) => Some(object),
-            _ => None,
-        },
+        Value::String(raw) if !raw.is_empty() => {
+            match dsh_prelude::serde_json::from_str::<Value>(raw) {
+                Ok(Value::Object(object)) => Some(object),
+                _ => None,
+            }
+        }
         _ => None,
     }
 }
@@ -124,7 +130,11 @@ fn count_lines(text: &str) -> f64 {
             lines += 1.0;
         }
     }
-    if text.ends_with('\n') { lines - 1.0 } else { lines }
+    if text.ends_with('\n') {
+        lines - 1.0
+    } else {
+        lines
+    }
 }
 
 fn own_value<'a, T>(record: Option<&'a IndexMap<String, T>>, key: &str) -> Option<&'a T> {
@@ -152,8 +162,16 @@ fn lcs_length(left: &[&str], right: &[&str]) -> usize {
 
 /// Lines actually added and removed by one replacement.
 fn diff_lines(before: &str, after: &str) -> (f64, f64) {
-    let left: Vec<&str> = if before.is_empty() { Vec::new() } else { before.split('\n').collect() };
-    let right: Vec<&str> = if after.is_empty() { Vec::new() } else { after.split('\n').collect() };
+    let left: Vec<&str> = if before.is_empty() {
+        Vec::new()
+    } else {
+        before.split('\n').collect()
+    };
+    let right: Vec<&str> = if after.is_empty() {
+        Vec::new()
+    } else {
+        after.split('\n').collect()
+    };
     if left.is_empty() {
         return (right.len() as f64, 0.0);
     }
@@ -171,15 +189,15 @@ fn diff_lines(before: &str, after: &str) -> (f64, f64) {
 }
 
 fn pick_string(args: &Map<String, Value>, keys: &[&str]) -> Option<String> {
-    keys.iter().find_map(|key| {
-        args.get(*key)
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-    })
+    keys.iter()
+        .find_map(|key| args.get(*key).and_then(Value::as_str).map(str::to_owned))
 }
 
 /// Line delta of an edit or write call, or null when the tool has no such measure.
-fn edit_delta(name: &str, raw: Option<&Value>) -> Option<(f64, f64, Option<String>, Option<String>)> {
+fn edit_delta(
+    name: &str,
+    raw: Option<&Value>,
+) -> Option<(f64, f64, Option<String>, Option<String>)> {
     if name != "edit" && name != "write" && name != "apply_patch" {
         return None;
     }
@@ -253,7 +271,16 @@ fn tool_hint(name: &str, raw: Option<&Value>) -> Option<String> {
         "web_search" => clip(pick(&["query"]).as_deref(), 30),
         "run_code" | "RunCode" | "runCode" => clip(pick(&["description"]).as_deref(), 34),
         _ => clip(
-            pick(&["description", "query", "path", "file_path", "provider", "method", "name"]).as_deref(),
+            pick(&[
+                "description",
+                "query",
+                "path",
+                "file_path",
+                "provider",
+                "method",
+                "name",
+            ])
+            .as_deref(),
             30,
         ),
     }
@@ -310,12 +337,21 @@ fn is_token_delta(chunk: &Value) -> bool {
     }
 }
 
-fn first_run_member_time(run: &Value, fragments: &[Value], predicate: impl Fn(&str) -> bool) -> Option<f64> {
+fn first_run_member_time(
+    run: &Value,
+    fragments: &[Value],
+    predicate: impl Fn(&str) -> bool,
+) -> Option<f64> {
     let mut time = value_f64(run.get("time0"))?;
     let dt: Vec<f64> = run
         .get("dt")
         .and_then(Value::as_array)
-        .map(|items| items.iter().filter_map(|item| value_f64(Some(item))).collect())
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| value_f64(Some(item)))
+                .collect()
+        })
         .unwrap_or_default();
     for (index, fragment) in fragments.iter().enumerate() {
         if index > 0 {
@@ -402,7 +438,10 @@ pub fn trigger_sender_of(message: &Value) -> Option<String> {
         return None;
     }
     let empty = Vec::new();
-    let content = message.get("content").and_then(Value::as_array).unwrap_or(&empty);
+    let content = message
+        .get("content")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
     let text = extract_text_content(content, "");
     if let Some(rest) = text.strip_prefix("Team message from ") {
         if let Some(colon) = rest.find(':') {
@@ -426,7 +465,10 @@ pub fn trigger_sender_of(message: &Value) -> Option<String> {
 /// Trimmed answer text, its bounded full body, and whether the body was clipped.
 fn answer_of(message: &Value) -> Option<(String, String, bool)> {
     let empty = Vec::new();
-    let content = message.get("content").and_then(Value::as_array).unwrap_or(&empty);
+    let content = message
+        .get("content")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
     let text = extract_text_content(content, "\n").trim().to_owned();
     if text.is_empty() {
         return None;
@@ -437,7 +479,11 @@ fn answer_of(message: &Value) -> Option<(String, String, bool)> {
         text.clone()
     };
     let truncated = js_len(&text) > ANSWER_BODY_LIMIT;
-    let body = if truncated { js_slice(&text, ANSWER_BODY_LIMIT) } else { text };
+    let body = if truncated {
+        js_slice(&text, ANSWER_BODY_LIMIT)
+    } else {
+        text
+    };
     Some((preview, body, truncated))
 }
 
@@ -484,7 +530,11 @@ fn result_text(content: &[Value]) -> Option<String> {
         .filter(|block| block.get("type").and_then(Value::as_str) == Some("text"))
         .filter_map(|block| block.get("text").and_then(Value::as_str))
         .collect();
-    if parts.is_empty() { None } else { Some(parts.join("\n")) }
+    if parts.is_empty() {
+        None
+    } else {
+        Some(parts.join("\n"))
+    }
 }
 
 struct ResultInfo {
@@ -497,10 +547,19 @@ struct ResultInfo {
 /// Size, line count, and bounded body of one tool result.
 fn result_info(content: &[Value]) -> ResultInfo {
     let Some(text) = result_text(content) else {
-        return ResultInfo { chars: 0.0, lines: 0.0, text: None, truncated: false };
+        return ResultInfo {
+            chars: 0.0,
+            lines: 0.0,
+            text: None,
+            truncated: false,
+        };
     };
     let newlines = text.chars().filter(|ch| *ch == '\n').count() as f64;
-    let lines = if text.ends_with('\n') { newlines } else { newlines + 1.0 };
+    let lines = if text.ends_with('\n') {
+        newlines
+    } else {
+        newlines + 1.0
+    };
     let (body, truncated) = bounded_text(&text, TEXT_LIMIT);
     ResultInfo {
         chars: js_len_f64(&text),
@@ -512,18 +571,31 @@ fn result_info(content: &[Value]) -> ResultInfo {
 
 fn parse_image(value: &Value) -> Option<ImageAttachmentRef> {
     Some(ImageAttachmentRef {
-        attachment_id: value.get("attachmentId").and_then(Value::as_str)?.to_owned(),
+        attachment_id: value
+            .get("attachmentId")
+            .and_then(Value::as_str)?
+            .to_owned(),
         media_type: value.get("mediaType").and_then(Value::as_str)?.to_owned(),
         bytes: value_f64(value.get("bytes"))?,
         width: value_f64(value.get("width"))?,
         height: value_f64(value.get("height"))?,
+        name: value.get("name").and_then(Value::as_str).map(str::to_owned),
+        original_dimensions: value.get("originalDimensions").and_then(|dimensions| {
+            Some(ImageOriginalDimensions {
+                width: value_f64(dimensions.get("width"))?,
+                height: value_f64(dimensions.get("height"))?,
+            })
+        }),
     })
 }
 
 /// User question: only a human-typed `user` source is the text the user wrote.
 pub fn prompt_of(message: &Value) -> (Option<String>, Vec<ImageAttachmentRef>) {
     let empty = Vec::new();
-    let content = message.get("content").and_then(Value::as_array).unwrap_or(&empty);
+    let content = message
+        .get("content")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
     let mut parts = Vec::new();
     let mut images = Vec::new();
     for block in content {
@@ -561,7 +633,10 @@ fn usage_of(value: Option<&Value>) -> Option<StatsUsage> {
 
 fn content_of<'a>(value: Option<&'a Value>) -> &'a [Value] {
     static EMPTY: &[Value] = &[];
-    value.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(EMPTY)
+    value
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(EMPTY)
 }
 
 fn fallback_turn_step(event: &SessionEventLike) -> (f64, f64) {
@@ -572,7 +647,10 @@ fn fallback_turn_step(event: &SessionEventLike) -> (f64, f64) {
 }
 
 /// Fold one session event into the step state.
-pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Option<StatsStepState> {
+pub fn fold_event(
+    state: Option<StatsStepState>,
+    event: &SessionEventLike,
+) -> Option<StatsStepState> {
     match event.event_type() {
         "step/start" => {
             let (turn, step) = fallback_turn_step(event);
@@ -585,7 +663,9 @@ pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Op
         "assistant/live-chunk" => {
             let (turn, step) = fallback_turn_step(event);
             let next = state.unwrap_or_else(|| new_state(turn, step, None));
-            let Some(chunk) = event.data.get("chunk") else { return Some(next) };
+            let Some(chunk) = event.data.get("chunk") else {
+                return Some(next);
+            };
             if chunk_type(chunk) == "usage" {
                 return Some(StatsStepState {
                     usage: usage_of(chunk.get("usage")).or(next.usage),
@@ -668,7 +748,11 @@ pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Op
             }
             Some(StatsStepState {
                 pending: Some(pending),
-                tool_open: if known { next.tool_open } else { next.tool_open + 1.0 },
+                tool_open: if known {
+                    next.tool_open
+                } else {
+                    next.tool_open + 1.0
+                },
                 tools: Some(bump_tool(next.tools.as_ref(), &name)),
                 calls: Some(calls),
                 ..next
@@ -731,14 +815,22 @@ pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Op
             Some(StatsStepState {
                 calls: Some(calls),
                 tools: Some(bump_tool(next.tools.as_ref(), &name)),
-                tool_errors: if is_error { next.tool_errors + 1.0 } else { next.tool_errors },
+                tool_errors: if is_error {
+                    next.tool_errors + 1.0
+                } else {
+                    next.tool_errors
+                },
                 ..next
             })
         }
         "tool/result" => {
             let (turn, step) = fallback_turn_step(event);
             let next = state.unwrap_or_else(|| new_state(turn, step, None));
-            let message = event.data.get("message").cloned().unwrap_or_else(|| json!({}));
+            let message = event
+                .data
+                .get("message")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
             let call_id = message
                 .get("source")
                 .and_then(|source| source.get("callId"))
@@ -746,7 +838,10 @@ pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Op
                 .or_else(|| message.get("toolCallId").and_then(Value::as_str))
                 .unwrap_or("")
                 .to_owned();
-            let failed = message.get("isError").and_then(Value::as_bool).unwrap_or(false);
+            let failed = message
+                .get("isError")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             let before = own_value(next.calls.as_ref(), &call_id).cloned();
             let mut calls = next.calls.clone().unwrap_or_default();
             if let Some(mut call) = before {
@@ -763,7 +858,11 @@ pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Op
                 call.ended_at = Some(event.time);
                 calls.insert(call_id.clone(), call);
             }
-            let with_errors = if failed { next.tool_errors + 1.0 } else { next.tool_errors };
+            let with_errors = if failed {
+                next.tool_errors + 1.0
+            } else {
+                next.tool_errors
+            };
             let dispatched = own_value(next.pending.as_ref(), &call_id).copied();
             if dispatched.is_none() {
                 return Some(StatsStepState {
@@ -805,7 +904,9 @@ pub fn fold_event(state: Option<StatsStepState>, event: &SessionEventLike) -> Op
 
 /// Calls of one step in call order, bounded per call and per step.
 fn call_list(calls: Option<&IndexMap<String, StatsCall>>) -> Vec<StatsCall> {
-    let Some(calls) = calls else { return Vec::new() };
+    let Some(calls) = calls else {
+        return Vec::new();
+    };
     let mut list: Vec<StatsCall> = calls.values().cloned().collect();
     list.sort_by(|left, right| left.seq.total_cmp(&right.seq));
     list.truncate(CALL_LIMIT);
@@ -829,10 +930,15 @@ fn call_list(calls: Option<&IndexMap<String, StatsCall>>) -> Vec<StatsCall> {
 
 /// Tool tallies by descending count; ties keep first-call order.
 fn sorted_tools(tools: Option<&IndexMap<String, f64>>) -> Vec<StatsToolCount> {
-    let Some(tools) = tools else { return Vec::new() };
+    let Some(tools) = tools else {
+        return Vec::new();
+    };
     let mut list: Vec<StatsToolCount> = tools
         .iter()
-        .map(|(name, count)| StatsToolCount { name: name.clone(), count: *count })
+        .map(|(name, count)| StatsToolCount {
+            name: name.clone(),
+            count: *count,
+        })
         .collect();
     list.sort_by(|left, right| right.count.total_cmp(&left.count));
     list
@@ -914,7 +1020,11 @@ pub fn step_metrics(state: &StatsStepState) -> StatsStepMetrics {
         decode,
         tps,
         output,
-        tool: if state.tool_pairs > 0.0 { Some(state.tool_ms) } else { None },
+        tool: if state.tool_pairs > 0.0 {
+            Some(state.tool_ms)
+        } else {
+            None
+        },
         tool_wall: tool_span_union(&all_calls),
         tools: sorted_tools(state.tools.as_ref()),
         calls,
@@ -972,8 +1082,18 @@ mod tests {
                 2.0,
                 140.0,
             ),
-            event("tool/call", json!({"turn":1,"step":1,"callId":"a","name":"read","arguments":"{\"file_path\":\"/tmp/a/b.txt\"}"}), 3.0, 150.0),
-            event("tool/result", json!({"turn":1,"step":1,"message":{"source":{"callId":"a"},"content":[{"type":"text","text":"one\ntwo"}],"isError":false}}), 4.0, 210.0),
+            event(
+                "tool/call",
+                json!({"turn":1,"step":1,"callId":"a","name":"read","arguments":"{\"file_path\":\"/tmp/a/b.txt\"}"}),
+                3.0,
+                150.0,
+            ),
+            event(
+                "tool/result",
+                json!({"turn":1,"step":1,"message":{"source":{"callId":"a"},"content":[{"type":"text","text":"one\ntwo"}],"isError":false}}),
+                4.0,
+                210.0,
+            ),
             event(
                 "assistant/message",
                 json!({"turn":1,"step":1,"message":{"content":[{"type":"text","text":"done"}]},"usage":{"inputTokens":10,"outputTokens":5,"cacheReadTokens":2,"cacheWriteTokens":1},"stream":[]}),
@@ -1000,9 +1120,24 @@ mod tests {
     #[test]
     fn overlapping_tool_spans_count_once() {
         let calls = vec![
-            StatsCall { call_id: "a".into(), started_at: Some(0.0), ended_at: Some(100.0), ..Default::default() },
-            StatsCall { call_id: "b".into(), started_at: Some(50.0), ended_at: Some(150.0), ..Default::default() },
-            StatsCall { call_id: "c".into(), started_at: Some(200.0), ended_at: Some(250.0), ..Default::default() },
+            StatsCall {
+                call_id: "a".into(),
+                started_at: Some(0.0),
+                ended_at: Some(100.0),
+                ..Default::default()
+            },
+            StatsCall {
+                call_id: "b".into(),
+                started_at: Some(50.0),
+                ended_at: Some(150.0),
+                ..Default::default()
+            },
+            StatsCall {
+                call_id: "c".into(),
+                started_at: Some(200.0),
+                ended_at: Some(250.0),
+                ..Default::default()
+            },
         ];
         assert_eq!(tool_span_union(&calls), Some(200.0));
     }

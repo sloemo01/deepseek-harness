@@ -11,6 +11,13 @@ use indexmap::IndexMap;
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::Value;
 
+/// Original dimensions before any prompt-side resize.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct ImageOriginalDimensions {
+    pub width: f64,
+    pub height: f64,
+}
+
 /// Durable image reference attached to a prompt.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -20,6 +27,10 @@ pub struct ImageAttachmentRef {
     pub bytes: f64,
     pub width: f64,
     pub height: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original_dimensions: Option<ImageOriginalDimensions>,
 }
 
 /// Turn location summary nested inside a conversation location.
@@ -41,7 +52,9 @@ pub struct ConversationStepRef {
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum ConversationLocation {
     Unresolved,
-    Turn { turn: ConversationTurnRef },
+    Turn {
+        turn: ConversationTurnRef,
+    },
     Step {
         turn: ConversationTurnRef,
         step: ConversationStepRef,
@@ -474,7 +487,9 @@ pub struct StatsCompactionState {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum StatsContribution {
-    Step { metrics: StatsStepMetrics },
+    Step {
+        metrics: StatsStepMetrics,
+    },
     /// Inner tool calls one Code-Mode root call dispatched; merged into its step.
     Inner {
         turn: f64,
@@ -488,8 +503,12 @@ pub enum StatsContribution {
         source: String,
         sender: Option<String>,
     },
-    Compaction { metrics: StatsCompactionMetrics },
-    Event { metrics: StatsEventMetrics },
+    Compaction {
+        metrics: StatsCompactionMetrics,
+    },
+    Event {
+        metrics: StatsEventMetrics,
+    },
     End {
         turn: f64,
         close_kind: Option<String>,

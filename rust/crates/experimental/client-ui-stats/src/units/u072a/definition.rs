@@ -5,13 +5,18 @@
 //! and a narrow registration facade; integration only has to forward these
 //! methods into the real registry.
 
-use super::compaction::{compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state};
+use super::compaction::{
+    compaction_event_id, compaction_metrics, fold_compaction, new_compaction_state,
+};
 use super::contract::{
     ConversationLocation, SessionEventLike, StatsCompactionState, StatsContribution,
     StatsEventMetrics, StatsStepState, StatsViewNode,
 };
 use super::event::{event_metrics, location_turn_step};
-use super::fold::{CALL_LIMIT, fallback_state, fold_event, is_code_mode, new_state, prompt_of, step_metrics, trigger_sender_of};
+use super::fold::{
+    CALL_LIMIT, fallback_state, fold_event, is_code_mode, new_state, prompt_of, step_metrics,
+    trigger_sender_of,
+};
 use dsh_prelude::serde_json::Value;
 
 /// Target name shared by every Definition and the view builder.
@@ -104,7 +109,10 @@ pub fn stats_node<State>(
 }
 
 fn events_of(matches: &[MatchRecord]) -> Vec<SessionEventLike> {
-    matches.iter().map(|matched| matched.event.clone()).collect()
+    matches
+        .iter()
+        .map(|matched| matched.event.clone())
+        .collect()
 }
 
 /// State a step-like Context folds from the matches a trimmed window still holds.
@@ -121,8 +129,16 @@ pub fn step_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
         "step/start" => Some(DefinitionMatch {
             id: format!(
                 "{}:{}",
-                event.data.get("turn").and_then(Value::as_f64).unwrap_or(0.0),
-                event.data.get("step").and_then(Value::as_f64).unwrap_or(0.0)
+                event
+                    .data
+                    .get("turn")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0),
+                event
+                    .data
+                    .get("step")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0)
             ),
             role: MatchRole::Start,
         }),
@@ -135,8 +151,16 @@ pub fn step_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
         | "tool/result" => Some(DefinitionMatch {
             id: format!(
                 "{}:{}",
-                event.data.get("turn").and_then(Value::as_f64).unwrap_or(0.0),
-                event.data.get("step").and_then(Value::as_f64).unwrap_or(0.0)
+                event
+                    .data
+                    .get("turn")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0),
+                event
+                    .data
+                    .get("step")
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.0)
             ),
             role: MatchRole::Update,
         }),
@@ -152,8 +176,16 @@ pub fn step_start_state(event: &SessionEventLike) -> StatsStepState {
         "stats-step start requires step/start"
     );
     let mut state = new_state(
-        event.data.get("turn").and_then(Value::as_f64).unwrap_or(0.0),
-        event.data.get("step").and_then(Value::as_f64).unwrap_or(0.0),
+        event
+            .data
+            .get("turn")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0),
+        event
+            .data
+            .get("step")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0),
         None,
     );
     state.start_seq = Some(event.seq);
@@ -185,9 +217,13 @@ pub fn step_build_view_node(context: &StatsNodeContext<StatsStepState>) -> Optio
         .start_seq
         .or_else(|| context.start.as_ref().map(|start| start.event.seq))
         .unwrap_or(0.0);
-    Some(stats_node(context, anchor, StatsContribution::Step {
-        metrics: step_metrics(&state),
-    }))
+    Some(stats_node(
+        context,
+        anchor,
+        StatsContribution::Step {
+            metrics: step_metrics(&state),
+        },
+    ))
 }
 
 /// Match a user message as the trigger of one turn.
@@ -199,7 +235,10 @@ pub fn prompt_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
 }
 
 /// Start state of one turn trigger.
-pub fn prompt_start_state(event: &SessionEventLike, location: Option<&ConversationLocation>) -> StatsStepState {
+pub fn prompt_start_state(
+    event: &SessionEventLike,
+    location: Option<&ConversationLocation>,
+) -> StatsStepState {
     assert_eq!(
         event.event_type(),
         "user/message",
@@ -207,7 +246,11 @@ pub fn prompt_start_state(event: &SessionEventLike, location: Option<&Conversati
     );
     let located = location_turn_step(location);
     let (prompt, images) = prompt_of(&event.data);
-    let mut state = new_state(located.map(|located| located.0).unwrap_or(0.0), PROMPT_STEP, Some("prompt".to_owned()));
+    let mut state = new_state(
+        located.map(|located| located.0).unwrap_or(0.0),
+        PROMPT_STEP,
+        Some("prompt".to_owned()),
+    );
     state.prompt = prompt;
     state.images = images;
     state.trigger = event
@@ -224,14 +267,22 @@ pub fn prompt_start_state(event: &SessionEventLike, location: Option<&Conversati
 pub fn prompt_build_view_node(context: &StatsNodeContext<StatsStepState>) -> Option<StatsViewNode> {
     let state = context.state.as_ref()?;
     let located = location_turn_step(Some(&node_location(context)))?;
-    let anchor = context.start.as_ref().map(|start| start.event.seq).unwrap_or(0.0);
-    Some(stats_node(context, anchor, StatsContribution::Prompt {
-        turn: located.0,
-        prompt: state.prompt.clone(),
-        images: state.images.clone(),
-        source: state.trigger.clone().unwrap_or_else(|| "other".to_owned()),
-        sender: state.trigger_sender.clone(),
-    }))
+    let anchor = context
+        .start
+        .as_ref()
+        .map(|start| start.event.seq)
+        .unwrap_or(0.0);
+    Some(stats_node(
+        context,
+        anchor,
+        StatsContribution::Prompt {
+            turn: located.0,
+            prompt: state.prompt.clone(),
+            images: state.images.clone(),
+            source: state.trigger.clone().unwrap_or_else(|| "other".to_owned()),
+            sender: state.trigger_sender.clone(),
+        },
+    ))
 }
 
 /// Match a turn end.
@@ -239,7 +290,11 @@ pub fn end_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
     (event.event_type() == "turn/end").then(|| DefinitionMatch {
         id: format!(
             "{}:{}",
-            event.data.get("turn").and_then(Value::as_f64).unwrap_or(0.0),
+            event
+                .data
+                .get("turn")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0),
             END_STEP
         ),
         role: MatchRole::Start,
@@ -254,7 +309,11 @@ pub fn end_start_state(event: &SessionEventLike) -> StatsStepState {
         "stats-turn-end start requires turn/end"
     );
     let mut state = new_state(
-        event.data.get("turn").and_then(Value::as_f64).unwrap_or(0.0),
+        event
+            .data
+            .get("turn")
+            .and_then(Value::as_f64)
+            .unwrap_or(0.0),
         END_STEP,
         Some("end".to_owned()),
     );
@@ -273,17 +332,26 @@ pub fn end_start_state(event: &SessionEventLike) -> StatsStepState {
 /// Build the end-marker contribution.
 pub fn end_build_view_node(context: &StatsNodeContext<StatsStepState>) -> Option<StatsViewNode> {
     let state = context.state.as_ref()?;
-    let anchor = context.start.as_ref().map(|start| start.event.seq).unwrap_or(0.0);
-    Some(stats_node(context, anchor, StatsContribution::End {
-        turn: state.turn,
-        close_kind: state.close_kind.clone(),
-        end_time: state.end_time,
-    }))
+    let anchor = context
+        .start
+        .as_ref()
+        .map(|start| start.event.seq)
+        .unwrap_or(0.0);
+    Some(stats_node(
+        context,
+        anchor,
+        StatsContribution::End {
+            turn: state.turn,
+            close_kind: state.close_kind.clone(),
+            end_time: state.end_time,
+        },
+    ))
 }
 
 /// Match a Code-Mode dispatch context.
 pub fn code_mode_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
-    if event.event_type() != "tool/ptc-dispatch-start" && event.event_type() != "tool/ptc-dispatch" {
+    if event.event_type() != "tool/ptc-dispatch-start" && event.event_type() != "tool/ptc-dispatch"
+    {
         return None;
     }
     let root = event
@@ -302,7 +370,10 @@ pub fn code_mode_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
 }
 
 /// Start a Code-Mode dispatch state using turn/step from the engine location.
-pub fn code_mode_start_state(event: &SessionEventLike, location: Option<&ConversationLocation>) -> StatsStepState {
+pub fn code_mode_start_state(
+    event: &SessionEventLike,
+    location: Option<&ConversationLocation>,
+) -> StatsStepState {
     assert_eq!(
         event.event_type(),
         "tool/ptc-dispatch-start",
@@ -317,7 +388,9 @@ pub fn code_mode_start_state(event: &SessionEventLike, location: Option<&Convers
 }
 
 /// Build the inner-dispatch contribution.
-pub fn code_mode_build_view_node(context: &StatsNodeContext<StatsStepState>) -> Option<StatsViewNode> {
+pub fn code_mode_build_view_node(
+    context: &StatsNodeContext<StatsStepState>,
+) -> Option<StatsViewNode> {
     let state = step_state(context)?;
     let location = node_location(context);
     let located = location_turn_step(Some(&location))?;
@@ -328,14 +401,21 @@ pub fn code_mode_build_view_node(context: &StatsNodeContext<StatsStepState>) -> 
         .filter(|call| !is_code_mode(call.name.as_deref()))
         .collect();
     calls.truncate(CALL_LIMIT);
-    let anchor = context.start.as_ref().map(|start| start.event.seq).unwrap_or(0.0);
-    Some(stats_node(context, anchor, StatsContribution::Inner {
-        turn: located.0,
-        step,
-        calls,
-    }))
+    let anchor = context
+        .start
+        .as_ref()
+        .map(|start| start.event.seq)
+        .unwrap_or(0.0);
+    Some(stats_node(
+        context,
+        anchor,
+        StatsContribution::Inner {
+            turn: located.0,
+            step,
+            calls,
+        },
+    ))
 }
-
 
 /// Start one compaction transaction state.
 pub fn compaction_start_state(event: &SessionEventLike) -> StatsCompactionState {
@@ -393,7 +473,10 @@ pub fn event_match(event: &SessionEventLike) -> Option<DefinitionMatch> {
 }
 
 /// Start metrics of one event row.
-pub fn event_start_state(event: &SessionEventLike, location: Option<&ConversationLocation>) -> StatsEventMetrics {
+pub fn event_start_state(
+    event: &SessionEventLike,
+    location: Option<&ConversationLocation>,
+) -> StatsEventMetrics {
     event_metrics(event, location).expect("stats-event start requires a supported event")
 }
 
@@ -409,7 +492,10 @@ pub fn event_build_view_node(
         id: context.id.clone(),
         target: TARGET.to_owned(),
         anchor_seq: start.event.seq,
-        location: start.location.clone().unwrap_or(ConversationLocation::Unresolved),
+        location: start
+            .location
+            .clone()
+            .unwrap_or(ConversationLocation::Unresolved),
         data: StatsContribution::Event {
             metrics: state.clone(),
         },
@@ -425,12 +511,30 @@ pub struct StatsDefinitionDescriptor {
 
 /// The six definitions in exact registration order.
 pub const STAT_DEFINITIONS: &[StatsDefinitionDescriptor] = &[
-    StatsDefinitionDescriptor { kind: STEP_KIND, target: TARGET },
-    StatsDefinitionDescriptor { kind: PROMPT_KIND, target: TARGET },
-    StatsDefinitionDescriptor { kind: END_KIND, target: TARGET },
-    StatsDefinitionDescriptor { kind: CODE_MODE_KIND, target: TARGET },
-    StatsDefinitionDescriptor { kind: COMPACTION_KIND, target: TARGET },
-    StatsDefinitionDescriptor { kind: EVENT_KIND, target: TARGET },
+    StatsDefinitionDescriptor {
+        kind: STEP_KIND,
+        target: TARGET,
+    },
+    StatsDefinitionDescriptor {
+        kind: PROMPT_KIND,
+        target: TARGET,
+    },
+    StatsDefinitionDescriptor {
+        kind: END_KIND,
+        target: TARGET,
+    },
+    StatsDefinitionDescriptor {
+        kind: CODE_MODE_KIND,
+        target: TARGET,
+    },
+    StatsDefinitionDescriptor {
+        kind: COMPACTION_KIND,
+        target: TARGET,
+    },
+    StatsDefinitionDescriptor {
+        kind: EVENT_KIND,
+        target: TARGET,
+    },
 ];
 
 /// Narrow registry seam consumed by the future conversation integration.
@@ -454,8 +558,24 @@ mod tests {
     fn definitions_match_exact_event_sets() {
         let start = SessionEventLike::new("step/start", 1.0, 1.0, json!({"turn":2,"step":3}));
         assert_eq!(step_match(&start).unwrap().id, "2:3");
-        assert!(step_match(&SessionEventLike::new("assistant/live-chunk", 2.0, 2.0, json!({"turn":2,"step":3,"chunk":{}}))).is_some());
-        assert!(step_match(&SessionEventLike::new("turn/end", 3.0, 3.0, json!({"turn":2,"reason":{"kind":"settled"}}))).is_none());
+        assert!(
+            step_match(&SessionEventLike::new(
+                "assistant/live-chunk",
+                2.0,
+                2.0,
+                json!({"turn":2,"step":3,"chunk":{}})
+            ))
+            .is_some()
+        );
+        assert!(
+            step_match(&SessionEventLike::new(
+                "turn/end",
+                3.0,
+                3.0,
+                json!({"turn":2,"reason":{"kind":"settled"}})
+            ))
+            .is_none()
+        );
         assert_eq!(STAT_DEFINITIONS.len(), 6);
     }
 }
