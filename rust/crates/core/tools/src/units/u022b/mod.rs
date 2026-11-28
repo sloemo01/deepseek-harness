@@ -15,10 +15,10 @@ pub use contracts::{
     IsConcurrencySafeFn, JsonValue, PostToolDecision, PreToolDecision, PresentCallFn,
     PresentResultFn, PresentationMetaFn, ProjectContentFn, RUN_CODE_NAME, RenderFn,
     ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, TOOL_CONTEXT_UNAVAILABLE,
-    ToolDefinition, ToolErrorInfo, ToolExecutionInput, ToolExecutionMode, ToolExecutionResult,
-    ToolExecutionToken, ToolFailure, ToolGuardDenial, ToolOutputDefinition, ToolResult,
-    ToolRunContext, ToolSchema, ToolSignal, UserMessage, tool_args_error, tool_not_found_error,
-    tool_output_error,
+    ToolArgsError, ToolContextUnavailableError, ToolDefinition, ToolErrorInfo, ToolExecutionInput,
+    ToolExecutionMode, ToolExecutionResult, ToolExecutionToken, ToolFailure, ToolGuardDenial,
+    ToolOutputDefinition, ToolResult, ToolRunContext, ToolSchema, ToolSignal, UserMessage,
+    tool_args_error, tool_not_found_error, tool_output_error,
 };
 pub use pipeline::{
     ApprovalRequest, ApprovalService, ExecuteListener, ExecuteOutput, Next, PostExecuteInput,
