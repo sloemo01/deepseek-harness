@@ -88,7 +88,7 @@ pub fn hunk_remainder(raw: &str) -> Option<HunkRemainder> {
         old = count;
         rest = &after_comma[used..];
     }
-    let rest = rest.strip_prefix(" +")?;
+    let mut rest = rest.strip_prefix(" +")?;
     let (_new_start, used) = decimal_digits_at(rest)?;
     rest = &rest[used..];
     let mut new = 1;

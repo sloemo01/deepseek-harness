@@ -3,7 +3,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use dsh_ui_prelude::{
-    ActiveTheme, FishLogo, FocusRing,
+    ActiveTheme, FishLogo, FocusRing, div,
     gpui::{
         AnyElement, App, ClickEvent, Div, ElementId, KeyDownEvent, Stateful, Window, img,
         prelude::*,
