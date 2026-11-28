@@ -598,6 +598,7 @@ struct HarnessShell {
     theme_appearance_row: Entity<AppearanceRow>,
     theme_font_group: Entity<FontSettingsGroup>,
     permission_directory: PermissionDirectory<String>,
+    permission_connection_generation: u64,
     permission_picker: Entity<PermissionPicker>,
     permission_read: Option<permission_domain::Read>,
     permission_mutation: Option<PermissionMutation>,
@@ -906,6 +907,7 @@ impl HarnessShell {
             theme_appearance_row,
             theme_font_group,
             permission_directory: PermissionDirectory::default(),
+            permission_connection_generation: 1,
             permission_picker,
             permission_read: None,
             permission_mutation: None,
@@ -1038,6 +1040,7 @@ impl HarnessShell {
             ShellEvent::Host(event) => self.apply_host_event(event, cx),
             ShellEvent::ThemeWrite { field, value } => {
                 self.persist_setting("ui-theme", &field, value);
+                self.sync_theme_rows(cx);
             }
             ShellEvent::ThemeSnapshot(snapshot) => {
                 let preference = match snapshot.preference {
@@ -1092,6 +1095,10 @@ impl HarnessShell {
                 self.settings_loading = false;
                 match event.result {
                     Ok(value) => {
+                        if self.connection_indicator.is_some() {
+                            self.permission_connection_generation += 1;
+                            self.request_permission_catalog();
+                        }
                         self.connection_indicator = None;
                         self.apply_settings_describe(&value, cx);
                         self.pump_settings_writes();
@@ -1403,7 +1410,10 @@ impl HarnessShell {
     }
 
     fn request_permission_catalog(&mut self) {
-        if let Some(read) = self.permission_directory.connect(Some(1)) {
+        if let Some(read) = self
+            .permission_directory
+            .connect(Some(self.permission_connection_generation))
+        {
             self.permission_read = Some(read);
             self.host_bridge.spawn_rpc(
                 "permissionPresets/catalog",
@@ -5170,7 +5180,7 @@ impl Render for HarnessShell {
                         !modifiers.platform
                     };
                 let delta = match event.keystroke.key.as_str() {
-                    "=" | "equal" if secondary_only => 1,
+                    "=" | "equal" | "+" | "plus" if secondary_only => 1,
                     "-" | "minus" if secondary_only && !modifiers.shift => -1,
                     _ => 0,
                 };
@@ -5375,9 +5385,6 @@ fn main() {
             KeyBinding::new("secondary-t", NewTerminal, None),
             KeyBinding::new("secondary-shift-f", ToggleFiles, None),
             KeyBinding::new("secondary-comma", OpenSettings, None),
-            KeyBinding::new("secondary-=", IncreaseFontSize, None),
-            KeyBinding::new("secondary-shift-=", IncreaseFontSize, None),
-            KeyBinding::new("secondary--", DecreaseFontSize, None),
             KeyBinding::new("cmd-q", Quit, None),
         ]);
         {
