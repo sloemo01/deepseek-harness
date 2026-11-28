@@ -106,7 +106,8 @@ pub struct LiveAgentFacade {
 
 impl LiveAgentFacade {
     fn new(agent: Arc<Agent>, composition: Option<TurnCompositionServices>) -> Self {
-        let composer = composition.map(|services| AgentTurnComposer::install(agent.clone(), services));
+        let composer =
+            composition.map(|services| AgentTurnComposer::install(agent.clone(), services));
         Self { agent, composer }
     }
 
@@ -202,7 +203,9 @@ impl CommandAgentFacade for LiveAgentFacade {
 
     fn run_maintenance(
         &self,
-        operation: &mut dyn FnMut() -> crate::units::u002::error::RemoteResult<crate::units::u002::wire::SessionPromptValue>,
+        operation: &mut dyn FnMut() -> crate::units::u002::error::RemoteResult<
+            crate::units::u002::wire::SessionPromptValue,
+        >,
     ) -> crate::units::u002::error::RemoteResult<crate::units::u002::wire::SessionPromptValue> {
         operation()
     }
@@ -210,7 +213,9 @@ impl CommandAgentFacade for LiveAgentFacade {
     fn followup(&self, message: Value) -> Result<(), String> {
         self.require_composed()?;
         let message = UserMessage::from_value(message).map_err(|error| error.to_string())?;
-        self.agent.followup(message).map_err(|error| error.to_string())
+        self.agent
+            .followup(message)
+            .map_err(|error| error.to_string())
     }
 
     fn steer(&self, message: Value) -> Result<(), String> {
@@ -230,7 +235,8 @@ impl CommandAgentFacade for LiveAgentFacade {
                 raw.as_object_mut()
                     .ok_or_else(|| "inbox message must be an object".to_owned())?
                     .insert("content".into(), Value::Array(content));
-                let replacement = UserMessage::from_value(raw).map_err(|error| error.to_string())?;
+                let replacement =
+                    UserMessage::from_value(raw).map_err(|error| error.to_string())?;
                 return self.splice_lane(target, position, 1, vec![replacement]);
             }
         }
@@ -799,7 +805,6 @@ impl AgentHostFacade for LiveAgentHost {
     }
 }
 
-
 #[async_trait]
 impl CommandAgentResolver for LiveAgentHost {
     fn live_agent(&self, session_id: &str) -> Option<Arc<dyn CommandAgentFacade>> {
@@ -922,7 +927,7 @@ mod tests {
         assert_eq!(events[0].event_type, "agent-preset/selected");
         assert_eq!(events[0].seq, 0);
 
-        let again = host.live_agent("created").unwrap();
+        let again = AgentHostFacade::live_agent(&host, "created").unwrap();
         assert!(Arc::ptr_eq(&created, &again));
         assert_eq!(host.attached_header("created").unwrap().id, "created");
     }
@@ -985,7 +990,7 @@ mod tests {
         );
 
         let resumed = host.resume_agent(composition("cold")).await.unwrap();
-        let again = host.live_agent("cold").unwrap();
+        let again = AgentHostFacade::live_agent(&host, "cold").unwrap();
         assert!(Arc::ptr_eq(&resumed, &again));
         let live = host
             .live_registry()
@@ -1047,7 +1052,7 @@ mod tests {
         };
         assert!(matches!(error, AgentServiceFailure::Internal(_)));
         assert!(error.to_string().contains("invalid persisted inbox splice"));
-        assert!(host.live_agent("invalid").is_none());
+        assert!(AgentHostFacade::live_agent(&host, "invalid").is_none());
         assert!(host.attached_header("invalid").is_none());
     }
 

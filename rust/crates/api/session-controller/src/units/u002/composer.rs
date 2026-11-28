@@ -22,8 +22,8 @@ use dsh_core_agent_loop::{
 use dsh_core_session::units::u023a::derive_messages;
 use dsh_core_tools::units::u022a::ToolRegistry;
 use dsh_core_tools::units::u022b::{
-    HarnessError, ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH,
-    ToolExecutionInput, ToolSignal,
+    HarnessError, ResolvedToolSet, TOOL_ABORTED, TOOL_ABORTED_BEFORE_DISPATCH, ToolExecutionInput,
+    ToolSignal,
 };
 use dsh_llm_llm::chat_completions::{
     ChatCompletions, ChatConfig, ChatEvent, FinishReason as ChatFinishReason, ProviderError,
@@ -100,18 +100,13 @@ pub fn loop_message_from_user(value: &Value) -> Result<LoopMessage, Failure> {
     Ok(LoopMessage {
         role: MessageRole::User,
         content,
-        id: value
-            .get("id")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
+        id: value.get("id").and_then(Value::as_str).map(str::to_owned),
         source: value.get("source").cloned(),
         name: None,
     })
 }
 
-fn compact_stream(
-    stream: &[dsh_core_agent_loop::TimedChunk],
-) -> Result<Vec<Value>, Failure> {
+fn compact_stream(stream: &[dsh_core_agent_loop::TimedChunk]) -> Result<Vec<Value>, Failure> {
     let mut compact = AssistantStreamAccumulator::default();
     for timed in stream {
         let chunk = dsh_prelude::serde_json::to_value(&timed.chunk).map_err(|error| {
@@ -329,7 +324,12 @@ fn event_payload(
             if message.interrupted {
                 data.insert("interrupted".into(), true.into());
             }
-            ("assistant/message".into(), Value::Object(data), append, None)
+            (
+                "assistant/message".into(),
+                Value::Object(data),
+                append,
+                None,
+            )
         }
         TurnEvent::AssistantAttempt {
             position: position_value,
@@ -471,11 +471,14 @@ impl TurnSession for LiveAgentTurnSession {
             if event.kind != "request/header" {
                 continue;
             }
-            let header = event.data.get("header").cloned().unwrap_or(event.data.clone());
-            let config = header
-                .get("config")
+            let header = event
+                .data
+                .get("header")
                 .cloned()
-                .ok_or_else(|| failure("INVALID_SESSION_HISTORY", "request/header has no config"))?;
+                .unwrap_or(event.data.clone());
+            let config = header.get("config").cloned().ok_or_else(|| {
+                failure("INVALID_SESSION_HISTORY", "request/header has no config")
+            })?;
             let tools = header
                 .get("tools")
                 .and_then(Value::as_array)
@@ -529,7 +532,10 @@ impl TurnSession for LiveAgentTurnSession {
             projected.push(dsh_core_agent_loop::ModelMessage {
                 message: LoopMessage {
                     role,
-                    content: value.get("content").cloned().unwrap_or(Value::Array(vec![])),
+                    content: value
+                        .get("content")
+                        .cloned()
+                        .unwrap_or(Value::Array(vec![])),
                     id: value.get("id").and_then(Value::as_str).map(str::to_owned),
                     source: value.get("source").cloned(),
                     name: None,
@@ -594,7 +600,8 @@ fn provider_failure(error: &ProviderError) -> Failure {
         error.to_string(),
     );
     failure.provider.status = error.status;
-    failure.provider.provider_retry_after_ms = error.retry_after.map(|delay| delay.as_millis() as u64);
+    failure.provider.provider_retry_after_ms =
+        error.retry_after.map(|delay| delay.as_millis() as u64);
     failure
 }
 
@@ -611,7 +618,10 @@ impl ModelAdapter for OpenAiCompletionsModelAdapter {
         if route.provider != self.provider {
             return Err(failure(
                 "NO_ADAPTER",
-                format!("no OpenAI completions adapter for provider \"{}\"", route.provider),
+                format!(
+                    "no OpenAI completions adapter for provider \"{}\"",
+                    route.provider
+                ),
             ));
         }
         let client = ChatCompletions::new(ChatConfig {
@@ -636,10 +646,7 @@ struct OpenAiPreparedModel {
 
 fn block_text(block: &Value) -> Option<String> {
     match block.get("type").and_then(Value::as_str) {
-        Some("text" | "reasoning") => block
-            .get("text")
-            .and_then(Value::as_str)
-            .map(str::to_owned),
+        Some("text" | "reasoning") => block.get("text").and_then(Value::as_str).map(str::to_owned),
         _ => None,
     }
 }
@@ -714,7 +721,10 @@ fn tool_wire(tool: &ToolDefinition) -> Value {
 }
 
 fn provider_failure_chunk(kind: ProviderErrorKind) -> dsh_core_agent_loop::FinishReason {
-    let failure = failure(format!("PROVIDER_{kind:?}").to_uppercase(), kind.to_string());
+    let failure = failure(
+        format!("PROVIDER_{kind:?}").to_uppercase(),
+        kind.to_string(),
+    );
     if kind == ProviderErrorKind::Cancelled {
         dsh_core_agent_loop::FinishReason::Aborted { failure }
     } else {
@@ -735,12 +745,23 @@ impl PreparedModel for OpenAiPreparedModel {
         let mut body = Map::new();
         body.insert(
             "messages".into(),
-            request.messages.iter().map(openai_message).collect::<Vec<_>>().into(),
+            request
+                .messages
+                .iter()
+                .map(openai_message)
+                .collect::<Vec<_>>()
+                .into(),
         );
         if !request.header.tools.is_empty() {
             body.insert(
                 "tools".into(),
-                request.header.tools.iter().map(tool_wire).collect::<Vec<_>>().into(),
+                request
+                    .header
+                    .tools
+                    .iter()
+                    .map(tool_wire)
+                    .collect::<Vec<_>>()
+                    .into(),
             );
         }
         if let Some(max_tokens) = self.route.max_tokens {
@@ -749,10 +770,7 @@ impl PreparedModel for OpenAiPreparedModel {
         if let Some(effort) = &self.route.reasoning_effort {
             body.insert("reasoning_effort".into(), effort.clone().into());
         }
-        body.insert(
-            "stream_options".into(),
-            json!({ "include_usage": true }),
-        );
+        body.insert("stream_options".into(), json!({ "include_usage": true }));
 
         let token = CancellationToken::new();
         let bridge_token = token.clone();
@@ -772,9 +790,18 @@ impl PreparedModel for OpenAiPreparedModel {
             tokio::pin!(stream);
             while let Some(item) = stream.next().await {
                 let chunks = match item {
-                    Ok(ChatEvent::ReasoningDelta(text)) => vec![Ok(StreamChunk::ReasoningDelta { index: 0, text })],
-                    Ok(ChatEvent::TextDelta(text)) => vec![Ok(StreamChunk::TextDelta { index: 1, text })],
-                    Ok(ChatEvent::ToolCallDelta { index, id, name, arguments }) => {
+                    Ok(ChatEvent::ReasoningDelta(text)) => {
+                        vec![Ok(StreamChunk::ReasoningDelta { index: 0, text })]
+                    }
+                    Ok(ChatEvent::TextDelta(text)) => {
+                        vec![Ok(StreamChunk::TextDelta { index: 1, text })]
+                    }
+                    Ok(ChatEvent::ToolCallDelta {
+                        index,
+                        id,
+                        name,
+                        arguments,
+                    }) => {
                         let key = index;
                         let id = id
                             .filter(|id| !id.is_empty())
@@ -809,12 +836,25 @@ impl PreparedModel for OpenAiPreparedModel {
                     Ok(ChatEvent::Finish(reason)) => vec![Ok(StreamChunk::Finish {
                         reason: match reason {
                             ChatFinishReason::Stop => dsh_core_agent_loop::FinishReason::Stop,
-                            ChatFinishReason::Length => dsh_core_agent_loop::FinishReason::MaxTokens,
-                            ChatFinishReason::ToolCalls => dsh_core_agent_loop::FinishReason::ToolCalls,
-                            ChatFinishReason::ContentFilter => provider_failure_chunk(ProviderErrorKind::InvalidRequest),
-                            ChatFinishReason::Other(reason) => dsh_core_agent_loop::FinishReason::Error {
-                                failure: failure("PROVIDER_FINISH_UNKNOWN", format!("provider finished with unsupported reason \"{reason}\"")),
-                            },
+                            ChatFinishReason::Length => {
+                                dsh_core_agent_loop::FinishReason::MaxTokens
+                            }
+                            ChatFinishReason::ToolCalls => {
+                                dsh_core_agent_loop::FinishReason::ToolCalls
+                            }
+                            ChatFinishReason::ContentFilter => {
+                                provider_failure_chunk(ProviderErrorKind::InvalidRequest)
+                            }
+                            ChatFinishReason::Other(reason) => {
+                                dsh_core_agent_loop::FinishReason::Error {
+                                    failure: failure(
+                                        "PROVIDER_FINISH_UNKNOWN",
+                                        format!(
+                                            "provider finished with unsupported reason \"{reason}\""
+                                        ),
+                                    ),
+                                }
+                            }
                         },
                         replay_state: None,
                     })],
@@ -964,7 +1004,10 @@ impl StepTools for CanonicalStepTools {
             }
         }
         if result.is_error {
-            let info = result.error.as_ref().and_then(|failure| failure.info.as_ref());
+            let info = result
+                .error
+                .as_ref()
+                .and_then(|failure| failure.info.as_ref());
             if signal.cause().is_some()
                 && matches!(
                     info.map(|info| info.code.as_str()),
@@ -987,9 +1030,8 @@ impl StepTools for CanonicalStepTools {
         let mut output = Map::new();
         output.insert(
             "content".into(),
-            dsh_prelude::serde_json::to_value(&result.content).map_err(|error| {
-                failure("TOOL_RESULT_SERIALIZATION_FAILED", error.to_string())
-            })?,
+            dsh_prelude::serde_json::to_value(&result.content)
+                .map_err(|error| failure("TOOL_RESULT_SERIALIZATION_FAILED", error.to_string()))?,
         );
         if let Some(meta) = result.meta {
             output.insert("meta".into(), meta);
@@ -1015,7 +1057,10 @@ pub struct TurnCompositionServices {
 
 impl TurnCompositionServices {
     pub fn new(model: Arc<dyn ModelAdapter>, tool_registry: Arc<ToolRegistry>) -> Self {
-        Self { model, tool_registry }
+        Self {
+            model,
+            tool_registry,
+        }
     }
 
     pub fn nvidia_nim_smoke(tool_registry: Arc<ToolRegistry>) -> Self {
@@ -1087,7 +1132,10 @@ impl AgentTurnComposer {
         let composer = self.clone();
         if tokio::runtime::Handle::try_current().is_err() {
             self.driving.store(false, Ordering::SeqCst);
-            *self.last_error.lock().expect("composer error lock poisoned") =
+            *self
+                .last_error
+                .lock()
+                .expect("composer error lock poisoned") =
                 Some("turn execution requires a Tokio runtime".into());
             return;
         }
@@ -1110,20 +1158,35 @@ impl AgentTurnComposer {
             let signal = match self.agent.begin_driver_turn(turn) {
                 Ok(signal) => signal,
                 Err(error) => {
-                    *self.last_error.lock().expect("composer error lock poisoned") =
-                        Some(error.to_string());
+                    *self
+                        .last_error
+                        .lock()
+                        .expect("composer error lock poisoned") = Some(error.to_string());
                     return;
                 }
             };
-            let claimed = match self.agent.claim_inbox(InboxTarget::NextTurn, turn) {
+            let mut claimed = match self.agent.claim_inbox(InboxTarget::NextStep, turn) {
                 Ok(messages) => messages,
                 Err(error) => {
                     self.agent.end_driver_turn(boundary.last_turn);
-                    *self.last_error.lock().expect("composer error lock poisoned") =
-                        Some(error.to_string());
+                    *self
+                        .last_error
+                        .lock()
+                        .expect("composer error lock poisoned") = Some(error.to_string());
                     return;
                 }
             };
+            match self.agent.claim_inbox(InboxTarget::NextTurn, turn) {
+                Ok(messages) => claimed.extend(messages),
+                Err(error) => {
+                    self.agent.end_driver_turn(boundary.last_turn);
+                    *self
+                        .last_error
+                        .lock()
+                        .expect("composer error lock poisoned") = Some(error.to_string());
+                    return;
+                }
+            }
             if claimed.is_empty() {
                 self.agent.end_driver_turn(boundary.last_turn);
                 return;
@@ -1138,13 +1201,18 @@ impl AgentTurnComposer {
             }
             if let Some(error) = invalid {
                 self.agent.end_driver_turn(boundary.last_turn);
-                *self.last_error.lock().expect("composer error lock poisoned") =
-                    Some(error.to_string());
+                *self
+                    .last_error
+                    .lock()
+                    .expect("composer error lock poisoned") = Some(error.to_string());
                 return;
             }
             let Some(selection) = self.agent.model_current() else {
                 self.agent.end_driver_turn(boundary.last_turn);
-                *self.last_error.lock().expect("composer error lock poisoned") =
+                *self
+                    .last_error
+                    .lock()
+                    .expect("composer error lock poisoned") =
                     Some("agent has no model selection for turn execution".into());
                 return;
             };
@@ -1159,25 +1227,28 @@ impl AgentTurnComposer {
                 let cause = signal.cancelled().await;
                 driver.cancel(cause);
             });
-            let result = self
-                .driver
-                .run_turn(TurnInput { route, messages })
-                .await;
+            let result = self.driver.run_turn(TurnInput { route, messages }).await;
             cancellation_bridge.abort();
             let committed_turn = self.agent.turn_boundary().last_turn;
             self.agent.end_driver_turn(committed_turn);
             match result {
                 Ok(TurnEndReason::Completed | TurnEndReason::MaxTokens) => {}
-                Ok(TurnEndReason::Aborted { reason: CancelCause::User | CancelCause::Parent }) => {}
+                Ok(TurnEndReason::Aborted {
+                    reason: CancelCause::User | CancelCause::Parent,
+                }) => {}
                 Ok(TurnEndReason::Aborted { .. }) => return,
                 Ok(TurnEndReason::Error { error }) => {
-                    *self.last_error.lock().expect("composer error lock poisoned") =
-                        Some(error.to_string());
+                    *self
+                        .last_error
+                        .lock()
+                        .expect("composer error lock poisoned") = Some(error.to_string());
                     return;
                 }
                 Err(error) => {
-                    *self.last_error.lock().expect("composer error lock poisoned") =
-                        Some(error.to_string());
+                    *self
+                        .last_error
+                        .lock()
+                        .expect("composer error lock poisoned") = Some(error.to_string());
                     return;
                 }
             }
