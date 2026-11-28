@@ -164,6 +164,296 @@ pub fn installed_update_confirmation_prompt(version: &str, id: &str) -> String {
 /// Failure line used for unexpected installed-update packaging termination.
 pub const INSTALLED_UPDATE_PACKAGING_STOPPED: &str = "installed update packaging stopped. Check prepared files and the retained record; do not retry or remove protection automatically.";
 
+/// Environment variable that carries the build version through one packaging and upload run.
+pub const DESKTOP_BUILD_VERSION_ENV: &str = "DSH_DESKTOP_BUILD_VERSION";
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum BuildPrereleaseField {
+    Number(u64),
+    Text(String),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct DesktopSemver {
+    major: u64,
+    minor: u64,
+    patch: u64,
+    prerelease: Vec<BuildPrereleaseField>,
+    build: Vec<String>,
+}
+
+impl DesktopSemver {
+    fn version(&self) -> String {
+        let mut version = format!("{}.{}.{}", self.major, self.minor, self.patch);
+        if !self.prerelease.is_empty() {
+            version.push('-');
+            version.push_str(
+                &self
+                    .prerelease
+                    .iter()
+                    .map(|field| match field {
+                        BuildPrereleaseField::Number(value) => value.to_string(),
+                        BuildPrereleaseField::Text(value) => value.clone(),
+                    })
+                    .collect::<Vec<_>>()
+                    .join("."),
+            );
+        }
+        version
+    }
+
+    fn compare_main(&self, other: &Self) -> std::cmp::Ordering {
+        (self.major, self.minor, self.patch).cmp(&(other.major, other.minor, other.patch))
+    }
+}
+
+fn parse_strict_number(value: &str) -> Option<u64> {
+    if value.is_empty()
+        || !value.bytes().all(|byte| byte.is_ascii_digit())
+        || (value.len() > 1 && value.starts_with('0'))
+    {
+        return None;
+    }
+    value.parse().ok()
+}
+
+fn parse_desktop_semver(input: &str) -> Option<DesktopSemver> {
+    let input = input.strip_prefix('v').unwrap_or(input);
+    let (without_build, build) = match input.split_once('+') {
+        Some((version, build)) => (version, build),
+        None => (input, ""),
+    };
+    let build = if input.contains('+') {
+        let mut fields = Vec::new();
+        for field in build.split('.') {
+            if field.is_empty()
+                || !field
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            {
+                return None;
+            }
+            fields.push(field.to_owned());
+        }
+        fields
+    } else {
+        Vec::new()
+    };
+    let (release, prerelease_raw) = without_build
+        .split_once('-')
+        .map_or((without_build, None), |(release, pre)| (release, Some(pre)));
+    let release: Vec<&str> = release.split('.').collect();
+    if release.len() != 3 {
+        return None;
+    }
+    let major = parse_strict_number(release[0])?;
+    let minor = parse_strict_number(release[1])?;
+    let patch = parse_strict_number(release[2])?;
+    let mut prerelease = Vec::new();
+    if let Some(raw) = prerelease_raw {
+        for field in raw.split('.') {
+            if field.is_empty()
+                || !field
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+            {
+                return None;
+            }
+            prerelease.push(if field.bytes().all(|byte| byte.is_ascii_digit()) {
+                if field.len() > 1 && field.starts_with('0') {
+                    return None;
+                }
+                BuildPrereleaseField::Number(field.parse().ok()?)
+            } else {
+                BuildPrereleaseField::Text(field.to_owned())
+            });
+        }
+    }
+    Some(DesktopSemver {
+        major,
+        minor,
+        patch,
+        prerelease,
+        build,
+    })
+}
+
+fn parse_build_version(version: &str, label: &str) -> Result<DesktopSemver> {
+    let parsed = parse_desktop_semver(version)
+        .ok_or_else(|| anyhow!("desktop build version: {label} {version} is not a version"))?;
+    ensure!(
+        parsed.build.is_empty(),
+        "desktop build version: {label} {version} cannot carry build metadata"
+    );
+    Ok(parsed)
+}
+
+fn required_build_fields(product: &DesktopSemver) -> Vec<BuildPrereleaseField> {
+    if product.prerelease.is_empty() {
+        vec![BuildPrereleaseField::Text("test".into())]
+    } else {
+        product.prerelease.clone()
+    }
+}
+
+/// Everything a build version carries before its date, including the trailing separator.
+pub fn desktop_build_version_prefix(product_version: &str) -> Result<String> {
+    let product = parse_build_version(product_version, "product version")?;
+    let release = format!("{}.{}.{}", product.major, product.minor, product.patch);
+    let fields = required_build_fields(&product)
+        .iter()
+        .map(|field| match field {
+            BuildPrereleaseField::Number(value) => value.to_string(),
+            BuildPrereleaseField::Text(value) => value.clone(),
+        })
+        .collect::<Vec<_>>()
+        .join(".");
+    Ok(format!("{release}-{fields}."))
+}
+
+/// Validate a build version against the product version it extends.
+pub fn validate_desktop_build_version(
+    build_version: &str,
+    product_version: &str,
+) -> Result<String> {
+    let build = parse_build_version(build_version, "build version")?;
+    let product = parse_build_version(product_version, "product version")?;
+    if build.version() == product.version() {
+        return Ok(build.version());
+    }
+    ensure!(
+        build.compare_main(&product).is_eq(),
+        "desktop build version: {build_version} must extend product version {product_version}"
+    );
+    let required = required_build_fields(&product);
+    let extends = build.prerelease.len() > required.len()
+        && required
+            .iter()
+            .zip(&build.prerelease)
+            .all(|(required, actual)| required == actual);
+    ensure!(
+        extends,
+        "desktop build version: {build_version} must extend {product_version} as {}<date>.<sequence> or {}<date>.<run>.<attempt>",
+        desktop_build_version_prefix(product_version)?,
+        desktop_build_version_prefix(product_version)?
+    );
+    Ok(build.version())
+}
+
+/// Resolve the version a build publishes.
+pub fn resolve_desktop_build_version(
+    environment: &HashMap<String, String>,
+    product_version: &str,
+) -> Result<String> {
+    let build_version = environment
+        .get(DESKTOP_BUILD_VERSION_ENV)
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty());
+    match build_version {
+        None => Ok(product_version.to_owned()),
+        Some(version) => validate_desktop_build_version(version, product_version),
+    }
+}
+
+fn positive_decimal(value: Option<&String>) -> bool {
+    value.is_some_and(|value| {
+        !value.is_empty()
+            && !value.starts_with('0')
+            && value.bytes().all(|byte| byte.is_ascii_digit())
+    })
+}
+
+/// Resolve an explicit version or a UTC date/run/attempt identifier without release storage access.
+pub fn desktop_ci_version_at(
+    environment: &HashMap<String, String>,
+    product_version: &str,
+    date_yyyymmdd: &str,
+) -> Result<String> {
+    let input = environment.get("PACKAGE_VERSION_MODE").map(String::as_str);
+    let mode = match input {
+        Some("product") => Some("follow-dsh"),
+        Some("auto") => Some("build-number"),
+        other => other,
+    };
+    let selected = match mode {
+        Some("default") => Some(
+            if environment
+                .get("DSH_PACKAGING_PRESET")
+                .is_some_and(|value| value == "production")
+            {
+                "follow-dsh"
+            } else {
+                "build-number"
+            },
+        ),
+        other => other,
+    };
+    ensure!(
+        selected
+            .is_none_or(|selected| matches!(selected, "follow-dsh" | "build-number" | "manual")),
+        "Invalid version mode"
+    );
+    let requested = match selected {
+        Some("follow-dsh") => Some(product_version.to_owned()),
+        Some("build-number") => Some("auto".to_owned()),
+        _ => environment
+            .get("PACKAGE_BUILD_VERSION")
+            .map(|value| value.trim().to_owned()),
+    };
+    ensure!(
+        selected != Some("manual")
+            || requested
+                .as_deref()
+                .is_some_and(|requested| !requested.is_empty() && requested != "auto"),
+        "Manual version mode requires an explicit version"
+    );
+    let example = format!(
+        "{}{date_yyyymmdd}.1",
+        desktop_build_version_prefix(product_version)?
+    );
+    let Some(requested) = requested.filter(|requested| !requested.is_empty()) else {
+        bail!(
+            "Build version is required: select version_mode=build-number, or use {product_version}, or e.g. {example}"
+        )
+    };
+    let candidate = if requested == "auto" {
+        for name in ["GITHUB_RUN_NUMBER", "GITHUB_RUN_ATTEMPT"] {
+            ensure!(
+                positive_decimal(environment.get(name)),
+                "{name} must be a positive integer"
+            );
+        }
+        format!(
+            "{}{date_yyyymmdd}.{}.{}",
+            desktop_build_version_prefix(product_version)?,
+            environment["GITHUB_RUN_NUMBER"],
+            environment["GITHUB_RUN_ATTEMPT"]
+        )
+    } else {
+        requested
+    };
+    validate_desktop_build_version(&candidate, product_version).map_err(|_| {
+        anyhow!("Invalid build version for this checkout: select version_mode=build-number, or use {product_version}, or e.g. {example}")
+    })
+}
+
+/// Resolve the CI version using the current UTC date.
+pub fn desktop_ci_version(
+    environment: &HashMap<String, String>,
+    product_version: &str,
+) -> Result<String> {
+    let date = dsh_prelude::chrono::Utc::now().format("%Y%m%d").to_string();
+    desktop_ci_version_at(environment, product_version, &date)
+}
+
+/// Alias re-exported by the Windows CI adapter.
+pub fn windows_ci_version(
+    environment: &HashMap<String, String>,
+    product_version: &str,
+) -> Result<String> {
+    desktop_ci_version(environment, product_version)
+}
+
 /// Supported Desktop target names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DesktopBuildTarget {
@@ -635,6 +925,55 @@ pub fn environment_entry_valid(name: &str, value: &OsStr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn build_versions_match_desktop_release_rules() {
+        let prerelease = "0.1.6-alpha.2";
+        let stable = "0.1.6";
+        assert_eq!(
+            desktop_build_version_prefix(prerelease).unwrap(),
+            "0.1.6-alpha.2."
+        );
+        assert_eq!(desktop_build_version_prefix(stable).unwrap(), "0.1.6-test.");
+        assert_eq!(
+            validate_desktop_build_version("0.1.6-alpha.2.20260921.1", prerelease).unwrap(),
+            "0.1.6-alpha.2.20260921.1"
+        );
+        assert_eq!(
+            validate_desktop_build_version("v0.1.6-alpha.2.1", prerelease).unwrap(),
+            "0.1.6-alpha.2.1"
+        );
+        assert_eq!(
+            validate_desktop_build_version("0.1.6-test.20260921.1", stable).unwrap(),
+            "0.1.6-test.20260921.1"
+        );
+        assert!(validate_desktop_build_version("0.1.6-alpha.2.1+build", prerelease).is_err());
+        assert!(validate_desktop_build_version("0.1.6-beta.2.20260921.1", prerelease).is_err());
+    }
+
+    #[test]
+    fn ci_version_modes_resolve_build_number_and_manual_versions() {
+        let mut environment = HashMap::new();
+        environment.insert("PACKAGE_VERSION_MODE".into(), "build-number".into());
+        environment.insert("GITHUB_RUN_NUMBER".into(), "7".into());
+        environment.insert("GITHUB_RUN_ATTEMPT".into(), "2".into());
+        assert_eq!(
+            desktop_ci_version_at(&environment, "0.1.6-alpha.2", "20260921").unwrap(),
+            "0.1.6-alpha.2.20260921.7.2"
+        );
+        environment.insert("PACKAGE_VERSION_MODE".into(), "manual".into());
+        environment.insert(
+            "PACKAGE_BUILD_VERSION".into(),
+            " 0.1.6-alpha.2.20260921.1 ".into(),
+        );
+        assert_eq!(
+            desktop_ci_version_at(&environment, "0.1.6-alpha.2", "20260921").unwrap(),
+            "0.1.6-alpha.2.20260921.1"
+        );
+        environment.insert("GITHUB_RUN_NUMBER".into(), "0".into());
+        environment.insert("PACKAGE_VERSION_MODE".into(), "build-number".into());
+        assert!(desktop_ci_version_at(&environment, "0.1.6-alpha.2", "20260921").is_err());
+    }
 
     #[test]
     fn pack_concurrency_matches_release_parser_shape() {
