@@ -216,13 +216,25 @@ pub struct PreStepInput {
     pub model_selection: ModelSelection,
 }
 
+/// Marker for the oracle's true-only `startsRequestSeries` declaration.
+///
+/// Rust has no literal-`true` type, so presence of this zero-sized marker is
+/// the exact representable form: absent means no declaration and present means
+/// `startsRequestSeries: true`; a false value cannot be constructed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StartsRequestSeries;
+
 /// Whether and with which messages the loop enters a proposed step.
+///
+/// The Rust enum discriminant carries the oracle's `kind: 'reject' | 'enter'`
+/// tag; downstream listeners must preserve `starts_request_series` and the
+/// message batch unless they intentionally replace either one.
 #[derive(Clone, Debug, PartialEq)]
 pub enum PreStepDecision {
     Reject,
     Enter {
         messages: Vec<UserMessage>,
-        starts_request_series: Option<bool>,
+        starts_request_series: Option<StartsRequestSeries>,
     },
 }
 
@@ -561,14 +573,16 @@ mod tests {
         )
     }
 
-    async fn dispatch_echo(
+    async fn dispatch_echo_input(
         pipeline: &u022b::ToolExecutionPipeline,
-        agent: Arc<Agent>,
+        agent: Option<Arc<Agent>>,
+        parent: Option<u64>,
         signal: ToolSignal,
     ) -> ToolExecutionResult {
         let mut input =
             ToolExecutionInput::root("call-1", "echo", json!({ "text": "hello" }), signal);
-        input.agent = Some(agent);
+        input.agent = agent;
+        input.parent = parent;
         let preparation = pipeline.prepare(input).await;
         let ScheduledToolPreparation::Dispatch { exec } = preparation else {
             panic!("expected dispatch")
@@ -577,6 +591,14 @@ mod tests {
             ScheduledToolDispatch::PostResult { result }
             | ScheduledToolDispatch::FinalResult { result } => result,
         }
+    }
+
+    async fn dispatch_echo(
+        pipeline: &u022b::ToolExecutionPipeline,
+        agent: Arc<Agent>,
+        signal: ToolSignal,
+    ) -> ToolExecutionResult {
+        dispatch_echo_input(pipeline, Some(agent), None, signal).await
     }
 
     fn pre_step_input(agent: Arc<Agent>) -> PreStepInput {
@@ -692,6 +714,15 @@ mod tests {
         ));
         assert!(invoked.load(Ordering::SeqCst));
 
+        let no_session_items = composition
+            .llm
+            .stream(generate_options(None))
+            .collect::<Vec<_>>()
+            .await;
+        assert!(matches!(
+            no_session_items.as_slice(),
+            [Ok(StreamChunk::TextDelta { .. })]
+        ));
         let unknown_items = composition
             .llm
             .stream(generate_options(Some("unknown".into())))
@@ -701,6 +732,57 @@ mod tests {
             unknown_items.as_slice(),
             [Ok(StreamChunk::TextDelta { .. })]
         ));
+        composition.runtime.shutdown().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn real_cordis_tool_execute_flushes_top_level_calls_before_the_body() {
+        let body_invocations = Arc::new(AtomicUsize::new(0));
+        let registry = ToolRegistry::new();
+        let _registration = registry
+            .register(echo_tool(body_invocations.clone()))
+            .expect("register echo");
+        let pipeline = Arc::new(registry.execution_pipeline());
+        let composition = compose(pipeline).await;
+
+        let result = dispatch_echo(
+            &composition.pipeline,
+            test_agent("tool-flush-success"),
+            ToolSignal::new(),
+        )
+        .await;
+
+        assert!(!result.is_error);
+        assert_eq!(result.value, Some(Value::String("hello".into())));
+        assert_eq!(body_invocations.load(Ordering::SeqCst), 1);
+        assert_eq!(composition.sessions.events(), ["flush:tool-flush-success"]);
+        composition.runtime.shutdown().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn real_cordis_tool_execute_bypasses_agentless_and_nested_calls() {
+        let body_invocations = Arc::new(AtomicUsize::new(0));
+        let registry = ToolRegistry::new();
+        let _registration = registry
+            .register(echo_tool(body_invocations.clone()))
+            .expect("register echo");
+        let pipeline = Arc::new(registry.execution_pipeline());
+        let composition = compose(pipeline).await;
+
+        let agentless =
+            dispatch_echo_input(&composition.pipeline, None, None, ToolSignal::new()).await;
+        let nested = dispatch_echo_input(
+            &composition.pipeline,
+            Some(test_agent("nested-tool-agent")),
+            Some(7),
+            ToolSignal::new(),
+        )
+        .await;
+
+        assert!(!agentless.is_error);
+        assert!(!nested.is_error);
+        assert_eq!(body_invocations.load(Ordering::SeqCst), 2);
+        assert!(composition.sessions.events().is_empty());
         composition.runtime.shutdown().await;
     }
 
