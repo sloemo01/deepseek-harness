@@ -2,7 +2,7 @@ use std::{collections::BTreeSet, rc::Rc};
 
 use dsh_ui_prelude::gpui::{KeyDownEvent, KeyUpEvent, Keystroke, Modifiers};
 
-use super::{Chord, Down, Key, Modifier, Platform, Recorder};
+use super::{Chord, Down, Key, Modifier, Platform, Recorder, Runtime};
 
 pub struct KeyIdentity {
     pub code: String,
@@ -19,7 +19,11 @@ pub fn gpui_key_identity(key: &Keystroke) -> KeyIdentity {
         "escape" => "Escape",
         "tab" => "Tab",
         "enter" => "Enter",
-        "space" => "Space",
+        "space" | " " => "Space",
+        "control" => "ControlLeft",
+        "shift" => "ShiftLeft",
+        "alt" | "option" => "AltLeft",
+        "meta" | "cmd" | "command" | "super" => "MetaLeft",
         "up" => "ArrowUp",
         "down" => "ArrowDown",
         "left" => "ArrowLeft",
@@ -45,12 +49,43 @@ pub fn gpui_key_identity(key: &Keystroke) -> KeyIdentity {
         "dead" => "Dead",
         _ => "",
     };
+    let shifted_digit = |key_name: &str| match key_name {
+        ")" => Some('0'),
+        "!" => Some('1'),
+        "@" => Some('2'),
+        "#" => Some('3'),
+        "$" => Some('4'),
+        "%" => Some('5'),
+        "^" => Some('6'),
+        "&" => Some('7'),
+        "*" => Some('8'),
+        "(" => Some('9'),
+        _ => None,
+    };
+    let shifted_punctuation = |key_name: &str| match key_name {
+        "_" => Some("Minus"),
+        "+" => Some("Equal"),
+        "{" => Some("BracketLeft"),
+        "}" => Some("BracketRight"),
+        "|" => Some("Backslash"),
+        ":" => Some("Semicolon"),
+        "\"" => Some("Quote"),
+        "~" => Some("Backquote"),
+        "<" => Some("Comma"),
+        ">" => Some("Period"),
+        "?" => Some("Slash"),
+        _ => None,
+    };
     let code = if !code.is_empty() {
         code.to_owned()
     } else if key_name.len() == 1 && key_name.as_bytes()[0].is_ascii_alphabetic() {
         format!("Key{}", key_name.to_ascii_uppercase())
     } else if key_name.len() == 1 && key_name.as_bytes()[0].is_ascii_digit() {
         format!("Digit{key_name}")
+    } else if let Some(digit) = shifted_digit(key_name) {
+        format!("Digit{digit}")
+    } else if let Some(punctuation) = shifted_punctuation(key_name) {
+        punctuation.to_owned()
     } else if key_name
         .strip_prefix('f')
         .and_then(|value| value.parse::<u8>().ok())
@@ -101,11 +136,19 @@ pub struct Capture {
 
 impl Capture {
     pub fn new(platform: Platform, resolve: KeyResolver) -> Self {
+        Self::for_runtime(Runtime::Desktop, platform, resolve)
+    }
+
+    pub fn for_runtime(runtime: Runtime, platform: Platform, resolve: KeyResolver) -> Self {
         Self {
-            recorder: Recorder::new(true, platform),
+            recorder: Recorder::for_runtime(runtime, platform),
             last_modifiers: BTreeSet::new(),
             resolve,
         }
+    }
+
+    pub fn desktop_chords(&self) -> bool {
+        self.recorder.desktop_chords()
     }
 
     pub fn reset(&mut self) {

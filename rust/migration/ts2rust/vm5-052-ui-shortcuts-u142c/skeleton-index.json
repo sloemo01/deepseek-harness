@@ -1,0 +1,85 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Editor.tsx",
+      "lines": 182,
+      "bytes": 10713
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Icons.tsx",
+      "lines": 19,
+      "bytes": 2458
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Reference.tsx",
+      "lines": 225,
+      "bytes": 12650
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/feedback.ts",
+      "lines": 33,
+      "bytes": 2021
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/fixed.ts",
+      "lines": 18,
+      "bytes": 1026
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/index.ts",
+      "lines": 73,
+      "bytes": 3668
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/locales.ts",
+      "lines": 311,
+      "bytes": 34801
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/store.ts",
+      "lines": 21,
+      "bytes": 834
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/index.ts",
+      "lines": 5,
+      "bytes": 173
+    },
+    {
+      "path": "packages/client/ui-shortcuts/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "ReferenceInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EditorInjected",
+    "EditorProps",
+    "Store",
+    "Locale",
+    "State",
+    "Actions"
+  ],
+  "functions": [
+    "ShortcutEditor",
+    "ShortcutIcon",
+    "ShortcutsRow",
+    "ShortcutReference",
+    "shortcutReadFailure",
+    "shortcutFailure",
+    "fixedCommands",
+    "apply",
+    "createShortcutsStore",
+    "apply"
+  ],
+  "jsxRoots": 8
+}
