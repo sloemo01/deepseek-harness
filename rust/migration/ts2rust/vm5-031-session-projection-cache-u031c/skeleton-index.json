@@ -1,0 +1,35 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/session/session-projection-cache/src/index.ts",
+      "lines": 473,
+      "bytes": 20945
+    },
+    {
+      "path": "packages/session/session-projection-cache/src/spec.ts",
+      "lines": 108,
+      "bytes": 5450
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "DirtyState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "LifecycleIdentity",
+    "CurrentCheckpointIdentity",
+    "CheckpointIdentity",
+    "CheckpointRecord"
+  ],
+  "functions": [
+    "lifecycleIdentityOf",
+    "identityOf",
+    "identityMatches",
+    "currentLifecycleMatches",
+    "predecessorIdentityMatches",
+    "lifecycleIdentityMatches"
+  ],
+  "jsxRoots": 0
+}

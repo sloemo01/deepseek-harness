@@ -1,0 +1,1061 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:22.126Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/session/session-projection-cache/src/index.ts",
+      "bytes": 20945,
+      "lines": 473,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "snapshotJsonValue",
+                "local": "snapshotJsonValue"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffset"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              },
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-projection",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ProjectionCheckpoint",
+                "local": "ProjectionCheckpoint"
+              },
+              {
+                "imported": "ProjectionKeySelection",
+                "local": "ProjectionKeySelection"
+              },
+              {
+                "imported": "ProjectionSnapshot",
+                "local": "ProjectionSnapshot"
+              },
+              {
+                "imported": "SessionProjectionMap",
+                "local": "SessionProjectionMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-storage-domain",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "KvTable",
+                "local": "KvTable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./spec.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "projectionCacheDomainSpec",
+                "local": "projectionCacheDomainSpec"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./spec.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CheckpointIdentity",
+                "local": "CheckpointIdentity"
+              },
+              {
+                "imported": "CheckpointRecord",
+                "local": "CheckpointRecord"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Config",
+        "FirstStatement",
+        "SessionProjectionCache"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "LifecycleIdentity",
+          "exported": false,
+          "modifiers": [],
+          "text": "type LifecycleIdentity = Omit<CurrentCheckpointIdentity, 'inheritedEventCount'>",
+          "aliasType": "Omit<CurrentCheckpointIdentity, 'inheritedEventCount'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CurrentCheckpointIdentity",
+          "exported": false,
+          "modifiers": [],
+          "text": "type CurrentCheckpointIdentity = CheckpointIdentity & {\n  formatVersion: number\n  isSeeded: boolean\n  inheritedEventCount: SessionLogOffset\n}",
+          "aliasType": "CheckpointIdentity & {\n  formatVersion: number\n  isSeeded: boolean\n  inheritedEventCount: SessionLogOffset\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PREDECESSOR_TITLE_KEY = 'title' as Extract<keyof SessionProjectionMap, string>",
+          "variables": [
+            {
+              "name": "PREDECESSOR_TITLE_KEY",
+              "type": null,
+              "initializer": "'title' as Extract<keyof SessionProjectionMap, string>"
+            }
+          ]
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { checkpointIdentity, checkpointRecord, checkpointRow, projectionCacheDomainSpec } from './spec.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { CheckpointIdentity, CheckpointRecord } from './spec.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    sessionProjectionCache: SessionProjectionCache\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    sessionProjectionCache: SessionProjectionCache\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Committed events per session that force a durable checkpoint write between mandatory points. */\n  writeEveryEvents: number\n  /** Longest time (milliseconds) a dirty checkpoint may stay unwritten between mandatory points. */\n  writeIntervalMs: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "writeEveryEvents",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "writeIntervalMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  writeEveryEvents: z.natural().min(1).required(),\n  writeIntervalMs: z.natural().min(1).required(),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  writeEveryEvents: z.natural().min(1).required(),\n  writeIntervalMs: z.natural().min(1).required(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DirtyState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface DirtyState {\n  /** Committed events since the last durable write. */\n  pending: number\n  /** Interval trigger armed at the first dirty event after a clean write. */\n  timer: ReturnType<typeof setTimeout> | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "pending",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timer",
+              "modifiers": [],
+              "type": "ReturnType<typeof setTimeout> | undefined",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SessionProjectionCache",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SessionProjectionCache extends Service {\n  static inject = ['storageDomain', 'sessionProjections', 'sessions']\n\n  static Config: z<Config> = Config\n\n  private table?: KvTable<SessionId, CheckpointRecord>\n  private readonly dirty = new Map<Session, DirtyState>()\n\n  constructor(ctx: Context, public config: Config) {\n    super(ctx, 'sessionProjectionCache')\n  }\n\n  /** Open the domain and install the write-behind listeners. */\n  protected async [Service.init](): Promise<void> {\n    const domain = await this.ctx.storageDomain.open(projectionCacheDomainSpec)\n    this.ctx.effect(() => () => domain.close(), 'sessionProjectionCache.domainClose')\n    this.table = domain.table('sessions')\n    this.installWritePath()\n  }\n\n  /**\n   * The stored record for one session, accepted only when its bound log\n   * identity matches `expected`. A session id names a slot, not a lifecycle:\n   * a recreated id or a persistence store swapped under a surviving cache\n   * must not let an old record seed state folded from an unrelated log.\n   * Synchronous from the domain's in-memory state — the same state every\n   * write mutated, so a read can never go around the write chain to the\n   * medium.\n   * @param id - the session whose record is read.\n   * @param expected - the log identity the caller holds (live or stored header).\n   * @returns the identity-matching record, or `undefined` (absent or unrelated).\n   */\n  private recordFor(id: SessionId, expected: CurrentCheckpointIdentity): CheckpointRecord | undefined {\n    const record = this.requireTable().get(id)\n    if (record === undefined) return undefined\n    return identityMatches(record.identity, expected) ? record : undefined\n  }\n\n  /**\n   * The zero-I/O listing read: whole values viewed straight from the stored\n   * rows (version-matching keys only) of the record bound to the caller's\n   * lifecycle. The header is the only identity witness a listing holds, so\n   * this face matches the lifecycle identity (`formatVersion`, `createdAt`,\n   * `cwd`, `isSeeded`) and not the inherited cut: within one format\n   * generation the cut is fixed at fork time, so it distinguishes no\n   * lifecycle the other fields do not, and a viewed value never seeds a fold.\n   * The view is as stale as the last durable checkpoint but never wrong and\n   * never from an unrelated log. Its `asOfSeq` is the lowest watermark among\n   * the served rows: the stored record's own position, which the header\n   * cannot relate to the log the caller later opens. The Session list\n   * therefore labels the block as cached, and the client lets every value the\n   * connected Session produces supersede it whatever this number says.\n   * @param meta - the listed session's header (identity witness; no log read).\n   * @param keys - optional projection keys required by the caller's audience.\n   * @returns the viewed block, or `undefined` when no usable row exists for\n   *   this lifecycle at the current Session format.\n   */\n  cachedSnapshot(\n    meta: SessionHeader,\n    keys?: ProjectionKeySelection,\n  ): ProjectionSnapshot | undefined {\n    const expected = lifecycleIdentityOf(meta)\n    const record = this.requireTable().get(meta.id)\n    if (record === undefined || !currentLifecycleMatches(record.identity, expected)) return undefined\n    return this.viewRecord(record, keys)\n  }\n\n  /**\n   * Read only a predecessor checkpoint's title as a zero-I/O listing hint.\n   *\n   * The authoritative Session header supplies the lifecycle identity. A cache\n   * checkpoint can lag that log but cannot lead it because writes flush the\n   * log first, so a matching predecessor title is a genuine (possibly stale)\n   * fact from this Session. The registry still requires the current title\n   * projection's row version and schema. No other predecessor projection is\n   * exposed: format normalization can change their current meaning, and the\n   * {@link cachedSnapshot} / hydration paths continue to reject them.\n   * @param meta - authoritative listed Session header.\n   * @returns a title-only block at the stored title row's watermark, or\n   *   `undefined` when the record is current, newer, unrelated, missing, or\n   *   incompatible with the title unit.\n   */\n  cachedPredecessorTitle(meta: SessionHeader): ProjectionSnapshot | undefined {\n    const expected = lifecycleIdentityOf(meta)\n    const record = this.requireTable().get(meta.id)\n    if (record === undefined || !predecessorIdentityMatches(record.identity, expected)) return undefined\n    return this.viewRecord(record, [PREDECESSOR_TITLE_KEY])\n  }\n\n  /**\n   * View selected wire rows as one block bound to the lowest served\n   * watermark: the seq every served value has folded through at least. The\n   * number is the record's own; whether a consumer may compare it with a\n   * live Session's seqs is decided by the face that serves the block, not\n   * here.\n   */\n  private viewRecord(\n    record: CheckpointRecord,\n    keys?: ProjectionKeySelection,\n  ): ProjectionSnapshot | undefined {\n    const values = this.ctx.sessionProjections.viewCheckpoint(record.rows, keys)\n    let asOfSeq: ProjectionSnapshot['asOfSeq'] | undefined\n    for (const [key, row] of Object.entries(record.rows)) {\n      if (!Object.hasOwn(values, key)) continue\n      if (asOfSeq === undefined || row.seq < asOfSeq) asOfSeq = row.seq\n    }\n    return asOfSeq === undefined ? undefined : { asOfSeq, values }\n  }\n\n  /**\n   * Hydrate projection cells for an already-prepared Session without another\n   * persistence read. The cache seeds matching rows; the supplied exact log\n   * advances every unit to the observation cut. No checkpoint is written\n   * because the logical observation may contain recovery events not yet durable.\n   * @param session - exact unpublished Session retained by persistence.\n   * @param events - exact logical event prefix represented by the observation.\n   * @returns all projection values at the event cut.\n   */\n  hydratePrepared(\n    session: Session,\n    events: readonly SessionEvent[],\n  ): ProjectionSnapshot {\n    const record = this.recordFor(\n      session.id,\n      identityOf(session.header, session.inheritedEventCount),\n    )\n    if (record === undefined) {\n      return this.ctx.sessionProjections.hydrate(session, {}, events, SessionLogOffset(0))\n    }\n    try {\n      return this.ctx.sessionProjections.hydrate(\n        session,\n        record.rows,\n        events,\n        SessionLogOffset(0),\n      )\n    } catch {\n      // Cached rows are disposable derived data. Retry from the exact log so a\n      // stale schema cannot make a valid Session unreadable.\n      return this.ctx.sessionProjections.hydrate(session, {}, events, SessionLogOffset(0))\n    }\n  }\n\n  /**\n   * Durably checkpoint one live session NOW (all mandatory points call\n   * this; tests and carriers may too). The registry cut is snapshotted at\n   * this boundary (states are live references), then the session's record is\n   * replaced on the domain's write chain. NOT fail-soft — callers on the\n   * fail-soft paths contain it.\n   * @param session - the live session to checkpoint.\n   * @returns resolution after durability and event emission.\n   */\n  async write(session: Session): Promise<void> {\n    const rows = this.ctx.sessionProjections.checkpoint(session)\n    this.markClean(session)\n    // Durability barrier: the checkpoint cut was taken above, so flushing\n    // AFTER it guarantees every event inside the cut is durably logged\n    // before the cache row lands — a crash can leave the cache behind the\n    // log (longer tail replay) but never ahead of it (phantom values folded\n    // from events no stored log contains). At detach the store entry is\n    // already gone; persistence's own retirement drain covers that path and\n    // any residual overreach is caught by the cold read's anchored floor.\n    if (this.ctx.sessions.get(session.id) === session) await this.ctx.sessions.flush(session)\n    await this.put(\n      session.id,\n      identityOf(session.header, session.inheritedEventCount),\n      rows,\n    )\n  }\n\n  /**\n   * Cold-read one session's projections from its complete log. Each unit is\n   * seeded from the identity-checked cached rows — the registry skips `apply`\n   * for the already-folded prefix (events at or below the row's `seq`) — and\n   * the refreshed checkpoint is written back (fail-soft, fire-and-forget), so\n   * the first cold read creates the cache row and later ones seed from it.\n   * The caller supplies the complete log in seq order: this service never\n   * consults the persistence layer.\n   * @param meta - the stored session header (identity witness).\n   * @param inheritedEventCount - exact inherited prefix length for projection initialization and identity.\n   * @param events - the session's complete log, in seq order.\n   * @returns the projection cut at the log end.\n   */\n  coldSnapshot(\n    meta: SessionHeader,\n    inheritedEventCount: SessionLogOffset,\n    events: readonly SessionEvent[],\n  ): ProjectionSnapshot {\n    const identity = identityOf(meta, inheritedEventCount)\n    const restored = this.ctx.sessionProjections.restore(\n      this.recordFor(meta.id, identity)?.rows ?? {},\n      events,\n      SessionLogOffset(0),\n      meta,\n      inheritedEventCount,\n    )\n    // Refresh the row so the next cold read seeds from it; fail-soft and\n    // fire-and-forget — a failed write-back only costs a longer tail replay.\n    void this.put(meta.id, identity, restored.checkpoint).catch((error: unknown) => {\n      this.ctx.logger.warn(`session projection cache: cold-read write-back for \"${meta.id}\" failed (cache stays stale): ${String(error)}`)\n    })\n    return restored.snapshot\n  }\n\n\n  // --- write-behind (throttle + mandatory points) ---\n\n  private installWritePath(): void {\n    // Every committed event advances the dirty counter; turn/end is a\n    // mandatory point (the durable value most reads want is the turn-final\n    // one), count/interval throttle the in-turn stream.\n    this.ctx.on('session/event', (session: Session, event: SessionEvent) => {\n      if (event.type === 'turn/end') {\n        void this.flushSoft(session, 'turn/end')\n        return\n      }\n      const state = this.dirty.get(session) ?? { pending: 0, timer: undefined }\n      this.dirty.set(session, state)\n      state.pending += 1\n      if (state.pending >= this.config.writeEveryEvents) {\n        void this.flushSoft(session, 'count threshold')\n        return\n      }\n      state.timer ??= setTimeout(() => {\n        void this.flushSoft(session, 'interval')\n      }, this.config.writeIntervalMs)\n    })\n\n    // Creation is the FIRST mandatory point: a session that never talks (a\n    // forked child seeded with its ancestor's title, say) would otherwise\n    // get its first row only at detach — so a crash, or a fork held live in\n    // the store, would leave the seed-derived values (the title) unreadable\n    // on the cold list. The creation write captures the seed-derived cut.\n    this.ctx.on('session/created', (session: Session) => {\n      void this.flushSoft(session, 'create')\n    })\n\n    // Detach (the live-to-cold moment): the final mandatory point. After\n    // this write the cold-read ladder serves the session from the cache.\n    // flushSoft's synchronous prefix reads and resets the dirty state, so\n    // dropping it (timer already cleared by markClean) right after is safe.\n    this.ctx.on('session/disposed', (session: Session) => {\n      void this.flushSoft(session, 'detach')\n      this.markClean(session)\n      this.dirty.delete(session)\n    })\n\n    // With the plugin (their sessions outlive the cache): clear pending\n    // timers and stop accepting new work. The domain-close effect registered\n    // in init runs after this disposer and drains already-queued writes, so\n    // a late flush can never land after disposal (it rejects `closed` into\n    // flushSoft's warning instead).\n    this.ctx.effect(() => () => {\n      for (const state of this.dirty.values()) {\n        if (state.timer !== undefined) clearTimeout(state.timer)\n      }\n      this.dirty.clear()\n    }, 'sessionProjectionCache.timers')\n  }\n\n  /**\n   * One fail-soft durable checkpoint. Every caller has work by construction:\n   * the throttle triggers only fire dirty (markClean clears the timer with\n   * the counter) and the mandatory points write unconditionally.\n   */\n  private async flushSoft(session: Session, trigger: string): Promise<void> {\n    try {\n      await this.write(session)\n    } catch (error) {\n      this.ctx.logger.warn(`session projection cache: ${trigger} write for \"${session.id}\" failed (cache stays stale): ${String(error)}`)\n    }\n  }\n\n  /** Reset one session's dirty bookkeeping (its checkpoint is being written). */\n  private markClean(session: Session): void {\n    const state = this.dirty.get(session)\n    if (state === undefined) return\n    state.pending = 0\n    if (state.timer !== undefined) {\n      clearTimeout(state.timer)\n      state.timer = undefined\n    }\n  }\n\n  /** Replace one session's stored record with its log identity and a detached snapshot of `rows`. */\n  private async put(id: SessionId, identity: CheckpointIdentity, rows: ProjectionCheckpoint): Promise<void> {\n    const detached = snapshotJsonValue(rows)\n    if (detached === undefined) {\n      throw new TypeError('projection checkpoint is not losslessly JSON-serializable (a unit state violates the plain-JSON contract)')\n    }\n    await this.requireTable().put(id, { identity, rows: detached as CheckpointRecord['rows'] })\n  }\n\n  private requireTable(): KvTable<SessionId, CheckpointRecord> {\n    /* v8 ignore next -- Service.init assigns the table before the service becomes injectable */\n    if (this.table === undefined) throw new Error('session projection cache is not initialized')\n    return this.table\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['storageDomain', 'sessionProjections', 'sessions']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "z<Config>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "Config"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "table",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "KvTable<SessionId, CheckpointRecord>",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "dirty",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<Session, DirtyState>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'sessionProjectionCache')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Service.init]",
+              "modifiers": [
+                "ProtectedKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const domain = await this.ctx.storageDomain.open(projectionCacheDomainSpec)\n    this.ctx.effect(() => () => domain.close(), 'sessionProjectionCache.domainClose')\n    this.table = domain.table('sessions')\n    this.installWritePath()\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "recordFor",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "CheckpointRecord | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expected",
+                  "type": "CurrentCheckpointIdentity",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "CheckpointRecord | undefined",
+              "body": "{\n    const record = this.requireTable().get(id)\n    if (record === undefined) return undefined\n    return identityMatches(record.identity, expected) ? record : undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cachedSnapshot",
+              "modifiers": [],
+              "type": "ProjectionSnapshot | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "meta",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "keys",
+                  "type": "ProjectionKeySelection",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot | undefined",
+              "body": "{\n    const expected = lifecycleIdentityOf(meta)\n    const record = this.requireTable().get(meta.id)\n    if (record === undefined || !currentLifecycleMatches(record.identity, expected)) return undefined\n    return this.viewRecord(record, keys)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cachedPredecessorTitle",
+              "modifiers": [],
+              "type": "ProjectionSnapshot | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "meta",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot | undefined",
+              "body": "{\n    const expected = lifecycleIdentityOf(meta)\n    const record = this.requireTable().get(meta.id)\n    if (record === undefined || !predecessorIdentityMatches(record.identity, expected)) return undefined\n    return this.viewRecord(record, [PREDECESSOR_TITLE_KEY])\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "viewRecord",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ProjectionSnapshot | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "record",
+                  "type": "CheckpointRecord",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "keys",
+                  "type": "ProjectionKeySelection",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot | undefined",
+              "body": "{\n    const values = this.ctx.sessionProjections.viewCheckpoint(record.rows, keys)\n    let asOfSeq: ProjectionSnapshot['asOfSeq'] | undefined\n    for (const [key, row] of Object.entries(record.rows)) {\n      if (!Object.hasOwn(values, key)) continue\n      if (asOfSeq === undefined || row.seq < asOfSeq) asOfSeq = row.seq\n    }\n    return asOfSeq === undefined ? undefined : { asOfSeq, values }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "hydratePrepared",
+              "modifiers": [],
+              "type": "ProjectionSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "events",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot",
+              "body": "{\n    const record = this.recordFor(\n      session.id,\n      identityOf(session.header, session.inheritedEventCount),\n    )\n    if (record === undefined) {\n      return this.ctx.sessionProjections.hydrate(session, {}, events, SessionLogOffset(0))\n    }\n    try {\n      return this.ctx.sessionProjections.hydrate(\n        session,\n        record.rows,\n        events,\n        SessionLogOffset(0),\n      )\n    } catch {\n      // Cached rows are disposable derived data. Retry from the exact log so a\n      // stale schema cannot make a valid Session unreadable.\n      return this.ctx.sessionProjections.hydrate(session, {}, events, SessionLogOffset(0))\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "write",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const rows = this.ctx.sessionProjections.checkpoint(session)\n    this.markClean(session)\n    // Durability barrier: the checkpoint cut was taken above, so flushing\n    // AFTER it guarantees every event inside the cut is durably logged\n    // before the cache row lands — a crash can leave the cache behind the\n    // log (longer tail replay) but never ahead of it (phantom values folded\n    // from events no stored log contains). At detach the store entry is\n    // already gone; persistence's own retirement drain covers that path and\n    // any residual overreach is caught by the cold read's anchored floor.\n    if (this.ctx.sessions.get(session.id) === session) await this.ctx.sessions.flush(session)\n    await this.put(\n      session.id,\n      identityOf(session.header, session.inheritedEventCount),\n      rows,\n    )\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "coldSnapshot",
+              "modifiers": [],
+              "type": "ProjectionSnapshot",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "meta",
+                  "type": "SessionHeader",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "inheritedEventCount",
+                  "type": "SessionLogOffset",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "events",
+                  "type": "readonly SessionEvent[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ProjectionSnapshot",
+              "body": "{\n    const identity = identityOf(meta, inheritedEventCount)\n    const restored = this.ctx.sessionProjections.restore(\n      this.recordFor(meta.id, identity)?.rows ?? {},\n      events,\n      SessionLogOffset(0),\n      meta,\n      inheritedEventCount,\n    )\n    // Refresh the row so the next cold read seeds from it; fail-soft and\n    // fire-and-forget — a failed write-back only costs a longer tail replay.\n    void this.put(meta.id, identity, restored.checkpoint).catch((error: unknown) => {\n      this.ctx.logger.warn(`session projection cache: cold-read write-back for \"${meta.id}\" failed (cache stays stale): ${String(error)}`)\n    })\n    return restored.snapshot\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "installWritePath",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    // Every committed event advances the dirty counter; turn/end is a\n    // mandatory point (the durable value most reads want is the turn-final\n    // one), count/interval throttle the in-turn stream.\n    this.ctx.on('session/event', (session: Session, event: SessionEvent) => {\n      if (event.type === 'turn/end') {\n        void this.flushSoft(session, 'turn/end')\n        return\n      }\n      const state = this.dirty.get(session) ?? { pending: 0, timer: undefined }\n      this.dirty.set(session, state)\n      state.pending += 1\n      if (state.pending >= this.config.writeEveryEvents) {\n        void this.flushSoft(session, 'count threshold')\n        return\n      }\n      state.timer ??= setTimeout(() => {\n        void this.flushSoft(session, 'interval')\n      }, this.config.writeIntervalMs)\n    })\n\n    // Creation is the FIRST mandatory point: a session that never talks (a\n    // forked child seeded with its ancestor's title, say) would otherwise\n    // get its first row only at detach — so a crash, or a fork held live in\n    // the store, would leave the seed-derived values (the title) unreadable\n    // on the cold list. The creation write captures the seed-derived cut.\n    this.ctx.on('session/created', (session: Session) => {\n      void this.flushSoft(session, 'create')\n    })\n\n    // Detach (the live-to-cold moment): the final mandatory point. After\n    // this write the cold-read ladder serves the session from the cache.\n    // flushSoft's synchronous prefix reads and resets the dirty state, so\n    // dropping it (timer already cleared by markClean) right after is safe.\n    this.ctx.on('session/disposed', (session: Session) => {\n      void this.flushSoft(session, 'detach')\n      this.markClean(session)\n      this.dirty.delete(session)\n    })\n\n    // With the plugin (their sessions outlive the cache): clear pending\n    // timers and stop accepting new work. The domain-close effect registered\n    // in init runs after this disposer and drains already-queued writes, so\n    // a late flush can never land after disposal (it rejects `closed` into\n    // flushSoft's warning instead).\n    this.ctx.effect(() => () => {\n      for (const state of this.dirty.values()) {\n        if (state.timer !== undefined) clearTimeout(state.timer)\n      }\n      this.dirty.clear()\n    }, 'sessionProjectionCache.timers')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "flushSoft",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "trigger",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      await this.write(session)\n    } catch (error) {\n      this.ctx.logger.warn(`session projection cache: ${trigger} write for \"${session.id}\" failed (cache stays stale): ${String(error)}`)\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "markClean",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "session",
+                  "type": "Session",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const state = this.dirty.get(session)\n    if (state === undefined) return\n    state.pending = 0\n    if (state.timer !== undefined) {\n      clearTimeout(state.timer)\n      state.timer = undefined\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "put",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "identity",
+                  "type": "CheckpointIdentity",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "rows",
+                  "type": "ProjectionCheckpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const detached = snapshotJsonValue(rows)\n    if (detached === undefined) {\n      throw new TypeError('projection checkpoint is not losslessly JSON-serializable (a unit state violates the plain-JSON contract)')\n    }\n    await this.requireTable().put(id, { identity, rows: detached as CheckpointRecord['rows'] })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "requireTable",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "KvTable<SessionId, CheckpointRecord>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "KvTable<SessionId, CheckpointRecord>",
+              "body": "{\n    /* v8 ignore next -- Service.init assigns the table before the service becomes injectable */\n    if (this.table === undefined) throw new Error('session projection cache is not initialized')\n    return this.table\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lifecycleIdentityOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lifecycleIdentityOf(header: SessionHeader): LifecycleIdentity {\n  return {\n    formatVersion: header.version,\n    createdAt: header.createdAt,\n    ...header.cwd === undefined ? {} : { cwd: header.cwd },\n    isSeeded: header.isSeeded,\n  }\n}",
+          "params": [
+            {
+              "name": "header",
+              "type": "SessionHeader",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "LifecycleIdentity",
+          "body": "{\n  return {\n    formatVersion: header.version,\n    createdAt: header.createdAt,\n    ...header.cwd === undefined ? {} : { cwd: header.cwd },\n    isSeeded: header.isSeeded,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "identityOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function identityOf(\n  header: SessionHeader,\n  inheritedEventCount: SessionLogOffset,\n): CurrentCheckpointIdentity {\n  const cut = SessionLogOffset(inheritedEventCount)\n  if (!header.isSeeded && cut !== 0) {\n    throw new Error('unseeded projection-cache identity inherited event count must be 0')\n  }\n  return { ...lifecycleIdentityOf(header), inheritedEventCount: cut }\n}",
+          "params": [
+            {
+              "name": "header",
+              "type": "SessionHeader",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "inheritedEventCount",
+              "type": "SessionLogOffset",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CurrentCheckpointIdentity",
+          "body": "{\n  const cut = SessionLogOffset(inheritedEventCount)\n  if (!header.isSeeded && cut !== 0) {\n    throw new Error('unseeded projection-cache identity inherited event count must be 0')\n  }\n  return { ...lifecycleIdentityOf(header), inheritedEventCount: cut }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "identityMatches",
+          "exported": false,
+          "modifiers": [],
+          "text": "function identityMatches(stored: CheckpointIdentity, expected: CurrentCheckpointIdentity): boolean {\n  return currentLifecycleMatches(stored, expected)\n    && (stored.inheritedEventCount ?? 0) === expected.inheritedEventCount\n}",
+          "params": [
+            {
+              "name": "stored",
+              "type": "CheckpointIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expected",
+              "type": "CurrentCheckpointIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return currentLifecycleMatches(stored, expected)\n    && (stored.inheritedEventCount ?? 0) === expected.inheritedEventCount\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "currentLifecycleMatches",
+          "exported": false,
+          "modifiers": [],
+          "text": "function currentLifecycleMatches(stored: CheckpointIdentity, expected: LifecycleIdentity): boolean {\n  return stored.formatVersion === expected.formatVersion\n    && lifecycleIdentityMatches(stored, expected)\n}",
+          "params": [
+            {
+              "name": "stored",
+              "type": "CheckpointIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expected",
+              "type": "LifecycleIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return stored.formatVersion === expected.formatVersion\n    && lifecycleIdentityMatches(stored, expected)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "predecessorIdentityMatches",
+          "exported": false,
+          "modifiers": [],
+          "text": "function predecessorIdentityMatches(\n  stored: CheckpointIdentity,\n  expected: LifecycleIdentity,\n): boolean {\n  const predecessor = stored.formatVersion === undefined\n    || stored.formatVersion < expected.formatVersion\n  return predecessor && lifecycleIdentityMatches(stored, expected)\n}",
+          "params": [
+            {
+              "name": "stored",
+              "type": "CheckpointIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expected",
+              "type": "LifecycleIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const predecessor = stored.formatVersion === undefined\n    || stored.formatVersion < expected.formatVersion\n  return predecessor && lifecycleIdentityMatches(stored, expected)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "lifecycleIdentityMatches",
+          "exported": false,
+          "modifiers": [],
+          "text": "function lifecycleIdentityMatches(\n  stored: CheckpointIdentity,\n  expected: LifecycleIdentity,\n): boolean {\n  return stored.createdAt === expected.createdAt\n    && stored.cwd === expected.cwd\n    && (stored.isSeeded ?? false) === expected.isSeeded\n}",
+          "params": [
+            {
+              "name": "stored",
+              "type": "CheckpointIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expected",
+              "type": "LifecycleIdentity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return stored.createdAt === expected.createdAt\n    && stored.cwd === expected.cwd\n    && (stored.isSeeded ?? false) === expected.isSeeded\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SessionProjectionCache"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/session/session-projection-cache/src/spec.ts",
+      "bytes": 5450,
+      "lines": 108,
+      "imports": [
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isJsonValue",
+                "local": "isJsonValue"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffset"
+              },
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              },
+              {
+                "imported": "SessionSeqCursor",
+                "local": "SessionSeqCursor"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-storage-domain",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineDomain",
+                "local": "defineDomain"
+              },
+              {
+                "imported": "domainTable",
+                "local": "domainTable"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "CheckpointIdentity",
+        "FirstStatement",
+        "CheckpointRecord",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const checkpointRow = z.object({\n  ver: z.number().int().nonnegative(),\n  seq: z.number().int().gte(-1).transform((value): SessionSeqCursor =>\n    value === -1 ? -1 : SessionSeq(value)),\n  val: z.custom<JsonValue>(isJsonValue, { message: 'checkpoint state must be losslessly JSON-serializable' }),\n})",
+          "variables": [
+            {
+              "name": "checkpointRow",
+              "type": null,
+              "initializer": "z.object({\n  ver: z.number().int().nonnegative(),\n  seq: z.number().int().gte(-1).transform((value): SessionSeqCursor =>\n    value === -1 ? -1 : SessionSeq(value)),\n  val: z.custom<JsonValue>(isJsonValue, { message: 'checkpoint state must be losslessly JSON-serializable' }),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const checkpointIdentity = z.object({\n  formatVersion: z.number().int().nonnegative().optional(),\n  createdAt: z.number().int().nonnegative(),\n  cwd: z.string().optional(),\n  isSeeded: z.boolean().optional(),\n  inheritedEventCount: z.number().int().nonnegative().transform(SessionLogOffset).optional(),\n})",
+          "variables": [
+            {
+              "name": "checkpointIdentity",
+              "type": null,
+              "initializer": "z.object({\n  formatVersion: z.number().int().nonnegative().optional(),\n  createdAt: z.number().int().nonnegative(),\n  cwd: z.string().optional(),\n  isSeeded: z.boolean().optional(),\n  inheritedEventCount: z.number().int().nonnegative().transform(SessionLogOffset).optional(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CheckpointIdentity",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type CheckpointIdentity = z.infer<typeof checkpointIdentity>",
+          "aliasType": "z.infer<typeof checkpointIdentity>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const checkpointRecord = z.object({\n  identity: checkpointIdentity,\n  rows: z.record(z.string(), checkpointRow),\n})",
+          "variables": [
+            {
+              "name": "checkpointRecord",
+              "type": null,
+              "initializer": "z.object({\n  identity: checkpointIdentity,\n  rows: z.record(z.string(), checkpointRow),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "CheckpointRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type CheckpointRecord = z.infer<typeof checkpointRecord>",
+          "aliasType": "z.infer<typeof checkpointRecord>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const projectionCacheDomainSpec = defineDomain({\n  name: 'session_projcache',\n  version: 7,\n  compatibleVersions: [3, 4, 5, 6],\n  invalidRecords: 'backup-and-skip',\n  layout: 'per-record',\n  tables: { sessions: domainTable<SessionId, CheckpointRecord>(checkpointRecord) },\n})",
+          "variables": [
+            {
+              "name": "projectionCacheDomainSpec",
+              "type": null,
+              "initializer": "defineDomain({\n  name: 'session_projcache',\n  version: 7,\n  compatibleVersions: [3, 4, 5, 6],\n  invalidRecords: 'backup-and-skip',\n  layout: 'per-record',\n  tables: { sessions: domainTable<SessionId, CheckpointRecord>(checkpointRecord) },\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
