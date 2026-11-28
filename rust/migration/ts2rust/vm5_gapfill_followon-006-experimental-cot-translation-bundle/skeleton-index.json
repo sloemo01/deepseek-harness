@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/cot-translation-bundle/src/index.ts",
+      "lines": 3,
+      "bytes": 100
+    },
+    {
+      "path": "packages/experimental/cot-translation-bundle/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 219
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [],
+  "jsxRoots": 0
+}
