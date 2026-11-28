@@ -54,10 +54,12 @@ pub fn deep_seek_file_scope(base_url: &str, credentials: &str) -> DeepSeekFileSc
     hash.update(base_url.trim_end_matches('/').as_bytes());
     hash.update([0]);
     hash.update(credentials.as_bytes());
-    hash.finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    DeepSeekFileScope::new(
+        hash.finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>(),
+    )
 }
 
 fn invalid(message: &str) -> io::Error {
@@ -121,11 +123,15 @@ fn parse_record(value: &Value) -> io::Result<DeepSeekUploadRecord> {
             "llm-deepseek: upload index contains an invalid record",
         ));
     }
+    // Wire validation above guarantees the exact oracle grammars, so branding
+    // here mirrors the oracle's `brandString` after the same checks.
     Ok(DeepSeekUploadRecord {
-        scope: scope.into(),
-        attachment_id: attachment_id.into(),
-        variant_id: variant_id.into(),
-        file_id: file_id.into(),
+        scope: DeepSeekFileScope::new(scope),
+        attachment_id: AttachmentId::new(attachment_id)
+            .expect("wire-validated attachment ids are non-empty"),
+        variant_id: ImageVariantId::new(variant_id)
+            .expect("wire-validated variant ids are non-empty"),
+        file_id: DeepSeekFileId::new(file_id),
         bytes: bytes.unwrap(),
         created_at: created_at.unwrap(),
         expires_at: expires_at.unwrap(),
@@ -258,8 +264,8 @@ impl DeepSeekUploadIndex {
     /// Read one reusable mapping.
     pub async fn get(
         &self,
-        scope: &str,
-        variant_id: &str,
+        scope: &DeepSeekFileScope,
+        variant_id: &ImageVariantId,
         now: u64,
         refresh_margin_ms: u64,
         signal: Option<&CancellationToken>,
@@ -268,7 +274,7 @@ impl DeepSeekUploadIndex {
         Ok(index
             .records
             .into_iter()
-            .find(|candidate| candidate.scope == scope && candidate.variant_id == variant_id)
+            .find(|candidate| candidate.scope == *scope && candidate.variant_id == *variant_id)
             .filter(|record| reusable(record, now, refresh_margin_ms)))
     }
 
@@ -317,7 +323,7 @@ impl DeepSeekUploadIndex {
     /// Remove exact mappings in one locked rewrite without deleting concurrently installed successors.
     pub async fn remove(
         &self,
-        scope: &str,
+        scope: &DeepSeekFileScope,
         generations: &[(ImageVariantId, DeepSeekFileId)],
     ) -> io::Result<()> {
         let invalidated: HashSet<String> = generations
@@ -331,7 +337,7 @@ impl DeepSeekUploadIndex {
                 .records
                 .into_iter()
                 .filter(|record| {
-                    !(record.scope == scope
+                    !(record.scope == *scope
                         && invalidated
                             .contains(&format!("{}\0{}", record.variant_id, record.file_id)))
                 })
@@ -349,14 +355,14 @@ impl DeepSeekUploadIndex {
     }
 
     /// Remove every local mapping for one remote namespace.
-    pub async fn clear(&self, scope: &str) -> io::Result<()> {
+    pub async fn clear(&self, scope: &DeepSeekFileScope) -> io::Result<()> {
         self.lock(|| async {
             let index = self.load(None).await?;
             let original = index.records.len();
             let records: Vec<_> = index
                 .records
                 .into_iter()
-                .filter(|record| record.scope != scope)
+                .filter(|record| record.scope != *scope)
                 .collect();
             if records.len() != original {
                 self.save(&StoredIndex {
@@ -377,10 +383,10 @@ mod tests {
 
     fn record(file_id: &str, expires: u64) -> DeepSeekUploadRecord {
         DeepSeekUploadRecord {
-            scope: "a".repeat(64),
-            attachment_id: format!("sha256:{}", "b".repeat(64)),
-            variant_id: format!("sha256:{}", "c".repeat(64)),
-            file_id: file_id.into(),
+            scope: DeepSeekFileScope::new("a".repeat(64)),
+            attachment_id: AttachmentId::new(format!("sha256:{}", "b".repeat(64))).unwrap(),
+            variant_id: ImageVariantId::new(format!("sha256:{}", "c".repeat(64))).unwrap(),
+            file_id: DeepSeekFileId::new(file_id),
             bytes: 1,
             created_at: 1,
             expires_at: expires,
@@ -394,7 +400,7 @@ mod tests {
             records: vec![record("f", 100)],
         };
         let text = serde_json::to_string(&index).unwrap();
-        assert_eq!(parse_index(&text).unwrap().records[0].file_id, "f");
+        assert_eq!(parse_index(&text).unwrap().records[0].file_id.as_str(), "f");
         assert!(parse_index("{}").is_err());
         assert!(parse_index("[]").is_err());
     }
@@ -409,11 +415,11 @@ mod tests {
         assert!(first.accepted);
         let second = index.commit(record("f2", 1_000), 10, 5).await.unwrap();
         assert!(!second.accepted);
-        assert_eq!(second.record.file_id, "f1");
+        assert_eq!(second.record.file_id.as_str(), "f1");
         index
             .remove(
                 &first.record.scope,
-                &[(first.record.variant_id.clone(), "f1".into())],
+                &[(first.record.variant_id.clone(), DeepSeekFileId::new("f1"))],
             )
             .await
             .unwrap();

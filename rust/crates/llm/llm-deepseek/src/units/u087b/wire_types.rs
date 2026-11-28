@@ -3,13 +3,15 @@
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::types::DeepSeekFileId;
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "type")]
 pub enum WireImageSource {
     #[serde(rename = "base64")]
     Base64 { media_type: String, data: String },
     #[serde(rename = "file")]
-    File { file_id: String },
+    File { file_id: DeepSeekFileId },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

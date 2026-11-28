@@ -115,7 +115,7 @@ pub fn stale_mappings(files: &[UsedRequestFile], detail: &str) -> Vec<UsedReques
     }
     let exact: Vec<_> = unique
         .iter()
-        .filter(|file| detail_names_file_id(detail, &file.file_id))
+        .filter(|file| detail_names_file_id(detail, file.file_id.as_str()))
         .cloned()
         .collect();
     if exact.is_empty() { unique } else { exact }
@@ -146,7 +146,7 @@ pub fn normalized_image_diagnostic(
 ) -> String {
     let exact = files
         .iter()
-        .find(|file| detail_names_file_id(provider_detail, &file.file_id));
+        .find(|file| detail_names_file_id(provider_detail, file.file_id.as_str()));
     let target = exact.or(if files.len() == 1 {
         files.first()
     } else {
@@ -242,7 +242,7 @@ impl RequestFiles {
                 let activity = self.activity.clone();
                 async move {
                     if signal.is_cancelled() {
-                        return Err::<(String, String), StoreError>(Box::new(FileResolutionFailure::new("cancelled")));
+                        return Err::<(AttachmentId, DeepSeekFileId), StoreError>(Box::new(FileResolutionFailure::new("cancelled")));
                     }
                     let limit = signal.child_token();
                     let timeout_signal = limit.clone();
@@ -331,11 +331,12 @@ impl RequestFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::units::u087b::types::ImageVariantId;
     use dsh_llm_llm::units::u085a::{AttachmentId, ImageAttachmentRef, ImageMediaType};
 
     fn version(variant: &str) -> RequestImageVersion {
         RequestImageVersion {
-            variant_id: variant.into(),
+            variant_id: ImageVariantId::new(variant).unwrap(),
             attachment: ImageAttachmentRef {
                 attachment_id: AttachmentId::new("sha256:abc").unwrap(),
                 width: 10,
@@ -375,7 +376,7 @@ mod tests {
     fn diagnostics_name_exact_image() {
         let file = UsedRequestFile {
             version: version("sha256:v"),
-            file_id: "file-1".into(),
+            file_id: DeepSeekFileId::new("file-1"),
             location: ImageWireLocation {
                 message: 2,
                 image: 1,
