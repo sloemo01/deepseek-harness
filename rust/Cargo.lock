@@ -1947,12 +1947,19 @@ dependencies = [
 name = "dsh-client-connection"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
  "async-trait",
+ "dsh-cordis",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "futures",
+ "rand 0.9.5",
+ "reqwest",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-tungstenite",
+ "tracing",
  "uuid",
 ]
 
