@@ -1259,7 +1259,7 @@ mod tests {
                 _ => None,
             })
             .expect("compaction row");
-        assert_eq!(row.seq, 4.0 / SEQ_SCALE);
+        assert_eq!(row.seq, 4.0);
         let data = row.data.as_ref().expect("compaction data");
         assert_eq!(data["summaryEventSeq"], 2);
         assert_eq!(data["shadowedItemCount"], 2);
