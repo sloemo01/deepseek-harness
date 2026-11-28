@@ -1,0 +1,3455 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/MicrophonePicker.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "span",
+        "props": {
+          "ref": "{meter}",
+          "className": "{css.inputLevel}",
+          "role": "\"img\"",
+          "aria-label": "{label}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{meter}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "meter",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.inputLevel}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.inputLevel",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "\"img\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "aria-label",
+            "text": "{label}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "label",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "Array.from({ length: 8 }, (_, index) => <span key={index} />)",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "key": "{index}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "key",
+                    "text": "{index}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "index",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/MicrophonePicker.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.deviceRow}",
+          "data-voice-input-device": "true"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.deviceRow}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.deviceRow",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-voice-input-device",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "label",
+            "props": {
+              "htmlFor": "\"voice-input-device\""
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "htmlFor",
+                "text": "\"voice-input-device\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t('inputDevice')",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "className": "{css.deviceField}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.deviceField}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.deviceField",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "select",
+                "props": {
+                  "id": "\"voice-input-device\"",
+                  "value": "{selected.id}",
+                  "className": "{preview ? css.deviceSelectMeter : undefined}",
+                  "onChange": "{(event) => {\n          const device = choices.find(item => item.id === event.target.value) as DeviceChoice\n          selectMicrophone({ id: device.id, label: device.id === '' ? '' : device.label })\n        }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "id",
+                    "text": "\"voice-input-device\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "value",
+                    "text": "{selected.id}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "selected.id",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{preview ? css.deviceSelectMeter : undefined}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ConditionalExpression",
+                      "text": "preview ? css.deviceSelectMeter : undefined",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onChange",
+                    "text": "{(event) => {\n          const device = choices.find(item => item.id === event.target.value) as DeviceChoice\n          selectMicrophone({ id: device.id, label: device.id === '' ? '' : device.label })\n        }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "(event) => {\n          const device = choices.find(item => item.id === event.target.value) as DeviceChoice\n          selectMicrophone({ id: device.id, label: device.id === '' ? '' : device.label })\n        }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "choices.map((device, index) => <option key={device.id} value={device.id} disabled={device.unavailable}>\n          {deviceName(device, index)}{device.unavailable ? ` — ${t('deviceUnavailable')}` : ''}\n        </option>)",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "option",
+                        "props": {
+                          "key": "{device.id}",
+                          "value": "{device.id}",
+                          "disabled": "{device.unavailable}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "key",
+                            "text": "{device.id}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "device.id",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "value",
+                            "text": "{device.id}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "device.id",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{device.unavailable}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "device.unavailable",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "deviceName(device, index)",
+                            "jsx": []
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "ConditionalExpression",
+                            "text": "device.unavailable ? ` — ${t('deviceUnavailable')}` : ''",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "preview && !missing && <span className={css.deviceMeter}><InputLevel recording={preview} label={t('inputLevel')} /></span>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.deviceMeter}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.deviceMeter}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.deviceMeter",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "InputLevel",
+                        "props": {
+                          "recording": "{preview}",
+                          "label": "{t('inputLevel')}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "recording",
+                            "text": "{preview}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "preview",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "label",
+                            "text": "{t('inputLevel')}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t('inputLevel')",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "error && <span className={css.deviceError} role=\"alert\">{failureText(error.failure, t)}</span>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.deviceError}",
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.deviceError}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.deviceError",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "failureText(error.failure, t)",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "progress",
+        "props": {
+          "className": "{css.progress}",
+          "aria-label": "{t('downloadProgress')}",
+          "value": "{state.completedBytes}",
+          "max": "{state.totalBytes}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.progress}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.progress",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "aria-label",
+            "text": "{t('downloadProgress')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('downloadProgress')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "value",
+            "text": "{state.completedBytes}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "state.completedBytes",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "max",
+            "text": "{state.totalBytes}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "state.totalBytes",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "p",
+        "props": {
+          "className": "{css.preparationError}",
+          "role": "\"alert\""
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.preparationError}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.preparationError",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "\"alert\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "t('preparationFailed', { message: state.message })",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.downloadFailure}",
+          "role": "\"alert\""
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.downloadFailure}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.downloadFailure",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "\"alert\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "p",
+            "props": {
+              "className": "{css.preparationError}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.preparationError}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.preparationError",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t(`download.${failure.reason}`, { resource: failure.resource, status: String(failure.status) })",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "p",
+            "props": {},
+            "orderedProps": [],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t(`downloadAdvice.${failure.reason}`)",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "small",
+            "props": {
+              "className": "{css.metric}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.metric}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.metric",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t('downloadSource', { source: failure.source })",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "failure.code && <small className={css.metric}>{t('downloadCode', { code: failure.code })}</small>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "small",
+                "props": {
+                  "className": "{css.metric}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.metric}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.metric",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('downloadCode', { code: failure.code })",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+      "rootIndex": 3,
+      "tree": {
+        "type": "element",
+        "tag": "section",
+        "props": {
+          "className": "{css.preparation}",
+          "data-speech-provider": "{provider.id}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.preparation}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.preparation",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-speech-provider",
+            "text": "{provider.id}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "provider.id",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "strong",
+            "props": {},
+            "orderedProps": [],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "PropertyAccessExpression",
+                "text": "provider.name",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "state.phase === 'unprepared' && provider.location === 'host-local' && provider.setupEstimate && <div className={css.setupEstimate}>\n      <p>{t('setup.local')}</p>\n      <dl>\n        <div><dt>{t('setup.disk')}</dt><dd>{t('setup.diskValue', {\n          gb: String(provider.setupEstimate.recommendedDiskBytes / 1_000_000_000),\n        })}</dd></div>\n        <div><dt>{t('setup.memory')}</dt><dd>{t('setup.memoryValue', {\n          gb: String(provider.setupEstimate.expectedMemoryBytes / 1_000_000_000),\n        })}</dd></div>\n        <div><dt>{t('setup.time')}</dt><dd>{t('setup.timeValue', {\n          min: String(provider.setupEstimate.minimumMinutes), max: String(provider.setupEstimate.maximumMinutes),\n        })}</dd></div>\n      </dl>\n      <small>{t('setup.estimateNote')}</small>\n    </div>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.setupEstimate}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.setupEstimate}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.setupEstimate",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "p",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('setup.local')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "dl",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "dt",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('setup.disk')",
+                                "jsx": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "dd",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('setup.diskValue', {\n          gb: String(provider.setupEstimate.recommendedDiskBytes / 1_000_000_000),\n        })",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "dt",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('setup.memory')",
+                                "jsx": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "dd",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('setup.memoryValue', {\n          gb: String(provider.setupEstimate.expectedMemoryBytes / 1_000_000_000),\n        })",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "dt",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('setup.time')",
+                                "jsx": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "dd",
+                            "props": {},
+                            "orderedProps": [],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('setup.timeValue', {\n          min: String(provider.setupEstimate.minimumMinutes), max: String(provider.setupEstimate.maximumMinutes),\n        })",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "small",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('setup.estimateNote')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "DisclosureRow",
+            "props": {
+              "icon": "{<StateDot state={preparationTone(state)} size={16} appearance=\"step\" />}",
+              "title": "{expanded ? t('preparationSteps') : summary}",
+              "open": "{expanded}",
+              "expandable": "{(state.steps?.length ?? 0) > 0}",
+              "expandOnRowClick": "true",
+              "previewChevron": "{false}",
+              "onToggle": "{() => { setExpanded(value => !value) }}",
+              "rowClassName": "{css.summaryRow}",
+              "titleClassName": "{css.summaryTitle}",
+              "collapsedContent": "{<><span className={css.metric} role=\"status\">{metric}</span>{state.steps && <IconChevronDownOutlineRegular />}</>}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "icon",
+                "text": "{<StateDot state={preparationTone(state)} size={16} appearance=\"step\" />}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "JsxSelfClosingElement",
+                  "text": "<StateDot state={preparationTone(state)} size={16} appearance=\"step\" />",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "StateDot",
+                      "props": {
+                        "state": "{preparationTone(state)}",
+                        "size": "{16}",
+                        "appearance": "\"step\""
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "state",
+                          "text": "{preparationTone(state)}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "CallExpression",
+                            "text": "preparationTone(state)",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "size",
+                          "text": "{16}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "FirstLiteralToken",
+                            "text": "16",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "appearance",
+                          "text": "\"step\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        }
+                      ],
+                      "children": []
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "title",
+                "text": "{expanded ? t('preparationSteps') : summary}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "expanded ? t('preparationSteps') : summary",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "open",
+                "text": "{expanded}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "expanded",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "expandable",
+                "text": "{(state.steps?.length ?? 0) > 0}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "(state.steps?.length ?? 0) > 0",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "expandOnRowClick",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "previewChevron",
+                "text": "{false}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "FalseKeyword",
+                  "text": "false",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onToggle",
+                "text": "{() => { setExpanded(value => !value) }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { setExpanded(value => !value) }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "rowClassName",
+                "text": "{css.summaryRow}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.summaryRow",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "titleClassName",
+                "text": "{css.summaryTitle}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.summaryTitle",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "collapsedContent",
+                "text": "{<><span className={css.metric} role=\"status\">{metric}</span>{state.steps && <IconChevronDownOutlineRegular />}</>}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "JsxFragment",
+                  "text": "<><span className={css.metric} role=\"status\">{metric}</span>{state.steps && <IconChevronDownOutlineRegular />}</>",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.metric}",
+                            "role": "\"status\""
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.metric}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.metric",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "role",
+                              "text": "\"status\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "metric",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "state.steps && <IconChevronDownOutlineRegular />",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "IconChevronDownOutlineRegular",
+                              "props": {},
+                              "orderedProps": [],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "ol",
+                "props": {
+                  "className": "{css.steps}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.steps}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.steps",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "state.steps?.map(step => <li key={step.kind} data-step={step.kind} data-step-state={step.status}\n          aria-label={`${t(`step.${step.kind}`, { name: provider.name })} · ${t(`stepStatus.${step.status}`)}`}>\n          <StateDot appearance=\"step\" size={16} state={step.status === 'complete' ? 'done' : step.status === 'running' ? 'ongoing'\n            : step.status === 'failed' ? 'error' : 'idle'} />\n          <div className={css.stepBody}><span>{t(`step.${step.kind}`, { name: provider.name })}</span>\n            {step.status === 'running' && <div className={css.stepProgress}>\n              <span className={css.metric} role=\"status\">{metric}</span><DownloadProgress state={state} t={t} />\n              {state.phase === 'downloading' && <small>{state.resource}</small>}\n            </div>}\n          </div>\n        </li>)",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "li",
+                        "props": {
+                          "key": "{step.kind}",
+                          "data-step": "{step.kind}",
+                          "data-step-state": "{step.status}",
+                          "aria-label": "{`${t(`step.${step.kind}`, { name: provider.name })} · ${t(`stepStatus.${step.status}`)}`}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "key",
+                            "text": "{step.kind}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "step.kind",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-step",
+                            "text": "{step.kind}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "step.kind",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-step-state",
+                            "text": "{step.status}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "step.status",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{`${t(`step.${step.kind}`, { name: provider.name })} · ${t(`stepStatus.${step.status}`)}`}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "TemplateExpression",
+                              "text": "`${t(`step.${step.kind}`, { name: provider.name })} · ${t(`stepStatus.${step.status}`)}`",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "StateDot",
+                            "props": {
+                              "appearance": "\"step\"",
+                              "size": "{16}",
+                              "state": "{step.status === 'complete' ? 'done' : step.status === 'running' ? 'ongoing'\n            : step.status === 'failed' ? 'error' : 'idle'}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "appearance",
+                                "text": "\"step\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "{16}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "FirstLiteralToken",
+                                  "text": "16",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "state",
+                                "text": "{step.status === 'complete' ? 'done' : step.status === 'running' ? 'ongoing'\n            : step.status === 'failed' ? 'error' : 'idle'}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ConditionalExpression",
+                                  "text": "step.status === 'complete' ? 'done' : step.status === 'running' ? 'ongoing'\n            : step.status === 'failed' ? 'error' : 'idle'",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          },
+                          {
+                            "type": "element",
+                            "tag": "div",
+                            "props": {
+                              "className": "{css.stepBody}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.stepBody}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.stepBody",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "span",
+                                "props": {},
+                                "orderedProps": [],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t(`step.${step.kind}`, { name: provider.name })",
+                                    "jsx": []
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "expression",
+                                "kind": "BinaryExpression",
+                                "text": "step.status === 'running' && <div className={css.stepProgress}>\n              <span className={css.metric} role=\"status\">{metric}</span><DownloadProgress state={state} t={t} />\n              {state.phase === 'downloading' && <small>{state.resource}</small>}\n            </div>",
+                                "jsx": [
+                                  {
+                                    "type": "element",
+                                    "tag": "div",
+                                    "props": {
+                                      "className": "{css.stepProgress}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{css.stepProgress}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "css.stepProgress",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "element",
+                                        "tag": "span",
+                                        "props": {
+                                          "className": "{css.metric}",
+                                          "role": "\"status\""
+                                        },
+                                        "orderedProps": [
+                                          {
+                                            "type": "attribute",
+                                            "name": "className",
+                                            "text": "{css.metric}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "PropertyAccessExpression",
+                                              "text": "css.metric",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "role",
+                                            "text": "\"status\"",
+                                            "valueKind": "StringLiteral",
+                                            "expression": null
+                                          }
+                                        ],
+                                        "children": [
+                                          {
+                                            "type": "expression",
+                                            "kind": "Identifier",
+                                            "text": "metric",
+                                            "jsx": []
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "element",
+                                        "tag": "DownloadProgress",
+                                        "props": {
+                                          "state": "{state}",
+                                          "t": "{t}"
+                                        },
+                                        "orderedProps": [
+                                          {
+                                            "type": "attribute",
+                                            "name": "state",
+                                            "text": "{state}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "Identifier",
+                                              "text": "state",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "t",
+                                            "text": "{t}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "Identifier",
+                                              "text": "t",
+                                              "jsx": []
+                                            }
+                                          }
+                                        ],
+                                        "children": []
+                                      },
+                                      {
+                                        "type": "expression",
+                                        "kind": "BinaryExpression",
+                                        "text": "state.phase === 'downloading' && <small>{state.resource}</small>",
+                                        "jsx": [
+                                          {
+                                            "type": "element",
+                                            "tag": "small",
+                                            "props": {},
+                                            "orderedProps": [],
+                                            "children": [
+                                              {
+                                                "type": "expression",
+                                                "kind": "PropertyAccessExpression",
+                                                "text": "state.resource",
+                                                "jsx": []
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "!expanded && <DownloadProgress state={state} t={t} />",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "DownloadProgress",
+                "props": {
+                  "state": "{state}",
+                  "t": "{t}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "state",
+                    "text": "{state}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "state",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "t",
+                    "text": "{t}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "t",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "state.phase === 'failed' && <PreparationFailure state={state} t={t} />",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "PreparationFailure",
+                "props": {
+                  "state": "{state}",
+                  "t": "{t}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "state",
+                    "text": "{state}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "state",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "t",
+                    "text": "{t}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "t",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "canPrepare && sources.length > 0 && <div className={css.sourceChoice}>\n      <label>{t('sourceChoice')}<select aria-label={t('sourceChoice')} value={selectedSource} disabled={!connected || submitting || sources.length === 1}\n        onChange={(event) => { setSource(event.target.value) }}>\n        {sources.length > 1 && <option value=\"\">{t('sourceAuto')}</option>}\n        {sources.map(origin => <option key={origin} value={origin}>\n          {origin === 'https://huggingface.co' ? t('sourceHuggingFace')\n            : origin === 'https://hf-mirror.com' ? t('sourceMirror') : origin}\n        </option>)}\n      </select></label>\n      <small className={css.metric}>{t(selectedSource === '' ? 'sourceAutoHelp' : 'sourceManualHelp')}</small>\n    </div>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.sourceChoice}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.sourceChoice}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.sourceChoice",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "label",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('sourceChoice')",
+                        "jsx": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "select",
+                        "props": {
+                          "aria-label": "{t('sourceChoice')}",
+                          "value": "{selectedSource}",
+                          "disabled": "{!connected || submitting || sources.length === 1}",
+                          "onChange": "{(event) => { setSource(event.target.value) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{t('sourceChoice')}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t('sourceChoice')",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "value",
+                            "text": "{selectedSource}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "selectedSource",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{!connected || submitting || sources.length === 1}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "!connected || submitting || sources.length === 1",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onChange",
+                            "text": "{(event) => { setSource(event.target.value) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "(event) => { setSource(event.target.value) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "BinaryExpression",
+                            "text": "sources.length > 1 && <option value=\"\">{t('sourceAuto')}</option>",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "option",
+                                "props": {
+                                  "value": "\"\""
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "value",
+                                    "text": "\"\"",
+                                    "valueKind": "StringLiteral",
+                                    "expression": null
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "t('sourceAuto')",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "sources.map(origin => <option key={origin} value={origin}>\n          {origin === 'https://huggingface.co' ? t('sourceHuggingFace')\n            : origin === 'https://hf-mirror.com' ? t('sourceMirror') : origin}\n        </option>)",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "option",
+                                "props": {
+                                  "key": "{origin}",
+                                  "value": "{origin}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "key",
+                                    "text": "{origin}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "Identifier",
+                                      "text": "origin",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "value",
+                                    "text": "{origin}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "Identifier",
+                                      "text": "origin",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "ConditionalExpression",
+                                    "text": "origin === 'https://huggingface.co' ? t('sourceHuggingFace')\n            : origin === 'https://hf-mirror.com' ? t('sourceMirror') : origin",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "small",
+                    "props": {
+                      "className": "{css.metric}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.metric}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.metric",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(selectedSource === '' ? 'sourceAutoHelp' : 'sourceManualHelp')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.preparationActions}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.preparationActions}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.preparationActions",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "canPrepare && <Button variant=\"outline\" size=\"sm\" disabled={!connected || submitting}\n        onClick={() => { void run(() => selectedSource === '' ? prepare(provider.id) : prepare(provider.id, { downloadSource: selectedSource })) }}>{t(state.phase === 'unprepared' ? 'prepare' : 'retryPrepare')}</Button>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "Button",
+                    "props": {
+                      "variant": "\"outline\"",
+                      "size": "\"sm\"",
+                      "disabled": "{!connected || submitting}",
+                      "onClick": "{() => { void run(() => selectedSource === '' ? prepare(provider.id) : prepare(provider.id, { downloadSource: selectedSource })) }}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "variant",
+                        "text": "\"outline\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "size",
+                        "text": "\"sm\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "disabled",
+                        "text": "{!connected || submitting}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "BinaryExpression",
+                          "text": "!connected || submitting",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{() => { void run(() => selectedSource === '' ? prepare(provider.id) : prepare(provider.id, { downloadSource: selectedSource })) }}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ArrowFunction",
+                          "text": "() => { void run(() => selectedSource === '' ? prepare(provider.id) : prepare(provider.id, { downloadSource: selectedSource })) }",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(state.phase === 'unprepared' ? 'prepare' : 'retryPrepare')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "preparing && state.phase !== 'waking' && <Button variant=\"ghost\" size=\"sm\" disabled={!connected || submitting || state.phase === 'cancelling'}\n        onClick={() => { void run(() => cancelPreparation(provider.id)) }}>{t('cancelPrepare')}</Button>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "Button",
+                    "props": {
+                      "variant": "\"ghost\"",
+                      "size": "\"sm\"",
+                      "disabled": "{!connected || submitting || state.phase === 'cancelling'}",
+                      "onClick": "{() => { void run(() => cancelPreparation(provider.id)) }}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "variant",
+                        "text": "\"ghost\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "size",
+                        "text": "\"sm\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "disabled",
+                        "text": "{!connected || submitting || state.phase === 'cancelling'}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "BinaryExpression",
+                          "text": "!connected || submitting || state.phase === 'cancelling'",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{() => { void run(() => cancelPreparation(provider.id)) }}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ArrowFunction",
+                          "text": "() => { void run(() => cancelPreparation(provider.id)) }",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('cancelPrepare')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "error && <p className={css.preparationError} role=\"alert\">{t('failed', { message: error })}</p>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "className": "{css.preparationError}",
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.preparationError}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.preparationError",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('failed', { message: error })",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/PreparationCard.tsx",
+      "rootIndex": 4,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {},
+        "orderedProps": [],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "catalog && <div className={css.preferences}>\n      <MicrophonePicker {...props} />\n      <label>{props.t('provider')}<select value={catalog.selection.providerId} disabled={!readiness.connected || saving}\n        onChange={(event) => { void configure({ providerId: event.target.value as SpeechProviderId }) }}>\n        {catalog.providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)}\n      </select></label>\n      <label>{props.t('language')}<select value={catalog.selection.language} disabled={!readiness.connected || saving}\n        onChange={(event) => { void configure({ language: event.target.value }) }}>\n        {selected?.languages.map(language =>\n          <option key={language} value={language}>{languageNames[language] ?? language}</option>)}\n      </select></label>\n      <p>{props.t(selected?.location === 'cloud' ? 'cloud' : 'local')}</p>\n      {error && <p role=\"alert\">{props.t('failed', { message: error })}</p>}\n    </div>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.preferences}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.preferences}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.preferences",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "MicrophonePicker",
+                    "props": {
+                      "...props": "spread"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "spread",
+                        "name": "...props",
+                        "expression": {
+                          "kind": "Identifier",
+                          "text": "props",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": []
+                  },
+                  {
+                    "type": "element",
+                    "tag": "label",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "props.t('provider')",
+                        "jsx": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "select",
+                        "props": {
+                          "value": "{catalog.selection.providerId}",
+                          "disabled": "{!readiness.connected || saving}",
+                          "onChange": "{(event) => { void configure({ providerId: event.target.value as SpeechProviderId }) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "value",
+                            "text": "{catalog.selection.providerId}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "catalog.selection.providerId",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{!readiness.connected || saving}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "!readiness.connected || saving",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onChange",
+                            "text": "{(event) => { void configure({ providerId: event.target.value as SpeechProviderId }) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "(event) => { void configure({ providerId: event.target.value as SpeechProviderId }) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "catalog.providers.map(provider => <option key={provider.id} value={provider.id}>{provider.name}</option>)",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "option",
+                                "props": {
+                                  "key": "{provider.id}",
+                                  "value": "{provider.id}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "key",
+                                    "text": "{provider.id}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "provider.id",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "value",
+                                    "text": "{provider.id}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "provider.id",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "provider.name",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "label",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "props.t('language')",
+                        "jsx": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "select",
+                        "props": {
+                          "value": "{catalog.selection.language}",
+                          "disabled": "{!readiness.connected || saving}",
+                          "onChange": "{(event) => { void configure({ language: event.target.value }) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "value",
+                            "text": "{catalog.selection.language}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "catalog.selection.language",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{!readiness.connected || saving}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "!readiness.connected || saving",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onChange",
+                            "text": "{(event) => { void configure({ language: event.target.value }) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "(event) => { void configure({ language: event.target.value }) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "selected?.languages.map(language =>\n          <option key={language} value={language}>{languageNames[language] ?? language}</option>)",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "option",
+                                "props": {
+                                  "key": "{language}",
+                                  "value": "{language}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "key",
+                                    "text": "{language}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "Identifier",
+                                      "text": "language",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "value",
+                                    "text": "{language}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "Identifier",
+                                      "text": "language",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "BinaryExpression",
+                                    "text": "languageNames[language] ?? language",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "p",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "props.t(selected?.location === 'cloud' ? 'cloud' : 'local')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "error && <p role=\"alert\">{props.t('failed', { message: error })}</p>",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "p",
+                        "props": {
+                          "role": "\"alert\""
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "role",
+                            "text": "\"alert\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "props.t('failed', { message: error })",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "catalog?.providers.map(provider =>\n      <PreparationCard key={provider.id} provider={provider} connected={readiness.connected} {...props} />)",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "PreparationCard",
+                "props": {
+                  "key": "{provider.id}",
+                  "provider": "{provider}",
+                  "connected": "{readiness.connected}",
+                  "...props": "spread"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "key",
+                    "text": "{provider.id}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "provider.id",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "provider",
+                    "text": "{provider}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "provider",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "connected",
+                    "text": "{readiness.connected}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "readiness.connected",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "spread",
+                    "name": "...props",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "props",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "!catalog && <p role=\"status\">{props.t('loading')}</p>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "role": "\"status\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"status\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "props.t('loading')",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "readiness.error && <p role=\"alert\">{props.t('failed', { message: readiness.error })}</p>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "props.t('failed', { message: readiness.error })",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/VoiceInput.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "fragment",
+        "children": [
+          {
+            "type": "element",
+            "tag": "Tooltip",
+            "props": {
+              "label": "{t('dictate')}",
+              "disabled": "{!usable}",
+              "side": "\"top\"",
+              "portal": "true"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "label",
+                "text": "{t('dictate')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('dictate')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "disabled",
+                "text": "{!usable}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PrefixUnaryExpression",
+                  "text": "!usable",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "side",
+                "text": "\"top\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "portal",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.triggerAnchor}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.triggerAnchor}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.triggerAnchor",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "Button",
+                    "props": {
+                      "className": "{css.trigger}",
+                      "size": "\"sm\"",
+                      "disabled": "{locked}",
+                      "aria-label": "{t(usable ? 'start' : 'setupPrompt.trigger')}",
+                      "aria-haspopup": "{usable ? undefined : 'dialog'}",
+                      "onMouseDown": "{(event) => { event.preventDefault() }}",
+                      "onClick": "{() => { if (usable) void start(); else setSetupOpen(true) }}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.trigger}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.trigger",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "size",
+                        "text": "\"sm\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "disabled",
+                        "text": "{locked}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "Identifier",
+                          "text": "locked",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-label",
+                        "text": "{t(usable ? 'start' : 'setupPrompt.trigger')}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "CallExpression",
+                          "text": "t(usable ? 'start' : 'setupPrompt.trigger')",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-haspopup",
+                        "text": "{usable ? undefined : 'dialog'}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ConditionalExpression",
+                          "text": "usable ? undefined : 'dialog'",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onMouseDown",
+                        "text": "{(event) => { event.preventDefault() }}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ArrowFunction",
+                          "text": "(event) => { event.preventDefault() }",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{() => { if (usable) void start(); else setSetupOpen(true) }}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ArrowFunction",
+                          "text": "() => { if (usable) void start(); else setSetupOpen(true) }",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "IconMicrophoneOutlineRegular",
+                        "props": {
+                          "size": "{18}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{18}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "18",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "VoiceSetupDialog",
+            "props": {
+              "open": "{setupOpen && !usable}",
+              "needsInstallation": "{readiness.connected && provider?.location === 'host-local' && provider.preparation.phase === 'unprepared'}",
+              "onDismiss": "{() => { setSetupOpen(false) }}",
+              "onOpenDetails": "{navigable ? () => { setSetupOpen(false); openSettings() } : undefined}",
+              "t": "{t}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "open",
+                "text": "{setupOpen && !usable}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "setupOpen && !usable",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "needsInstallation",
+                "text": "{readiness.connected && provider?.location === 'host-local' && provider.preparation.phase === 'unprepared'}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "readiness.connected && provider?.location === 'host-local' && provider.preparation.phase === 'unprepared'",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onDismiss",
+                "text": "{() => { setSetupOpen(false) }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { setSetupOpen(false) }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onOpenDetails",
+                "text": "{navigable ? () => { setSetupOpen(false); openSettings() } : undefined}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "navigable ? () => { setSetupOpen(false); openSettings() } : undefined",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "t",
+                "text": "{t}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "t",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/VoiceInput.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.captureRow}",
+          "data-voice-activity": "{phase}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.captureRow}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.captureRow",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-voice-activity",
+            "text": "{phase}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "phase",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "Button",
+            "props": {
+              "type": "\"button\"",
+              "className": "{css.roundButton}",
+              "size": "\"sm\"",
+              "aria-label": "{t(pending ? 'discard' : 'cancel')}",
+              "onClick": "{cancel}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "type",
+                "text": "\"button\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.roundButton}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.roundButton",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "size",
+                "text": "\"sm\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "aria-label",
+                "text": "{t(pending ? 'discard' : 'cancel')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t(pending ? 'discard' : 'cancel')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onClick",
+                "text": "{cancel}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "cancel",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "IconCloseOutlineRegular",
+                "props": {
+                  "size": "{14}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "size",
+                    "text": "{14}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "FirstLiteralToken",
+                      "text": "14",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "ConditionalExpression",
+            "text": "phase === 'recording' ? <Waveform recording={current.current?.capture} label={t('recording')} />\n      : <span className={css.activityMessage} role=\"status\" title={pending || message}>\n        {(phase === 'requesting' || phase === 'transcribing') && <StateDot state=\"ongoing\" />}\n        {phase === 'feedback' ? message : t(phase === 'requesting' ? 'requesting'\n          : provider?.preparation.phase === 'waking' ? 'wakingShort' : 'transcribingShort')}</span>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "Waveform",
+                "props": {
+                  "recording": "{current.current?.capture}",
+                  "label": "{t('recording')}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "recording",
+                    "text": "{current.current?.capture}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "current.current?.capture",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "label",
+                    "text": "{t('recording')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('recording')",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.activityMessage}",
+                  "role": "\"status\"",
+                  "title": "{pending || message}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.activityMessage}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.activityMessage",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"status\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "title",
+                    "text": "{pending || message}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "BinaryExpression",
+                      "text": "pending || message",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "BinaryExpression",
+                    "text": "(phase === 'requesting' || phase === 'transcribing') && <StateDot state=\"ongoing\" />",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "StateDot",
+                        "props": {
+                          "state": "\"ongoing\""
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "state",
+                            "text": "\"ongoing\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "ConditionalExpression",
+                    "text": "phase === 'feedback' ? message : t(phase === 'requesting' ? 'requesting'\n          : provider?.preparation.phase === 'waking' ? 'wakingShort' : 'transcribingShort')",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "phase === 'recording' && <Button type=\"button\" className={css.roundButton} size=\"sm\" aria-label={t('stop')}\n      onClick={() => { void finish() }}><IconStopFillRegular size={14} /></Button>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "Button",
+                "props": {
+                  "type": "\"button\"",
+                  "className": "{css.roundButton}",
+                  "size": "\"sm\"",
+                  "aria-label": "{t('stop')}",
+                  "onClick": "{() => { void finish() }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "type",
+                    "text": "\"button\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.roundButton}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.roundButton",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "size",
+                    "text": "\"sm\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-label",
+                    "text": "{t('stop')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('stop')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClick",
+                    "text": "{() => { void finish() }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { void finish() }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "IconStopFillRegular",
+                    "props": {
+                      "size": "{14}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "size",
+                        "text": "{14}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "FirstLiteralToken",
+                          "text": "14",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "phase === 'feedback' && (pending\n      ? <Button className={css.inlineAction} size=\"sm\" type=\"button\" onClick={() => {\n        if (inputActions.insertText(pending, inputActions.captureInsertion())) { setPending(''); setPhase('idle') }\n      }}>{t('insert')}</Button>\n      : <Button className={css.roundButton} size=\"sm\" type=\"button\" aria-label={t('retryRecording')} disabled={!usable || locked}\n        onClick={() => { void start() }}><IconMicrophoneOutlineRegular size={18} /></Button>)",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "Button",
+                "props": {
+                  "className": "{css.inlineAction}",
+                  "size": "\"sm\"",
+                  "type": "\"button\"",
+                  "onClick": "{() => {\n        if (inputActions.insertText(pending, inputActions.captureInsertion())) { setPending(''); setPhase('idle') }\n      }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.inlineAction}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.inlineAction",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "size",
+                    "text": "\"sm\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "type",
+                    "text": "\"button\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClick",
+                    "text": "{() => {\n        if (inputActions.insertText(pending, inputActions.captureInsertion())) { setPending(''); setPhase('idle') }\n      }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => {\n        if (inputActions.insertText(pending, inputActions.captureInsertion())) { setPending(''); setPhase('idle') }\n      }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('insert')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "Button",
+                "props": {
+                  "className": "{css.roundButton}",
+                  "size": "\"sm\"",
+                  "type": "\"button\"",
+                  "aria-label": "{t('retryRecording')}",
+                  "disabled": "{!usable || locked}",
+                  "onClick": "{() => { void start() }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.roundButton}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.roundButton",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "size",
+                    "text": "\"sm\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "type",
+                    "text": "\"button\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-label",
+                    "text": "{t('retryRecording')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('retryRecording')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "disabled",
+                    "text": "{!usable || locked}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "BinaryExpression",
+                      "text": "!usable || locked",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClick",
+                    "text": "{() => { void start() }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { void start() }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "IconMicrophoneOutlineRegular",
+                    "props": {
+                      "size": "{18}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "size",
+                        "text": "{18}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "FirstLiteralToken",
+                          "text": "18",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/VoiceSetupDialog.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "Modal",
+        "props": {
+          "open": "{open}",
+          "title": "{t(needsInstallation ? 'setupPrompt.title' : 'setupPrompt.unavailableTitle')}",
+          "closeLabel": "{t('cancel')}",
+          "onClose": "{onDismiss}",
+          "description": "{t(needsInstallation ? 'setupPrompt.body' : 'setupPrompt.unavailableBody')}",
+          "footer": "{<>\n      <Button variant=\"ghost\" onClick={onDismiss}>{t('setupPrompt.later')}</Button>\n      {onOpenDetails !== undefined && <Button variant=\"primary\" data-modal-autofocus onClick={onOpenDetails}>\n        {t(needsInstallation ? 'setupPrompt.open' : 'setupPrompt.details')}\n      </Button>}\n    </>}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "{open}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "open",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t(needsInstallation ? 'setupPrompt.title' : 'setupPrompt.unavailableTitle')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t(needsInstallation ? 'setupPrompt.title' : 'setupPrompt.unavailableTitle')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "closeLabel",
+            "text": "{t('cancel')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('cancel')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onClose",
+            "text": "{onDismiss}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "onDismiss",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "description",
+            "text": "{t(needsInstallation ? 'setupPrompt.body' : 'setupPrompt.unavailableBody')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t(needsInstallation ? 'setupPrompt.body' : 'setupPrompt.unavailableBody')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "footer",
+            "text": "{<>\n      <Button variant=\"ghost\" onClick={onDismiss}>{t('setupPrompt.later')}</Button>\n      {onOpenDetails !== undefined && <Button variant=\"primary\" data-modal-autofocus onClick={onOpenDetails}>\n        {t(needsInstallation ? 'setupPrompt.open' : 'setupPrompt.details')}\n      </Button>}\n    </>}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "JsxFragment",
+              "text": "<>\n      <Button variant=\"ghost\" onClick={onDismiss}>{t('setupPrompt.later')}</Button>\n      {onOpenDetails !== undefined && <Button variant=\"primary\" data-modal-autofocus onClick={onOpenDetails}>\n        {t(needsInstallation ? 'setupPrompt.open' : 'setupPrompt.details')}\n      </Button>}\n    </>",
+              "jsx": [
+                {
+                  "type": "fragment",
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"ghost\"",
+                        "onClick": "{onDismiss}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"ghost\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{onDismiss}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "onDismiss",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('setupPrompt.later')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "onOpenDetails !== undefined && <Button variant=\"primary\" data-modal-autofocus onClick={onOpenDetails}>\n        {t(needsInstallation ? 'setupPrompt.open' : 'setupPrompt.details')}\n      </Button>",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "variant": "\"primary\"",
+                            "data-modal-autofocus": "true",
+                            "onClick": "{onOpenDetails}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "variant",
+                              "text": "\"primary\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "data-modal-autofocus",
+                              "text": "true",
+                              "valueKind": "true",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{onOpenDetails}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "onOpenDetails",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t(needsInstallation ? 'setupPrompt.open' : 'setupPrompt.details')",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/VoiceSetupPrompt.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "VoiceSetupDialog",
+        "props": {
+          "open": "{needsSetup}",
+          "needsInstallation": "true",
+          "onDismiss": "{onDismiss}",
+          "onOpenDetails": "{onOpenDetails}",
+          "t": "{t}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "{needsSetup}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "needsSetup",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "needsInstallation",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "onDismiss",
+            "text": "{onDismiss}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "onDismiss",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onOpenDetails",
+            "text": "{onOpenDetails}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "onOpenDetails",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "t",
+            "text": "{t}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "t",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/experimental/client-ui-voice-input/src/client/Waveform.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "svg",
+        "props": {
+          "ref": "{svg}",
+          "className": "{css.waveform}",
+          "viewBox": "\"0 0 640 40\"",
+          "preserveAspectRatio": "\"none\"",
+          "role": "\"img\"",
+          "aria-label": "{label}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{svg}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "svg",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.waveform}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.waveform",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "viewBox",
+            "text": "\"0 0 640 40\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "preserveAspectRatio",
+            "text": "\"none\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "\"img\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "aria-label",
+            "text": "{label}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "label",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "Array.from({ length: 80 }, (_, index) => <line key={index} x1={index * 8 + 4} x2={index * 8 + 4}\n      y1=\"19\" y2=\"21\" stroke=\"currentColor\" strokeWidth=\"3\" strokeLinecap=\"round\" opacity={0.25 + index / 120} />)",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "line",
+                "props": {
+                  "key": "{index}",
+                  "x1": "{index * 8 + 4}",
+                  "x2": "{index * 8 + 4}",
+                  "y1": "\"19\"",
+                  "y2": "\"21\"",
+                  "stroke": "\"currentColor\"",
+                  "strokeWidth": "\"3\"",
+                  "strokeLinecap": "\"round\"",
+                  "opacity": "{0.25 + index / 120}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "key",
+                    "text": "{index}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "index",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "x1",
+                    "text": "{index * 8 + 4}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "BinaryExpression",
+                      "text": "index * 8 + 4",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "x2",
+                    "text": "{index * 8 + 4}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "BinaryExpression",
+                      "text": "index * 8 + 4",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "y1",
+                    "text": "\"19\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "y2",
+                    "text": "\"21\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "stroke",
+                    "text": "\"currentColor\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "strokeWidth",
+                    "text": "\"3\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "strokeLinecap",
+                    "text": "\"round\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "opacity",
+                    "text": "{0.25 + index / 120}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "BinaryExpression",
+                      "text": "0.25 + index / 120",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
