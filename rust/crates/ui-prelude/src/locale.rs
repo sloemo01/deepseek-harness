@@ -132,6 +132,72 @@ impl Localize for App {
     }
 }
 
+/// Composer chrome and Markdown actions shared by native presentation components.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PresentationCopy {
+    ComposerPlaceholder,
+    ComposerSteerQueue,
+    Send,
+    Queue,
+    Steer,
+    Stop,
+    Copy,
+    Copied,
+    CodeBlock,
+    WrapLines,
+    UnwrapLines,
+    Footnotes,
+}
+
+impl PresentationCopy {
+    pub const fn key(self) -> (&'static str, &'static str) {
+        use PresentationCopy::*;
+        match self {
+            ComposerPlaceholder => (ns::CONVERSATION, "placeholder.hero"),
+            ComposerSteerQueue => (ns::CONVERSATION, "placeholder.steerQueue"),
+            Send => (ns::CONVERSATION, "input.send"),
+            Queue => (ns::CONVERSATION, "input.send.queue"),
+            Steer => (ns::CONVERSATION, "input.send.steer"),
+            Stop => (ns::CONVERSATION, "input.stop"),
+            Copy => (ns::COMMON, "copy"),
+            Copied => (ns::COMMON, "copied"),
+            CodeBlock => (ns::COMMON, "codeBlock.title"),
+            WrapLines => (ns::COMMON, "codeBlock.wrap"),
+            UnwrapLines => (ns::COMMON, "codeBlock.unwrap"),
+            Footnotes => (ns::COMMON, "markdown.footnotes"),
+        }
+    }
+}
+
+/// Copy lookup independent of an installed GPUI application global.
+pub trait PresentationLocalizer {
+    fn presentation_copy(&self, key: PresentationCopy) -> SharedString;
+}
+
+impl PresentationLocalizer for Catalog {
+    fn presentation_copy(&self, key: PresentationCopy) -> SharedString {
+        let (namespace, key) = key.key();
+        self.t(namespace, key)
+    }
+}
+
+/// Use the repository's English catalog when no locale has been selected.
+#[derive(Clone, Copy, Default)]
+pub struct EnglishPresentation;
+
+impl PresentationLocalizer for EnglishPresentation {
+    fn presentation_copy(&self, key: PresentationCopy) -> SharedString {
+        let (namespace, key) = key.key();
+        MESSAGES
+            .iter()
+            .find(|&&(n, language, k, _)| n == namespace && language == "en" && k == key)
+            .map_or_else(
+                || format!("{namespace}:{key}").into(),
+                |&(_, _, _, text)| text.into(),
+            )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +214,33 @@ mod tests {
         );
         assert_eq!(c.t(ns::SIDEBAR, "missing"), "sidebar:missing");
         assert_eq!(Locale::from_tag("pt_BR.UTF-8"), Some(Locale::Pt));
+    }
+
+    #[test]
+    fn uses_oracle_copy_for_composer_and_code_chrome() {
+        use PresentationCopy::*;
+        let english = EnglishPresentation;
+        let catalog = Catalog::new(Locale::En);
+        for key in [
+            ComposerPlaceholder,
+            ComposerSteerQueue,
+            Send,
+            Queue,
+            Steer,
+            Stop,
+            Copy,
+            Copied,
+            CodeBlock,
+            WrapLines,
+            UnwrapLines,
+            Footnotes,
+        ] {
+            let copy = english.presentation_copy(key);
+            assert_eq!(copy, catalog.presentation_copy(key));
+            assert!(!copy.contains(':'));
+        }
+        assert_eq!(english.presentation_copy(Send), "Send message");
+        let zh = Catalog::new(Locale::Zh);
+        assert_eq!(zh.presentation_copy(CodeBlock), "代码块");
     }
 }

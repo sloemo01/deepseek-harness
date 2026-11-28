@@ -15,10 +15,13 @@ mod generated {
 
 pub mod assets;
 pub mod components;
+pub mod composer;
 pub mod icons;
 pub mod layout;
 pub mod locale;
+pub mod markdown;
 pub mod metrics;
+pub mod scroll;
 pub mod theme;
 pub mod window;
 
