@@ -241,14 +241,14 @@ pub fn is_chat_key(key: &str) -> bool {
 /// Dictionary table for one shipped locale, in the source object's key order.
 pub fn dictionary(locale: Locale) -> &'static [(&'static str, &'static str)] {
     match locale {
-        Locale::En => EN,
-        Locale::Zh => ZH,
-        Locale::Ja => JA,
-        Locale::Es => ES,
-        Locale::Fr => FR,
-        Locale::De => DE,
-        Locale::Ru => RU,
-        Locale::Pt => PT,
+        Locale::En => &EN[..],
+        Locale::Zh => &ZH[..],
+        Locale::Ja => &JA[..],
+        Locale::Es => &ES[..],
+        Locale::Fr => &FR[..],
+        Locale::De => &DE[..],
+        Locale::Ru => &RU[..],
+        Locale::Pt => &PT[..],
     }
 }
 
@@ -325,7 +325,7 @@ mod tests {
         for locale in Locale::ALL {
             let table = dictionary(locale);
             assert_eq!(table.len(), ZH.len(), "{}", locale.code());
-            for (key, _) in ZH {
+            for (key, _) in ZH.iter() {
                 assert!(table.iter().any(|(candidate, _)| candidate == key));
             }
         }

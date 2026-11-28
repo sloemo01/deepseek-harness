@@ -1,28 +1,17 @@
-//! Chat-owned locale namespace and dictionaries.
+//! Chat-owned locale namespace and lookup over the canonical dictionaries in
+//! [`super::locales`], the unit's single generated data file.
 
 use dsh_ui_prelude::Locale;
 
-use crate::units::u115a::locale_data;
+use crate::units::u115a::locales::MESSAGES;
 
 pub const NS: &str = "chat";
 
-fn table(locale: Locale) -> &'static [(&'static str, &'static str)] {
-    match locale {
-        Locale::En => locale_data::EN,
-        Locale::Zh => locale_data::ZH,
-        Locale::Ja => locale_data::JA,
-        Locale::Es => locale_data::ES,
-        Locale::Fr => locale_data::FR,
-        Locale::De => locale_data::DE,
-        Locale::Ru => locale_data::RU,
-        Locale::Pt => locale_data::PT,
-    }
-}
-
 fn raw_lookup(locale: Locale, key: &str) -> Option<&'static str> {
-    table(locale)
-        .iter()
-        .find_map(|(candidate, message)| (*candidate == key).then_some(*message))
+    let language = locale.code();
+    MESSAGES.iter().find_map(|(lang, candidate, message)| {
+        (*lang == language && *candidate == key).then_some(*message)
+    })
 }
 
 /// Locale lookup with the web client's effective fallback chain: active locale,
@@ -74,21 +63,22 @@ mod tests {
 
     #[test]
     fn all_source_locales_expose_the_complete_key_set() {
-        let expected = locale_data::EN.len();
+        let expected = MESSAGES.iter().filter(|(lang, _, _)| *lang == "en").count();
         assert_eq!(expected, 210);
-        for table in [
-            locale_data::ZH,
-            locale_data::JA,
-            locale_data::ES,
-            locale_data::FR,
-            locale_data::DE,
-            locale_data::RU,
-            locale_data::PT,
-        ] {
-            assert_eq!(table.len(), expected);
-            for (key, _) in locale_data::EN {
-                assert!(table.iter().any(|(candidate, _)| candidate == key), "{key}");
-            }
+        for language in ["zh", "ja", "es", "fr", "de", "ru", "pt"] {
+            let mut keys: Vec<&str> = MESSAGES
+                .iter()
+                .filter(|(lang, _, _)| *lang == language)
+                .map(|(_, key, _)| *key)
+                .collect();
+            keys.sort_unstable();
+            let mut en_keys: Vec<&str> = MESSAGES
+                .iter()
+                .filter(|(lang, _, _)| *lang == "en")
+                .map(|(_, key, _)| *key)
+                .collect();
+            en_keys.sort_unstable();
+            assert_eq!(keys, en_keys, "{language} key set");
         }
     }
 
