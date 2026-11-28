@@ -1708,6 +1708,34 @@ pub fn render_plugin_manager_page(
         .id("plugin-page-body")
         .overflow_y_scroll();
 
+    if derived.shows_more_list {
+        body = body.child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .pt(px(style::page::TOP_INSET))
+                .child(icon_button(
+                    ElementId::Name("plugin-more-back".into()),
+                    "chevron-left-outline",
+                    tr0(input.locale, "backToList"),
+                    true,
+                    PageGesture::Navigate(View::List),
+                    dispatch.clone(),
+                    cx,
+                ))
+                .child(
+                    text(
+                        tr0(input.locale, "moreTitle"),
+                        style::page::TITLE_FONT,
+                        style::page::TITLE_LINE,
+                        p.alias_label_primary,
+                    )
+                    .font_weight(FontWeight::MEDIUM),
+                ),
+        );
+    }
+
     if derived.shows_main_list {
         let add_actions = std::mem::take(&mut input.slots.add_actions);
         let header = page_header(
@@ -2129,7 +2157,12 @@ pub fn render_plugin_manager_page(
             super::version_bridge::dispatch(update.package.clone(), dispatch.clone());
         let dialog = crate::units::u153c::versions::render_dialog(
             &update_view,
-            &tr0(input.locale, "updateTitle"),
+            &snapshot
+                .packages
+                .iter()
+                .find(|pkg| pkg.name == update.package)
+                .map(|pkg| display_package(pkg, |text| resolve_text(text, input.locale)).0)
+                .unwrap_or_else(|| update.package.clone()),
             &super::version_bridge::VersionCopy {
                 locale: input.locale,
             },
