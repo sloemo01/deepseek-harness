@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-cordis = { path = "../../cordis" }
+dsh-llm-llm = { path = "../../llm/llm" }
+tokio-util = "0.7"
