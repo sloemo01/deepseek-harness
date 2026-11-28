@@ -8,7 +8,8 @@ use dsh_core::ids::ToolCallId;
 use serde::{Deserialize, Serialize};
 
 use crate::units::u022b::errors::{
-    FS_NOT_FOUND, FS_NOT_REGULAR_FILE, HarnessError, PresentFailure,
+    FS_NOT_FOUND, FS_NOT_REGULAR_FILE, HarnessError, PresentFailure, ToolContextUnavailableError,
+    fs_error, tool_args_error,
 };
 use crate::units::u022b::facades::{PresentExecution, PresentFs, PresentSession};
 use crate::units::u022b::types::{
@@ -106,21 +107,22 @@ impl PresentTool {
     ) -> Result<PresentOutput, PresentFailure> {
         // `if (exec.agent === undefined) throw new ToolContextUnavailableError(...)`
         let Some(session) = exec.session() else {
-            return Err(HarnessError::tool_context_unavailable(
+            return Err(HarnessError::from(ToolContextUnavailableError::new(
                 "present requires an agent Session",
-            )
+            ))
             .into());
         };
         let boundary = session.turn_boundary();
         // `if (boundary.openTurnStartSeq === null) throw ...`
         if boundary.open_turn_start_seq.is_none() {
-            return Err(
-                HarnessError::tool_context_unavailable("present requires an open turn").into(),
-            );
+            return Err(HarnessError::from(ToolContextUnavailableError::new(
+                "present requires an open turn",
+            ))
+            .into());
         }
         // `if (args.files.length === 0 || args.files.length > config.maxFiles) throw ...`
         if args.files.is_empty() || args.files.len() as u64 > self.config.max_files {
-            return Err(HarnessError::tool_args(vec![format!(
+            return Err(tool_args_error(&[format!(
                 "present accepts 1 to {} files",
                 self.config.max_files
             )])
@@ -133,8 +135,8 @@ impl PresentTool {
         for file in &args.files {
             // `if (file.path.trim().length === 0) throw ...`
             if file.path.trim().is_empty() {
-                return Err(HarnessError::tool_args(vec![
-                    "present requires a non-empty file path".into(),
+                return Err(tool_args_error(&[
+                    "present requires a non-empty file path".to_string()
                 ])
                 .into());
             }
@@ -149,7 +151,7 @@ impl PresentTool {
             let target = fs.resolve(&file.path, &cwd, &signal).await?;
             // `const info = await ctx.fs.stat(target, exec.signal)`
             let Some(info) = fs.stat(&target, &signal).await? else {
-                return Err(HarnessError::fs(
+                return Err(fs_error(
                     format!(
                         "Cannot present {}: file not found. Check the path, create the file if needed, and retry.",
                         file.path
@@ -220,7 +222,7 @@ impl PresentTool {
 
 /// `new FsError(\`Cannot present ${file.path}: not a regular file\`, 'FS_NOT_REGULAR_FILE')`.
 fn not_regular_file(path: &str) -> HarnessError {
-    HarnessError::fs(
+    fs_error(
         format!("Cannot present {path}: not a regular file"),
         FS_NOT_REGULAR_FILE,
     )

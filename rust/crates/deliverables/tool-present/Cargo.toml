@@ -9,9 +9,12 @@ publish = false
 dsh-prelude = { path = "../../prelude" }
 dsh-core = { path = "../../core" }
 dsh-core-agent = { path = "../../core/agent" }
+dsh-core-tools = { path = "../../core/tools" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
+tokio = { workspace = true }
 
 [dev-dependencies]
+dsh-core-session = { path = "../../core/session" }
 tokio = { workspace = true }

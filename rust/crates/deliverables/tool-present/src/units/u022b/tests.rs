@@ -206,8 +206,8 @@ async fn execute_requires_agent_session() {
     let PresentFailure::Harness(error) = failure else {
         panic!("expected harness error");
     };
-    assert_eq!(error.name, "ToolContextUnavailableError");
-    assert_eq!(error.code, "TOOL_CONTEXT_UNAVAILABLE");
+    assert_eq!(error.name.as_deref(), Some("ToolContextUnavailableError"));
+    assert_eq!(error.code.as_deref(), Some("TOOL_CONTEXT_UNAVAILABLE"));
     assert_eq!(error.message, "present requires an agent Session");
 }
 
@@ -247,8 +247,8 @@ async fn execute_enforces_file_count() {
     let PresentFailure::Harness(error) = failure else {
         panic!("expected harness error");
     };
-    assert_eq!(error.name, "ToolArgsError");
-    assert_eq!(error.code, "INVALID_ARGS");
+    assert_eq!(error.name.as_deref(), Some("ToolArgsError"));
+    assert_eq!(error.code.as_deref(), Some("INVALID_ARGS"));
     assert_eq!(
         error.message,
         "invalid arguments: present accepts 1 to 8 files"
@@ -298,8 +298,8 @@ async fn lstat_non_file_rejects_before_resolution() {
     let PresentFailure::Harness(error) = failure else {
         panic!("expected harness error");
     };
-    assert_eq!(error.name, "FsError");
-    assert_eq!(error.code, "FS_NOT_REGULAR_FILE");
+    assert_eq!(error.name.as_deref(), Some("FsError"));
+    assert_eq!(error.code.as_deref(), Some("FS_NOT_REGULAR_FILE"));
     assert_eq!(error.message, "Cannot present dir: not a regular file");
 }
 
@@ -317,7 +317,7 @@ async fn lstat_symlink_rejects_even_when_target_is_file() {
     let PresentFailure::Harness(error) = failure else {
         panic!("expected harness error");
     };
-    assert_eq!(error.code, "FS_NOT_REGULAR_FILE");
+    assert_eq!(error.code.as_deref(), Some("FS_NOT_REGULAR_FILE"));
 }
 
 #[tokio::test]
@@ -330,7 +330,7 @@ async fn stat_missing_reports_not_found_with_exact_message() {
     let PresentFailure::Harness(error) = failure else {
         panic!("expected harness error");
     };
-    assert_eq!(error.code, "FS_NOT_FOUND");
+    assert_eq!(error.code.as_deref(), Some("FS_NOT_FOUND"));
     assert_eq!(
         error.message,
         "Cannot present missing.txt: file not found. Check the path, create the file if needed, and retry."
@@ -353,7 +353,7 @@ async fn stat_non_file_rejects_after_resolution() {
     let PresentFailure::Harness(error) = failure else {
         panic!("expected harness error");
     };
-    assert_eq!(error.code, "FS_NOT_REGULAR_FILE");
+    assert_eq!(error.code.as_deref(), Some("FS_NOT_REGULAR_FILE"));
 }
 
 #[tokio::test]
@@ -524,4 +524,62 @@ async fn validation_precedes_working_directory_resolution() {
         .await
         .expect_err("empty files");
     assert!(matches!(failure, PresentFailure::Harness(_)));
+}
+
+#[tokio::test]
+async fn canonical_registry_composes_real_agent_delivery_and_result_observer() {
+    use dsh_core::ids::SessionId;
+    use dsh_core::session_header::SessionHeader;
+    use dsh_core_agent::Agent;
+    use dsh_core_agent::units::u031b::AgentOptions;
+    use dsh_core_session::units::u023a::LiveSession;
+    use dsh_core_tools::units::u022a::ToolRegistry;
+    use dsh_core_tools::units::u022b::{ToolExecutionInput, ToolSignal};
+
+    let session = LiveSession::new(
+        SessionHeader::new(SessionId::from("s-present"), 1),
+        Vec::new(),
+    )
+    .unwrap();
+    let agent = Agent::compose(session, AgentOptions::default()).unwrap();
+    agent
+        .append_event("turn/start", json!({ "turn": 1 }))
+        .unwrap();
+
+    let mut entries = HashMap::new();
+    entries.insert("/workspace/report.pdf".to_owned(), FsEntryType::File);
+    let fs = Arc::new(MockFs {
+        entries,
+        lstat_overrides: HashMap::new(),
+    });
+    let ensure: Arc<super::facades::EnsureWorkingDirectoryFn> =
+        Arc::new(|_agent, _signal| Box::pin(async move { Ok("/workspace".to_owned()) }));
+    let registry = ToolRegistry::new();
+    let (registration, _tool) =
+        super::facades::apply(&registry, fs, ensure, Config::default()).unwrap();
+
+    let mut input = ToolExecutionInput::root(
+        "call-present",
+        "present",
+        json!({"files":[{"path":"report.pdf","description":"Report"}]}),
+        ToolSignal::new(),
+    );
+    input.agent = Some(agent.clone());
+    let result = registry.execute_input(input).await;
+    assert!(!result.is_error, "{:?}", result.error);
+    assert_eq!(result.value.as_ref().unwrap()["turn"], json!(1));
+    assert_eq!(
+        result.value.as_ref().unwrap()["files"][0]["path"],
+        json!("/workspace/report.pdf")
+    );
+    let events = agent.session().events();
+    assert!(
+        events
+            .iter()
+            .any(|event| event.kind == "deliverables/presented"
+                && event.data["callId"] == json!("call-present")),
+        "events: {events:?}"
+    );
+    drop(registration);
+    assert!(registry.get("present", None).is_none());
 }

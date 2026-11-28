@@ -89,3 +89,184 @@ pub trait PresentSession: Send + Sync {
     /// by the listener, so this surface is synchronous fire-and-commit.
     fn append(&self, event: &str, data: serde_json::Value);
 }
+
+// Canonical core-tools adapter below. Filesystem and working-directory stay
+// injected; registration, validation, execution context, errors, schemas,
+// and rendering bind `dsh-core-tools`.
+use std::future::Future;
+use std::pin::Pin;
+
+use dsh_core_agent::{Agent, CancelCause, CancelSource};
+use dsh_core_tools::units::u022a::{ToolRegistration, ToolRegistry};
+use dsh_core_tools::units::u022b::{ContentBlock, DefineToolOptions, ToolDefinition, define_tool};
+use serde_json::json;
+
+use crate::units::u022b::schema::{TOOL_DESCRIPTION, TOOL_NAME};
+use crate::units::u022b::tool::PresentTool;
+use crate::units::u022b::types::{PresentArgs, PresentOutput};
+
+pub type BoxedResultFuture<T> = Pin<Box<dyn Future<Output = Result<T, HarnessError>> + Send>>;
+pub type EnsureWorkingDirectoryFn =
+    dyn Fn(Arc<Agent>, Cancellation) -> BoxedResultFuture<String> + Send + Sync;
+
+fn parameter_schema_spec() -> serde_json::Value {
+    json!({
+        "files": {"type":"array","required":true,"description":"Usually the 1-2 most important deliverables; at most 4 per call.","items":{"type":"object","additionalProperties":false,"properties":{"path":{"type":"string","required":true,"description":"Path of an existing regular file. Relative paths use the Session working directory."},"description":{"type":"string","description":"Brief description for the user."}}}}
+    })
+}
+
+fn output_schema_spec() -> serde_json::Value {
+    json!({
+        "type":"object","additionalProperties":false,"properties":{"turn":{"type":"integer","required":true},"files":{"type":"array","required":true,"items":{"type":"object","additionalProperties":false,"properties":{"path":{"type":"string","required":true},"description":{"type":"string"}}}}}
+    })
+}
+
+struct AgentPresentSession {
+    agent: Arc<Agent>,
+}
+
+impl PresentSession for AgentPresentSession {
+    fn turn_boundary(&self) -> crate::units::u022b::types::TurnBoundary {
+        let boundary = self.agent.turn_boundary();
+        crate::units::u022b::types::TurnBoundary {
+            open_turn_start_seq: boundary.open_turn_start_seq,
+            last_turn: boundary.last_turn,
+        }
+    }
+
+    fn append(&self, event: &str, data: serde_json::Value) {
+        let _ = self.agent.append_event(event, data);
+    }
+}
+
+struct CanonicalPresentExecution {
+    agent: Option<Arc<Agent>>,
+    call_id: ToolCallId,
+    cancellation: Cancellation,
+    ensure: Arc<EnsureWorkingDirectoryFn>,
+}
+
+#[async_trait]
+impl PresentExecution for CanonicalPresentExecution {
+    fn session(&self) -> Option<Arc<dyn PresentSession>> {
+        self.agent
+            .clone()
+            .map(|agent| Arc::new(AgentPresentSession { agent }) as Arc<dyn PresentSession>)
+    }
+    fn call_id(&self) -> &ToolCallId {
+        &self.call_id
+    }
+    fn signal(&self) -> &Cancellation {
+        &self.cancellation
+    }
+    async fn ensure_working_directory(&self) -> Result<String, HarnessError> {
+        let agent = self.agent.clone().ok_or_else(|| {
+            HarnessError::from(
+                dsh_core_tools::units::u022b::ToolContextUnavailableError::new(
+                    "present requires an agent Session",
+                ),
+            )
+        })?;
+        (self.ensure)(agent, self.cancellation.clone()).await
+    }
+}
+
+/// Build the canonical `present` tool definition around the validated plugin
+/// body and its injected filesystem/working-directory services.
+pub fn present_tool_definition(
+    tool: Arc<PresentTool>,
+    fs: Arc<dyn PresentFs>,
+    ensure_working_directory: Arc<EnsureWorkingDirectoryFn>,
+) -> Result<ToolDefinition, HarnessError> {
+    define_tool(DefineToolOptions {
+        name: TOOL_NAME.to_string(),
+        description: TOOL_DESCRIPTION.to_string(),
+        parameters: parameter_schema_spec(),
+        output_schema: output_schema_spec(),
+        render: Arc::new(|_args, value| {
+            let output: PresentOutput = serde_json::from_value(value.clone())
+                .map_err(|error| HarnessError::type_error(error.to_string()))?;
+            let text = output
+                .files
+                .iter()
+                .map(|file| format!("Presented {}", file.path))
+                .collect::<Vec<_>>()
+                .join("\n");
+            Ok(vec![ContentBlock::Text { text }])
+        }),
+        presentation_meta: None,
+        defer_loading: None,
+        timeout_ms: None,
+        is_concurrency_safe: Some(Arc::new(|_| false)),
+        execute: Arc::new(move |args, exec| {
+            let tool = tool.clone();
+            let fs = fs.clone();
+            let ensure = ensure_working_directory.clone();
+            Box::pin(async move {
+                let typed: PresentArgs = serde_json::from_value(args)
+                    .map_err(|error| HarnessError::type_error(error.to_string()))?;
+                let caller_signal = exec.signal();
+                let (source, cancellation) = CancelSource::new();
+                if caller_signal.aborted() {
+                    source.cancel(CancelCause::User);
+                } else {
+                    tokio::spawn(async move {
+                        caller_signal.wait().await;
+                        source.cancel(CancelCause::User);
+                    });
+                }
+                let execution = CanonicalPresentExecution {
+                    agent: exec.agent.clone(),
+                    call_id: ToolCallId::from(exec.call_id.as_str()),
+                    cancellation,
+                    ensure,
+                };
+                let output = tool
+                    .execute(typed, &execution, fs.as_ref())
+                    .await
+                    .map_err(crate::units::u022b::errors::PresentFailure::into_harness_error)?;
+                serde_json::to_value(output)
+                    .map_err(|error| HarnessError::type_error(error.to_string()))
+            })
+        }),
+        project_content: None,
+        finalize_content: None,
+        present_call: None,
+        present_result: None,
+    })
+}
+
+/// Register `present` on the canonical registry.
+pub fn apply(
+    registry: &ToolRegistry,
+    fs: Arc<dyn PresentFs>,
+    ensure_working_directory: Arc<EnsureWorkingDirectoryFn>,
+    config: crate::units::u022b::tool::Config,
+) -> Result<(ToolRegistration, Arc<PresentTool>), HarnessError> {
+    let tool = Arc::new(PresentTool::new(config).map_err(HarnessError::type_error)?);
+    registry.add_result_observer(Arc::new(PresentToolResultObserver { tool: tool.clone() }));
+    let definition = present_tool_definition(tool.clone(), fs, ensure_working_directory)?;
+    let registration = registry.register(Arc::new(definition))?;
+    Ok((registration, tool))
+}
+
+/// Canonical `tools/result` observer that commits durable deliveries.
+pub struct PresentToolResultObserver {
+    tool: Arc<PresentTool>,
+}
+
+impl dsh_core_tools::units::u022b::ToolResultObserver for PresentToolResultObserver {
+    fn observe<'a>(
+        &'a self,
+        exec: &'a dsh_core_tools::units::u022b::ToolRunContext,
+        result: &'a dsh_core_tools::units::u022b::ToolExecutionResult,
+    ) -> dsh_core_tools::units::u022b::BoxFuture<'a, Result<(), HarnessError>> {
+        Box::pin(async move {
+            if exec.name == TOOL_NAME {
+                self.tool
+                    .on_tool_result(&ToolCallId::from(exec.call_id.as_str()), result.is_error);
+            }
+            Ok(())
+        })
+    }
+}

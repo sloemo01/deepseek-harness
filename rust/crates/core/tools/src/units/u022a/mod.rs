@@ -16,7 +16,7 @@ use dsh_core_scope::units::u041a::ScopeKey;
 use super::u022b::{
     HarnessError, RUN_CODE_NAME, ResolvedToolSet, ScheduledToolDispatch, ScheduledToolPreparation,
     ToolDefinition, ToolExecutionInput, ToolExecutionPipeline, ToolExecutionResult,
-    ToolExecutionSource, ToolSchema,
+    ToolExecutionSource, ToolResultObserver, ToolSchema,
 };
 
 pub mod json_schema;
@@ -216,6 +216,7 @@ impl ToolExecutionSource for RegistryExecutionSource {
 /// inert after [`ResolvedToolSet::dispose`].
 pub struct ToolRegistry {
     state: Arc<RwLock<RegistryState>>,
+    result_observers: Arc<std::sync::Mutex<Vec<Arc<dyn ToolResultObserver>>>>,
 }
 
 impl Default for ToolRegistry {
@@ -228,7 +229,18 @@ impl ToolRegistry {
     pub fn new() -> Self {
         Self {
             state: Arc::new(RwLock::new(RegistryState::default())),
+            result_observers: Arc::new(std::sync::Mutex::new(Vec::new())),
         }
+    }
+
+    /// Observe every authoritative final result from pipelines constructed by
+    /// this registry. Observer registration is an effect of the registry, just
+    /// as tool registration is.
+    pub fn add_result_observer(&self, observer: Arc<dyn ToolResultObserver>) {
+        self.result_observers
+            .lock()
+            .expect("tool registry observers poisoned")
+            .push(observer);
     }
 
     /// Register one canonical definition globally.
@@ -310,12 +322,21 @@ impl ToolRegistry {
     /// execution source. Policy listeners and guards are intentionally owned
     /// by the returned pipeline value.
     pub fn execution_pipeline(&self) -> ToolExecutionPipeline {
-        ToolExecutionPipeline::with_source(
+        let pipeline = ToolExecutionPipeline::with_source(
             ResolvedToolSet::empty(),
             Arc::new(RegistryExecutionSource {
                 state: self.state.clone(),
             }),
-        )
+        );
+        for observer in self
+            .result_observers
+            .lock()
+            .expect("tool registry observers poisoned")
+            .iter()
+        {
+            pipeline.add_result_observer(observer.clone());
+        }
+        pipeline
     }
 
     /// Execute one input through a fresh policy-empty canonical pipeline.
