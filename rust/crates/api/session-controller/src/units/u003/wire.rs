@@ -577,7 +577,7 @@ pub enum SubagentMode {
 
 /// Durable identity selecting an ordinary Session or one direct subagent child.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "camelCase")]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SessionAddress {
     Session {
         session_id: SessionId,
@@ -852,7 +852,7 @@ pub struct SessionPage {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SessionFollowFrame {
     Snapshot {
         header: SessionWireHeader,
