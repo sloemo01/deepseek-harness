@@ -1914,10 +1914,6 @@ pub fn configure_panel_view(
         .count();
     for model in models {
         view.statuses.insert(model.plugin_id.clone(), model.status);
-        if let Some(selected) = &model.selected_package_id {
-            view.selected
-                .insert(model.plugin_id.clone(), selected.clone());
-        }
         view.actions.insert(
             model.plugin_id.clone(),
             panel_actions_for_model(model, invoke.clone()),
@@ -1933,6 +1929,17 @@ pub fn configure_panel_view(
         if let Some(error) = &model.action_error {
             view.action_errors
                 .insert(model.plugin_id.clone(), error.clone());
+        }
+        if model.busy {
+            view.busy_plugins.insert(model.plugin_id.clone());
+        }
+        view.row_names
+            .insert(model.plugin_id.clone(), model.name.clone());
+        view.row_purposes
+            .insert(model.plugin_id.clone(), model.purpose.clone());
+        if let Some(label) = &model.active_version_label {
+            view.active_version_labels
+                .insert(model.plugin_id.clone(), label.clone());
         }
         if let Some(request) = model.retry_request() {
             view.retry_requests.insert(model.plugin_id.clone(), request);
