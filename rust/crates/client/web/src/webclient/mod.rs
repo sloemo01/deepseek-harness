@@ -11,6 +11,9 @@ pub mod boot;
 pub mod composition;
 pub mod locale;
 pub mod memory;
+pub mod settings;
+#[cfg(target_arch = "wasm32")]
+pub mod settings_leptos;
 pub mod styling;
 pub mod theme;
 

@@ -16,6 +16,8 @@ use crate::navigation::{
     NavigationAction, NavigationController, NavigationEffect, NavigationStreamEvent, SessionRow,
     SidebarProjection, WorkspaceRow,
 };
+use crate::navigation::{SessionRow, SidebarProjection, WorkspaceRow};
+use crate::webclient::settings::{render_settings_modal, snapshot_from_slot_data};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "dsh_ui_prelude::serde", rename_all = "kebab-case")]
@@ -607,6 +609,18 @@ pub fn static_browser_manifest() -> BrowserStaticManifest {
             parent: Some("shell.sidebar".into()),
             owner_module: "client.web.navigation".into(),
         },
+        BrowserSlotDeclaration {
+            name: "settings.section".into(),
+            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
+            parent: Some("shell.overlay".into()),
+            owner_module: "client.web.settings".into(),
+        },
+        BrowserSlotDeclaration {
+            name: "settings.action".into(),
+            spec: BrowserSlotSpec::list(BrowserSlotScope::Root),
+            parent: Some("settings.section".into()),
+            owner_module: "client.web.settings".into(),
+        },
     ];
     BrowserStaticManifest {
         schema: 1,
@@ -633,6 +647,11 @@ pub fn static_browser_manifest() -> BrowserStaticManifest {
                 id: "client.web.status".into(),
                 dependencies: vec!["client.web.shell".into()],
                 provides_slots: vec!["shell.header".into()],
+            },
+            BrowserStaticModuleSpec {
+                id: "client.web.settings".into(),
+                dependencies: vec!["client.web.shell".into()],
+                provides_slots: vec!["shell.overlay".into(), "settings.section".into()],
             },
         ],
         slots,
@@ -782,6 +801,14 @@ fn contribution(
     }
 }
 
+/// Settings modal SSR contribution. The input is the bounded settings snapshot;
+/// dynamic interaction is supplied by the WASM settings adapter using the same
+/// platform-neutral projection and endpoint payload owner.
+pub fn render_settings_overlay(input: &BrowserRendererInput) -> Result<String, String> {
+    let snapshot = snapshot_from_slot_data(&input.data).map_err(|error| error.to_string())?;
+    Ok(render_settings_modal(&snapshot))
+}
+
 fn declare_static_slots(
     registry: &mut BrowserModuleRegistry,
     manifest: &BrowserStaticManifest,
@@ -836,6 +863,17 @@ fn apply_status(registry: &mut BrowserModuleRegistry) -> Result<(), String> {
     ))
 }
 
+fn apply_settings(registry: &mut BrowserModuleRegistry) -> Result<(), String> {
+    registry.slots.register(contribution(
+        "client.web.settings",
+        "shell.overlay",
+        "settings-modal",
+        0,
+        Some("settings"),
+        render_settings_overlay,
+    ))
+}
+
 /// Install the statically linked browser shell feature modules. Activation is
 /// intentionally explicit; constructing the registry does not execute plugins.
 pub fn install_static_browser_shell(
@@ -856,6 +894,9 @@ pub fn install_static_browser_shell(
             }
             "client.web.status" => {
                 apply_status as fn(&mut BrowserModuleRegistry) -> Result<(), String>
+            }
+            "client.web.settings" => {
+                apply_settings as fn(&mut BrowserModuleRegistry) -> Result<(), String>
             }
             other => return Err(format!("unknown static browser module: {other}")),
         };
@@ -945,6 +986,7 @@ mod tests {
                 "client.web.navigation".to_owned(),
                 "client.web.conversation".to_owned(),
                 "client.web.status".to_owned(),
+                "client.web.settings".to_owned(),
             ]
         );
         assert!(
@@ -995,6 +1037,30 @@ mod tests {
         assert!(html.contains("dsh-chat-surface-user"));
         assert!(html.contains("hello"));
         assert!(html.contains("data-session-id=\"s\""));
+    fn settings_overlay_is_a_composable_panel_with_exact_endpoint_metadata() {
+        let input = BrowserRendererInput {
+            slot: "shell.overlay".into(),
+            contribution: "settings-modal".into(),
+            session_id: Some("session".into()),
+            data: serde_json::to_value(
+                crate::webclient::settings::BrowserSettingsSnapshot::default(),
+            )
+            .unwrap(),
+        };
+        let html = render_settings_overlay(&input).unwrap();
+        for endpoint in [
+            "settings/describe",
+            "session/modelCatalog",
+            "session/selectModel",
+            "credentials/describe",
+            "agentPresets/list",
+        ] {
+            assert!(html.contains(endpoint), "missing {endpoint}");
+        }
+        assert!(html.contains("data-panel=\"settings-document\""));
+        assert!(html.contains("data-panel=\"model-catalog\""));
+        assert!(html.contains("data-panel=\"credentials-account\""));
+        assert!(html.contains("data-panel=\"agent-presets\""));
     }
 
     #[test]
