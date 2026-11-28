@@ -201,3 +201,80 @@ pub struct VfsDeferredFile {
     /// Byte length the archive must hold for this entry.
     pub size: u64,
 }
+
+/// Directory handle returned by `opendir`; consumers only enumerate and close.
+pub trait VfsDir {
+    /// The path the handle was opened on.
+    fn path(&self) -> &str;
+    fn close(&mut self);
+    /// Read the next entry name, or `None` at the end.
+    fn read(&mut self) -> Option<String>;
+}
+
+/// File handle returned by `open`; the roster writes, syncs, and closes.
+pub trait VfsFileHandle {
+    fn write(&mut self, data: &[u8]) -> Result<usize, String>;
+    fn write_file(&mut self, data: &[u8]) -> Result<(), String>;
+    fn read_file(&self, options: VfsReadOptions) -> Result<Vec<u8>, String>;
+    fn truncate(&mut self, length: Option<u64>) -> Result<(), String>;
+    fn chmod(&mut self, mode: u32) -> Result<(), String>;
+    fn stat(&self, options: VfsStatOptions) -> Result<VfsStats, String>;
+    fn sync(&mut self) -> Result<(), String>;
+    fn datasync(&mut self) -> Result<(), String>;
+    fn close(&mut self) -> Result<(), String>;
+}
+
+/// Open-file identity used by synchronous Node-style descriptors.
+pub trait VfsOpenFile {
+    /// Whether reads are allowed by the flags used at open time.
+    fn readable(&self) -> bool;
+    /// Whether writes and truncation are allowed by the flags used at open time.
+    fn writable(&self) -> bool;
+    /// Whether each write targets the current end of the opened file.
+    fn append(&self) -> bool;
+    /// Read bytes from the opened file identity: at most `length` bytes from
+    /// the absolute byte offset `position`.
+    fn read(&self, position: u64, length: u64) -> Vec<u8>;
+    /// Write bytes to the opened file identity, returning the count written.
+    /// `position` is ignored for append descriptors.
+    fn write(&mut self, position: u64, data: &[u8]) -> usize;
+    /// Resize the opened file, zero-filling growth.
+    fn truncate(&mut self, length: u64);
+    /// Change permission bits on the opened file identity.
+    fn chmod(&mut self, mode: u32);
+    /// Read metadata from the opened file identity, including after rename or unlink.
+    fn stat(&self) -> VfsStats;
+    /// Read BigInt metadata from the opened file identity.
+    fn stat_bigint(&self) -> VfsBigIntStats;
+}
+
+/// Files registered by path and size whose bytes arrive with one archive on
+/// the first asynchronous read of any of them.
+pub trait VfsDeferredArchive {
+    /// Archive name quoted in refusals and fetch failures.
+    fn name(&self) -> &str;
+    /// Virtual directory the archive's relative entry names mount under.
+    fn root(&self) -> &str;
+    /// Every regular file the archive carries; anything else in it refuses the archive.
+    fn files(&self) -> &[VfsDeferredFile];
+    /// Fetch the archive, returning the uncompressed ustar bytes.
+    fn load(&self) -> Result<Vec<u8>, String>;
+}
+
+/// Durable observer attached to the synchronous VFS.
+pub trait VfsMutationSink {
+    /// Record one completed mutation without delaying its caller.
+    fn record(&mut self, mutation: VfsMutation);
+    /// Settle all previously recorded mutations. Implementations report
+    /// persistence failures and stop mirroring rather than rejecting, because
+    /// the in-memory mutation has already committed.
+    fn flush(&mut self);
+}
+
+/// Usage counters of the in-memory filesystem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VfsUsage {
+    pub files: u64,
+    pub directories: u64,
+    pub bytes: u64,
+}
