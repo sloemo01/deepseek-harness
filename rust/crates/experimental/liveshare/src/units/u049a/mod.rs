@@ -1,3 +1,5 @@
-//! Migration unit `u049a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Native LiveShare owner operations, viewer access enforcement, and GPUI owner surfaces.
+
+pub mod host;
+
+pub use host::*;
