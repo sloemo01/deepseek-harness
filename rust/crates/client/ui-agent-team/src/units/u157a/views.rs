@@ -370,6 +370,10 @@ impl TeamBoardView {
         state_dot(model::task_dot_state(task), self.motion, window, cx)
     }
 
+    // Cross-lane note: browser `HoverCard` uses anchor-position geometry with
+    // viewport fallback. Until the native hover-card lane exists, this keeps
+    // the required content/timing/grouping and pins the compact card beside
+    // its row; the integrator must replace only this positioning shell.
     fn hover_card(
         &mut self,
         task: &TeamTaskView,
@@ -582,6 +586,8 @@ impl TeamBoardView {
                             .min_w_0()
                             .overflow_hidden()
                             .text_ellipsis()
+                            // `onlyWhenClipped` needs text measurement from the
+                            // native tooltip lane; the label and 500ms dwell are preserved.
                             .tooltip(tooltip(owner.clone()))
                             .child(owner),
                     ),
@@ -1722,6 +1728,11 @@ impl Render for TeamDisableConfirmationView {
                     .child(confirm),
             );
 
+        // Cross-lane note: the browser Modal primitive also owns focus
+        // containment/restoration, frame-dependent insets, shortcut scoping,
+        // and backdrop-filter blur. Those belong in the native modal host;
+        // this view owns the complete dialog content, mask dismissal, Escape,
+        // enter fade, scroll region, autofocus, and action state machine.
         div()
             .absolute()
             .inset_0()
