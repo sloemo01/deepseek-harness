@@ -1781,6 +1781,7 @@ fn panel_text_button(
     cx: &App,
 ) -> impl IntoElement {
     let p = cx.theme().palette;
+    let disabled = trigger.is_none();
     div()
         .id(SharedString::from(id))
         .px(px(8.0))
@@ -1791,6 +1792,7 @@ fn panel_text_button(
         .text_color(p.alias_label_secondary)
         .border(px(0.5))
         .border_color(p.alias_border_l3)
+        .when(disabled, |button| button.opacity(0.4))
         .when_some(trigger, |button, trigger| {
             button
                 .cursor_pointer()
