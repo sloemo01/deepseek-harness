@@ -1,0 +1,51 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/goal/tool-goal/src/authority.ts",
+      "lines": 118,
+      "bytes": 5068
+    },
+    {
+      "path": "packages/goal/tool-goal/src/index.ts",
+      "lines": 326,
+      "bytes": 12846
+    },
+    {
+      "path": "packages/goal/tool-goal/src/wrapup.ts",
+      "lines": 42,
+      "bytes": 2171
+    }
+  ],
+  "interfaces": [
+    "GoalToolExecution",
+    "Config",
+    "ResolvedConfig"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "GoalToolAuthority",
+    "UpdateAction",
+    "GoalToolValue"
+  ],
+  "functions": [
+    "reject",
+    "openTurnEvents",
+    "goalToolExecution",
+    "someOpenTurnEvent",
+    "hasDirectHumanInput",
+    "isMatchingGoalRound",
+    "requireDirectHuman",
+    "completionAuthority",
+    "guidance",
+    "resolveConfig",
+    "hasText",
+    "hasRoundCap",
+    "goalRef",
+    "goalValue",
+    "present",
+    "apply",
+    "renderWrapupContext"
+  ],
+  "jsxRoots": 0
+}
