@@ -349,7 +349,7 @@ impl PackagingRun {
                             let _ = record_packaging_event(
                                 &directory_for_events,
                                 &serde_json::json!({
-                                    "type": "output", "stage": stage, "stageId": stage_id,
+                                    "type": "output", "stage": stage.clone(), "stageId": stage_id.clone(),
                                     "stream": stream_name.clone(), "text": text,
                                 }),
                             );
@@ -522,16 +522,19 @@ mod tests {
 
     #[test]
     fn redactor_keeps_prefix_until_final() {
-        let mut out = String::new();
+        let out = Arc::new(Mutex::new(String::new()));
         {
             let secrets = vec!["secret".to_string()];
-            let mut redactor = PackagingOutputRedactor::new(&secrets, |text| out.push_str(text));
+            let sink = Arc::clone(&out);
+            let mut redactor = PackagingOutputRedactor::new(&secrets, move |text| {
+                sink.lock().unwrap().push_str(text)
+            });
             redactor.write(b"sec");
-            assert_eq!(out, "");
+            assert_eq!(out.lock().unwrap().as_str(), "");
             redactor.write(b"tion");
             redactor.end();
         }
-        assert_eq!(out, "section");
+        assert_eq!(out.lock().unwrap().as_str(), "section");
     }
 
     #[test]

@@ -223,10 +223,12 @@ pub async fn verified_upload_receipt(
         if plan != current {
             continue;
         }
+        let result_sha512 = evidence.file_hash(&path).await?;
+        let plan_sha512 = evidence.file_hash(&plan_path).await?;
         return Ok(serde_json::json!({
             "path": path.to_string_lossy(),
-            "sha512": evidence.file_hash(&path).await?,
-            "planSha512": evidence.file_hash(&plan_path).await?,
+            "sha512": result_sha512,
+            "planSha512": plan_sha512,
         }));
     }
     Err("matching successful binary upload receipt is required".to_string())

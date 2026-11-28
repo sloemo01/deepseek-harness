@@ -16,6 +16,33 @@ fn digest(bytes: &[u8]) -> String {
     sha256_hex(bytes)
 }
 
+/// Oracle key material serialization: `JSON.stringify({version: 1, inputDigest, identity})`
+/// preserves insertion order, so the digest input is built byte-exactly rather than through
+/// a map with sorted keys.
+fn oracle_key_material(input_digest: &str, identity: &str) -> String {
+    format!(
+        "{{"version":1,"inputDigest":{},"identity":{}}}",
+        serde_json::to_string(input_digest).unwrap_or_default(),
+        serde_json::to_string(identity).unwrap_or_default()
+    )
+}
+
+/// Oracle record serialization: `JSON.stringify({version: 1, key, inputDigest, identity, signedDigest})`.
+fn oracle_record_json(
+    key: &str,
+    input_digest: &str,
+    identity: &str,
+    signed_digest: &str,
+) -> String {
+    format!(
+        "{{"version":1,"key":{},"inputDigest":{},"identity":{},"signedDigest":{}}}",
+        serde_json::to_string(key).unwrap_or_default(),
+        serde_json::to_string(input_digest).unwrap_or_default(),
+        serde_json::to_string(identity).unwrap_or_default(),
+        serde_json::to_string(signed_digest).unwrap_or_default()
+    )
+}
+
 fn is_hex64(value: &str) -> bool {
     value.len() == 64
         && value
@@ -130,15 +157,8 @@ async fn read_cache_entry(entry: &Path, key: &str) -> Result<CacheRecord, String
         .get("signedDigest")
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    let key_matches = digest(
-        serde_json::to_string(&serde_json::json!({
-            "version": 1,
-            "inputDigest": input_digest,
-            "identity": identity.unwrap_or(""),
-        }))
-        .unwrap_or_default()
-        .as_bytes(),
-    ) == key;
+    let key_matches =
+        digest(oracle_key_material(input_digest, identity.unwrap_or("")).as_bytes()) == key;
     if object.get("version").and_then(|v| v.as_u64()) != Some(1)
         || object.get("key").and_then(|v| v.as_str()) != Some(key)
         || !is_hex64(input_digest)
@@ -451,15 +471,7 @@ impl CachedSigner {
             );
         }
         let input_digest = digest(&regular_file(&configuration.path).await?);
-        let key = digest(
-            serde_json::to_string(&serde_json::json!({
-                "version": 1,
-                "inputDigest": input_digest,
-                "identity": self.identity,
-            }))
-            .unwrap_or_default()
-            .as_bytes(),
-        );
+        let key = digest(oracle_key_material(&input_digest, &self.identity).as_bytes());
         tokio::fs::create_dir_all(&self.root)
             .await
             .map_err(|error| error.to_string())?;
@@ -584,18 +596,9 @@ impl CachedSigner {
         if signed_digest != digest(&regular_file(signed_path).await?) {
             return Err("signature cache: signed file changed during publication".to_string());
         }
-        let record = serde_json::json!({
-            "version": 1,
-            "key": key,
-            "inputDigest": input_digest,
-            "identity": self.identity,
-            "signedDigest": signed_digest,
-        });
         write_exclusive(
             &staging.join("record.json"),
-            serde_json::to_string(&record)
-                .unwrap_or_default()
-                .as_bytes(),
+            oracle_record_json(key, input_digest, &self.identity, &signed_digest).as_bytes(),
         )
         .await?;
         let mut published = false;

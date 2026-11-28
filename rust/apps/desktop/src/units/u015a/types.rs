@@ -27,7 +27,7 @@ pub struct DesktopRelease {
 }
 
 /// Build target whose prepared payload the disposable project or installer runs against.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DesktopTargetPlatform {
     pub platform: &'static str,
     pub arch: &'static str,
