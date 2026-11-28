@@ -10,16 +10,16 @@ use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderName, HeaderValue, Request, Response, StatusCode};
 use dsh_client_web::webclient::{
-    BOOT_CONFIG_GLOBAL, BootConfig, BootConfigError, DEFAULT_API_BASE, DEFAULT_ASSET_BASE,
-    parse_initial_route_location,
+    BootConfig, BootConfigError, DEFAULT_API_BASE, DEFAULT_ASSET_BASE,
+    parse_initial_route_location, render_boot_config_element,
 };
 use dsh_host_frontend_static::units::u009b::{
     AbortSignal, AuthRequirement, Config as StaticConfig, FallbackResource, IndexRenderer, Method,
     NeverAbort, PeerScope as StaticPeerScope, ServeError, StaticRequest,
 };
 use dsh_host_webserver::units::u007c::{
-    IndexInjection, RegistrationGuard, WebAuthPolicy, WebAuthenticationRule, WebPeer,
-    WebResourceRequest, WebServer, resource,
+    IndexInjection, IndexInjectionPlacement, RegistrationGuard, WebAuthPolicy,
+    WebAuthenticationRule, WebPeer, WebResourceRequest, WebServer, resource,
 };
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -397,7 +397,14 @@ mod tests {
         assert!(index.headers().contains_key("content-security-policy"));
         assert_eq!(index.headers()["x-content-type-options"], "nosniff");
         let html = to_bytes(index.into_body(), 4096).await.unwrap();
-        assert!(String::from_utf8_lossy(&html).contains("<base href=\"./\">"));
+        let html = String::from_utf8_lossy(&html);
+        assert!(html.contains("<base href=\"./\">"));
+        assert!(html.contains("id=\"dsh-boot-config\" type=\"application/json\""));
+        assert!(html.contains("\"apiBase\":\"api\""));
+        assert!(html.contains("\"assetBase\":\"./\""));
+        assert!(!html.contains("unsafe-inline"));
+        assert!(!html.contains("globalThis.__DSH_BOOT_READY__"));
+        assert!(!html.contains("<script>("));
     }
 
     #[tokio::test]
@@ -930,11 +937,16 @@ fn validate_host_origin(host_origin: &str) -> Result<String, BootConfigError> {
 
 fn host_origin_boot_config(host_origin: &str) -> Result<BootConfig, BootConfigError> {
     let origin = validate_host_origin(host_origin)?;
+    served_boot_config(Some(origin))
+}
+
+fn served_boot_config(stream_base_url: Option<String>) -> Result<BootConfig, BootConfigError> {
     let config = BootConfig {
         api_base: Some(DEFAULT_API_BASE.into()),
-        stream_base_url: Some(origin),
+        stream_base_url,
         web_socket_base: None,
         asset_base: Some(DEFAULT_ASSET_BASE.into()),
+        asset_manifest: None,
         initial_route: None,
     };
     config.validate()?;
@@ -956,25 +968,21 @@ pub fn host_boot_config(
     Ok(config)
 }
 
-/// Convert a validated boot config into the host webserver's structured global
-/// injection row. The caller inserts this row before any script rows that read
-/// the config; [`prepend_boot_config_injection`] expresses that ordering.
+/// Convert a validated boot config into the host webserver's structured HTML
+/// injection row. The row is a non-executable JSON data element rather than a
+/// `global` row because the product CSP never executes inline JavaScript. The
+/// caller inserts this row before any script rows that read the config;
+/// [`prepend_boot_config_injection`] expresses that ordering.
 pub fn boot_config_injection(config: &BootConfig) -> Result<IndexInjection, BootConfigError> {
-    config.validate()?;
-    let value = serde_json::to_value(config).map_err(|error| {
-        BootConfigError(format!(
-            "web boot: boot config cannot be represented as JSON: {error}"
-        ))
-    })?;
-    Ok(IndexInjection::Global {
-        name: BOOT_CONFIG_GLOBAL.into(),
-        value,
+    Ok(IndexInjection::Html {
+        placement: IndexInjectionPlacement::Head,
+        html: render_boot_config_element(config)?,
     })
 }
 
-/// Insert the boot-config global at the head of an injection table. Strict row
-/// ordering is part of the oracle contract, so this helper deliberately returns
-/// an error rather than silently appending a config after scripts that need it.
+/// Insert the boot-config data element at the head of an injection table. Strict
+/// row ordering is part of the oracle contract, so this helper deliberately
+/// returns an error rather than silently appending config after scripts that need it.
 pub fn prepend_boot_config_injection(
     rows: &mut Vec<IndexInjection>,
     config: &BootConfig,
@@ -1010,6 +1018,27 @@ pub fn register_boot_config_injection(
     host_origin: &str,
 ) -> Result<RegistrationGuard, BootConfigError> {
     Ok(server.on_index_inject(boot_config_injection_hook(host_origin)?))
+}
+
+/// Build the production injection hook used by the integrated host. API,
+/// WebSocket, and asset bases deliberately stay document-relative: a reverse
+/// proxy or non-root public mount is the browser's authoritative transport
+/// base, whereas the privately bound socket origin is not meaningful to a
+/// remote client. Explicit desktop/embedded carriers can still use
+/// [`host_boot_config`] to inject a validated transport override.
+pub fn dynamic_boot_config_injection_hook(_server: &Arc<WebServer>) -> BootConfigInjectionHook {
+    let injection = boot_config_injection(
+        &served_boot_config(None).expect("fixed document-relative boot bases are valid"),
+    )
+    .expect("validated served boot config always renders as JSON data");
+    Arc::new(move |rows, _peer| {
+        rows.insert(0, injection.clone());
+    })
+}
+
+/// Register production boot-config injection and return its effect guard.
+pub fn register_dynamic_boot_config_injection(server: &Arc<WebServer>) -> RegistrationGuard {
+    server.on_index_inject(dynamic_boot_config_injection_hook(server))
 }
 
 #[cfg(test)]
@@ -1203,17 +1232,25 @@ mod boot_asset_tests {
     }
 
     #[test]
-    fn injection_is_a_global_row_and_prepends_before_scripts() {
+    fn injection_is_a_json_data_element_and_prepends_before_scripts() {
         let config = host_boot_config("http://127.0.0.1:3080", "http://127.0.0.1:3080/").unwrap();
         let row = boot_config_injection(&config).unwrap();
-        assert!(
-            matches!(row, IndexInjection::Global { ref name, .. } if name == BOOT_CONFIG_GLOBAL)
-        );
+        let IndexInjection::Html {
+            placement,
+            ref html,
+        } = row
+        else {
+            panic!("boot config must inject a non-executable HTML data element");
+        };
+        assert_eq!(placement, IndexInjectionPlacement::Head);
+        assert!(html.contains("id=\"dsh-boot-config\" type=\"application/json\""));
+        assert!(html.contains("\"streamBaseUrl\":\"http://127.0.0.1:3080\""));
+        assert!(!html.contains("globalThis"));
         let mut rows = vec![IndexInjection::ScriptPreload {
             src: "boot.js".into(),
         }];
         prepend_boot_config_injection(&mut rows, &config).unwrap();
-        assert!(matches!(rows[0], IndexInjection::Global { .. }));
+        assert!(matches!(rows[0], IndexInjection::Html { .. }));
         assert!(matches!(rows[1], IndexInjection::ScriptPreload { .. }));
     }
 }

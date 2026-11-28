@@ -10,8 +10,9 @@ use std::collections::HashMap;
 use serde_json::Value;
 
 use crate::conversation::records::{
-    AssistantBlock, AssistantTiming, CommandOutcome, ConversationNode, PartialAssistant,
-    RetryState, ToolCallBlock, ToolFailure, ToolPhase, ToolResult, json_id,
+    AssistantBlock, AssistantTiming, CommandCompaction, CommandOutcome, CompactionProgress,
+    ConversationNode, PartialAssistant, RetryState, ToolCallBlock, ToolFailure, ToolPhase,
+    ToolResult, json_id,
 };
 
 /// Minimal envelope read by the assembler (mirrors `dsh_core::EventEnvelope`).
@@ -21,9 +22,8 @@ pub struct Event {
     pub seq: u64,
     pub time: i64,
     pub data: Value,
-    /// Raw surface marker carried by message-producing durable events.
-    /// Compaction checkpoints are replacement `user/message` events and cannot
-    /// be classified without this envelope fact.
+    /// Surface placement carried by message-producing Session events. Compaction
+    /// checkpoints are recognized only from an explicit replacement operation.
     pub surface_op: Option<Value>,
 }
 
@@ -49,12 +49,53 @@ pub struct ConversationAssembler {
     turn_open: bool,
     revision: u64,
     last_seq: Option<u64>,
-    compactions: HashMap<String, CompactionEvidence>,
+    compactions: HashMap<String, CompactionTransaction>,
+    manual_compactions: HashMap<String, ManualCompactionTransaction>,
 }
 
-#[derive(Clone, Debug, Default)]
-struct CompactionEvidence {
-    summary_event_seq: Option<u64>,
+#[derive(Clone, Debug)]
+struct CompactionAnchor {
+    seq: u64,
+    time: i64,
+    turn: Option<u64>,
+}
+
+#[derive(Clone, Debug)]
+struct CompactionEnd {
+    seq: u64,
+    time: i64,
+    error: Option<String>,
+}
+
+/// Lean automatic-compaction evidence. Summary Markdown and checkpoint content
+/// stay in the durable event log; the assembler retains only correlation ids,
+/// counts, anchors, and the terminal error needed by transcript rows.
+#[derive(Default, Debug)]
+struct CompactionTransaction {
+    start: Option<CompactionAnchor>,
+    summary_seq: Option<u64>,
+    shadowed_item_count: Option<u64>,
+    shadowed_token_count: Option<u64>,
+    checkpoint: Option<(u64, i64)>,
+    end: Option<CompactionEnd>,
+    interrupted: bool,
+}
+
+#[derive(Clone, Debug)]
+struct ManualCommandState {
+    seq: u64,
+    time: i64,
+    name: Option<String>,
+    args: Option<String>,
+    outcome: Option<CommandOutcome>,
+}
+
+/// Lean manual `/compact` transaction keyed by `sourceCommandId`. It carries no
+/// replacement message or summary Markdown, only counts and correlation anchors.
+#[derive(Clone, Debug)]
+struct ManualCompactionTransaction {
+    command: ManualCommandState,
+    summary_seq: Option<u64>,
     shadowed_item_count: Option<u64>,
     shadowed_token_count: Option<u64>,
     checkpoint: Option<(u64, i64)>,
@@ -90,30 +131,69 @@ fn valid_seq_array_len(value: Option<&Value>) -> Option<u64> {
     }
 }
 
-/// Identify the compaction checkpoint represented by a replacement
-/// `user/message`, mirroring `compactSource` in the oracle.
-fn compact_source(event: &Event) -> Option<(String, Option<String>)> {
-    if event.kind != "user/message" {
+fn valid_shadowed_item_count(data: &Value) -> Option<u64> {
+    valid_seq_array_len(data.get("shadowedSeqs"))
+}
+
+fn replacement_surface(surface_op: Option<&Value>) -> bool {
+    surface_op
+        .and_then(|op| op.get("op"))
+        .and_then(Value::as_str)
+        == Some("replace")
+}
+
+fn compact_checkpoint(e: &Event) -> Option<(String, Option<String>)> {
+    if e.kind != "user/message" || !replacement_surface(e.surface_op.as_ref()) {
         return None;
     }
-    let op = event.surface_op.as_ref()?;
-    if op.get("op").and_then(Value::as_str) != Some("replace") {
-        return None;
-    }
-    let source = event.data.get("source")?;
+    let source = e.data.get("source")?;
     if source.get("kind").and_then(Value::as_str) != Some("compact-checkpoint") {
         return None;
     }
     let compaction_id = source
         .get("compactionId")
         .and_then(Value::as_str)
-        .filter(|id| !id.is_empty())?
-        .to_owned();
+        .filter(|id| !id.is_empty())?;
     let source_command_id = source
         .get("sourceCommandId")
         .and_then(Value::as_str)
         .map(str::to_owned);
-    Some((compaction_id, source_command_id))
+    Some((compaction_id.to_owned(), source_command_id))
+}
+
+fn automatic_compaction_id(e: &Event) -> Option<&str> {
+    if !matches!(
+        e.kind.as_str(),
+        "compaction/start" | "compaction/summary" | "compaction/end"
+    ) || e.data.get("sourceCommandId").is_some()
+    {
+        return None;
+    }
+    e.data
+        .get("compactionId")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+}
+
+fn manual_compaction_command_id(e: &Event) -> Option<&str> {
+    if !matches!(
+        e.kind.as_str(),
+        "compaction/start" | "compaction/summary" | "compaction/end"
+    ) {
+        return None;
+    }
+    e.data
+        .get("sourceCommandId")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+}
+
+fn command_outcome(data: &Value) -> CommandOutcome {
+    CommandOutcome {
+        success: data.get("kind").and_then(Value::as_str) == Some("success"),
+        text: s(data, "text"),
+        source_event_seq: data.get("sourceEventSeq").and_then(Value::as_u64),
+    }
 }
 
 fn u(v: &Value, k: &str) -> u64 {
@@ -195,6 +275,7 @@ impl ConversationAssembler {
                 self.turn_open = false;
                 self.streaming = None;
                 self.settle_unfinished(e);
+                self.interrupt_compactions_for_turn(u(d, "turn"));
                 true
             }
             "step/start" => {
@@ -209,21 +290,25 @@ impl ConversationAssembler {
             }
             "assistant/live-chunk" | "assistant/live" => self.live_chunk(e),
             "user/message" => {
-                if let Some((compaction_id, source_command_id)) = compact_source(e) {
-                    // The replacement event is a checkpoint marker, not a visible
-                    // user bubble. Automatic compaction owns a transcript marker;
-                    // manual compaction remains represented by its command row.
-                    if source_command_id.is_none() {
-                        let evidence = self.compactions.entry(compaction_id.clone()).or_default();
-                        evidence.checkpoint = Some((e.seq, e.time));
-                        self.publish_compaction(&compaction_id);
-                    }
-                    return true;
-                }
                 let content = arr(d, "content");
                 let source = d.get("source").cloned().unwrap_or(Value::Null);
                 let kind = source.get("kind").and_then(Value::as_str).unwrap_or("user");
                 let id = d.get("id").map(json_id);
+                if let Some((compaction_id, source_command_id)) = compact_checkpoint(e) {
+                    if let Some(command_id) = source_command_id {
+                        self.ensure_manual_compaction(&command_id, e.seq, e.time);
+                        if let Some(transaction) = self.manual_compactions.get_mut(&command_id) {
+                            transaction.checkpoint = Some((e.seq, e.time));
+                        }
+                        self.refresh_manual_compaction(&command_id, true);
+                    } else {
+                        let transaction =
+                            self.compactions.entry(compaction_id.clone()).or_default();
+                        transaction.checkpoint = Some((e.seq, e.time));
+                        self.refresh_compaction(&compaction_id, true);
+                    }
+                    return true;
+                }
                 let node = match kind {
                     "steering" | "steer" => ConversationNode::Steering {
                         message_id: id.clone().unwrap_or_default(),
@@ -408,29 +493,60 @@ impl ConversationAssembler {
             }
             "command/run" => {
                 let id = d.get("commandId").map(json_id).unwrap_or_default();
-                self.push(
-                    Some(("command", id.clone())),
-                    ConversationNode::Command {
-                        seq: e.seq,
-                        time: e.time,
-                        command_id: id,
-                        name: s(d, "name"),
-                        args: s(d, "args"),
-                        outcome: None,
-                    },
-                );
+                let name = s(d, "name");
+                let args = s(d, "args");
+                if name.as_deref() == Some("compact") {
+                    let transaction =
+                        self.manual_compactions
+                            .entry(id.clone())
+                            .or_insert_with(|| ManualCompactionTransaction {
+                                command: ManualCommandState {
+                                    seq: e.seq,
+                                    time: e.time,
+                                    name: name.clone(),
+                                    args: args.clone(),
+                                    outcome: None,
+                                },
+                                summary_seq: None,
+                                shadowed_item_count: None,
+                                shadowed_token_count: None,
+                                checkpoint: None,
+                            });
+                    transaction.command.seq = e.seq;
+                    transaction.command.time = e.time;
+                    transaction.command.name = name;
+                    transaction.command.args = args;
+                    self.refresh_manual_compaction(&id, false);
+                } else {
+                    self.push(
+                        Some(("command", id.clone())),
+                        ConversationNode::Command {
+                            seq: e.seq,
+                            time: e.time,
+                            command_id: id,
+                            name,
+                            args,
+                            outcome: None,
+                            compaction: None,
+                        },
+                    );
+                }
                 true
             }
             "command/done" => {
                 let id = d.get("commandId").map(json_id).unwrap_or_default();
-                let outcome = CommandOutcome {
-                    success: s(d, "kind").as_deref() == Some("success"),
-                    text: s(d, "text"),
-                    source_event_seq: d.get("sourceEventSeq").and_then(Value::as_u64),
-                };
-                if let Some(&i) = self.contexts.get(&("command", id.clone())) {
-                    if let ConversationNode::Command { outcome: o, .. } = &mut self.nodes[i] {
-                        *o = Some(outcome);
+                let outcome = command_outcome(d);
+                if self.manual_compactions.contains_key(&id) {
+                    if let Some(transaction) = self.manual_compactions.get_mut(&id) {
+                        transaction.command.outcome = Some(outcome);
+                    }
+                    self.refresh_manual_compaction(&id, false);
+                } else if let Some(&i) = self.contexts.get(&("command", id.clone())) {
+                    if let ConversationNode::Command {
+                        outcome: existing, ..
+                    } = &mut self.nodes[i]
+                    {
+                        *existing = Some(outcome);
                     }
                 } else {
                     self.push(
@@ -442,21 +558,59 @@ impl ConversationAssembler {
                             name: None,
                             args: None,
                             outcome: Some(outcome),
+                            compaction: None,
                         },
                     );
                 }
                 true
             }
-            "compaction/summary" => {
-                let compaction_id = s(d, "compactionId").unwrap_or_default();
-                if compaction_id.is_empty() {
-                    return false;
+            "compaction/start" | "compaction/summary" | "compaction/end"
+                if manual_compaction_command_id(e).is_some() =>
+            {
+                let command_id = manual_compaction_command_id(e)
+                    .unwrap_or_default()
+                    .to_owned();
+                self.ensure_manual_compaction(&command_id, e.seq, e.time);
+                if e.kind == "compaction/summary"
+                    && let Some(transaction) = self.manual_compactions.get_mut(&command_id)
+                {
+                    transaction.summary_seq = Some(e.seq);
+                    transaction.shadowed_item_count = valid_shadowed_item_count(d);
+                    transaction.shadowed_token_count =
+                        nonnegative_integer(d.get("shadowedTokenCount"));
                 }
-                let evidence = self.compactions.entry(compaction_id.clone()).or_default();
-                evidence.summary_event_seq = Some(e.seq);
-                evidence.shadowed_item_count = valid_seq_array_len(d.get("shadowedSeqs"));
-                evidence.shadowed_token_count = nonnegative_integer(d.get("shadowedTokenCount"));
-                self.publish_compaction(&compaction_id);
+                self.refresh_manual_compaction(&command_id, false);
+                true
+            }
+            "compaction/start" | "compaction/summary" | "compaction/end"
+                if automatic_compaction_id(e).is_some() =>
+            {
+                let compaction_id = automatic_compaction_id(e).unwrap_or_default().to_owned();
+                let transaction = self.compactions.entry(compaction_id.clone()).or_default();
+                match e.kind.as_str() {
+                    "compaction/start" => {
+                        transaction.start = Some(CompactionAnchor {
+                            seq: e.seq,
+                            time: e.time,
+                            turn: d.get("turn").and_then(Value::as_u64),
+                        });
+                    }
+                    "compaction/summary" => {
+                        transaction.summary_seq = Some(e.seq);
+                        transaction.shadowed_item_count = valid_shadowed_item_count(d);
+                        transaction.shadowed_token_count =
+                            nonnegative_integer(d.get("shadowedTokenCount"));
+                    }
+                    "compaction/end" => {
+                        transaction.end = Some(CompactionEnd {
+                            seq: e.seq,
+                            time: e.time,
+                            error: s(d, "error"),
+                        });
+                    }
+                    _ => {}
+                }
+                self.refresh_compaction(&compaction_id, false);
                 true
             }
             // Log-only lifecycle families with no transcript presentation.
@@ -483,26 +637,154 @@ impl ConversationAssembler {
         }
     }
 
-    /// Publish the committed checkpoint only after the replacement event.
-    /// The summary event supplies accounting evidence but is not the transcript
-    /// position: it occurs inside the compaction transaction before the checkpoint.
-    fn publish_compaction(&mut self, compaction_id: &str) {
-        let Some(evidence) = self.compactions.get(compaction_id) else {
+    fn move_key_to_end(&mut self, key: (&'static str, String), node: ConversationNode) {
+        let Some(index) = self.contexts.get(&key).copied() else {
+            self.push(Some(key), node);
             return;
         };
-        let Some((seq, time)) = evidence.checkpoint else {
+        self.nodes.remove(index);
+        let new_index = self.nodes.len();
+        for existing in self.contexts.values_mut() {
+            if *existing == index {
+                *existing = new_index;
+            } else if *existing > index {
+                *existing -= 1;
+            }
+        }
+        self.nodes.push(node);
+    }
+
+    fn ensure_manual_compaction(&mut self, command_id: &str, seq: u64, time: i64) {
+        if self.manual_compactions.contains_key(command_id) {
             return;
-        };
-        self.push(
-            Some(("compaction", compaction_id.to_owned())),
-            ConversationNode::Compaction {
-                seq,
-                time,
-                summary_event_seq: evidence.summary_event_seq,
-                shadowed_item_count: evidence.shadowed_item_count,
-                shadowed_token_count: evidence.shadowed_token_count,
+        }
+        let existing = self
+            .contexts
+            .get(&("command", command_id.to_owned()))
+            .and_then(|index| self.nodes.get(*index))
+            .and_then(|node| match node {
+                ConversationNode::Command {
+                    seq,
+                    time,
+                    name,
+                    args,
+                    outcome,
+                    ..
+                } => Some((*seq, *time, name.clone(), args.clone(), outcome.clone())),
+                _ => None,
+            });
+        let (seq, time, name, args, outcome) =
+            existing.unwrap_or((seq, time, Some("compact".to_owned()), None, None));
+        self.manual_compactions.insert(
+            command_id.to_owned(),
+            ManualCompactionTransaction {
+                command: ManualCommandState {
+                    seq,
+                    time,
+                    name: name.or_else(|| Some("compact".to_owned())),
+                    args,
+                    outcome,
+                },
+                summary_seq: None,
+                shadowed_item_count: None,
+                shadowed_token_count: None,
+                checkpoint: None,
             },
         );
+    }
+
+    fn refresh_manual_compaction(&mut self, command_id: &str, move_checkpoint_to_end: bool) {
+        let Some(transaction) = self.manual_compactions.get(command_id) else {
+            return;
+        };
+        let compaction = transaction.checkpoint.map(|(seq, time)| {
+            Box::new(CommandCompaction {
+                seq,
+                time,
+                summary_event_seq: transaction.summary_seq,
+                shadowed_item_count: transaction.shadowed_item_count,
+                shadowed_token_count: transaction.shadowed_token_count,
+            })
+        });
+        let anchor_seq = compaction
+            .as_ref()
+            .map_or(transaction.command.seq, |node| node.seq);
+        let anchor_time = compaction
+            .as_ref()
+            .map_or(transaction.command.time, |node| node.time);
+        let node = ConversationNode::Command {
+            seq: anchor_seq,
+            time: anchor_time,
+            command_id: command_id.to_owned(),
+            name: transaction.command.name.clone(),
+            args: transaction.command.args.clone(),
+            outcome: transaction.command.outcome.clone(),
+            compaction,
+        };
+        let key = ("command", command_id.to_owned());
+        if move_checkpoint_to_end {
+            self.move_key_to_end(key, node);
+        } else {
+            self.push(Some(key), node);
+        }
+    }
+
+    fn refresh_compaction(&mut self, compaction_id: &str, move_checkpoint_to_end: bool) {
+        let Some(transaction) = self.compactions.get(compaction_id) else {
+            return;
+        };
+        let (seq, time, progress) = if let Some((seq, time)) = transaction.checkpoint {
+            (seq, time, None)
+        } else {
+            let anchor = transaction
+                .start
+                .as_ref()
+                .map(|anchor| (anchor.seq, anchor.time))
+                .or_else(|| transaction.end.as_ref().map(|end| (end.seq, end.time)));
+            let Some((seq, time)) = anchor else {
+                return;
+            };
+            let progress = if let Some(end) = transaction.end.as_ref() {
+                CompactionProgress::Ended {
+                    error: end.error.clone(),
+                }
+            } else if transaction.interrupted {
+                CompactionProgress::Interrupted
+            } else {
+                CompactionProgress::Running
+            };
+            (seq, time, Some(progress))
+        };
+        let node = ConversationNode::Compaction {
+            seq,
+            time,
+            summary_event_seq: transaction.summary_seq,
+            shadowed_item_count: transaction.shadowed_item_count,
+            shadowed_token_count: transaction.shadowed_token_count,
+            progress,
+        };
+        let key = ("compaction", compaction_id.to_owned());
+        if move_checkpoint_to_end {
+            self.move_key_to_end(key, node);
+        } else {
+            self.push(Some(key), node);
+        }
+    }
+
+    fn interrupt_compactions_for_turn(&mut self, turn: u64) {
+        let mut interrupted = Vec::new();
+        for (id, transaction) in &mut self.compactions {
+            if transaction.checkpoint.is_none()
+                && transaction.end.is_none()
+                && transaction.start.as_ref().and_then(|anchor| anchor.turn) == Some(turn)
+            {
+                transaction.interrupted = true;
+                interrupted.push(id.clone());
+            }
+        }
+        for id in interrupted {
+            self.refresh_compaction(&id, false);
+        }
     }
 
     fn live_chunk(&mut self, e: &Event) -> bool {
@@ -713,35 +995,136 @@ mod tests {
     }
 
     #[test]
-    fn compaction_marker_waits_for_checkpoint_and_counts_shadowed_seqs() {
-        let summary = ev(
-            4,
-            "compaction/summary",
-            json!({"compactionId":"cmp","shadowedSeqs":[1,2,3],"shadowedTokenCount":42}),
-        );
+    fn compaction_marker_waits_for_checkpoint_and_counts_shadowed_sequences() {
         let mut checkpoint = ev(
-            6,
+            4,
             "user/message",
-            json!({"id":"checkpoint","content":[{"type":"text","text":"summary"}],"source":{"kind":"compact-checkpoint","compactionId":"cmp"}}),
+            json!({"id":"checkpoint","content":[],"source":{"kind":"compact-checkpoint","compactionId":"c1"}}),
         );
-        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":3}));
-        let a = ConversationAssembler::load([summary, checkpoint]);
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        let a = ConversationAssembler::load([
+            ev(1, "compaction/start", json!({"compactionId":"c1","turn":1})),
+            ev(
+                2,
+                "compaction/summary",
+                json!({"compactionId":"c1","shadowedSeqs":[1,2,3],"shadowedTokenCount":42}),
+            ),
+            checkpoint,
+            ev(5, "compaction/end", json!({"compactionId":"c1","turn":1})),
+        ]);
         assert_eq!(a.nodes().len(), 1);
         let ConversationNode::Compaction {
             seq,
-            time,
             summary_event_seq,
             shadowed_item_count,
             shadowed_token_count,
+            progress,
+            ..
         } = &a.nodes()[0]
         else {
-            panic!("expected compaction marker")
+            panic!("expected compaction node")
         };
-        assert_eq!(*seq, 6);
-        assert_eq!(*time, 60);
-        assert_eq!(*summary_event_seq, Some(4));
+        assert_eq!(*seq, 4);
+        assert_eq!(*summary_event_seq, Some(2));
         assert_eq!(*shadowed_item_count, Some(3));
         assert_eq!(*shadowed_token_count, Some(42));
+        assert_eq!(*progress, None);
+    }
+
+    #[test]
+    fn compaction_progress_distinguishes_running_interrupted_and_ended() {
+        let mut running = ConversationAssembler::new();
+        running.apply(&ev(
+            1,
+            "compaction/start",
+            json!({"compactionId":"run","turn":1}),
+        ));
+        assert!(matches!(
+            running.nodes(),
+            [ConversationNode::Compaction {
+                progress: Some(CompactionProgress::Running),
+                ..
+            }]
+        ));
+        running.apply(&ev(2, "turn/end", json!({"turn":1})));
+        assert!(matches!(
+            running.nodes(),
+            [ConversationNode::Compaction {
+                progress: Some(CompactionProgress::Interrupted),
+                ..
+            }]
+        ));
+
+        let ended = ConversationAssembler::load([
+            ev(
+                1,
+                "compaction/start",
+                json!({"compactionId":"end","turn":2}),
+            ),
+            ev(
+                2,
+                "compaction/end",
+                json!({"compactionId":"end","turn":2,"error":"failed"}),
+            ),
+        ]);
+        assert!(matches!(
+            ended.nodes(),
+            [ConversationNode::Compaction {
+                progress: Some(CompactionProgress::Ended { error: Some(error) }),
+                ..
+            }] if error == "failed"
+        ));
+    }
+
+    #[test]
+    fn manual_compaction_checkpoint_integrates_with_compact_command() {
+        let mut checkpoint = ev(
+            5,
+            "user/message",
+            json!({"id":"checkpoint","content":[],"source":{"kind":"compact-checkpoint","compactionId":"c1","sourceCommandId":"cmd-1"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":3}));
+        let a = ConversationAssembler::load([
+            ev(
+                1,
+                "command/run",
+                json!({"commandId":"cmd-1","name":"compact","args":null}),
+            ),
+            ev(
+                3,
+                "compaction/summary",
+                json!({"sourceCommandId":"cmd-1","compactionId":"c1","shadowedSeqs":[2,3],"shadowedTokenCount":17}),
+            ),
+            checkpoint,
+            ev(
+                6,
+                "command/done",
+                json!({"commandId":"cmd-1","kind":"success","text":"compressed","sourceEventSeq":5}),
+            ),
+        ]);
+        assert_eq!(a.nodes().len(), 1);
+        let ConversationNode::Command {
+            seq,
+            command_id,
+            outcome,
+            compaction,
+            ..
+        } = &a.nodes()[0]
+        else {
+            panic!("expected integrated command node")
+        };
+        assert_eq!(*seq, 5);
+        assert_eq!(command_id, "cmd-1");
+        assert_eq!(
+            outcome
+                .as_ref()
+                .and_then(|outcome| outcome.source_event_seq),
+            Some(5)
+        );
+        let compaction = compaction.as_ref().expect("checkpoint compaction");
+        assert_eq!(compaction.summary_event_seq, Some(3));
+        assert_eq!(compaction.shadowed_item_count, Some(2));
+        assert_eq!(compaction.shadowed_token_count, Some(17));
     }
 
     #[test]

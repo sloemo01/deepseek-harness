@@ -681,6 +681,8 @@ mod tests {
             turn,
             status,
             start_seq: Some(1),
+            start_time_ms: None,
+            end_time_ms: None,
             end_reason: None,
         }
     }

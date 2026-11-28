@@ -3,8 +3,15 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use dsh_client_ui_core::conversation::{TranscriptRow, TranscriptRowKind};
+use dsh_client_ui_core::conversation::{
+    TranscriptRow, TranscriptRowContent, TranscriptRowDetail, TranscriptRowKind,
+};
+use dsh_client_ui_core::locale::{
+    BrowserChromeCopy, MessageCatalog, PresentationCopy, interpolate,
+};
 use leptos::prelude::*;
+
+use crate::platform::use_message_catalog;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum MarkdownBlock {
@@ -108,9 +115,64 @@ fn render_block(block: MarkdownBlock) -> AnyView {
 }
 
 #[component]
-fn MarkdownText(text: String) -> impl IntoView {
-    let blocks = parse_markdown(&text);
-    view! { <div class="dsh-markdown">{blocks.into_iter().map(render_block).collect_view()}</div> }
+fn MarkdownText(#[prop(into)] text: Signal<String>) -> impl IntoView {
+    view! {
+        <div class="dsh-markdown">
+            {move || {
+                let blocks = parse_markdown(&text.get());
+                blocks.into_iter().map(render_block).collect_view()
+            }}
+        </div>
+    }
+}
+
+fn localized_content(content: &TranscriptRowContent, catalog: &MessageCatalog) -> String {
+    match content {
+        TranscriptRowContent::Raw(text) => text.clone(),
+        TranscriptRowContent::UserMessage { text, attachments } => {
+            let mut out = text.clone();
+            if *attachments > 0 {
+                if !out.is_empty() {
+                    out.push_str("\n\n");
+                }
+                let count = attachments.to_string();
+                out.push_str(
+                    &PresentationCopy::TranscriptAttachments
+                        .resolve_with(catalog, &[("count", count.as_str())]),
+                );
+            }
+            out
+        }
+        TranscriptRowContent::ToolRunning { name } => PresentationCopy::TranscriptToolRunning
+            .resolve_with(catalog, &[("name", name.as_str())]),
+        TranscriptRowContent::ToolResult { text } => text
+            .clone()
+            .unwrap_or_else(|| PresentationCopy::TranscriptToolCompleted.resolve(catalog)),
+        TranscriptRowContent::ToolLifecycle { event } => PresentationCopy::TranscriptToolLifecycle
+            .resolve_with(catalog, &[("event", event.as_str())]),
+        TranscriptRowContent::TurnStarted => {
+            PresentationCopy::TranscriptTurnStarted.resolve(catalog)
+        }
+        TranscriptRowContent::TurnFinished => {
+            PresentationCopy::TranscriptTurnFinished.resolve(catalog)
+        }
+        TranscriptRowContent::CommandRunning { name } => PresentationCopy::TranscriptCommandRunning
+            .resolve_with(catalog, &[("name", name.as_str())]),
+        TranscriptRowContent::CommandFinished { text } => text
+            .clone()
+            .unwrap_or_else(|| PresentationCopy::TranscriptCommandFinished.resolve(catalog)),
+        TranscriptRowContent::AgentError { message } => message
+            .clone()
+            .unwrap_or_else(|| PresentationCopy::TranscriptAgentError.resolve(catalog)),
+        TranscriptRowContent::ToolCalling { name } => PresentationCopy::TranscriptToolCalling
+            .resolve_with(catalog, &[("name", name.as_str())]),
+        TranscriptRowContent::Group(entries) => entries
+            .iter()
+            .map(|entry| localized_content(entry, catalog))
+            .filter(|entry| !entry.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
 }
 
 fn row_class(kind: &TranscriptRowKind) -> &'static str {
@@ -121,32 +183,69 @@ fn row_class(kind: &TranscriptRowKind) -> &'static str {
         TranscriptRowKind::Process => "dsh-row dsh-row-process",
         TranscriptRowKind::Notice => "dsh-row dsh-row-notice",
         TranscriptRowKind::Error => "dsh-row dsh-row-error",
+        TranscriptRowKind::Approval => "dsh-row dsh-row-approval",
+        TranscriptRowKind::Question => "dsh-row dsh-row-question",
+        TranscriptRowKind::PlanReview => "dsh-row dsh-row-plan-review",
+        TranscriptRowKind::Feedback => "dsh-row dsh-row-feedback",
     }
 }
 
-fn row_label(kind: &TranscriptRowKind) -> &'static str {
+fn row_label(kind: &TranscriptRowKind, copy: &BrowserChromeCopy) -> String {
     match kind {
-        TranscriptRowKind::User => "You",
-        TranscriptRowKind::Assistant => "Assistant",
-        TranscriptRowKind::Reasoning => "Reasoning",
-        TranscriptRowKind::Process => "Process",
-        TranscriptRowKind::Notice => "Notice",
-        TranscriptRowKind::Error => "Error",
+        TranscriptRowKind::User => copy.role_user.clone(),
+        TranscriptRowKind::Assistant => copy.role_assistant.clone(),
+        TranscriptRowKind::Reasoning => copy.role_reasoning.clone(),
+        TranscriptRowKind::Process => copy.role_process.clone(),
+        TranscriptRowKind::Notice => copy.role_notice.clone(),
+        TranscriptRowKind::Error => copy.role_error.clone(),
+        // Interactive rows have distinct structural styling. Until the fixed
+        // chrome projection grows dedicated role strings, keep their accessible
+        // names localized through the nearest existing neutral roles rather
+        // than hard-coding English copy.
+        TranscriptRowKind::Approval | TranscriptRowKind::Question => copy.role_notice.clone(),
+        TranscriptRowKind::PlanReview | TranscriptRowKind::Feedback => copy.role_process.clone(),
     }
 }
 
 #[component]
-fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
+fn TranscriptRowView(
+    row: TranscriptRow,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
+) -> impl IntoView {
     let class = row_class(&row.kind);
-    let label = row_label(&row.kind);
+    let kind = row.kind.clone();
     let detail = row.detail.clone();
+    let has_detail = detail.is_some();
+    let catalog = use_message_catalog();
+    let content = row.content.clone();
+    let content_catalog = catalog;
+    let text = Signal::derive(move || {
+        content_catalog.with(|catalog| localized_content(&content, catalog))
+    });
+    let detail_text = move || {
+        catalog.with(|catalog| match detail.as_ref() {
+            Some(TranscriptRowDetail::Streaming) => {
+                PresentationCopy::TranscriptRunning.resolve(catalog)
+            }
+            Some(TranscriptRowDetail::ProcessSteps(count)) => {
+                let copy = if *count == 1 {
+                    PresentationCopy::ProcessStepCountOne
+                } else {
+                    PresentationCopy::ProcessStepCountOther
+                };
+                let count = count.to_string();
+                copy.resolve_with(catalog, &[("count", count.as_str())])
+            }
+            Some(TranscriptRowDetail::Note(note)) => note.clone(),
+            None => String::new(),
+        })
+    };
     view! {
-        <article class=class data-key=row.key.clone()>
-            <header>
-                <strong>{label}</strong>
-                {detail.map(|detail| view! { <span class="dsh-row-detail">{detail}</span> }.into_any())}
-            </header>
-            <MarkdownText text=row.text/>
+        <article class=class data-key=row.key.clone() aria-label=move || copy.with(|copy| row_label(&kind, copy))>
+            {has_detail.then(move || view! {
+                <header><span class="dsh-row-detail">{detail_text}</span></header>
+            })}
+            <MarkdownText text=text/>
         </article>
     }
 }
@@ -155,7 +254,10 @@ fn TranscriptRowView(row: TranscriptRow) -> impl IntoView {
 /// Row identity comes from neutral keys. Long reconnect baselines render their
 /// tail first; older rows page in without growing the DOM to the full history.
 #[component]
-pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl IntoView {
+pub fn ConversationTranscript(
+    rows: ReadSignal<Vec<TranscriptRow>>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
+) -> impl IntoView {
     const INITIAL_ROWS: usize = 200;
     const PAGE_ROWS: usize = 200;
     const FOLLOW_BOTTOM_PX: i32 = 64;
@@ -192,7 +294,7 @@ pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl Into
     view! {
         <div
             class="dsh-transcript"
-            aria-label="Conversation transcript"
+            aria-label=move || copy.with(|copy| copy.transcript_label.clone())
             node_ref=scroll_ref
             on:scroll=move |event| {
                 let element = event_target::<web_sys::HtmlDivElement>(&event);
@@ -203,18 +305,21 @@ pub fn ConversationTranscript(rows: ReadSignal<Vec<TranscriptRow>>) -> impl Into
             <Show when=has_hidden_rows>
                 <div class="dsh-transcript-window-control">
                     <button type="button" on:click=move |_| older_pages.update(|pages| *pages += 1)>
-                        {move || format!("Show {} earlier rows", hidden_count().min(PAGE_ROWS))}
+                        {move || copy.with(|copy| {
+                            let count = hidden_count().min(PAGE_ROWS).to_string();
+                            interpolate(&copy.show_earlier, &[("count", count.as_str())])
+                        })}
                     </button>
                 </div>
             </Show>
             <Show
                 when=move || !rows.with(Vec::is_empty)
-                fallback=|| view! { <div class="dsh-empty-transcript">"Start a conversation below."</div> }
+                fallback=move || view! { <div class="dsh-empty-transcript">{move || copy.with(|copy| copy.empty_transcript.clone())}</div> }
             >
                 <For
                     each=visible_rows
                     key=|row| row.key.clone()
-                    children=|row| view! { <TranscriptRowView row=row/> }
+                    children=move |row| view! { <TranscriptRowView row=row copy=copy/> }
                 />
             </Show>
         </div>

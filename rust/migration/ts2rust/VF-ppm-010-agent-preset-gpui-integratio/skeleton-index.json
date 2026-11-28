@@ -1,0 +1,60 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-agent-preset/src/client/AgentPresetSection.tsx",
+      "lines": 179,
+      "bytes": 9787,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/client/index.ts",
+      "lines": 292,
+      "bytes": 14155,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/client/seat-store.ts",
+      "lines": 271,
+      "bytes": 11175,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/client/settings-store.ts",
+      "lines": 180,
+      "bytes": 7195,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "AgentPresetSectionInjected",
+    "AgentPresetSeatState",
+    "AgentPresetStage",
+    "AgentPresetOption",
+    "AgentPresetSettingsState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AgentPresetSectionProps",
+    "AgentPresetApplyOutcome",
+    "RosterPreset",
+    "RosterRead"
+  ],
+  "classes": [
+    "AgentPresetSeatController",
+    "AgentPresetSettingsController"
+  ],
+  "functions": [
+    "CardDescription",
+    "AgentPresetSection",
+    "apply",
+    "presetOf",
+    "writeDefaultPreset",
+    "requiresCodingTools",
+    "readRoster",
+    "beginRosterRead",
+    "presetOptions"
+  ],
+  "jsxRoots": 3,
+  "typeConversionNotes": 20
+}

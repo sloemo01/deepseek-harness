@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-wtb-004-archive-unarchive-pin-rename",
+  "file_count": 3,
+  "files": [
+    "packages/api/workspace-controller/src/client/index.ts",
+    "packages/client/ui-workspace/src/client/index.ts",
+    "packages/client/ui-workspace/src/client/session-actions/context-menus.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

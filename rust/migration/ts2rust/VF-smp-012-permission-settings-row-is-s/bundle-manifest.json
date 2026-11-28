@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-smp-012-permission-settings-row-is-s",
+  "file_count": 2,
+  "files": [
+    "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+    "packages/client/ui-permission-presets/src/client/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

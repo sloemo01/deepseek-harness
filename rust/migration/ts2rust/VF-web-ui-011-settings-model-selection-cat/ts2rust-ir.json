@@ -1,0 +1,2785 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "bytes": 27007,
+      "lines": 626,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "hostname",
+                "local": "hostname"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "errorChain",
+                "local": "errorChain"
+              },
+              {
+                "imported": "ReasoningEffortId",
+                "local": "ReasoningEffortId"
+              },
+              {
+                "imported": "MessageSource",
+                "local": "MessageSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-file-upload",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-native-command",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "canOpenNativePath",
+                "local": "canOpenNativePath"
+              },
+              {
+                "imported": "nativeFileManager",
+                "local": "nativeFileManager"
+              },
+              {
+                "imported": "nativeFileApplications",
+                "local": "nativeFileApplications"
+              },
+              {
+                "imported": "openNativeFileApplication",
+                "local": "openNativeFileApplication"
+              },
+              {
+                "imported": "openNativeAssociatedPath",
+                "local": "openNativeAssociatedPath"
+              },
+              {
+                "imported": "revealNativePath",
+                "local": "revealNativePath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-projection-cache",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-query",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionObservation",
+                "local": "SessionObservation"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "RemoteError",
+                "local": "RemoteError"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              },
+              {
+                "imported": "principalOf",
+                "local": "principalOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-time",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "canonicalClientTimeZone",
+                "local": "canonicalClientTimeZone"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertNever",
+                "local": "assertNever"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./agent.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ApiSessionAgentController",
+                "local": "ApiSessionAgentController"
+              },
+              {
+                "imported": "ApiSessionAgentResult",
+                "local": "ApiSessionAgentResult"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./commands.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionCommandController",
+                "local": "SessionCommandController"
+              },
+              {
+                "imported": "hasPromptContent",
+                "local": "hasPromptContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./session-resource.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveSessionResource",
+                "local": "resolveSessionResource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./control.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionControlController",
+                "local": "SessionControlController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./history/controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HistoryController",
+                "local": "HistoryController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./state/controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StateController",
+                "local": "StateController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./web/controller.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WebController",
+                "local": "WebController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./file-references.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionFileReferences",
+                "local": "SessionFileReferences"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./list.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ApiSessionList",
+                "local": "ApiSessionList"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./catalog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "buildModelCatalog",
+                "local": "buildModelCatalog"
+              },
+              {
+                "imported": "hasProviderApiKey",
+                "local": "hasProviderApiKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./skill-catalog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSkillCatalog",
+                "local": "SessionSkillCatalog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./media-references.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionMediaReferences",
+                "local": "SessionMediaReferences"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./archived-session-gate.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchivedSessionGate",
+                "local": "ArchivedSessionGate"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ModelCatalog",
+                "local": "ModelCatalog"
+              },
+              {
+                "imported": "SessionWorkspacePathApplication",
+                "local": "SessionWorkspacePathApplication"
+              },
+              {
+                "imported": "SessionAttachmentRequest",
+                "local": "SessionAttachmentRequest"
+              },
+              {
+                "imported": "SessionAttachmentValue",
+                "local": "SessionAttachmentValue"
+              },
+              {
+                "imported": "SessionCancelRequest",
+                "local": "SessionCancelRequest"
+              },
+              {
+                "imported": "SessionCancelValue",
+                "local": "SessionCancelValue"
+              },
+              {
+                "imported": "SessionControlFrame",
+                "local": "SessionControlFrame"
+              },
+              {
+                "imported": "SessionCreateRequest",
+                "local": "SessionCreateRequest"
+              },
+              {
+                "imported": "SessionCreateValue",
+                "local": "SessionCreateValue"
+              },
+              {
+                "imported": "SessionFollowFrame",
+                "local": "SessionFollowFrame"
+              },
+              {
+                "imported": "SessionFollowRequest",
+                "local": "SessionFollowRequest"
+              },
+              {
+                "imported": "SessionForkRequest",
+                "local": "SessionForkRequest"
+              },
+              {
+                "imported": "SessionForkValue",
+                "local": "SessionForkValue"
+              },
+              {
+                "imported": "SessionListRequest",
+                "local": "SessionListRequest"
+              },
+              {
+                "imported": "SessionListValue",
+                "local": "SessionListValue"
+              },
+              {
+                "imported": "SessionOpenWorkspacePathRequest",
+                "local": "SessionOpenWorkspacePathRequest"
+              },
+              {
+                "imported": "SessionOpenWorkspacePathValue",
+                "local": "SessionOpenWorkspacePathValue"
+              },
+              {
+                "imported": "SessionEventsPage",
+                "local": "SessionEventsPage"
+              },
+              {
+                "imported": "SessionPageRequest",
+                "local": "SessionPageRequest"
+              },
+              {
+                "imported": "SessionEventFrame",
+                "local": "SessionEventFrame"
+              },
+              {
+                "imported": "SessionObserveEventRequest",
+                "local": "SessionObserveEventRequest"
+              },
+              {
+                "imported": "SessionProjectionFrame",
+                "local": "SessionProjectionFrame"
+              },
+              {
+                "imported": "SessionStateRequest",
+                "local": "SessionStateRequest"
+              },
+              {
+                "imported": "SessionState",
+                "local": "SessionState"
+              },
+              {
+                "imported": "SessionWaitRequest",
+                "local": "SessionWaitRequest"
+              },
+              {
+                "imported": "SessionWaitValue",
+                "local": "SessionWaitValue"
+              },
+              {
+                "imported": "SessionPromptRequest",
+                "local": "SessionPromptRequest"
+              },
+              {
+                "imported": "SessionPromptValue",
+                "local": "SessionPromptValue"
+              },
+              {
+                "imported": "SessionRenameRequest",
+                "local": "SessionRenameRequest"
+              },
+              {
+                "imported": "SessionRenameValue",
+                "local": "SessionRenameValue"
+              },
+              {
+                "imported": "SessionSearchRequest",
+                "local": "SessionSearchRequest"
+              },
+              {
+                "imported": "SessionSearchValue",
+                "local": "SessionSearchValue"
+              },
+              {
+                "imported": "SessionSelectModelRequest",
+                "local": "SessionSelectModelRequest"
+              },
+              {
+                "imported": "SessionSelectModelValue",
+                "local": "SessionSelectModelValue"
+              },
+              {
+                "imported": "SessionProjectionsRequest",
+                "local": "SessionProjectionsRequest"
+              },
+              {
+                "imported": "SessionProjectionsValue",
+                "local": "SessionProjectionsValue"
+              },
+              {
+                "imported": "SessionUpdateQueueRequest",
+                "local": "SessionUpdateQueueRequest"
+              },
+              {
+                "imported": "SessionUpdateQueueValue",
+                "local": "SessionUpdateQueueValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Config",
+        "SessionControllerInternals",
+        "SessionController"
+      ],
+      "exportDetails": [
+        {
+          "name": "Config",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "SessionControllerInternals",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "SessionController",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type * from './types.ts'",
+          "module": "./types.ts",
+          "typeOnly": true,
+          "exportClause": null
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { ApiSessionNotFound } from './agent.ts'",
+          "module": "./agent.ts",
+          "typeOnly": false,
+          "exportClause": "{ ApiSessionNotFound }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { SessionFileReferences } from './file-references.ts'",
+          "module": "./file-references.ts",
+          "typeOnly": false,
+          "exportClause": "{ SessionFileReferences }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { SessionSkillCatalog } from './skill-catalog.ts'",
+          "module": "./skill-catalog.ts",
+          "typeOnly": false,
+          "exportClause": "{ SessionSkillCatalog }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Host Session business API and Remote namespace owner. */\n    sessionController: SessionController\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Host Session business API and Remote namespace owner. */\n    sessionController: SessionController\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface Config {\n  /** Override platform desktop-opener detection. */\n  readonly nativeOpen?: boolean\n  /** Positive integral milliseconds of list work before yielding between complete rows. */\n  readonly listWorkSliceMs?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "nativeOpen",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "listWorkSliceMs",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ResolvedConfig",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type ResolvedConfig = Config & { readonly listWorkSliceMs: number }",
+          "aliasType": "Config & { readonly listWorkSliceMs: number }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionControllerInternals",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface SessionControllerInternals {\n  /** Native default-application handoff. */\n  readonly openPath?: (path: string, signal: AbortSignal) => Promise<void>\n  /** Native file-association query. */\n  readonly fileApplications?: typeof nativeFileApplications\n  /** Explicit registered-application handoff. */\n  readonly openFileApplication?: typeof openNativeFileApplication\n  /** Native file-manager handoff. */\n  readonly revealPath?: (path: string, signal: AbortSignal) => Promise<void>\n  /** Native handoff availability probe. */\n  readonly canOpenPath?: () => boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(path: string, signal: AbortSignal) => Promise<void>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "fileApplications",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "typeof nativeFileApplications",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openFileApplication",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "typeof openNativeFileApplication",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "revealPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(path: string, signal: AbortSignal) => Promise<void>",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "canOpenPath",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "() => boolean",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SessionController",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class SessionController extends TypertRemoteService {\n  static inject = [\n    'agentDefaultModel',\n    'agents',\n    'attachments',\n    'fileUploads',\n    'fs',\n    'llm',\n    'remoteAccess',\n    'sessions',\n    'sessionProjections',\n    'sessionQuery',\n    'typert',\n    'typertGateway',\n    'workspaceRegistry',\n  ]\n\n  static Config: z<Config, ResolvedConfig> = z.object({\n    nativeOpen: z.boolean(),\n    listWorkSliceMs: z.natural().min(1).default(16),\n  })\n\n  private historyController!: HistoryController\n  private stateController!: StateController\n  private webController!: WebController\n\n  private agents!: ApiSessionAgentController\n  private commands!: SessionCommandController\n  private controlState!: SessionControlController\n  private listState!: ApiSessionList\n  private readonly openPath: (path: string, signal: AbortSignal) => Promise<void>\n  private readonly fileApplications: typeof nativeFileApplications\n  private readonly openFileApplication: typeof openNativeFileApplication\n  private readonly revealPath: (path: string, signal: AbortSignal) => Promise<void>\n  private readonly canOpenPath: () => boolean\n  private readonly listWorkSliceMs: number\n  private readonly promotions = new Set<Promise<void>>()\n\n  /**\n   * @param ctx - Host context containing the Session capability assembly.\n   * @param config - native-opener and list-scheduling deployment policy.\n   * @param internals - host integrations replaceable by direct unit tests.\n   */\n  constructor(ctx: Context, config: Config, internals: SessionControllerInternals = {}) {\n    super(ctx, 'sessionController', { namespace: 'session' })\n    this.listWorkSliceMs = SessionController.Config(config).listWorkSliceMs\n    this.fileApplications = internals.fileApplications ?? nativeFileApplications\n    this.openFileApplication = internals.openFileApplication ?? openNativeFileApplication\n    this.openPath = internals.openPath ?? openNativeAssociatedPath\n    this.revealPath = internals.revealPath ?? revealNativePath\n    this.canOpenPath = internals.canOpenPath\n      ?? (() => config.nativeOpen ?? (internals.openPath !== undefined || canOpenNativePath()))\n  }\n\n  protected async [Service.init](): Promise<void> {\n    const ctx = this.ctx\n    ctx.typert.resources.register('session', { resolve: resolveSessionResource })\n    this.agents = new ApiSessionAgentController(ctx)\n    this.agents.initialize()\n    this.commands = new SessionCommandController(ctx, this.agents, process.cwd())\n    ctx.effect(() => ctx.fileUploads.registerAgentResolver(async (sessionId) => {\n      const result = await this.agents.resolveAgent(sessionId)\n      if ('error' in result) throw result.error\n      return result.agent\n    }), 'session-controller: file-upload Agent resolver')\n    this.controlState = new SessionControlController(ctx)\n    // Registered before history so reverse-order teardown closes every\n    // follower before waiting for already-admitted promotions.\n    ctx.effect(() => async () => {\n      await Promise.allSettled([...this.promotions])\n    }, 'session-controller.promotions')\n    // Assistant-stream observation must be live before the list read yields: an Agent's\n    // opening frame arriving during that await would otherwise have no listener.\n    this.historyController = new HistoryController(ctx)\n    this.stateController = new StateController(ctx, this.historyController)\n    this.webController = new WebController(ctx, this.historyController, (observation) => { this.promote(observation) })\n    this.listState = new ApiSessionList(ctx, this.listWorkSliceMs)\n    await this.commands.initialize()\n    ctx.fiber.assertActive()\n    await this.listState.initialize()\n    ctx.fiber.assertActive()\n    ctx.plugin(SessionFileReferences)\n    ctx.plugin(SessionMediaReferences)\n    ctx.plugin(SessionSkillCatalog)\n    // An archived Session, or a subagent descendant of one, runs no model step\n    // until it is restored; what it still runs is stopped by the owners that\n    // answer the Workspace registry's archive-admission events.\n    ctx.plugin(ArchivedSessionGate)\n\n    ctx.on('session/created', (session) => {\n      ctx.emit('api-session/added', this.listState.summaryFor(session))\n    })\n    ctx.on('session/disposed', (session) => {\n      ctx.emit('api-session/removed', session.id)\n    })\n    const publishAgentAvailability = ({ agent }: { agent: Agent }): undefined => {\n      if (ctx.sessions.get(agent.id) === agent.session) {\n        ctx.emit('api-session/added', this.listState.summaryFor(agent.session))\n      }\n    }\n    ctx.on('agent/created', publishAgentAvailability)\n    ctx.on('agent/disposed', publishAgentAvailability)\n    ctx.on('agent/status', ({ agent, status }) => {\n      ctx.emit('api-session/status', agent.id, status === 'running')\n    })\n    ctx.on('agent/error', ({ agent, error }) => {\n      ctx.emit('api-session/error', agent.id, errorChain(error))\n    })\n    ctx.on('session/event', (session, event) => {\n      if (event.type !== 'user/message' || event.data.source.kind !== 'user') return\n      ctx.emit('api-session/activity', session.id, event.time)\n    })\n  }\n\n  /**\n   * Request background activation through the existing Session Agent controller.\n   * @param observation - owned lease disposed by the background task; callers retain their own lease separately.\n   */\n  private promote(observation: SessionObservation): void {\n    const sessionId = observation.header.id\n    const task = (async () => {\n      using ownedObservation = observation\n      const result = await this.agents.resolveObservedAgent(ownedObservation)\n      if ('error' in result) this.ctx.emit('api-session/error', sessionId, result.error.message)\n    })().catch((error: unknown) => {\n      this.ctx.logger.error(`session-controller: background activation for \"${sessionId}\" failed: ${errorChain(error)}`)\n    })\n    this.promotions.add(task)\n    void task.finally(() => { this.promotions.delete(task) })\n  }\n\n  /**\n   * Resolve or resume one ordinary Session for another Host API domain.\n   * @param sessionId - Session identity whose Agent owns the operation.\n   * @returns the live Agent or the stable Session-domain failure.\n   */\n  resolveAgent(sessionId: SessionId): Promise<ApiSessionAgentResult> {\n    return this.agents.resolveAgent(sessionId)\n  }\n\n  /**\n   * Read all visible Session rows without resuming an Agent.\n   * @param _request - reserved empty list request.\n   * @param signal - cancellation for persistence reads and summary generation.\n   * @returns visible Session summaries ordered by activity.\n   */\n  @Remote('list')\n  async list(_request: SessionListRequest, signal: AbortSignal): Promise<SessionListValue> {\n    const items = await this.listState.list(signal)\n    return { items: items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }\n  }\n\n  /**\n   * Search visible Session content without resuming an Agent. A non-owner\n   * receives only the hits whose Session `allows()` admits; `hasMore`\n   * describes the bounded result before that filtering.\n   * @param request - literal message-content query.\n   * @param signal - cancellation for list and search reads.\n   * @returns authorized bounded Session search results.\n   */\n  @Remote('search')\n  async search(request: SessionSearchRequest, signal: AbortSignal): Promise<SessionSearchValue> {\n    const result = await this.listState.search(request.query, signal)\n    return { ...result, items: result.items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }\n  }\n\n  /**\n   * Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.\n   * @param request - optional blank Session to reuse, location, and Agent preset.\n   * @returns the created or reused Session identity and its preset when configured.\n   */\n  @Remote('create')\n  create(request: SessionCreateRequest): Promise<SessionCreateValue> {\n    return this.commands.create(request)\n  }\n\n  /**\n   * Select one Session-local model after explicitly resuming the Session; save the default in the background.\n   * @param request - Session identity and requested model selection.\n   * @returns the normalized selection installed for the Session, without waiting for default persistence.\n   */\n  @Remote('selectModel')\n  selectModel(request: SessionSelectModelRequest): Promise<SessionSelectModelValue> {\n    return this.commands.selectModel(request)\n  }\n\n  /**\n   * Select the first available account model after login when no provider API key is configured.\n   * @returns after saving the first available model or retaining the existing default.\n   */\n  @Remote\n  async initializeDefaultModel(): Promise<void> {\n    const provider = 'deepseek-account'\n    if (await hasProviderApiKey(this.ctx)) return\n    const catalog = await buildModelCatalog(this.ctx)\n    const model = catalog.groups.find(group => group.id === provider)?.models[0]\n    if (model === undefined) throw new RemoteError('session/provider-models-unavailable',\n      `provider \"${provider}\" has no available models`, { provider })\n    const selection = { provider, model: model.id,\n      ...model.reasoning?.defaultEffort === undefined ? {}\n        : { reasoningEffort: brandString<ReasoningEffortId>(model.reasoning.defaultEffort) },\n    }\n    await this.ctx.agentDefaultModel.saveSelection(selection)\n  }\n\n  /**\n   * Describe every currently routable model for Host-generation selectors.\n   * @returns provider-grouped models, the deployment default, and isolated provider failures.\n   */\n  @Remote('modelCatalog')\n  modelCatalog(): Promise<ModelCatalog> {\n    return buildModelCatalog(this.ctx)\n  }\n\n  /**\n   * Report whether this deployment can hand a Session workspace path to a native desktop.\n   * @returns true when the matching open operation is available.\n   */\n  @Remote\n  canOpenWorkspacePath(): boolean {\n    return this.canOpenPath()\n  }\n\n  /**\n   * Describe the serving desktop for authenticated file-action routes.\n   * @returns Host name, configured availability, and platform-specific file-manager behavior.\n   */\n  workspaceDesktop(): { name: string; available: boolean; fileManager: 'finder' | 'explorer' | 'directory' | null } {\n    const fileManager = nativeFileManager()\n    return { name: hostname(), available: fileManager !== null && this.canOpenPath(), fileManager }\n  }\n\n  /**\n   * Verify one path through the composed filesystem and open it on the Host desktop.\n   * @param request - path after best-effort Session workspace resolution.\n   * @param signal - caller lifetime; abort terminates the native command.\n   * @returns confirmation after the native opener accepts the path.\n   * @throws RemoteError when the request is invalid, has no verified Host mapping, is cancelled, or the opener fails.\n   */\n  @Remote('openWorkspacePath')\n  async openWorkspacePath(\n    request: SessionOpenWorkspacePathRequest,\n    signal: AbortSignal,\n  ): Promise<SessionOpenWorkspacePathValue> {\n    try {\n      const path = await this.verifyDesktopPath(request.path, signal)\n      if (request.action === 'reveal') await this.revealPath(path, signal)\n      else if (request.application !== undefined) await this.openFileApplication(path, request.application, signal)\n      else await this.openPath(path, signal)\n      return { opened: true }\n    } catch (error: unknown) {\n      if (signal.aborted) throw new RemoteError('gateway/cancelled', 'path open was aborted', {})\n      if (error instanceof RemoteError) throw error\n      throw new RemoteError(\n        'gateway/internal',\n        'path open failed',\n        {},\n        { cause: error },\n      )\n    }\n  }\n\n  /**\n   * Query current file handlers on the serving desktop without activating an Agent.\n   * @param request - file path in Host filesystem syntax.\n   * @param signal - caller lifetime, propagated to filesystem and desktop queries.\n   * @returns OS application names, icons, and default selection; empty when desktop opening is unavailable.\n   * @throws RemoteError when the path is invalid, the query is cancelled, or native discovery fails.\n   */\n  @Remote('workspacePathApplications')\n  async workspacePathApplications(\n    request: { readonly path: string }, signal: AbortSignal,\n  ): Promise<readonly SessionWorkspacePathApplication[]> {\n    if (!this.canOpenPath()) return []\n    try {\n      const path = await this.verifyDesktopPath(request.path, signal)\n      return await this.fileApplications(path, signal)\n    } catch (error: unknown) {\n      if (signal.aborted) throw new RemoteError('gateway/cancelled', 'application query was aborted', {})\n      if (error instanceof RemoteError) throw error\n      throw new RemoteError('gateway/internal', 'file application query failed', {}, { cause: error })\n    }\n  }\n\n  private async verifyDesktopPath(path: string, signal: AbortSignal): Promise<string> {\n    if (path.length === 0) throw new RemoteError('gateway/bad-request', 'A non-empty file path is required', {})\n    signal.throwIfAborted()\n    const hostPath = resolve(path)\n    const { fs } = this.ctx\n    const mapped = fs.processPathFromHostPath(hostPath)\n    if (mapped === undefined || fs.processPath(await fs.resolve(mapped, { signal })) !== hostPath) {\n      throw new RemoteError('gateway/bad-request', 'Path has no verified Host path', {})\n    }\n    signal.throwIfAborted()\n    return hostPath\n  }\n\n  /**\n   * Rename one Session after explicitly resuming it.\n   * @param request - Session identity and proposed title.\n   * @returns the accepted title and durable event sequence.\n   */\n  @Remote('rename')\n  rename(request: SessionRenameRequest): Promise<SessionRenameValue> {\n    return this.commands.rename(request)\n  }\n\n  /**\n   * Fork one cold-readable exact event prefix into a new Session. An omitted\n   * boundary selects the latest completed-turn prefix; an open cut receives\n   * synthetic fork closers.\n   * @param request - source Session, optional exact inclusive event boundary, and migration preflight choice.\n   * @returns the new Session identity.\n   */\n  @Remote('fork')\n  async fork(request: SessionForkRequest): Promise<SessionForkValue> {\n    if (request.allowMigration === false && this.ctx.sessions.get(request.sessionId) === undefined) {\n      const stored = await this.ctx.get('sessionPersistence')?.stat(request.sessionId)\n      if (stored?.formatStatus === 'migration-required' && this.ctx.sessions.get(request.sessionId) === undefined) {\n        throw new RemoteError('session/migration-required', 'Open the source Session to complete migration before forking', {\n          sessionId: request.sessionId,\n        })\n      }\n    }\n    return this.commands.fork(request)\n  }\n\n  /**\n   * Admit one prompt after explicitly resuming its Session.\n   * @param request - Session identity, prompt content, source metadata, and delivery mode.\n   * @param signal - caller cancellation before prompt admission begins.\n   * @returns acknowledgement that the Agent accepted the prompt.\n   */\n  @Remote('prompt')\n  async prompt(request: SessionPromptRequest, signal: AbortSignal): Promise<SessionPromptValue> {\n    signal.throwIfAborted()\n    if (request.content.length > 0 && !hasPromptContent(request.content)) {\n      throw new RemoteError('gateway/bad-request', 'prompt content must include non-whitespace text or an attachment', {})\n    }\n    const clientTimeZone = request.clientTimeZone === undefined\n      ? undefined\n      : canonicalClientTimeZone(request.clientTimeZone)\n    if (request.clientTimeZone !== undefined && clientTimeZone === undefined) {\n      throw new RemoteError(\n        'session/invalid-time-zone',\n        'clientTimeZone must be UTC or a valid IANA Area/Location name',\n        { value: request.clientTimeZone },\n      )\n    }\n    // The caller is recorded only when it is not the owner, so owner messages keep their exact source.\n    const principal = principalOf(this.ctx.invocation)\n    const source: MessageSource = {\n      kind: request.content.length === 0 ? 'retry' : 'user',\n      rpcId: request.requestId,\n      ...(clientTimeZone === undefined ? {} : { clientTimeZone }),\n      ...(principal === undefined ? {} : { principal }),\n    }\n    return this.commands.prompt(request, source)\n  }\n\n  /**\n   * Read one image from the attachment store after gateway authorization.\n   * @param request - image reference and gateway permission scope; Session existence is not checked.\n   * @returns the durable attachment reference and base64-encoded bytes.\n   */\n  @Remote('attachment')\n  attachment(request: SessionAttachmentRequest): Promise<SessionAttachmentValue> {\n    return this.commands.attachment(request)\n  }\n\n  /**\n   * Mutate one still-pending queue occurrence, resuming a cold Agent first.\n   * @param request - Session, queue item, and requested mutation.\n   * @returns acknowledgement that the queue mutation was applied.\n   */\n  @Remote('updateQueue')\n  updateQueue(request: SessionUpdateQueueRequest): Promise<SessionUpdateQueueValue> {\n    return this.commands.updateQueue(request)\n  }\n\n  /**\n   * Cancel one active Agent turn without dropping its pending inbox.\n   * @param request - Session whose active Agent turn is cancelled.\n   * @returns acknowledgement that cancellation was requested.\n   */\n  @Remote('cancel')\n  cancel(request: SessionCancelRequest): SessionCancelValue {\n    return this.commands.cancel(request)\n  }\n\n  /**\n   * Read one cold-safe, message-aligned Session history page.\n   * @deprecated Use `events`; this entry point remains for existing Web callers.\n   * @param request - durable address, optional fixed cut, backward cursor, and page budget.\n   * @param signal - cancellation for persistence reads.\n   * @returns one chronological page with its inclusive cursor; an omitted `throughSeq` selects the observed log end.\n   */\n  @Remote('page')\n  page(request: SessionPageRequest, signal: AbortSignal): Promise<SessionEventsPage> {\n    return this.historyController.events(request, signal)\n  }\n\n  /**\n   * Read one cold-safe, message-aligned Session history page.\n   * @param request - durable address, optional fixed cut, backward cursor, and page budget.\n   * @param signal - cancellation for persistence reads.\n   * @returns one chronological page with its inclusive cursor.\n   */\n  @Remote\n  events(request: SessionPageRequest, signal: AbortSignal): Promise<SessionEventsPage> {\n    return this.historyController.events(request, signal)\n  }\n\n  /**\n   * Subscribe to Session events without reading a snapshot.\n   * @param request - Session address.\n   * @param signal - subscription cancellation.\n   * @returns readiness and subsequent events, without a snapshot.\n   */\n  @Remote({ mode: 'stream' })\n  observeEvent(request: SessionObserveEventRequest, signal: AbortSignal): AsyncIterable<SessionEventFrame> {\n    return this.historyController.observeEvent(request, signal)\n  }\n\n  /**\n   * Subscribe to Session projection changes.\n   * @param request - target Session.\n   * @param signal - subscription cancellation.\n   * @returns readiness followed by one projection change frame per committed event.\n   */\n  @Remote({ mode: 'stream' })\n  observeProjections(request: SessionProjectionsRequest, signal: AbortSignal): AsyncIterable<SessionProjectionFrame> {\n    return this.historyController.observeProjections(request, signal)\n  }\n\n  /**\n   * Read passive Session state.\n   * @param request - target Session.\n   * @param signal - read cancellation.\n   * @returns current passive state.\n   */\n  @Remote\n  state(request: SessionStateRequest, signal: AbortSignal): Promise<SessionState> {\n    return this.stateController.state(request, signal)\n  }\n\n  /**\n   * Subscribe to complete Session state replacements.\n   * @param request - target Session.\n   * @param signal - subscription cancellation.\n   * @returns complete passive state replacements.\n   */\n  @Remote({ mode: 'stream' })\n  observeState(request: SessionStateRequest, signal: AbortSignal): AsyncIterable<SessionState> {\n    return this.stateController.observeState(request, signal)\n  }\n\n  /**\n   * Wait for Session quiescence or pending input with bounded assistant output.\n   * @param request - Session, wait bounds and output window.\n   * @param signal - caller cancellation.\n   * @returns stopping state and bounded assistant output.\n   */\n  @Remote\n  wait(request: SessionWaitRequest, signal: AbortSignal): Promise<SessionWaitValue> {\n    return this.stateController.wait(request, signal)\n  }\n\n  /**\n   * Follow one Session log from its opening or resume cursor.\n   * @param request - durable address and last committed sequence already held by the caller.\n   * @param signal - cancellation owned by the Remote stream carrier.\n   * @returns a complete opening snapshot followed by gap-free durable event\n   *   frames and optional cursorless assistant-stream frames.\n   */\n  @Remote({ mode: 'stream' })\n  follow(request: SessionFollowRequest, signal: AbortSignal): AsyncIterable<SessionFollowFrame> {\n    return this.webController.follow(request, signal)\n  }\n\n  /**\n   * Read exact projections, returning cached hints only when migration is required.\n   * @param request - Session whose current values are required.\n   * @param signal - cancellation for the Session read.\n   * @returns a sequenced baseline, cached hints when migration is deferred, or null when absent.\n   */\n  @Remote('projections')\n  projections(request: SessionProjectionsRequest, signal: AbortSignal): Promise<SessionProjectionsValue> {\n    return this.historyController.projections(request, signal)\n  }\n\n  /**\n   * Stream a complete live-control baseline followed by replacement frames.\n   * @param signal - cancellation owned by the Remote stream carrier.\n   * @returns one complete baseline followed by live replacement frames.\n   */\n  @Remote({ mode: 'stream' })\n  async *control(signal: AbortSignal): AsyncIterable<SessionControlFrame> {\n    for await (const frame of this.controlState.control(signal)) {\n      switch (frame.type) {\n        case 'baseline': {\n          const projections = Object.fromEntries(Object.entries(frame.value.projections)\n            .filter(([sessionId]) => this.ctx.remoteAccess.allows({ kind: 'session', id: sessionId as SessionId })))\n          yield { type: 'baseline', value: { ...frame.value, projections } }\n          break\n        }\n        case 'projection':\n          if (this.ctx.remoteAccess.allows({ kind: 'session', id: frame.sessionId })) yield frame\n          break\n        /* v8 ignore next -- closed control-frame union. */\n        default:\n          assertNever(frame)\n      }\n    }\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "[\n    'agentDefaultModel',\n    'agents',\n    'attachments',\n    'fileUploads',\n    'fs',\n    'llm',\n    'remoteAccess',\n    'sessions',\n    'sessionProjections',\n    'sessionQuery',\n    'typert',\n    'typertGateway',\n    'workspaceRegistry',\n  ]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "decorators": [],
+              "type": "z<Config, ResolvedConfig>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    nativeOpen: z.boolean(),\n    listWorkSliceMs: z.natural().min(1).default(16),\n  })",
+              "initializerKind": "CallExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "historyController",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "HistoryController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stateController",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "StateController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "webController",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "WebController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "agents",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ApiSessionAgentController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "commands",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "SessionCommandController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "controlState",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "SessionControlController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listState",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "ApiSessionList",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "openPath",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(path: string, signal: AbortSignal) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "fileApplications",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "typeof nativeFileApplications",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "openFileApplication",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "typeof openNativeFileApplication",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "revealPath",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(path: string, signal: AbortSignal) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "canOpenPath",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "() => boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "listWorkSliceMs",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "promotions",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<Promise<void>>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "internals",
+                  "type": "SessionControllerInternals",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'sessionController', { namespace: 'session' })\n    this.listWorkSliceMs = SessionController.Config(config).listWorkSliceMs\n    this.fileApplications = internals.fileApplications ?? nativeFileApplications\n    this.openFileApplication = internals.openFileApplication ?? openNativeFileApplication\n    this.openPath = internals.openPath ?? openNativeAssociatedPath\n    this.revealPath = internals.revealPath ?? revealNativePath\n    this.canOpenPath = internals.canOpenPath\n      ?? (() => config.nativeOpen ?? (internals.openPath !== undefined || canOpenNativePath()))\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Service.init]",
+              "modifiers": [
+                "ProtectedKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const ctx = this.ctx\n    ctx.typert.resources.register('session', { resolve: resolveSessionResource })\n    this.agents = new ApiSessionAgentController(ctx)\n    this.agents.initialize()\n    this.commands = new SessionCommandController(ctx, this.agents, process.cwd())\n    ctx.effect(() => ctx.fileUploads.registerAgentResolver(async (sessionId) => {\n      const result = await this.agents.resolveAgent(sessionId)\n      if ('error' in result) throw result.error\n      return result.agent\n    }), 'session-controller: file-upload Agent resolver')\n    this.controlState = new SessionControlController(ctx)\n    // Registered before history so reverse-order teardown closes every\n    // follower before waiting for already-admitted promotions.\n    ctx.effect(() => async () => {\n      await Promise.allSettled([...this.promotions])\n    }, 'session-controller.promotions')\n    // Assistant-stream observation must be live before the list read yields: an Agent's\n    // opening frame arriving during that await would otherwise have no listener.\n    this.historyController = new HistoryController(ctx)\n    this.stateController = new StateController(ctx, this.historyController)\n    this.webController = new WebController(ctx, this.historyController, (observation) => { this.promote(observation) })\n    this.listState = new ApiSessionList(ctx, this.listWorkSliceMs)\n    await this.commands.initialize()\n    ctx.fiber.assertActive()\n    await this.listState.initialize()\n    ctx.fiber.assertActive()\n    ctx.plugin(SessionFileReferences)\n    ctx.plugin(SessionMediaReferences)\n    ctx.plugin(SessionSkillCatalog)\n    // An archived Session, or a subagent descendant of one, runs no model step\n    // until it is restored; what it still runs is stopped by the owners that\n    // answer the Workspace registry's archive-admission events.\n    ctx.plugin(ArchivedSessionGate)\n\n    ctx.on('session/created', (session) => {\n      ctx.emit('api-session/added', this.listState.summaryFor(session))\n    })\n    ctx.on('session/disposed', (session) => {\n      ctx.emit('api-session/removed', session.id)\n    })\n    const publishAgentAvailability = ({ agent }: { agent: Agent }): undefined => {\n      if (ctx.sessions.get(agent.id) === agent.session) {\n        ctx.emit('api-session/added', this.listState.summaryFor(agent.session))\n      }\n    }\n    ctx.on('agent/created', publishAgentAvailability)\n    ctx.on('agent/disposed', publishAgentAvailability)\n    ctx.on('agent/status', ({ agent, status }) => {\n      ctx.emit('api-session/status', agent.id, status === 'running')\n    })\n    ctx.on('agent/error', ({ agent, error }) => {\n      ctx.emit('api-session/error', agent.id, errorChain(error))\n    })\n    ctx.on('session/event', (session, event) => {\n      if (event.type !== 'user/message' || event.data.source.kind !== 'user') return\n      ctx.emit('api-session/activity', session.id, event.time)\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "promote",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "observation",
+                  "type": "SessionObservation",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const sessionId = observation.header.id\n    const task = (async () => {\n      using ownedObservation = observation\n      const result = await this.agents.resolveObservedAgent(ownedObservation)\n      if ('error' in result) this.ctx.emit('api-session/error', sessionId, result.error.message)\n    })().catch((error: unknown) => {\n      this.ctx.logger.error(`session-controller: background activation for \"${sessionId}\" failed: ${errorChain(error)}`)\n    })\n    this.promotions.add(task)\n    void task.finally(() => { this.promotions.delete(task) })\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolveAgent",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<ApiSessionAgentResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ApiSessionAgentResult>",
+              "body": "{\n    return this.agents.resolveAgent(sessionId)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote('list')"
+              ],
+              "type": "Promise<SessionListValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "_request",
+                  "type": "SessionListRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionListValue>",
+              "body": "{\n    const items = await this.listState.list(signal)\n    return { items: items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "search",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote('search')"
+              ],
+              "type": "Promise<SessionSearchValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionSearchRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionSearchValue>",
+              "body": "{\n    const result = await this.listState.search(request.query, signal)\n    return { ...result, items: result.items.filter(item => this.ctx.remoteAccess.allows({ kind: 'session', id: item.sessionId })) }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('create')"
+              ],
+              "type": "Promise<SessionCreateValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionCreateRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionCreateValue>",
+              "body": "{\n    return this.commands.create(request)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "selectModel",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('selectModel')"
+              ],
+              "type": "Promise<SessionSelectModelValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionSelectModelRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionSelectModelValue>",
+              "body": "{\n    return this.commands.selectModel(request)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "initializeDefaultModel",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    const provider = 'deepseek-account'\n    if (await hasProviderApiKey(this.ctx)) return\n    const catalog = await buildModelCatalog(this.ctx)\n    const model = catalog.groups.find(group => group.id === provider)?.models[0]\n    if (model === undefined) throw new RemoteError('session/provider-models-unavailable',\n      `provider \"${provider}\" has no available models`, { provider })\n    const selection = { provider, model: model.id,\n      ...model.reasoning?.defaultEffort === undefined ? {}\n        : { reasoningEffort: brandString<ReasoningEffortId>(model.reasoning.defaultEffort) },\n    }\n    await this.ctx.agentDefaultModel.saveSelection(selection)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "modelCatalog",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('modelCatalog')"
+              ],
+              "type": "Promise<ModelCatalog>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<ModelCatalog>",
+              "body": "{\n    return buildModelCatalog(this.ctx)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "canOpenWorkspacePath",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return this.canOpenPath()\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "workspaceDesktop",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ name: string; available: boolean; fileManager: 'finder' | 'explorer' | 'directory' | null }",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "{ name: string; available: boolean; fileManager: 'finder' | 'explorer' | 'directory' | null }",
+              "body": "{\n    const fileManager = nativeFileManager()\n    return { name: hostname(), available: fileManager !== null && this.canOpenPath(), fileManager }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openWorkspacePath",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote('openWorkspacePath')"
+              ],
+              "type": "Promise<SessionOpenWorkspacePathValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionOpenWorkspacePathRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionOpenWorkspacePathValue>",
+              "body": "{\n    try {\n      const path = await this.verifyDesktopPath(request.path, signal)\n      if (request.action === 'reveal') await this.revealPath(path, signal)\n      else if (request.application !== undefined) await this.openFileApplication(path, request.application, signal)\n      else await this.openPath(path, signal)\n      return { opened: true }\n    } catch (error: unknown) {\n      if (signal.aborted) throw new RemoteError('gateway/cancelled', 'path open was aborted', {})\n      if (error instanceof RemoteError) throw error\n      throw new RemoteError(\n        'gateway/internal',\n        'path open failed',\n        {},\n        { cause: error },\n      )\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "workspacePathApplications",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote('workspacePathApplications')"
+              ],
+              "type": "Promise<readonly SessionWorkspacePathApplication[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "{ readonly path: string }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<readonly SessionWorkspacePathApplication[]>",
+              "body": "{\n    if (!this.canOpenPath()) return []\n    try {\n      const path = await this.verifyDesktopPath(request.path, signal)\n      return await this.fileApplications(path, signal)\n    } catch (error: unknown) {\n      if (signal.aborted) throw new RemoteError('gateway/cancelled', 'application query was aborted', {})\n      if (error instanceof RemoteError) throw error\n      throw new RemoteError('gateway/internal', 'file application query failed', {}, { cause: error })\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "verifyDesktopPath",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string>",
+              "body": "{\n    if (path.length === 0) throw new RemoteError('gateway/bad-request', 'A non-empty file path is required', {})\n    signal.throwIfAborted()\n    const hostPath = resolve(path)\n    const { fs } = this.ctx\n    const mapped = fs.processPathFromHostPath(hostPath)\n    if (mapped === undefined || fs.processPath(await fs.resolve(mapped, { signal })) !== hostPath) {\n      throw new RemoteError('gateway/bad-request', 'Path has no verified Host path', {})\n    }\n    signal.throwIfAborted()\n    return hostPath\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "rename",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('rename')"
+              ],
+              "type": "Promise<SessionRenameValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionRenameRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionRenameValue>",
+              "body": "{\n    return this.commands.rename(request)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "fork",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote('fork')"
+              ],
+              "type": "Promise<SessionForkValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionForkRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionForkValue>",
+              "body": "{\n    if (request.allowMigration === false && this.ctx.sessions.get(request.sessionId) === undefined) {\n      const stored = await this.ctx.get('sessionPersistence')?.stat(request.sessionId)\n      if (stored?.formatStatus === 'migration-required' && this.ctx.sessions.get(request.sessionId) === undefined) {\n        throw new RemoteError('session/migration-required', 'Open the source Session to complete migration before forking', {\n          sessionId: request.sessionId,\n        })\n      }\n    }\n    return this.commands.fork(request)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prompt",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote('prompt')"
+              ],
+              "type": "Promise<SessionPromptValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionPromptRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionPromptValue>",
+              "body": "{\n    signal.throwIfAborted()\n    if (request.content.length > 0 && !hasPromptContent(request.content)) {\n      throw new RemoteError('gateway/bad-request', 'prompt content must include non-whitespace text or an attachment', {})\n    }\n    const clientTimeZone = request.clientTimeZone === undefined\n      ? undefined\n      : canonicalClientTimeZone(request.clientTimeZone)\n    if (request.clientTimeZone !== undefined && clientTimeZone === undefined) {\n      throw new RemoteError(\n        'session/invalid-time-zone',\n        'clientTimeZone must be UTC or a valid IANA Area/Location name',\n        { value: request.clientTimeZone },\n      )\n    }\n    // The caller is recorded only when it is not the owner, so owner messages keep their exact source.\n    const principal = principalOf(this.ctx.invocation)\n    const source: MessageSource = {\n      kind: request.content.length === 0 ? 'retry' : 'user',\n      rpcId: request.requestId,\n      ...(clientTimeZone === undefined ? {} : { clientTimeZone }),\n      ...(principal === undefined ? {} : { principal }),\n    }\n    return this.commands.prompt(request, source)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "attachment",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('attachment')"
+              ],
+              "type": "Promise<SessionAttachmentValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionAttachmentRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionAttachmentValue>",
+              "body": "{\n    return this.commands.attachment(request)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "updateQueue",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('updateQueue')"
+              ],
+              "type": "Promise<SessionUpdateQueueValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionUpdateQueueRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionUpdateQueueValue>",
+              "body": "{\n    return this.commands.updateQueue(request)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "cancel",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('cancel')"
+              ],
+              "type": "SessionCancelValue",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionCancelRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SessionCancelValue",
+              "body": "{\n    return this.commands.cancel(request)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "page",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('page')"
+              ],
+              "type": "Promise<SessionEventsPage>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionPageRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionEventsPage>",
+              "body": "{\n    return this.historyController.events(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "events",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SessionEventsPage>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionPageRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionEventsPage>",
+              "body": "{\n    return this.historyController.events(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeEvent",
+              "modifiers": [],
+              "decorators": [
+                "@Remote({ mode: 'stream' })"
+              ],
+              "type": "AsyncIterable<SessionEventFrame>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionObserveEventRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<SessionEventFrame>",
+              "body": "{\n    return this.historyController.observeEvent(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeProjections",
+              "modifiers": [],
+              "decorators": [
+                "@Remote({ mode: 'stream' })"
+              ],
+              "type": "AsyncIterable<SessionProjectionFrame>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionProjectionsRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<SessionProjectionFrame>",
+              "body": "{\n    return this.historyController.observeProjections(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "state",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SessionState>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionStateRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionState>",
+              "body": "{\n    return this.stateController.state(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeState",
+              "modifiers": [],
+              "decorators": [
+                "@Remote({ mode: 'stream' })"
+              ],
+              "type": "AsyncIterable<SessionState>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionStateRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<SessionState>",
+              "body": "{\n    return this.stateController.observeState(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "wait",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SessionWaitValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionWaitRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionWaitValue>",
+              "body": "{\n    return this.stateController.wait(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "follow",
+              "modifiers": [],
+              "decorators": [
+                "@Remote({ mode: 'stream' })"
+              ],
+              "type": "AsyncIterable<SessionFollowFrame>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionFollowRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<SessionFollowFrame>",
+              "body": "{\n    return this.webController.follow(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "projections",
+              "modifiers": [],
+              "decorators": [
+                "@Remote('projections')"
+              ],
+              "type": "Promise<SessionProjectionsValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "SessionProjectionsRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionProjectionsValue>",
+              "body": "{\n    return this.historyController.projections(request, signal)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "control",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote({ mode: 'stream' })"
+              ],
+              "type": "AsyncIterable<SessionControlFrame>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "AsyncIterable<SessionControlFrame>",
+              "body": "{\n    for await (const frame of this.controlState.control(signal)) {\n      switch (frame.type) {\n        case 'baseline': {\n          const projections = Object.fromEntries(Object.entries(frame.value.projections)\n            .filter(([sessionId]) => this.ctx.remoteAccess.allows({ kind: 'session', id: sessionId as SessionId })))\n          yield { type: 'baseline', value: { ...frame.value, projections } }\n          break\n        }\n        case 'projection':\n          if (this.ctx.remoteAccess.allows({ kind: 'session', id: frame.sessionId })) yield frame\n          break\n        /* v8 ignore next -- closed control-frame union. */\n        default:\n          assertNever(frame)\n      }\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default SessionController",
+          "expression": "SessionController"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/api/settings-controller/src/index.ts",
+      "bytes": 11130,
+      "lines": 271,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-native-command",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "openNativeTextFile",
+                "local": "openNativeTextFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-settings",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDescriptor",
+                "local": "SettingsDescriptor"
+              },
+              {
+                "imported": "SettingsPathOp",
+                "local": "SettingsPathOp"
+              },
+              {
+                "imported": "SettingsForms",
+                "local": "SettingsForms"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-settings/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDescribeValue",
+                "local": "SettingsDescribeValue"
+              },
+              {
+                "imported": "SettingsNamespaceView",
+                "local": "SettingsNamespaceView"
+              },
+              {
+                "imported": "SettingsPathOpView",
+                "local": "SettingsPathOpView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "RemoteError",
+                "local": "RemoteError"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-values",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JsonValue",
+                "local": "JsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./credentials.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CredentialsController",
+                "local": "CredentialsController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentOpenValue",
+                "local": "SettingsDocumentOpenValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SettingsControllerInternals",
+        "SettingsController"
+      ],
+      "exportDetails": [
+        {
+          "name": "SettingsControllerInternals",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "SettingsController",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { CredentialsController } from './credentials.ts'",
+          "module": "./credentials.ts",
+          "typeOnly": false,
+          "exportClause": "{ CredentialsController }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type * from './types.ts'",
+          "module": "./types.ts",
+          "typeOnly": true,
+          "exportClause": null
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const settingsNamespaceRequestSchema = z.object({ ns: z.string().min(1) })",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "settingsNamespaceRequestSchema",
+              "type": null,
+              "initializer": "z.object({ ns: z.string().min(1) })",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isAborted",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function isAborted(signal: AbortSignal): boolean {\n  return signal.aborted\n}",
+          "params": [
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return signal.aborted\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SettingsControllerInternals",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface SettingsControllerInternals {\n  /** Host text-editor integration used to open the settings document. */\n  readonly openTextFile?: (path: string, signal: AbortSignal) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openTextFile",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(path: string, signal: AbortSignal) => Promise<void>",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "namespaceView",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function namespaceView(descriptor: SettingsDescriptor): SettingsNamespaceView {\n  return {\n    ns: String(descriptor.ns),\n    autoGenerate: descriptor.autoGenerate,\n    schema: descriptor.schema as JsonValue,\n    value: descriptor.value as JsonValue,\n    ...descriptor.base === undefined ? {} : { base: descriptor.base as JsonValue },\n    ...descriptor.user === undefined ? {} : { user: descriptor.user as JsonValue },\n    applies: descriptor.applies,\n    secrets: (descriptor.secrets ?? []).map(secret => ({ path: [...secret.path], set: secret.set })),\n    revision: descriptor.revision,\n  }\n}",
+          "params": [
+            {
+              "name": "descriptor",
+              "type": "SettingsDescriptor",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SettingsNamespaceView",
+          "body": "{\n  return {\n    ns: String(descriptor.ns),\n    autoGenerate: descriptor.autoGenerate,\n    schema: descriptor.schema as JsonValue,\n    value: descriptor.value as JsonValue,\n    ...descriptor.base === undefined ? {} : { base: descriptor.base as JsonValue },\n    ...descriptor.user === undefined ? {} : { user: descriptor.user as JsonValue },\n    applies: descriptor.applies,\n    secrets: (descriptor.secrets ?? []).map(secret => ({ path: [...secret.path], set: secret.set })),\n    revision: descriptor.revision,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Host owner of the `settings` Remote namespace. */\n    settingsController: SettingsController\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Host owner of the `settings` Remote namespace. */\n    settingsController: SettingsController\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SettingsController",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class SettingsController extends TypertRemoteService {\n  private readonly openTextFile: (path: string, signal: AbortSignal) => Promise<void>\n\n  /**\n   * Register the settings namespace and mount the credentials namespace beside\n   * it. Both namespaces stay registered when a provider is absent so calls can\n   * return the configuration API's actionable missing-provider diagnostic.\n   * @param ctx - Host context where settings and credential providers may be mounted.\n   */\n  constructor(ctx: Context, internals: SettingsControllerInternals = {}) {\n    super(ctx, 'settingsController', { namespace: 'settings' })\n    this.openTextFile = internals.openTextFile ?? openNativeTextFile\n    ctx.plugin(CredentialsController)\n  }\n\n  /**\n   * Describe every registered namespace for a configuration page: redacted\n   * layered values plus the serialized schema the page renders its form from.\n   * @returns provider writability, local-document presence, and one view per namespace.\n   * @throws RemoteError when no settings provider is mounted.\n   */\n  @Remote\n  describe(): SettingsDescribeValue {\n    const settings = this.provider()\n    return {\n      writable: settings.writable,\n      hasDocument: true,\n      namespaces: settings.describe({ redactSecrets: true }).map(namespaceView),\n    }\n  }\n\n  /**\n   * Merge a patch into one namespace's stored user section.\n   * @param ns - namespace key to write.\n   * @param patch - fields to merge into the user section.\n   * @param expectedRevision - revision the caller read; `undefined` writes unconditionally.\n   * @returns the namespace's redacted view after the write.\n   * @throws RemoteError when the request is invalid, no provider is mounted, or the provider refuses the write.\n   */\n  @Remote\n  update(\n    ns: string,\n    patch: Record<string, JsonValue>,\n    expectedRevision: number | undefined,\n  ): Promise<SettingsNamespaceView> {\n    return this.write(ns, 'update', patch, expectedRevision)\n  }\n\n  /**\n   * Replace one namespace's stored user section wholesale.\n   * @param ns - namespace key to write.\n   * @param section - complete replacement user section.\n   * @param expectedRevision - revision the caller read; `undefined` writes unconditionally.\n   * @returns the namespace's redacted view after the write.\n   * @throws RemoteError when the request is invalid, no provider is mounted, or the provider refuses the write.\n   */\n  @Remote\n  replace(\n    ns: string,\n    section: Record<string, JsonValue>,\n    expectedRevision: number | undefined,\n  ): Promise<SettingsNamespaceView> {\n    return this.write(ns, 'replace', section, expectedRevision)\n  }\n\n  /**\n   * Apply path-addressed edits to one namespace's user section, resolved against\n   * the section as stored rather than against whatever the caller last read,\n   * then answer with that namespace's new redacted view.\n   * @param ns - namespace key to write.\n   * @param ops - the edits to apply, in order.\n   * @param expectedRevision - revision the caller read; `undefined` writes unconditionally.\n   * @returns the namespace's redacted view after the write.\n   * @throws RemoteError when the request is invalid, no provider is mounted, or the provider refuses the write.\n   */\n  @Remote\n  async mutate(\n    ns: string,\n    ops: SettingsPathOpView[],\n    expectedRevision: number | undefined,\n  ): Promise<SettingsNamespaceView> {\n    return this.write(ns, 'mutate', ops, expectedRevision)\n  }\n\n  /**\n   * Materialize the provider-owned settings document and open it in a native text editor.\n   * @param signal - caller lifetime; abort terminates preparation or the native command.\n   * @returns confirmation after the native opener accepts the document.\n   * @throws RemoteError when no document exists, preparation fails, or opening fails.\n   */\n  @Remote\n  async openSettingsDocument(signal: AbortSignal): Promise<SettingsDocumentOpenValue> {\n    const settings = this.provider()\n    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})\n    let path: string\n    try {\n      path = await settings.prepareDocument()\n    } catch (error: unknown) {\n      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document preparation was aborted', {})\n      throw new RemoteError('gateway/internal', `settings document preparation failed: ${messageOf(error)}`, {}, { cause: error })\n    }\n    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})\n    try {\n      await this.openTextFile(path, signal)\n      return { opened: true }\n    } catch (error: unknown) {\n      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})\n      throw new RemoteError('gateway/internal', `path open failed: ${messageOf(error)}`, {}, { cause: error })\n    }\n  }\n\n  private async write(\n    ns: string,\n    mode: 'update' | 'replace' | 'mutate',\n    input: Record<string, JsonValue> | SettingsPathOpView[],\n    expectedRevision: number | undefined,\n  ): Promise<SettingsNamespaceView> {\n    const parsed = settingsNamespaceRequestSchema.safeParse({ ns })\n    if (!parsed.success) {\n      throw new RemoteError('gateway/bad-request', `invalid payload for settings.${mode}`, { issues: parsed.error.issues })\n    }\n    const settings = this.provider()\n    const namespace = parsed.data.ns\n    try {\n      if (mode === 'update') await settings.update(namespace, input, expectedRevision)\n      else if (mode === 'replace') await settings.replace(namespace, input, expectedRevision)\n      else await settings.mutate(namespace, input as SettingsPathOp[], expectedRevision)\n    } catch (error: unknown) {\n      throw rejected(ns, error)\n    }\n    const descriptor = settings.describe({ redactSecrets: true }).find(candidate => candidate.ns === namespace)\n    if (descriptor === undefined) {\n      // The write committed but the namespace vanished before this read: only a\n      // concurrent registrant disposal can produce it.\n      throw new RemoteError('gateway/internal', `settings namespace \"${ns}\" was disposed after the ${mode}`, {})\n    }\n    return namespaceView(descriptor)\n  }\n\n  /** Resolve the optional provider or report how to supply it. */\n  private provider(): SettingsForms {\n    const settings = this.ctx.get('settings')\n    if (settings === undefined) {\n      throw new RemoteError(\n        'gateway/internal',\n        'settings service is absent: mount @deepseek-ai/dsh-settings with @deepseek-ai/dsh-config-editor in the profile composition',\n        {},\n      )\n    }\n    return settings\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "openTextFile",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "(path: string, signal: AbortSignal) => Promise<void>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "internals",
+                  "type": "SettingsControllerInternals",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'settingsController', { namespace: 'settings' })\n    this.openTextFile = internals.openTextFile ?? openNativeTextFile\n    ctx.plugin(CredentialsController)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "describe",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "SettingsDescribeValue",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SettingsDescribeValue",
+              "body": "{\n    const settings = this.provider()\n    return {\n      writable: settings.writable,\n      hasDocument: true,\n      namespaces: settings.describe({ redactSecrets: true }).map(namespaceView),\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "update",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SettingsNamespaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ns",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "patch",
+                  "type": "Record<string, JsonValue>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expectedRevision",
+                  "type": "number | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SettingsNamespaceView>",
+              "body": "{\n    return this.write(ns, 'update', patch, expectedRevision)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replace",
+              "modifiers": [],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SettingsNamespaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ns",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "section",
+                  "type": "Record<string, JsonValue>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expectedRevision",
+                  "type": "number | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SettingsNamespaceView>",
+              "body": "{\n    return this.write(ns, 'replace', section, expectedRevision)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "mutate",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SettingsNamespaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ns",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "ops",
+                  "type": "SettingsPathOpView[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expectedRevision",
+                  "type": "number | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SettingsNamespaceView>",
+              "body": "{\n    return this.write(ns, 'mutate', ops, expectedRevision)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openSettingsDocument",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [
+                "@Remote"
+              ],
+              "type": "Promise<SettingsDocumentOpenValue>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SettingsDocumentOpenValue>",
+              "body": "{\n    const settings = this.provider()\n    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})\n    let path: string\n    try {\n      path = await settings.prepareDocument()\n    } catch (error: unknown) {\n      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document preparation was aborted', {})\n      throw new RemoteError('gateway/internal', `settings document preparation failed: ${messageOf(error)}`, {}, { cause: error })\n    }\n    if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})\n    try {\n      await this.openTextFile(path, signal)\n      return { opened: true }\n    } catch (error: unknown) {\n      if (isAborted(signal)) throw new RemoteError('gateway/cancelled', 'settings document open was aborted', {})\n      throw new RemoteError('gateway/internal', `path open failed: ${messageOf(error)}`, {}, { cause: error })\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "write",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<SettingsNamespaceView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ns",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": "'update' | 'replace' | 'mutate'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "input",
+                  "type": "Record<string, JsonValue> | SettingsPathOpView[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "expectedRevision",
+                  "type": "number | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SettingsNamespaceView>",
+              "body": "{\n    const parsed = settingsNamespaceRequestSchema.safeParse({ ns })\n    if (!parsed.success) {\n      throw new RemoteError('gateway/bad-request', `invalid payload for settings.${mode}`, { issues: parsed.error.issues })\n    }\n    const settings = this.provider()\n    const namespace = parsed.data.ns\n    try {\n      if (mode === 'update') await settings.update(namespace, input, expectedRevision)\n      else if (mode === 'replace') await settings.replace(namespace, input, expectedRevision)\n      else await settings.mutate(namespace, input as SettingsPathOp[], expectedRevision)\n    } catch (error: unknown) {\n      throw rejected(ns, error)\n    }\n    const descriptor = settings.describe({ redactSecrets: true }).find(candidate => candidate.ns === namespace)\n    if (descriptor === undefined) {\n      // The write committed but the namespace vanished before this read: only a\n      // concurrent registrant disposal can produce it.\n      throw new RemoteError('gateway/internal', `settings namespace \"${ns}\" was disposed after the ${mode}`, {})\n    }\n    return namespaceView(descriptor)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "provider",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "SettingsForms",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SettingsForms",
+              "body": "{\n    const settings = this.ctx.get('settings')\n    if (settings === undefined) {\n      throw new RemoteError(\n        'gateway/internal',\n        'settings service is absent: mount @deepseek-ai/dsh-settings with @deepseek-ai/dsh-config-editor in the profile composition',\n        {},\n      )\n    }\n    return settings\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "messageOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function messageOf(error: unknown): string {\n  return error instanceof Error ? error.message : String(error)\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return error instanceof Error ? error.message : String(error)\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SettingsConflict",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface SettingsConflict {\n  readonly code: 'SETTINGS_CONFLICT'\n  readonly message: string\n  readonly expected: number\n  readonly actual: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "code",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "'SETTINGS_CONFLICT'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "message",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "expected",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "actual",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "settingsConflictOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function settingsConflictOf(error: unknown): SettingsConflict | undefined {\n  if (typeof error !== 'object' || error === null) return undefined\n  if (Reflect.get(error, 'code') !== 'SETTINGS_CONFLICT'\n    || typeof Reflect.get(error, 'message') !== 'string'\n    || typeof Reflect.get(error, 'expected') !== 'number'\n    || typeof Reflect.get(error, 'actual') !== 'number') return undefined\n  return error as SettingsConflict\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SettingsConflict | undefined",
+          "body": "{\n  if (typeof error !== 'object' || error === null) return undefined\n  if (Reflect.get(error, 'code') !== 'SETTINGS_CONFLICT'\n    || typeof Reflect.get(error, 'message') !== 'string'\n    || typeof Reflect.get(error, 'expected') !== 'number'\n    || typeof Reflect.get(error, 'actual') !== 'number') return undefined\n  return error as SettingsConflict\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rejected",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function rejected(ns: string, error: unknown): RemoteError {\n  const conflict = settingsConflictOf(error)\n  if (conflict !== undefined) {\n    return new RemoteError(\n      'settings/conflict',\n      conflict.message,\n      { ns, expected: conflict.expected, actual: conflict.actual },\n      { cause: error },\n    )\n  }\n  return new RemoteError('settings/rejected', messageOf(error), { ns }, { cause: error })\n}",
+          "params": [
+            {
+              "name": "ns",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RemoteError",
+          "body": "{\n  const conflict = settingsConflictOf(error)\n  if (conflict !== undefined) {\n    return new RemoteError(\n      'settings/conflict',\n      conflict.message,\n      { ns, expected: conflict.expected, actual: conflict.actual },\n      { cause: error },\n    )\n  }\n  return new RemoteError('settings/rejected', messageOf(error), { ns }, { cause: error })\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export default SettingsController",
+          "expression": "SettingsController"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/index.ts",
+      "bytes": 381,
+      "lines": 10,
+      "parseDiagnostics": [],
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-settings/src/index.ts",
+      "bytes": 929,
+      "lines": 26,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-settings",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./developer-tools-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeveloperToolsSettingsFields",
+                "local": "DeveloperToolsSettingsFields"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Config",
+        "Config",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "Config",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "Config",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface Config {\n  /** Whether developer tools are enabled. */\n  enabled: Volatile<boolean>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "enabled",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Volatile<boolean>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const Config = z.object({\n  enabled: DeveloperToolsSettingsFields['enabled'].volatile(),\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "Config",
+              "type": null,
+              "initializer": "z.object({\n  enabled: DeveloperToolsSettingsFields['enabled'].volatile(),\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

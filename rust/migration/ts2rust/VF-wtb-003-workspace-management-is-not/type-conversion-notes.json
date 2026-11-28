@@ -1,0 +1,173 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ type: 'baseline' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "WorkspaceBaselineFrame"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: RemoteStreamCarrierFailure) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WorkspaceStateStreamOptions.carrierFailed"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: unknown) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WorkspaceStateStreamOptions.failed"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'success' | 'warning'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ArchiveNotice.tone"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ClientRemote['directoryPicker']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "UiWorkspaceService.new"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(toast: RowToast) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.new"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly workspaceId: WorkspaceId readonly sessionId?: SessionId readonly agentPreset?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "UiWorkspaceService.createNamed"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(sessionId: SessionId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.openWorkspace"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(sessionId: SessionId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.openWorkspaceSession"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(childId: SessionId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.forkSession"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Parameters<ISessions['fork']>[0]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "UiWorkspaceService.forkSession"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly stopActivity?: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "UiWorkspaceService.archiveSession"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => AccessEffect",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.whenAccess"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.whenAccess"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.watchNavigation"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'reveal' | 'preserve'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "UiWorkspaceService.replaceMain"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(sessionId: SessionId) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "UiWorkspaceService.replaceMain"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionListState['byId']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "recentWorkspace"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionListState['byId']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "orderByRecency"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionListState['byId']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "reconcileManualOrder"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'pinnedSessionIds' | 'archivedSessionIds'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "reconcileManualOrder"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "SessionListState['byId']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "orderedUngrouped"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(summary: SessionSummary) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "workspaceLabels"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ items: readonly SessionSearchResultItem[]; hasMore: boolean }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "deriveSearchResults"
+    }
+  ]
+}

@@ -1,0 +1,1145 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/locale/src/client/LanguageRow.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.row}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.row}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.row",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.rowText}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.rowText}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.rowText",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.title}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.title}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.title",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('language.title')",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "Menu",
+            "props": {
+              "open": "{open}",
+              "onClose": "{() => { setOpen(false) }}",
+              "items": "{options.map(o => ({ id: o.id, label: o.label }))}",
+              "selectedId": "{active}",
+              "onSelect": "{(id) => {\n          setLocale(id)\n          setOpen(false)\n        }}",
+              "align": "\"end\"",
+              "portal": "true",
+              "anchor": "{(\n          <button\n            type=\"button\"\n            className={css.selector}\n            aria-haspopup=\"menu\"\n            aria-expanded={open}\n            onClick={() => { setOpen(v => !v) }}\n          >\n            {activeLabel}\n            <IconChevronDownOutlineRegular className={css.chevron} />\n          </button>\n        )}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "open",
+                "text": "{open}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "open",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onClose",
+                "text": "{() => { setOpen(false) }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { setOpen(false) }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "items",
+                "text": "{options.map(o => ({ id: o.id, label: o.label }))}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "options.map(o => ({ id: o.id, label: o.label }))",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "selectedId",
+                "text": "{active}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "active",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onSelect",
+                "text": "{(id) => {\n          setLocale(id)\n          setOpen(false)\n        }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "(id) => {\n          setLocale(id)\n          setOpen(false)\n        }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "align",
+                "text": "\"end\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "portal",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "anchor",
+                "text": "{(\n          <button\n            type=\"button\"\n            className={css.selector}\n            aria-haspopup=\"menu\"\n            aria-expanded={open}\n            onClick={() => { setOpen(v => !v) }}\n          >\n            {activeLabel}\n            <IconChevronDownOutlineRegular className={css.chevron} />\n          </button>\n        )}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ParenthesizedExpression",
+                  "text": "(\n          <button\n            type=\"button\"\n            className={css.selector}\n            aria-haspopup=\"menu\"\n            aria-expanded={open}\n            onClick={() => { setOpen(v => !v) }}\n          >\n            {activeLabel}\n            <IconChevronDownOutlineRegular className={css.chevron} />\n          </button>\n        )",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "button",
+                      "props": {
+                        "type": "\"button\"",
+                        "className": "{css.selector}",
+                        "aria-haspopup": "\"menu\"",
+                        "aria-expanded": "{open}",
+                        "onClick": "{() => { setOpen(v => !v) }}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "type",
+                          "text": "\"button\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.selector}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.selector",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-haspopup",
+                          "text": "\"menu\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-expanded",
+                          "text": "{open}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "open",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{() => { setOpen(v => !v) }}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ArrowFunction",
+                            "text": "() => { setOpen(v => !v) }",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "Identifier",
+                          "text": "activeLabel",
+                          "jsx": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "IconChevronDownOutlineRegular",
+                          "props": {
+                            "className": "{css.chevron}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.chevron}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.chevron",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-theme/src/client/AppearanceRow.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.group}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.group}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.group",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.title}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.title}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.title",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "t('appearance.title')",
+                "jsx": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.cubeRow}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.cubeRow}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.cubeRow",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "CallExpression",
+                "text": "CUBES.map(({ id, labelKey, Icon }) => (\n          <button\n            key={id}\n            type=\"button\"\n            className={clsx(css.themeCube, preference === id && css.selected)}\n            aria-pressed={preference === id}\n            onClick={() => { setTheme(id) }}\n          >\n            <Icon />\n            {t(labelKey)}\n          </button>\n        ))",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "button",
+                    "props": {
+                      "key": "{id}",
+                      "type": "\"button\"",
+                      "className": "{clsx(css.themeCube, preference === id && css.selected)}",
+                      "aria-pressed": "{preference === id}",
+                      "onClick": "{() => { setTheme(id) }}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "key",
+                        "text": "{id}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "Identifier",
+                          "text": "id",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "type",
+                        "text": "\"button\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{clsx(css.themeCube, preference === id && css.selected)}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "CallExpression",
+                          "text": "clsx(css.themeCube, preference === id && css.selected)",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-pressed",
+                        "text": "{preference === id}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "BinaryExpression",
+                          "text": "preference === id",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{() => { setTheme(id) }}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ArrowFunction",
+                          "text": "() => { setTheme(id) }",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "Icon",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": []
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(labelKey)",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "FontFamilyRow",
+        "props": {
+          "...shared": "spread",
+          "role": "{role}",
+          "setFontFamily": "{(value) => { setFontFamily(role, value) }}"
+        },
+        "orderedProps": [
+          {
+            "type": "spread",
+            "name": "...shared",
+            "expression": {
+              "kind": "Identifier",
+              "text": "shared",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "{role}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "role",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "setFontFamily",
+            "text": "{(value) => { setFontFamily(role, value) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "(value) => { setFontFamily(role, value) }",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "FontSizeRow",
+        "props": {
+          "...shared": "spread",
+          "role": "{role}",
+          "expander": "{expander}",
+          "setFontSize": "{(px) => { setFontSize(role, px) }}"
+        },
+        "orderedProps": [
+          {
+            "type": "spread",
+            "name": "...shared",
+            "expression": {
+              "kind": "Identifier",
+              "text": "shared",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "{role}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "role",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "expander",
+            "text": "{expander}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "expander",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "setFontSize",
+            "text": "{(px) => { setFontSize(role, px) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "(px) => { setFontSize(role, px) }",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.group}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.group}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.group",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "size('text', { open, controls: regionId, onToggle: () => { setOpen(value => !value) } })",
+            "jsx": []
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "open && (\n        <div id={regionId}>\n          {family('text')}\n          {family('code')}\n          {size('code')}\n          {family('terminal')}\n          {size('terminal')}\n        </div>\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "id": "{regionId}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "id",
+                    "text": "{regionId}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "regionId",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "family('text')",
+                    "jsx": []
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "family('code')",
+                    "jsx": []
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "size('code')",
+                    "jsx": []
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "family('terminal')",
+                    "jsx": []
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "size('terminal')",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-theme/src/client/FontSizeRow.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.row}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.row}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.row",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.rowText}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.rowText}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.rowText",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.title}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.title}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.title",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t(`fontSize.${role}.title`)",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.desc}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.desc}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.desc",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t(`fontSize.${role}.description`)",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.control}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.control}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.control",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.stepper}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.stepper}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.stepper",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.value}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.value}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.value",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "Identifier",
+                        "text": "fontSize",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.arrows}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.arrows}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.arrows",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "button",
+                        "props": {
+                          "type": "\"button\"",
+                          "className": "{css.arrow}",
+                          "aria-label": "{t(`fontSize.${role}.increase`)}",
+                          "disabled": "{fontSize >= max}",
+                          "onClick": "{() => { setFontSize(fontSize + 1) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "type",
+                            "text": "\"button\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.arrow}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.arrow",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{t(`fontSize.${role}.increase`)}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t(`fontSize.${role}.increase`)",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{fontSize >= max}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "fontSize >= max",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { setFontSize(fontSize + 1) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { setFontSize(fontSize + 1) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "IconChevronUpOutlineRegular",
+                            "props": {
+                              "size": "{9}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "{9}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "FirstLiteralToken",
+                                  "text": "9",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "button",
+                        "props": {
+                          "type": "\"button\"",
+                          "className": "{css.arrow}",
+                          "aria-label": "{t(`fontSize.${role}.decrease`)}",
+                          "disabled": "{fontSize <= min}",
+                          "onClick": "{() => { setFontSize(fontSize - 1) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "type",
+                            "text": "\"button\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.arrow}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.arrow",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{t(`fontSize.${role}.decrease`)}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t(`fontSize.${role}.decrease`)",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{fontSize <= min}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "fontSize <= min",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { setFontSize(fontSize - 1) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { setFontSize(fontSize - 1) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "IconChevronDownOutlineRegular",
+                            "props": {
+                              "size": "{9}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "{9}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "FirstLiteralToken",
+                                  "text": "9",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.unit}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.unit}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.unit",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('fontSize.unit')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "expander !== undefined && (\n          <button\n            type=\"button\"\n            className={css.expander}\n            aria-label={t('fontSize.more')}\n            title={t('fontSize.more')}\n            aria-expanded={expander.open}\n            aria-controls={expander.controls}\n            onClick={expander.onToggle}\n          >\n            <IconChevronDownOutlineRegular size={12} />\n          </button>\n        )",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "button",
+                    "props": {
+                      "type": "\"button\"",
+                      "className": "{css.expander}",
+                      "aria-label": "{t('fontSize.more')}",
+                      "title": "{t('fontSize.more')}",
+                      "aria-expanded": "{expander.open}",
+                      "aria-controls": "{expander.controls}",
+                      "onClick": "{expander.onToggle}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "type",
+                        "text": "\"button\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.expander}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.expander",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-label",
+                        "text": "{t('fontSize.more')}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "CallExpression",
+                          "text": "t('fontSize.more')",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "title",
+                        "text": "{t('fontSize.more')}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "CallExpression",
+                          "text": "t('fontSize.more')",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-expanded",
+                        "text": "{expander.open}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "expander.open",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-controls",
+                        "text": "{expander.controls}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "expander.controls",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{expander.onToggle}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "expander.onToggle",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "IconChevronDownOutlineRegular",
+                        "props": {
+                          "size": "{12}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{12}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "12",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

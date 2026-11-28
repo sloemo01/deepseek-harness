@@ -5,12 +5,14 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use dsh_client_ui_core::layout::{CENTER_MIN, ShellLayout};
+use dsh_client_ui_core::layout::{CENTER_MIN, ShellLayout, layout_width_class, layout_x_class};
+use dsh_client_ui_core::locale::BrowserChromeCopy;
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, closure::Closure};
 
-/// Shell stylesheet. Hosts should serve this as an external static asset when
-/// CSP disallows inline styles.
+/// Shell stylesheet compiled into the external browser artifact.
+/// It is exported for artifact tests and manifest validation; runtime code must
+/// reference the linked asset rather than injecting this text.
 pub const SHELL_CSS: &str = include_str!("shell.css");
 
 /// Which frame track a drag handle resizes.
@@ -25,6 +27,7 @@ pub enum ShellTrack {
 pub fn ShellDragHandle(
     track: ShellTrack,
     #[prop(into)] left: Signal<f32>,
+    #[prop(into)] label: Signal<String>,
     on_start: Callback<()>,
     on_drag: Callback<f32>,
     on_end: Callback<()>,
@@ -34,6 +37,18 @@ pub fn ShellDragHandle(
     let latest = Rc::new(Cell::new(0.0f32));
     let pointer = Rc::new(Cell::new(None::<i32>));
     let frame = Rc::new(Cell::new(None::<i32>));
+    let handle_ref = NodeRef::<leptos::html::Div>::new();
+
+    // Continuous drag geometry is a dynamic value rather than a static CSS
+    // rule. It is written through CSSOM so the strict CSP never has to parse
+    // or authorize an inline style attribute.
+    Effect::new(move |_| {
+        let left = format!("{:.0}px", left.get());
+        if let Some(element) = handle_ref.get() {
+            let style = element.unchecked_ref::<web_sys::HtmlElement>().style();
+            let _ = style.set_property("left", &left);
+        }
+    });
 
     let end_drag = {
         let pointer = Rc::clone(&pointer);
@@ -61,14 +76,15 @@ pub fn ShellDragHandle(
 
     view! {
         <div
-            class="dsh-shell-resize-handle"
+            node_ref=handle_ref
             data-side=match track {
                 ShellTrack::Sidebar => "sidebar",
                 ShellTrack::Rightbar => "rightbar",
             }
             data-dragging=move || active.get().then_some("")
-            style=move || format!("left: {:.0}px", left.get())
+            class=move || format!("dsh-shell-resize-handle {}", layout_x_class(left.get()))
             role="separator"
+            aria-label=move || label.get()
             aria-orientation="vertical"
             tabindex="0"
             on:pointerdown={
@@ -171,6 +187,7 @@ type ResizeSlot = StoredValue<Option<ResizeObservation>, LocalStorage>;
 #[component]
 pub fn AppFrame(
     layout: RwSignal<ShellLayout>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     sidebar: ChildrenFn,
     main: ChildrenFn,
     #[prop(optional)] rightbar: Option<ChildrenFn>,
@@ -235,6 +252,45 @@ pub fn AppFrame(
     });
 
     let frame = move || layout.with(|layout| layout.frame());
+    let sidebar_ref = NodeRef::<leptos::html::Div>::new();
+
+    // Grid geometry is continuous and therefore cannot be represented as a
+    // finite class set. Static selectors live in shell.css; only these numeric
+    // values are applied through CSSOM, which is not CSP inline-style parsing.
+    Effect::new(move |_| {
+        let frame = frame();
+        let center_min = if frame.columns.rightbar == 0.0 {
+            0.0
+        } else {
+            CENTER_MIN
+        };
+        let rightbar_max = if frame.columns.rightbar == 0.0 {
+            0.0
+        } else {
+            frame.available_rightbar
+        };
+        let columns = format!(
+            "{:.0}px minmax({:.0}px, 1fr) minmax(0px, {:.0}px)",
+            frame.columns.sidebar, center_min, rightbar_max,
+        );
+        if let Some(element) = frame_ref.get() {
+            let style = element.unchecked_ref::<web_sys::HtmlElement>().style();
+            let _ = style.set_property("grid-template-columns", &columns);
+        }
+    });
+    Effect::new(move |_| {
+        let frame = frame();
+        if let Some(element) = sidebar_ref.get() {
+            let style = element.unchecked_ref::<web_sys::HtmlElement>().style();
+            if frame.drawer {
+                let width = format!("{:.0}px", frame.sidebar_width);
+                let _ = style.set_property("width", &width);
+            } else {
+                let _ = style.remove_property("width");
+            }
+        }
+    });
+
     let dragging = RwSignal::new(false);
     let sidebar_base = RwSignal::new(0.0f32);
     let rightbar_base = RwSignal::new(0.0f32);
@@ -249,15 +305,7 @@ pub fn AppFrame(
         <div
             node_ref=frame_ref
             class="dsh-app-frame"
-            style=move || {
-                let frame = frame();
-                let center_min = if frame.columns.rightbar == 0.0 { 0.0 } else { CENTER_MIN };
-                let rightbar_max = if frame.columns.rightbar == 0.0 { 0.0 } else { frame.available_rightbar };
-                format!(
-                    "grid-template-columns: {:.0}px minmax({:.0}px, 1fr) minmax(0px, {:.0}px);",
-                    frame.columns.sidebar, center_min, rightbar_max,
-                )
-            }
+            data-rightbar-track=move || (frame().columns.rightbar > 0.0).then_some("")
             data-sidebar-collapsed=move || frame().sidebar_collapsed.then_some("")
             data-sidebar-drawer=move || frame().drawer.then_some("")
             data-rightbar-collapsed=move || (frame().columns.rightbar == 0.0).then_some("")
@@ -281,11 +329,8 @@ pub fn AppFrame(
                 }
             }}
             <div
-                class="dsh-shell-sidebar-column"
-                style=move || {
-                    let frame = frame();
-                    frame.drawer.then(|| format!("width: {:.0}px", frame.sidebar_width))
-                }
+                node_ref=sidebar_ref
+                class=move || format!("dsh-shell-sidebar-column {}", layout_width_class(frame().sidebar_width))
                 inert=move || {
                     let frame = frame();
                     frame.drawer && frame.sidebar_collapsed
@@ -296,7 +341,7 @@ pub fn AppFrame(
             <div class="dsh-shell-center-column" inert=move || frame().drawer_open>
                 {main()}
             </div>
-            <div class="dsh-shell-rightbar-column" data-rightbar-col inert=move || frame().drawer_open>
+            <div class=move || format!("dsh-shell-rightbar-column {}", layout_width_class(frame().columns.rightbar)) data-rightbar-col inert=move || frame().drawer_open>
                 {rightbar.as_ref().map(|rightbar| rightbar())}
             </div>
             <div class="dsh-shell-bottom-row" data-shell-bottom inert=move || frame().drawer_open>
@@ -323,6 +368,7 @@ pub fn AppFrame(
                         <ShellDragHandle
                             track=ShellTrack::Sidebar
                             left=sidebar_left
+                            label=move || copy.with(|copy| copy.resize_sidebar.clone())
                             on_start=Callback::new(move |_| {
                                 sidebar_base.set(current.columns.sidebar);
                                 dragging.set(true);
@@ -344,6 +390,7 @@ pub fn AppFrame(
                         <ShellDragHandle
                             track=ShellTrack::Rightbar
                             left=rightbar_left
+                            label=move || copy.with(|copy| copy.resize_rightbar.clone())
                             on_start=Callback::new(move |_| {
                                 rightbar_base.set(current.available_rightbar);
                                 dragging.set(true);
@@ -360,10 +407,4 @@ pub fn AppFrame(
             }}
         </div>
     }
-}
-
-/// Inline fallback style installer for development fixtures.
-#[component]
-pub fn ShellStyle() -> impl IntoView {
-    view! { <style>{SHELL_CSS}</style> }
 }

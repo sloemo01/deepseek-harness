@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-web-ui-008-transcript-projection-and-re",
+  "file_count": 3,
+  "files": [
+    "packages/client/ui-action-cards/src/index.ts",
+    "packages/client/ui-chat/src/index.ts",
+    "packages/client/ui-conversation/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

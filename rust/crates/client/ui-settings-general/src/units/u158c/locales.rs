@@ -59,4 +59,76 @@ mod tests {
         assert_eq!(number_text(42.0), "42");
         assert_eq!(number_text(42.5), "42.5");
     }
+
+    fn quoted_strings(source: &str) -> Vec<String> {
+        let mut strings = Vec::new();
+        let mut chars = source.chars();
+        while let Some(ch) = chars.next() {
+            if ch != '"' {
+                continue;
+            }
+            let mut text = String::new();
+            let mut escaped = false;
+            for next in chars.by_ref() {
+                if escaped {
+                    text.push(next);
+                    escaped = false;
+                    continue;
+                }
+                match next {
+                    '\\' => escaped = true,
+                    '"' => break,
+                    _ => text.push(next),
+                }
+            }
+            strings.push(text);
+        }
+        strings
+    }
+
+    fn settings_key_shaped(text: &str) -> bool {
+        matches!(
+            text,
+            "trigger" | "shortcut.open" | "title" | "close" | "openDocument" | "openDocument.error"
+        ) || [
+            "desktop.",
+            "general.",
+            "developerTools.",
+            "connection.",
+            "hostRelease.",
+        ]
+        .iter()
+        .any(|prefix| text.starts_with(prefix))
+    }
+
+    #[test]
+    fn static_locale_key_references_are_owned() {
+        let sources = [
+            ("u158a/mod.rs", include_str!("../u158a/mod.rs")),
+            ("u158b/views.rs", include_str!("../u158b/views.rs")),
+            (
+                "u158b/update_indicator.rs",
+                include_str!("../u158b/update_indicator.rs"),
+            ),
+            (
+                "u158b/desktop_channel_source.rs",
+                include_str!("../u158b/desktop_channel_source.rs"),
+            ),
+            (
+                "dsh-gpui/main.rs",
+                include_str!("../../../../../../apps/dsh-gpui/src/main.rs"),
+            ),
+        ];
+        for (name, source) in sources {
+            for key in quoted_strings(source)
+                .into_iter()
+                .filter(|text| settings_key_shaped(text))
+            {
+                assert!(
+                    is_settings_key(&key),
+                    "{name} references unknown settings locale key {key}"
+                );
+            }
+        }
+    }
 }

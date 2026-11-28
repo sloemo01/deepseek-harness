@@ -11,7 +11,8 @@ pub mod types;
 
 pub use model::{
     CancellationToken, ClientWorkspaceModel, WorkspaceFollowSink, WorkspaceListPhase,
-    WorkspaceLoadState, WorkspaceRemote, WorkspaceSnapshot, insert_id_before,
+    WorkspaceLoadState, WorkspaceRemote, WorkspaceSnapshot, WorkspaceSubscription,
+    insert_id_before,
 };
 pub use service::*;
 pub use types::*;

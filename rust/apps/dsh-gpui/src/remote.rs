@@ -5,6 +5,7 @@
 //! stream. It intentionally does not duplicate Session object behavior.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use dsh_api_session_controller::units::u003::events::SessionEventLikeEntry;
@@ -22,7 +23,7 @@ use dsh_api_terminal_controller::units::u004b::types::{
     TerminalShell, WebTerminalId, WebTerminalInfo,
 };
 use dsh_api_terminal_controller::units::u004c::remote::{
-    RemoteOutput, TerminalAttachmentStream, TerminalRemote,
+    RemoteOutput, TERMINAL_STREAM_CHANNEL_FRAMES, TerminalAttachmentStream, TerminalRemote,
 };
 use dsh_api_workspace_controller::units::u005a::{
     self as workspace_api, WorkspaceFollowSink, WorkspaceRemote,
@@ -89,6 +90,14 @@ impl HostUnaryClient {
         Response: DeserializeOwned,
     {
         self.unary_args(endpoint, json!({})).await
+    }
+
+    /// Read one bounded Session history page through the generated `session/events` face.
+    pub async fn session_events_page(
+        &self,
+        request: &SessionPageRequest,
+    ) -> RemoteResult<SessionPage> {
+        self.unary("session/events", "request", request).await
     }
 
     /// Invoke one generated unary endpoint with its exact wire argument object.
@@ -1001,7 +1010,7 @@ impl NativeTerminalRemote {
         Down: DeserializeOwned + Send + 'static,
         Up: Serialize + Send + 'static,
     {
-        let (output, receiver) = tokio::sync::mpsc::unbounded_channel();
+        let (output, receiver) = tokio::sync::mpsc::channel(TERMINAL_STREAM_CHANNEL_FRAMES);
         let client = self.client.clone();
         let endpoint = endpoint.to_owned();
         self.runtime.spawn(async move {
@@ -1031,7 +1040,7 @@ async fn run_mux_stream<Down, Up>(
     args: Value,
     cancellation: dsh_api_terminal_controller::units::u004b::signal::CancelToken,
     mut uplink: tokio::sync::mpsc::UnboundedReceiver<Up>,
-    output: tokio::sync::mpsc::UnboundedSender<Result<Down, String>>,
+    output: tokio::sync::mpsc::Sender<Result<Down, String>>,
 ) where
     Down: DeserializeOwned + Send + 'static,
     Up: Serialize + Send + 'static,
@@ -1052,14 +1061,16 @@ async fn run_mux_stream<Down, Up>(
             .map_err(|error| format!("gateway/internal: Remote stream request failed: {error}"))?;
         let (socket, _) = tokio_tungstenite::connect_async(request)
             .await
-            .map_err(|error| format!("gateway/internal: Remote stream connect failed: {error}"))?;
+            .map_err(|error| {
+                format!("gateway/carrier-lost: Remote stream connect failed: {error}")
+            })?;
         Ok(socket)
     }
 
     let socket = match connect(&client).await {
         Ok(socket) => socket,
         Err(error) => {
-            let _ = output.send(Err(error));
+            let _ = output.send(Err(error)).await;
             return;
         }
     };
@@ -1072,9 +1083,11 @@ async fn run_mux_stream<Down, Up>(
         "payload": { "args": args },
     });
     if let Err(error) = writer.send(Message::Text(open.to_string().into())).await {
-        let _ = output.send(Err(format!(
-            "gateway/internal: Remote stream open failed: {error}"
-        )));
+        let _ = output
+            .send(Err(format!(
+                "gateway/carrier-lost: Remote stream open failed: {error}"
+            )))
+            .await;
         return;
     }
 
@@ -1083,17 +1096,20 @@ async fn run_mux_stream<Down, Up>(
     while !cancelled {
         tokio::select! {
             frame = reader.next() => {
-                let Some(frame) = frame else { break };
+                let Some(frame) = frame else {
+                    let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into())).await;
+                    break;
+                };
                 let frame = match frame {
                     Ok(frame) => frame,
                     Err(error) => {
-                        let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}")));
+                        let _ = output.send(Err(format!("gateway/carrier-lost: Remote stream read failed: {error}"))).await;
                         break;
                     }
                 };
                 let Message::Text(text) = frame else {
                     if matches!(frame, Message::Close(_)) {
-                        let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into()));
+                        let _ = output.send(Err("gateway/carrier-lost: Remote stream carrier disconnected".into())).await;
                         break;
                     }
                     continue;
@@ -1101,7 +1117,7 @@ async fn run_mux_stream<Down, Up>(
                 let message: Value = match serde_json::from_str(&text) {
                     Ok(message) => message,
                     Err(error) => {
-                        let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}")));
+                        let _ = output.send(Err(format!("gateway/result-invalid: Remote stream frame is not JSON: {error}"))).await;
                         break;
                     }
                 };
@@ -1113,12 +1129,12 @@ async fn run_mux_stream<Down, Up>(
                         let value = message.get("value").cloned().unwrap_or(Value::Null);
                         match serde_json::from_value::<Down>(value) {
                             Ok(item) => {
-                                if output.send(Ok(item)).is_err() {
+                                if output.send(Ok(item)).await.is_err() {
                                     cancelled = true;
                                 }
                             }
                             Err(error) => {
-                                let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}")));
+                                let _ = output.send(Err(format!("gateway/result-invalid: Remote stream item failed to decode: {error}"))).await;
                                 break;
                             }
                         }
@@ -1127,7 +1143,7 @@ async fn run_mux_stream<Down, Up>(
                         let error = message.get("error").cloned().unwrap_or(Value::Null);
                         let code = error.get("code").and_then(Value::as_str).unwrap_or("gateway/internal");
                         let text = error.get("message").and_then(Value::as_str).unwrap_or("Remote stream failed");
-                        let _ = output.send(Err(format!("{code}: {text}")));
+                        let _ = output.send(Err(format!("{code}: {text}"))).await;
                         break;
                     }
                     Some("end") => break,
@@ -1140,13 +1156,13 @@ async fn run_mux_stream<Down, Up>(
                         let value = match serde_json::to_value(command) {
                             Ok(value) => value,
                             Err(error) => {
-                                let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}")));
+                                let _ = output.send(Err(format!("gateway/input-invalid: Remote uplink item failed to encode: {error}"))).await;
                                 break;
                             }
                         };
                         let item = json!({ "type": "item", "streamId": stream_id, "value": value });
                         if let Err(error) = writer.send(Message::Text(item.to_string().into())).await {
-                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}")));
+                            let _ = output.send(Err(format!("gateway/carrier-lost: Remote uplink write failed: {error}"))).await;
                             break;
                         }
                     }
@@ -1290,6 +1306,364 @@ impl TerminalRemote for NativeTerminalRemote {
             .unary_args("terminal/close", json!({ "agentId": session, "id": id }))
             .await
             .map_err(remote_failure_text)
+    }
+}
+
+/// Ready Host HTTP origin and authentication cookie shared by unary and stream clients.
+pub async fn host_ready_endpoint(
+    backend: &Arc<dsh_host::supervisor::BackendController<dsh_host::supervisor::ProcessBackend>>,
+) -> Result<(String, String), String> {
+    let (_, process_backend) = backend
+        .host()
+        .ok_or_else(|| "desktop backend is not ready".to_owned())?;
+    let process = process_backend
+        .process()
+        .ok_or_else(|| "desktop host process is not ready".to_owned())?;
+    let mut ready_receiver = process.ready_receiver();
+    let ready = ready_receiver
+        .wait_for(Option::is_some)
+        .await
+        .map_err(|_| "desktop host readiness channel closed".to_owned())?
+        .clone()
+        .expect("ready receiver settled")
+        .map_err(|error| error.to_string())?;
+    Ok((ready.url, ready.authentication_cookie))
+}
+
+/// One UI-safe account stream fact. State values are already projected down to
+/// the oracle desktop shape and never carry credentials or verifier material.
+#[derive(Clone, Debug)]
+pub enum NativeAccountStreamEvent {
+    Update {
+        credentials_changed: bool,
+        state: Value,
+    },
+    Failed,
+    Expired,
+}
+
+/// Bounded, explicitly owned reconnecting account stream. The watch channel in
+/// the shell is bounded; this task applies backpressure instead of accumulating
+/// frames, and dropping the control aborts the websocket lifetime.
+pub struct NativeAccountWatch {
+    stop: watch::Sender<bool>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl NativeAccountWatch {
+    pub fn start(
+        backend: Arc<dsh_host::supervisor::BackendController<dsh_host::supervisor::ProcessBackend>>,
+        events: tokio::sync::mpsc::Sender<NativeAccountStreamEvent>,
+    ) -> Self {
+        let (stop, mut stop_rx) = watch::channel(false);
+        let task = tokio::spawn(async move {
+            loop {
+                if *stop_rx.borrow() {
+                    break;
+                }
+                let ready = host_ready_endpoint(&backend).await;
+                let Ok((base_url, cookie)) = ready else {
+                    if wait_or_stop(&mut stop_rx, Duration::from_millis(500)).await {
+                        break;
+                    }
+                    continue;
+                };
+                let client = HostUnaryClient::new(base_url, cookie);
+                match account_watch_generation(client, events.clone(), &mut stop_rx).await {
+                    AccountWatchOutcome::Stopped => break,
+                    AccountWatchOutcome::Failed => {
+                        if events.send(NativeAccountStreamEvent::Failed).await.is_err() {
+                            break;
+                        }
+                        if wait_or_stop(&mut stop_rx, Duration::from_secs(1)).await {
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+        Self { stop, task }
+    }
+}
+
+impl Drop for NativeAccountWatch {
+    fn drop(&mut self) {
+        self.stop.send_replace(true);
+        self.task.abort();
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AccountWatchOutcome {
+    Failed,
+    Stopped,
+}
+
+async fn wait_or_stop(stop: &mut watch::Receiver<bool>, duration: Duration) -> bool {
+    tokio::select! {
+        _ = tokio::time::sleep(duration) => false,
+        changed = stop.changed() => changed.is_err() || *stop.borrow(),
+    }
+}
+
+fn browser_destination_valid(value: &str) -> bool {
+    let Ok(url) = reqwest::Url::parse(value) else {
+        return false;
+    };
+    let loopback = matches!(
+        url.host_str(),
+        Some("localhost" | "127.0.0.1" | "::1" | "[::1]")
+    );
+    url.username().is_empty()
+        && url.password().is_none()
+        && (url.scheme() == "https" || (loopback && url.scheme() == "http"))
+}
+
+/// Project the host account view exactly like the Electron desktop adapter:
+/// fixed safe fields only, validated browser destinations, no token, verifier,
+/// sign-out reason, or server-authored extra field crosses into the shell.
+pub fn sanitize_account_view(value: &Value) -> Result<Value, String> {
+    let object = value
+        .as_object()
+        .ok_or_else(|| "desktop account: invalid state".to_owned())?;
+    let status = object
+        .get("status")
+        .and_then(Value::as_str)
+        .filter(|status| matches!(*status, "signed-out" | "credential-stored"))
+        .ok_or_else(|| "desktop account: invalid state".to_owned())?;
+    if !object.contains_key("attempt") {
+        return Err("desktop account: invalid state".into());
+    }
+    let links = object
+        .get("links")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "desktop account: invalid platform links".to_owned())?;
+    let usage = links
+        .get("usageUrl")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "desktop account: invalid platform links".to_owned())?;
+    let top_up = links
+        .get("topUpUrl")
+        .and_then(Value::as_str)
+        .ok_or_else(|| "desktop account: invalid platform links".to_owned())?;
+    if !browser_destination_valid(usage) || !browser_destination_valid(top_up) {
+        return Err("desktop account: invalid browser destination".into());
+    }
+    let attempt_value = object.get("attempt").unwrap_or(&Value::Null);
+    let attempt = if attempt_value.is_null() {
+        Value::Null
+    } else {
+        let attempt = attempt_value
+            .as_object()
+            .ok_or_else(|| "desktop account: invalid attempt".to_owned())?;
+        let id = attempt
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| "desktop account: invalid attempt".to_owned())?;
+        let phase = attempt
+            .get("phase")
+            .and_then(Value::as_str)
+            .filter(|phase| {
+                matches!(
+                    *phase,
+                    "initializing"
+                        | "waiting-browser"
+                        | "exchanging"
+                        | "committing"
+                        | "succeeded"
+                        | "cancelled"
+                        | "expired"
+                        | "failed"
+                )
+            })
+            .ok_or_else(|| "desktop account: invalid attempt".to_owned())?;
+        let mut projected = serde_json::Map::new();
+        projected.insert("id".into(), json!(id));
+        projected.insert("phase".into(), json!(phase));
+        if let Some(authorize) = attempt.get("authorizeUrl") {
+            let authorize = authorize
+                .as_str()
+                .ok_or_else(|| "desktop account: invalid attempt".to_owned())?;
+            if !browser_destination_valid(authorize) {
+                return Err("desktop account: invalid browser destination".into());
+            }
+            projected.insert("authorizeUrl".into(), json!(authorize));
+        }
+        if let Some(expires) = attempt.get("expiresAt") {
+            if !expires.as_f64().is_some_and(f64::is_finite) {
+                return Err("desktop account: invalid attempt".into());
+            }
+            projected.insert("expiresAt".into(), expires.clone());
+        }
+        if let Some(code) = attempt.get("errorCode") {
+            let code = code
+                .as_str()
+                .filter(|code| {
+                    matches!(
+                        *code,
+                        "no-response" | "network" | "protocol" | "expired" | "storage"
+                    )
+                })
+                .ok_or_else(|| "desktop account: invalid attempt".to_owned())?;
+            projected.insert("errorCode".into(), json!(code));
+        }
+        Value::Object(projected)
+    };
+    Ok(json!({
+        "status": status,
+        "links": { "usageUrl": usage, "topUpUrl": top_up },
+        "attempt": attempt,
+    }))
+}
+
+const ACCOUNT_STREAM_FRAME_BYTES: usize = 65_536;
+
+async fn account_watch_generation(
+    client: HostUnaryClient,
+    events: tokio::sync::mpsc::Sender<NativeAccountStreamEvent>,
+    stop: &mut watch::Receiver<bool>,
+) -> AccountWatchOutcome {
+    let outcome = account_watch_generation_inner(client, events, stop).await;
+    match outcome {
+        Ok(()) => AccountWatchOutcome::Stopped,
+        Err(()) => AccountWatchOutcome::Failed,
+    }
+}
+
+async fn account_watch_generation_inner(
+    client: HostUnaryClient,
+    events: tokio::sync::mpsc::Sender<NativeAccountStreamEvent>,
+    stop: &mut watch::Receiver<bool>,
+) -> Result<(), ()> {
+    let request = tokio_tungstenite::tungstenite::http::Request::builder()
+        .uri(mux_url(client.base_url()))
+        .header("cookie", client.cookie())
+        .header("origin", client.base_url())
+        .body(())
+        .map_err(|_| ())?;
+    let (socket, _) = tokio_tungstenite::connect_async(request)
+        .await
+        .map_err(|_| ())?;
+    let (mut writer, mut reader) = socket.split();
+    let account_stream = uuid::Uuid::new_v4().to_string();
+    let expiry_stream = uuid::Uuid::new_v4().to_string();
+    for (stream_id, endpoint) in [
+        (&expiry_stream, "account/watchExpiry"),
+        (&account_stream, "account/watch"),
+    ] {
+        let open = json!({
+            "type": "open",
+            "streamId": stream_id,
+            "endpoint": endpoint,
+            "payload": { "args": {} },
+        });
+        writer
+            .send(Message::Text(open.to_string().into()))
+            .await
+            .map_err(|_| ())?;
+    }
+    loop {
+        let message = tokio::select! {
+            frame = reader.next() => frame,
+            changed = stop.changed() => {
+                if changed.is_err() || *stop.borrow() {
+                    for stream_id in [&account_stream, &expiry_stream] {
+                        let cancel = json!({ "type": "cancel", "streamId": stream_id });
+                        let _ = writer.send(Message::Text(cancel.to_string().into())).await;
+                    }
+                    let _ = writer.close().await;
+                    return Ok(());
+                }
+                continue;
+            }
+        };
+        let Some(message) = message else {
+            return Err(());
+        };
+        let message = message.map_err(|_| ())?;
+        let Message::Text(text) = message else {
+            if matches!(message, Message::Close(_)) {
+                return Err(());
+            }
+            continue;
+        };
+        if text.len() > ACCOUNT_STREAM_FRAME_BYTES {
+            return Err(());
+        }
+        let frame: Value = serde_json::from_str(&text).map_err(|_| ())?;
+        let stream_id = frame.get("streamId").and_then(Value::as_str);
+        let is_account = stream_id == Some(account_stream.as_str());
+        let is_expiry = stream_id == Some(expiry_stream.as_str());
+        if !is_account && !is_expiry {
+            return Err(());
+        }
+        match frame.get("type").and_then(Value::as_str) {
+            Some("item") if is_expiry => {
+                if frame.get("value").and_then(Value::as_str) == Some("session-expired")
+                    && events
+                        .send(NativeAccountStreamEvent::Expired)
+                        .await
+                        .is_err()
+                {
+                    return Ok(());
+                }
+            }
+            Some("item") => {
+                let update = frame.get("value").ok_or(())?;
+                let kind = update
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .filter(|kind| matches!(*kind, "snapshot" | "credentials-changed"))
+                    .ok_or(())?;
+                let state =
+                    sanitize_account_view(update.get("state").ok_or(())?).map_err(|_| ())?;
+                if events
+                    .send(NativeAccountStreamEvent::Update {
+                        credentials_changed: kind == "credentials-changed",
+                        state,
+                    })
+                    .await
+                    .is_err()
+                {
+                    return Ok(());
+                }
+            }
+            Some("error" | "end") => return Err(()),
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod account_tests {
+    use super::*;
+
+    #[test]
+    fn account_projection_drops_secrets_and_rejects_bad_destinations() {
+        let safe = json!({
+            "status": "signed-out",
+            "token": "secret",
+            "links": {"usageUrl": "https://platform.deepseek.com/usage", "topUpUrl": "https://platform.deepseek.com/top_up"},
+            "attempt": {"id": "a", "phase": "waiting-browser", "authorizeUrl": "https://platform.deepseek.com/dsh/authorize", "codeVerifier": "secret"}
+        });
+        assert_eq!(
+            sanitize_account_view(&safe).unwrap(),
+            json!({
+                "status": "signed-out",
+                "links": {"usageUrl": "https://platform.deepseek.com/usage", "topUpUrl": "https://platform.deepseek.com/top_up"},
+                "attempt": {"id": "a", "phase": "waiting-browser", "authorizeUrl": "https://platform.deepseek.com/dsh/authorize"}
+            })
+        );
+        for url in [
+            "javascript:alert(1)",
+            "file:///tmp/x",
+            "https://user:pw@example.com/x",
+        ] {
+            let mut bad = safe.clone();
+            bad["links"]["usageUrl"] = json!(url);
+            assert!(sanitize_account_view(&bad).is_err());
+        }
     }
 }
 

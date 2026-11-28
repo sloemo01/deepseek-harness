@@ -1,0 +1,108 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/ui-permission-presets",
+      "testFileCount": 5,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-permission-presets/tests/browser-plugin.client.spec.ts",
+          "lines": 341,
+          "bytes": 16182,
+          "sha256": "977a6258191b37afbb60a9158aee567e54cb26cf6601dc35c330db7339e895f5",
+          "testNames": [
+            "a pick submits the /permission line; rejection and unmatched throw",
+            "availability follows the session projection; options mark the current value active",
+            "closes an open picker only when the catalog is invalidated",
+            "dismisses stale slash choices on a catalog invalidation and removes that subscription on disposal",
+            "disposal removes the decoration (HMR safety)",
+            "hangs the /permission popup decoration on the host command",
+            "keeps the open picker and its retry through the real popup shell after a failed read",
+            "keeps the picker available after a failed catalog read and recovers on the next open",
+            "localizes the Auto description instead of displaying host English copy",
+            "permission-presets/catalog-changed",
+            "settings/document-updated",
+            "ui-permission browser plugin"
+          ],
+          "expectCount": 47
+        },
+        {
+          "path": "packages/client/ui-permission-presets/tests/catalog.client.spec.ts",
+          "lines": 310,
+          "bytes": 11634,
+          "sha256": "701316ee25ba89009df657f76bb69ce737066a437c82bd13d05c3cf9a54d539e",
+          "testNames": [
+            "PermissionCatalogDirectory",
+            "clears the public snapshot when the winning same-generation refresh fails",
+            "drops a late disposed settlement and makes disposal idempotent",
+            "hard-clears generation loss and rejects stale settlements from the old Host",
+            "permission-presets/catalog-changed",
+            "resynchronizes when refresh or load observes a generation notification first",
+            "retries a failed read only when a later popup load requests the catalog",
+            "subscribes before its first read and lets the newest same-generation refresh win",
+            "surfaces a first-read RPC failure when no complete catalog exists",
+            "waits for the active refresh before serving a retained value"
+          ],
+          "expectCount": 41
+        },
+        {
+          "path": "packages/client/ui-permission-presets/tests/permission-presets-row.client.spec.tsx",
+          "lines": 182,
+          "bytes": 7966,
+          "sha256": "7b8b1c813824e2a320690f95f28bb96f54c68447ab50fc3fe767122522904aff",
+          "testNames": [
+            "PermissionRow",
+            "hides an unavailable namespace and disables a read-only provider",
+            "loads the descriptor, opens the menu, and selects a new default",
+            "requires explicit acknowledgement before saving full access",
+            "shows loading and a contained write error"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "packages/client/ui-permission-presets/tests/permission-select.client.spec.tsx",
+          "lines": 242,
+          "bytes": 10786,
+          "sha256": "0fa73b100ec2b154c2ee59506c2525078fcbf8887ddd0ab5b09eafe803e43188",
+          "testNames": [
+            "PermissionSelect",
+            "closes an open menu on an outside pointer",
+            "falls back to an unknown current value and clears a rejected optimistic choice",
+            "marks Auto experimental and uses the current-session risk copy",
+            "preserves host labels and ignores the already-current row",
+            "renders only when both the Session selection and process catalog exist",
+            "renders process options and submits an ordinary choice optimistically",
+            "requires and resets explicit acknowledgement for Full access",
+            "revokes Auto confirmation and its optimistic label when the catalog withdraws it",
+            "revokes open UI when locked or either source disappears"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "packages/client/ui-permission-presets/tests/settings-store.client.spec.ts",
+          "lines": 248,
+          "bytes": 10278,
+          "sha256": "78ff94d7c2cfa1b7da75cc7fa1a519ca4c0ab87be848e2d5ea3a166180d2abc6",
+          "testNames": [
+            "contains read failures and no-ops without a writable view",
+            "derives configured options from the permission catalog and preserves the inferred default",
+            "disposal stops deriving and suppresses in-flight writes",
+            "follows a mirror refresh without an own read once loaded",
+            "hides the row when the namespace is absent and contains write failures",
+            "loads and writes defaultPreset with optimistic concurrency",
+            "permission settings store",
+            "waits for the catalog, follows catalog changes, and contains invalid defaults"
+          ],
+          "expectCount": 26
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 1,
+    "packagesWithTests": 1,
+    "testFiles": 5,
+    "testNames": 45
+  }
+}

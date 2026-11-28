@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/web/src/apply-injections.ts",
+      "lines": 53,
+      "bytes": 1785,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "classes": [],
+  "functions": [
+    "assertNever",
+    "applyIndexInjections"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 1
+}

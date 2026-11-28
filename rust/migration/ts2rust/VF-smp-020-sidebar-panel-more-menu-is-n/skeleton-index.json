@@ -1,0 +1,38 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-entry-customization/src/client/EntryMenuContent.tsx",
+      "lines": 72,
+      "bytes": 3773,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-sidebar/src/client/SidebarRoot.tsx",
+      "lines": 448,
+      "bytes": 21274,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "EntryMenuInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EntryRegion",
+    "EntryMenuContentProps",
+    "PanelRowProps",
+    "PanelMoreMenuProps"
+  ],
+  "classes": [],
+  "functions": [
+    "EntryMenuContent",
+    "localBuildVersion",
+    "officialEntry",
+    "PanelRow",
+    "PanelMoreMenu",
+    "SidebarRoot"
+  ],
+  "jsxRoots": 5,
+  "typeConversionNotes": 11
+}

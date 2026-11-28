@@ -4,7 +4,10 @@ pub mod metrics;
 pub mod shell;
 pub mod workspace;
 
-pub use shell::{LayoutFrame, PanelId, RightbarPresentation, ShellLayout, ShellPlatform};
+pub use shell::{
+    LAYOUT_CLASS_MAX_PX, LayoutFrame, PanelId, RightbarPresentation, ShellLayout, ShellPlatform,
+    layout_pixel_class, layout_width_class, layout_x_class,
+};
 
 pub const CENTER_MIN: f32 = 400.0;
 pub const SIDEBAR_MIN: f32 = 264.0;

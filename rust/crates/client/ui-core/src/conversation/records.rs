@@ -239,6 +239,18 @@ pub fn partial_json_object(text: &str) -> Option<Value> {
     None
 }
 
+/// Checkpoint-correlated compaction evidence carried by an integrated manual
+/// `/compact` command. This is the checkpoint summary only; before the
+/// replacement lands the command keeps its ordinary lifecycle presentation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CommandCompaction {
+    pub seq: u64,
+    pub time: i64,
+    pub summary_event_seq: Option<u64>,
+    pub shadowed_item_count: Option<u64>,
+    pub shadowed_token_count: Option<u64>,
+}
+
 /// Finalized conversation node union; `seq` orders the flow.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ConversationNode {
@@ -306,6 +318,7 @@ pub enum ConversationNode {
         name: Option<String>,
         args: Option<String>,
         outcome: Option<CommandOutcome>,
+        compaction: Option<Box<CommandCompaction>>,
     },
     Compaction {
         seq: u64,
@@ -313,6 +326,7 @@ pub enum ConversationNode {
         summary_event_seq: Option<u64>,
         shadowed_item_count: Option<u64>,
         shadowed_token_count: Option<u64>,
+        progress: Option<CompactionProgress>,
     },
     Unknown {
         seq: u64,
@@ -338,6 +352,15 @@ impl ConversationNode {
             | Self::Unknown { seq, .. } => *seq,
         }
     }
+}
+
+/// Automatic compaction progress without a committed replacement checkpoint.
+/// Terminal states never animate; `Landed` is represented by `None` on the node.
+#[derive(Clone, Debug, PartialEq)]
+pub enum CompactionProgress {
+    Running,
+    Interrupted,
+    Ended { error: Option<String> },
 }
 
 /// In-progress assistant output (chunk accumulator product).

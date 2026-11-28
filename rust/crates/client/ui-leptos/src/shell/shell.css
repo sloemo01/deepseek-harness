@@ -1,6 +1,7 @@
 .dsh-app-frame {
   position: relative;
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr) auto;
   width: 100%;
   height: 100%;
@@ -12,6 +13,10 @@
   font-family: var(--dsw-font-family);
 }
 
+.dsh-app-frame[data-rightbar-track] {
+  grid-template-columns: auto minmax(400px, 1fr) auto;
+}
+
 .dsh-app-frame[inert], .dsh-app-frame [inert] { pointer-events: none; user-select: none; }
 
 .dsh-shell-sidebar-column,
@@ -21,11 +26,37 @@
   min-width: 0;
   min-height: 0;
 }
-.dsh-shell-sidebar-column { grid-column: 1; overflow: hidden; z-index: 20; }
+.dsh-shell-sidebar-column { grid-column: 1; width: 0; overflow: hidden; z-index: 20; }
 .dsh-shell-center-column { grid-column: 2; overflow: hidden; z-index: 1; }
-.dsh-shell-rightbar-column { grid-column: 3; position: relative; overflow: visible; z-index: 15; }
+.dsh-shell-rightbar-column { grid-column: 3; width: 0; position: relative; overflow: visible; z-index: 15; }
 
 .dsh-shell-main-panel { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+
+.dsh-shell-sidebar-column,
+.dsh-shell-rightbar-column,
+.dsh-shell-resize-handle {
+  --dsh-px-bit-0: 0px;
+  --dsh-px-bit-1: 0px;
+  --dsh-px-bit-2: 0px;
+  --dsh-px-bit-3: 0px;
+  --dsh-px-bit-4: 0px;
+  --dsh-px-bit-5: 0px;
+  --dsh-px-bit-6: 0px;
+  --dsh-px-bit-7: 0px;
+  --dsh-px-bit-8: 0px;
+  --dsh-px-bit-9: 0px;
+  --dsh-px-bit-10: 0px;
+  --dsh-px-bit-11: 0px;
+  --dsh-px-bit-12: 0px;
+  --dsh-px-bit-13: 0px;
+}
+.dsh-shell-sidebar-column,
+.dsh-shell-rightbar-column {
+  width: calc(var(--dsh-px-bit-0) + var(--dsh-px-bit-1) + var(--dsh-px-bit-2) + var(--dsh-px-bit-3) + var(--dsh-px-bit-4) + var(--dsh-px-bit-5) + var(--dsh-px-bit-6) + var(--dsh-px-bit-7) + var(--dsh-px-bit-8) + var(--dsh-px-bit-9) + var(--dsh-px-bit-10) + var(--dsh-px-bit-11) + var(--dsh-px-bit-12) + var(--dsh-px-bit-13));
+}
+.dsh-shell-resize-handle {
+  left: calc(var(--dsh-px-bit-0) + var(--dsh-px-bit-1) + var(--dsh-px-bit-2) + var(--dsh-px-bit-3) + var(--dsh-px-bit-4) + var(--dsh-px-bit-5) + var(--dsh-px-bit-6) + var(--dsh-px-bit-7) + var(--dsh-px-bit-8) + var(--dsh-px-bit-9) + var(--dsh-px-bit-10) + var(--dsh-px-bit-11) + var(--dsh-px-bit-12) + var(--dsh-px-bit-13));
+}
 
 .dsh-shell-bottom-row {
   grid-row: 2;
@@ -67,7 +98,7 @@
   inset-inline-start: 0;
   grid-column: auto;
   background: var(--dsw-alias-bg-layer-1);
-  box-shadow: 16px 0 48px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--dsw-shadow-lv3);
 }
 
 .dsh-shell-resize-handle {
@@ -102,8 +133,9 @@
 .dsh-app-frame[data-dragging] * { user-select: none !important; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dsh-app-frame:not([data-dragging]) {
-    transition: grid-template-columns 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  .dsh-app-frame:not([data-dragging]) .dsh-shell-sidebar-column,
+  .dsh-app-frame:not([data-dragging]) .dsh-shell-rightbar-column {
+    transition: width 180ms cubic-bezier(0.4, 0, 0.2, 1);
   }
   .dsh-app-frame[data-rightbar-instant],
   .dsh-app-frame[data-sidebar-collapsed][data-sidebar-drawer] {

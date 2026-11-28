@@ -1,0 +1,44 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/CompactionItem.tsx",
+      "lines": 107,
+      "bytes": 4201,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/compaction.ts",
+      "lines": 90,
+      "bytes": 3821,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/compaction/compaction/src/types.ts",
+      "lines": 121,
+      "bytes": 5783,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "CompactionRowInjected",
+    "CompactionItemProps",
+    "CompactionState",
+    "CompactionResult"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "CompactionProgress"
+  ],
+  "classes": [],
+  "functions": [
+    "fallbackState",
+    "compactionDefinition_match",
+    "compactionDefinition_start",
+    "compactionDefinition_update",
+    "compactionDefinition_buildViewNode",
+    "registerCompactionConversationNode"
+  ],
+  "jsxRoots": 1,
+  "typeConversionNotes": 6
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-web-ui-015-browser-copy-localization-th",
+  "file_count": 3,
+  "files": [
+    "packages/client/locale/src/index.ts",
+    "packages/client/ui-chat/src/client/locale.ts",
+    "packages/client/ui-theme/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

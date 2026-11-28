@@ -565,6 +565,11 @@ impl AgentPresetSectionView {
         cx: &mut Context<Self>,
     ) {
         let opened = self.state.view.is_none() && state.view.is_some();
+        // Focus handles belong to live roster cards. Custom presets may be
+        // renamed or removed across reloads; retaining their handles would
+        // grow this view without bound even though the live roster is bounded.
+        self.card_focus
+            .retain(|(id, _, _)| state.rows.iter().any(|row| &row.id == id));
         self.state = state;
         self.developer_tools = developer_tools;
         if opened {

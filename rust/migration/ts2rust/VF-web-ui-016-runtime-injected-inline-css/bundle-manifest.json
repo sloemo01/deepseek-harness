@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-web-ui-016-runtime-injected-inline-css",
+  "file_count": 1,
+  "files": [
+    "packages/client/web/src/apply-injections.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

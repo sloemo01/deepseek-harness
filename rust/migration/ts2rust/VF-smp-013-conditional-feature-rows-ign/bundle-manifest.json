@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-smp-013-conditional-feature-rows-ign",
+  "file_count": 2,
+  "files": [
+    "packages/client/ui-action-cards/src/client/mount.ts",
+    "packages/client/ui-settings-session-log/src/client/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

@@ -20,6 +20,10 @@ use crate::chat::model::{
 };
 
 /// Timeline subset consumed by Chat presentation.
+///
+/// Producers must keep each [`TurnContext`] current through `turn/end`: process
+/// chrome reads the projected status, end reason, and boundary times from here
+/// rather than expecting immutable nodes created at `turn/start` to mutate.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConversationTimelineSnapshot {
@@ -43,6 +47,13 @@ pub struct ChatTurnProcessPresentation {
     pub spec: TurnProcessSpec,
     pub turn_started: bool,
     pub turn_closed: bool,
+    /// Current timeline status/end facts for the owning Turn. These are projected
+    /// beside the immutable node payload because a node created at `turn/start`
+    /// cannot carry later `turn/end` facts by value.
+    pub turn_status: Option<TurnStatus>,
+    pub end_reason: Option<TurnEndReason>,
+    pub start_time_ms: Option<u64>,
+    pub end_time_ms: Option<u64>,
     pub has_external_process: bool,
     pub has_non_reply_process: bool,
     pub has_interleaved_input: bool,
@@ -972,6 +983,10 @@ impl ChatProjection {
                     spec,
                     turn_started: context.and_then(|t| t.start_seq).is_some(),
                     turn_closed: context.is_some_and(|t| t.status == TurnStatus::Closed),
+                    turn_status: context.map(|t| t.status),
+                    end_reason: context.and_then(|t| t.end_reason),
+                    start_time_ms: context.and_then(|t| t.start_time_ms),
+                    end_time_ms: context.and_then(|t| t.end_time_ms),
                     has_external_process,
                     has_non_reply_process,
                     has_interleaved_input,
@@ -1047,6 +1062,8 @@ mod tests {
             turn,
             status,
             start_seq: Some(turn as u64 * 100),
+            start_time_ms: None,
+            end_time_ms: None,
             end_reason: None,
         }
     }
@@ -1143,6 +1160,47 @@ mod tests {
             data.skill_names.as_deref(),
             Some(&["review".to_string()][..])
         );
+    }
+
+    #[test]
+    fn process_presentation_projects_current_turn_status_reason_and_times() {
+        let process = node(
+            "turn-process:1",
+            10,
+            1,
+            ChatNodeData::TurnProcess(TurnProcessChatData {
+                turn: 1,
+                control_anchor_seq: 10,
+                process_start_seq: 10,
+                answer_anchor_seq: Some(20),
+                answer_step: Some(1),
+                inline_reasoning: true,
+                message_count: 1,
+                tool_call_count: 1,
+                subagent_count: 0,
+                turn_status: None,
+                end_reason: None,
+                start_time_ms: None,
+                end_time_ms: None,
+            }),
+        );
+        let mut closed = turn_context(1, TurnStatus::Closed);
+        closed.end_reason = Some(TurnEndReason::Completed);
+        closed.start_time_ms = Some(1_000);
+        closed.end_time_ms = Some(49_000);
+        let mut projection = ChatProjection::default();
+        projection.replace(
+            vec![process],
+            ConversationTimelineSnapshot {
+                turn_order: vec![1],
+                turns: BTreeMap::from([(1, closed)]),
+            },
+        );
+        let presentation = projection.process.get(&1).expect("process presentation");
+        assert_eq!(presentation.turn_status, Some(TurnStatus::Closed));
+        assert_eq!(presentation.end_reason, Some(TurnEndReason::Completed));
+        assert_eq!(presentation.start_time_ms, Some(1_000));
+        assert_eq!(presentation.end_time_ms, Some(49_000));
     }
 
     #[test]

@@ -1,0 +1,26 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "X05-settings-catalog-memory-e2e",
+  "file_count": 10,
+  "files": [
+    "packages/api/session-controller/src/index.ts",
+    "packages/api/settings-controller/src/index.ts",
+    "packages/client/ui-agent-preset/src/client/index.ts",
+    "packages/client/ui-agent-preset/src/index.ts",
+    "packages/client/ui-plugin-manager/src/client/PluginsSettingsLink.tsx",
+    "packages/client/ui-plugin-manager/src/client/index.ts",
+    "packages/client/ui-settings-models/src/client/ModelsSection.tsx",
+    "packages/client/ui-settings-models/src/client/index.ts",
+    "packages/client/ui-settings-models/tests/components.client.spec.tsx",
+    "packages/client/ui-settings/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

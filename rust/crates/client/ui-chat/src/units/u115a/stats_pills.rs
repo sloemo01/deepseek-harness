@@ -19,12 +19,31 @@ use dsh_ui_prelude::gpui::{
 use dsh_ui_prelude::{ActiveTheme, FluentBuilder, FocusRing, Locale, icon};
 use serde_json::Value;
 
+use crate::browser::BrowserTranscriptRow;
 use crate::units::u115a::format::{
     format_cache_hit_percent, format_exact_tokens, format_tokens, format_tokens_per_second,
 };
 use crate::units::u115a::locale::{t, t_with};
 use crate::units::u115a::model::{ChatNode, ChatNodeData, ToolCallBlock, assistant_step_reading};
 use crate::units::u115a::settings::PerformanceUsageMode;
+
+/// Canonical projection keys and wire views for shells that must keep only the
+/// composer-relevant scalar projections in resident memory.
+pub const SESSION_STATS_KEY: &str = SESSION_STATS_PROJECTION_KEY;
+pub const TOKEN_USAGE_KEY: &str = TokenUsageProjectionDefinition::KEY;
+pub type SessionStatsWireProjection = SessionStatsProjection;
+pub type TokenUsageWireProjection = TokenUsageProjection;
+/// Read `sessionStats` out of any keyed projection-value source.
+pub fn session_stats_projection(
+    get: impl Fn(&str) -> Option<Value>,
+) -> Option<SessionStatsProjection> {
+    get(SESSION_STATS_PROJECTION_KEY).and_then(|value| decode_session_stats(&value))
+}
+
+/// Read `tokenUsage` out of any keyed projection-value source.
+pub fn token_usage_projection(get: impl Fn(&str) -> Option<Value>) -> Option<TokenUsageProjection> {
+    get(TokenUsageProjectionDefinition::KEY).and_then(|value| decode_token_usage(&value))
+}
 
 /// Pure derivation used by composer statistics pills. Field names mirror the
 /// durable `sessionStats` projection so projection and fallback swap wholesale.
@@ -104,6 +123,21 @@ pub fn derive_stats<'a>(nodes: impl IntoIterator<Item = &'a ChatNode>) -> Window
     stats
 }
 
+fn fold_conversation_tool_time(
+    block: &dsh_client_ui_conversation::units::u117a::records::ToolCallBlock,
+) -> u64 {
+    let own = if let ConversationToolPhase::Settled(result) = &block.phase {
+        (result.time - block.time).max(0) as u64
+    } else {
+        0
+    };
+    own + block
+        .sub_calls
+        .iter()
+        .map(fold_conversation_tool_time)
+        .sum::<u64>()
+}
+
 /// Equivalent fallback over the native conversation assembler's node window.
 /// The production shell renders that window; Chat-target tests exercise the
 /// typed Chat-node fold above. Both carry the same timing/token semantics.
@@ -137,9 +171,7 @@ pub fn derive_stats_from_conversation_nodes(nodes: &[ConversationNode]) -> Windo
                 }
             }
             ConversationNode::Tool { block, .. } => {
-                if let ConversationToolPhase::Settled(result) = &block.phase {
-                    stats.tool_ms += (result.time - block.time).max(0) as u64;
-                }
+                stats.tool_ms += fold_conversation_tool_time(block);
             }
             _ => {}
         }
@@ -148,19 +180,22 @@ pub fn derive_stats_from_conversation_nodes(nodes: &[ConversationNode]) -> Windo
     stats
 }
 
-/// Equivalent fallback over the browser transcript row window the production
-/// GPUI shell renders. Rows carry the same durable timing/usage facts as the
-/// conversation-node window, so the displayed figures agree with the typed
-/// folds above wherever both see the same events.
-pub fn derive_stats_from_browser_rows(
-    rows: &[crate::browser::BrowserTranscriptRow],
-) -> WindowStats {
-    use crate::browser::BrowserTranscriptRow;
+fn nonnegative_ms(delta: f64) -> u64 {
+    if delta.is_finite() {
+        delta.max(0.0) as u64
+    } else {
+        0
+    }
+}
 
+/// Browser-shell fallback over the same settled window rows the shell renders.
+/// Live rows are excluded because the oracle fold reads the settled legacy
+/// node window; durable whole-log values still come from `sessionStats`.
+pub fn derive_stats_from_browser_rows(rows: &[BrowserTranscriptRow]) -> WindowStats {
     fn tool_wall_ms(call: &crate::browser::BrowserToolCall) -> u64 {
         let mut total = 0u64;
         if let Some(result_time) = call.result_time {
-            total += (result_time - call.time).max(0.0) as u64;
+            total += nonnegative_ms(result_time - call.time);
         }
         for child in &call.sub_calls {
             total += tool_wall_ms(child);
@@ -172,34 +207,29 @@ pub fn derive_stats_from_browser_rows(
     let mut stats = WindowStats::default();
     for row in rows {
         match row {
-            BrowserTranscriptRow::Assistant(assistant) => {
-                // The oracle fold counts only settled steps (finalNode present);
-                // a streaming row has no completed timing/token evidence yet.
-                if assistant.status == "running" {
-                    continue;
-                }
-                turns.insert(assistant.turn);
+            BrowserTranscriptRow::Assistant(row) if row.status != "running" => {
+                turns.insert(row.turn);
                 stats.steps += 1;
-                if let Some(timing) = assistant.timing {
+                if let Some(timing) = row.timing {
                     if let Some(start) = timing.step_start_time {
-                        stats.llm_ms += (timing.completed_time - start).max(0.0) as u64;
+                        stats.llm_ms += nonnegative_ms(timing.completed_time - start);
                     }
-                    if let Some(first) = timing.first_token_time {
-                        if let Some(start) = timing.step_start_time {
-                            stats.ttft_ms += (first - start).max(0.0) as u64;
-                            stats.ttft_steps += 1;
-                        }
-                        if let Some(output_tokens) = usage_output_tokens(assistant.usage.as_ref()) {
-                            stats.decode_ms += (timing.completed_time - first).max(0.0) as u64;
+                    if let (Some(start), Some(first)) =
+                        (timing.step_start_time, timing.first_token_time)
+                    {
+                        stats.ttft_ms += nonnegative_ms(first - start);
+                        stats.ttft_steps += 1;
+                        if let Some(output_tokens) = usage_output_tokens(row.usage.as_ref()) {
+                            stats.decode_ms += nonnegative_ms(timing.completed_time - first);
                             stats.decode_tokens += output_tokens;
                         }
                     }
                 }
             }
-            BrowserTranscriptRow::Tool(tool) => {
-                stats.tool_ms += tool_wall_ms(&tool.call);
+            BrowserTranscriptRow::Tool(row) => {
+                stats.tool_ms += tool_wall_ms(&row.call);
             }
-            BrowserTranscriptRow::Surface(_) => {}
+            _ => {}
         }
     }
     stats.turns = turns.len() as u64;
@@ -244,8 +274,8 @@ pub fn cache_hit_percent(usage: &TokenUsageProjection) -> Option<String> {
 }
 
 /// Compact duration: 45.2s under a minute, 2m42s from there on.
-pub fn format_compact_duration(ms: u64, locale: Locale) -> String {
-    let seconds = ms as f64 / 1000.0;
+pub fn format_compact_duration(ms: f64, locale: Locale) -> String {
+    let seconds = ms / 1000.0;
     if seconds < 60.0 {
         let rounded = (seconds * 10.0).round() / 10.0;
         let text = if rounded.fract() == 0.0 {
@@ -388,19 +418,19 @@ pub fn activity_pill_model(
     if stats.llm_ms > 0 {
         rows.push(StatDialogRow {
             label: t(locale, "stats.dialog.llmTime"),
-            value: format_compact_duration(stats.llm_ms, locale),
+            value: format_compact_duration(stats.llm_ms as f64, locale),
         });
     }
     if stats.tool_ms > 0 {
         rows.push(StatDialogRow {
             label: t(locale, "stats.dialog.toolTime"),
-            value: format_compact_duration(stats.tool_ms, locale),
+            value: format_compact_duration(stats.tool_ms as f64, locale),
         });
     }
     if stats.ttft_steps > 0 {
         rows.push(StatDialogRow {
             label: t(locale, "stats.dialog.ttft"),
-            value: format_compact_duration(stats.ttft_ms / stats.ttft_steps, locale),
+            value: format_compact_duration(stats.ttft_ms as f64 / stats.ttft_steps as f64, locale),
         });
     }
     if let Some(speed) = &speed {
@@ -488,6 +518,28 @@ pub fn usage_pill_model(
         Some(exact_count(total, locale)),
         rows,
     ))
+}
+
+/// Resolve both ordered dock readings from canonical projection values and the
+/// window-scoped fallback. The durable `sessionStats` value wins wholesale;
+/// token usage has no fallback because window paging cannot reconstruct the
+/// whole-log billing buckets.
+pub fn composer_stat_models(
+    session_stats_value: Option<&Value>,
+    token_usage_value: Option<&Value>,
+    fallback: WindowStats,
+    mode: PerformanceUsageMode,
+    locale: Locale,
+) -> (Option<StatPillModel>, Option<StatPillModel>) {
+    let stats = session_stats_value
+        .and_then(decode_session_stats)
+        .map(WindowStats::from)
+        .unwrap_or(fallback);
+    let usage = token_usage_value.and_then(decode_token_usage);
+    (
+        activity_pill_model(stats, mode, locale),
+        usage_pill_model(usage.as_ref(), mode, locale),
+    )
 }
 
 /// Dialog open state shared by the two dock pills. At most one is open.
@@ -801,6 +853,81 @@ mod tests {
     }
 
     #[test]
+    fn browser_fallback_folds_only_settled_rows_with_oracle_timing_semantics() {
+        use crate::browser::{
+            BrowserAssistantRow, BrowserAssistantTiming, BrowserToolCall, BrowserToolRow,
+        };
+
+        let assistant = |status: &str| {
+            BrowserTranscriptRow::Assistant(BrowserAssistantRow {
+                key: format!("assistant:{status}"),
+                anchor_seq: 1.0,
+                time: 4_800.0,
+                turn: 1,
+                step: 1,
+                status: status.to_owned(),
+                blocks: Vec::new(),
+                usage: Some(serde_json::json!({ "outputTokens": 60 })),
+                provider_metadata: None,
+                request_config: None,
+                timing: Some(BrowserAssistantTiming {
+                    step_start_time: Some(1_000.0),
+                    first_token_time: Some(1_800.0),
+                    completed_time: 4_800.0,
+                }),
+                interrupted: status == "interrupted",
+            })
+        };
+        let tool = BrowserTranscriptRow::Tool(BrowserToolRow {
+            key: "tool".into(),
+            anchor_seq: 7.0,
+            call: BrowserToolCall {
+                call_id: "call".into(),
+                parent_call_id: None,
+                name: "tool".into(),
+                turn: 1,
+                step: 1,
+                time: 4_000.0,
+                phase: "result".into(),
+                args_raw: String::new(),
+                result_seq: Some(7.0),
+                result_time: Some(7_000.0),
+                result_content: Vec::new(),
+                is_error: false,
+                error: None,
+                meta: None,
+                sub_calls: vec![BrowserToolCall {
+                    call_id: "child".into(),
+                    parent_call_id: Some("call".into()),
+                    name: "child".into(),
+                    turn: 1,
+                    step: 1,
+                    time: 5_000.0,
+                    phase: "result".into(),
+                    args_raw: String::new(),
+                    result_seq: Some(6.0),
+                    result_time: Some(5_500.0),
+                    result_content: Vec::new(),
+                    is_error: false,
+                    error: None,
+                    meta: None,
+                    sub_calls: Vec::new(),
+                }],
+            },
+        });
+        let stats =
+            derive_stats_from_browser_rows(&[assistant("settled"), assistant("running"), tool]);
+        assert_eq!(stats.turns, 1);
+        assert_eq!(stats.steps, 1);
+        assert_eq!(stats.llm_ms, 3_800);
+        assert_eq!(stats.tool_ms, 3_500);
+        assert_eq!(stats.ttft_ms, 800);
+        assert_eq!(stats.ttft_steps, 1);
+        assert_eq!(stats.decode_ms, 3_000);
+        assert_eq!(stats.decode_tokens, 60);
+    }
+
+    #[test]
     fn sibling_activation_swaps_the_single_open_dialog() {
         let mut open = ComposerStatsOpen::default();
         apply_stats_pill_gesture(&mut open, StatsPillGesture::Toggle(StatId::Activity));
@@ -811,70 +938,105 @@ mod tests {
     }
 
     #[test]
-    fn browser_rows_fallback_counts_settled_steps_and_tool_wall_time() {
-        use crate::browser::{
-            BrowserAssistantRow, BrowserAssistantTiming, BrowserToolCall, BrowserToolRow,
-            BrowserTranscriptRow,
+    fn conversation_fallback_counts_nested_tools_and_decode_inputs() {
+        use dsh_client_ui_conversation::units::u117a::records::{
+            AssistantTiming, ToolCallBlock as ConversationToolCallBlock, ToolPhase, ToolResult,
         };
 
-        fn assistant(status: &str, turn: u32, output_tokens: u64) -> BrowserTranscriptRow {
-            BrowserTranscriptRow::Assistant(BrowserAssistantRow {
-                key: format!("a-{turn}"),
-                anchor_seq: turn as f64,
-                time: 1.0,
-                turn,
+        let child = ConversationToolCallBlock {
+            call_id: "child".into(),
+            parent_call_id: Some("root".into()),
+            name: "child".into(),
+            turn: 1,
+            step: 1,
+            time: 3_100,
+            args_raw: "{}".into(),
+            phase: ToolPhase::Settled(ToolResult {
+                seq: 8,
+                time: 3_300,
+                content: Vec::new(),
+                is_error: false,
+                error: None,
+                meta: None,
+            }),
+            sub_calls: Vec::new(),
+        };
+        let root = ConversationToolCallBlock {
+            call_id: "root".into(),
+            parent_call_id: None,
+            name: "root".into(),
+            turn: 1,
+            step: 1,
+            time: 3_000,
+            args_raw: "{}".into(),
+            phase: ToolPhase::Settled(ToolResult {
+                seq: 9,
+                time: 4_500,
+                content: Vec::new(),
+                is_error: false,
+                error: None,
+                meta: None,
+            }),
+            sub_calls: vec![child],
+        };
+        let nodes = vec![
+            ConversationNode::Assistant {
+                seq: 2,
+                message_id: None,
+                time: 2_200,
+                turn: 1,
                 step: 1,
-                status: status.to_owned(),
                 blocks: Vec::new(),
-                usage: Some(serde_json::json!({"outputTokens": output_tokens})),
-                provider_metadata: None,
+                usage: Some(serde_json::json!({ "outputTokens": 30 })),
                 request_config: None,
-                timing: Some(BrowserAssistantTiming {
-                    step_start_time: Some(1_000.0),
-                    first_token_time: Some(1_800.0),
-                    completed_time: 4_800.0,
+                timing: Some(AssistantTiming {
+                    step_start_time: Some(1_000),
+                    first_token_time: Some(1_200),
+                    completed_time: 2_200,
                 }),
                 interrupted: false,
-            })
-        }
-        let rows = vec![
-            assistant("settled", 1, 60),
-            assistant("running", 1, 999),
-            BrowserTranscriptRow::Tool(BrowserToolRow {
-                key: "t".into(),
-                anchor_seq: 2.0,
-                call: BrowserToolCall {
-                    call_id: "c".into(),
-                    parent_call_id: None,
-                    name: "read".into(),
-                    turn: 1,
-                    step: 1,
-                    time: 100.0,
-                    phase: "settled".into(),
-                    args_raw: String::new(),
-                    result_seq: None,
-                    result_time: Some(350.0),
-                    result_content: Vec::new(),
-                    is_error: false,
-                    error: None,
-                    meta: None,
-                    sub_calls: Vec::new(),
-                },
-            }),
+            },
+            ConversationNode::Tool {
+                seq: 3,
+                block: root,
+            },
         ];
-        let stats = derive_stats_from_browser_rows(&rows);
-        assert_eq!(
-            stats,
-            WindowStats {
-                turns: 1,
-                steps: 1,
-                llm_ms: 3_800,
-                tool_ms: 250,
-                ttft_ms: 800,
-                ttft_steps: 1,
-                decode_ms: 3_000,
-                decode_tokens: 60,
-            }
+        let stats = derive_stats_from_conversation_nodes(&nodes);
+        assert_eq!(stats.turns, 1);
+        assert_eq!(stats.steps, 1);
+        assert_eq!(stats.llm_ms, 1_200);
+        assert_eq!(stats.tool_ms, 1_700);
+        assert_eq!(stats.ttft_ms, 200);
+        assert_eq!(stats.decode_ms, 1_000);
+        assert_eq!(stats.decode_tokens, 30);
+    }
+
+    #[test]
+    fn durable_session_stats_projection_wins_over_window_fallback() {
+        let projected = serde_json::json!({
+            "turns": 8,
+            "steps": 13,
+            "llmMs": 21_000,
+            "toolMs": 2_000,
+            "ttftMs": 3_000,
+            "ttftSteps": 6,
+            "decodeMs": 10_000,
+            "decodeTokens": 500
+        });
+        let usage = serde_json::json!({
+            "uncachedInputTokens": 10,
+            "outputTokens": 5,
+            "cacheReadTokens": 90,
+            "cacheWriteTokens": 0
+        });
+        let (activity, usage_model) = composer_stat_models(
+            Some(&projected),
+            Some(&usage),
+            WindowStats::default(),
+            PerformanceUsageMode::Detailed,
+            Locale::En,
         );
+        assert_eq!(activity.expect("activity").segments[0], "8 turns 13 steps");
+        assert_eq!(usage_model.expect("usage").segments[0], "105 tok");
     }
 }

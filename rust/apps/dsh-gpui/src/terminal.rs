@@ -20,8 +20,8 @@ use dsh_api_terminal_controller::units::u004c::model::{
 };
 use dsh_api_terminal_controller::units::u004c::storage::KeyValueStorage;
 use dsh_client_ui_sidebar_terminal::units::u168c::{
-    SandboxMode, TerminalIssue, TerminalPhase, TerminalProcessState, TerminalTheme,
-    TerminalViewState,
+    SandboxMode, TerminalIssue, TerminalPhase, TerminalProcessState, TerminalScrollFollow,
+    TerminalTheme, TerminalViewState,
 };
 
 /// Conservative Host-limit fallback used before environment discovery completes.
@@ -107,11 +107,39 @@ impl KeyValueStorage for FileKeyValueStorage {
     }
 }
 
-fn parser(cols: usize, rows: usize, scrollback: usize) -> vt100::Parser {
-    vt100::Parser::new(
+/// OSC observations needed by presentation but not applied to vt100's cell grid.
+/// Color programs use OSC 4/10-12/104/110-112; xterm observes the same commands
+/// without letting them replace product defaults.
+#[derive(Default)]
+struct TerminalCallbacks {
+    theme: TerminalTheme,
+}
+
+impl vt100::Callbacks for TerminalCallbacks {
+    fn unhandled_osc(&mut self, _: &mut vt100::Screen, params: &[&[u8]]) {
+        let Some((code, data)) = params.split_first() else {
+            return;
+        };
+        let Ok(code) = std::str::from_utf8(code).unwrap_or("").parse::<u16>() else {
+            return;
+        };
+        let data = data
+            .iter()
+            .map(|part| String::from_utf8_lossy(part).into_owned())
+            .collect::<Vec<_>>()
+            .join(";");
+        self.theme.osc(code, &data);
+    }
+}
+
+type EmulatorParser = vt100::Parser<TerminalCallbacks>;
+
+fn parser(cols: usize, rows: usize, scrollback: usize) -> EmulatorParser {
+    vt100::Parser::new_with_callbacks(
         NonZeroU16::new(rows.max(1) as u16).expect("terminal rows"),
         NonZeroU16::new(cols.max(2) as u16).expect("terminal cols"),
         scrollback,
+        TerminalCallbacks::default(),
     )
 }
 
@@ -157,7 +185,7 @@ fn capture_row(screen: &vt100::Screen, row: u16, cols: u16) -> TerminalRow {
 
 /// Capture exact physical rows across the bounded retained buffer, restoring
 /// the live viewport before returning.
-fn capture_styled_screen(parser: &mut vt100::Parser) -> TerminalStyledScreen {
+fn capture_styled_screen(parser: &mut EmulatorParser) -> TerminalStyledScreen {
     let (viewport_rows, cols) = parser.screen().size();
     let viewport_rows = viewport_rows.get();
     let cols = cols.get();
@@ -189,7 +217,7 @@ fn capture_styled_screen(parser: &mut vt100::Parser) -> TerminalStyledScreen {
     }
 }
 
-fn capture_encoded_screen(parser: &vt100::Parser) -> String {
+fn capture_encoded_screen(parser: &EmulatorParser) -> String {
     let mut encoded = String::new();
     let mut capture = vt100::capture::BasicFormattedCaptureState::new();
     let _ = parser.screen().write_contents_formatted_basic(
@@ -201,9 +229,10 @@ fn capture_encoded_screen(parser: &vt100::Parser) -> String {
 
 /// Per-occurrence emulator and mount ownership for one controller view.
 pub struct TerminalPresentation {
-    parser: vt100::Parser,
+    parser: EmulatorParser,
     acknowledged_revision: u64,
     resize_pending: Option<(usize, usize)>,
+    scroll_follow: TerminalScrollFollow,
     detach: Option<Box<dyn FnOnce()>>,
 }
 
@@ -213,6 +242,7 @@ impl Default for TerminalPresentation {
             parser: parser(80, 24, 0),
             acknowledged_revision: 0,
             resize_pending: None,
+            scroll_follow: TerminalScrollFollow::default(),
             detach: None,
         }
     }
@@ -293,6 +323,15 @@ impl TerminalPresentation {
         );
     }
 
+    /// Update bottom-follow state from the current fixed-height scroll viewport.
+    pub fn observe_scroll(&mut self, top: f32, bottom: f32) {
+        self.scroll_follow.observe(top, bottom);
+    }
+
+    pub fn follows_scroll_bottom(&self) -> bool {
+        self.scroll_follow.following
+    }
+
     /// Project the controller model and emulator into the platform-neutral
     /// sidebar view-state contract.
     pub fn view_state(&mut self, state: &HostViewState) -> TerminalViewState {
@@ -343,7 +382,7 @@ impl TerminalPresentation {
             screen_text: self.parser.screen().contents(),
             encoded_output: capture_encoded_screen(&self.parser),
             styled_screen: capture_styled_screen(&mut self.parser),
-            theme: TerminalTheme::default(),
+            theme: self.parser.callbacks().theme.clone(),
             render_revision: state.render.as_ref().map_or(0, |render| render.revision),
             acknowledged_revision: self.acknowledged_revision,
             cols: info.map_or(80, |info| info.cols.min(u16::MAX as usize) as u16),
@@ -353,10 +392,14 @@ impl TerminalPresentation {
         }
     }
 
-    pub fn cursor(&self) -> (u16, u16, bool) {
+    pub fn cursor(&self) -> (usize, usize, bool) {
         let screen = self.parser.screen();
         let (row, col) = screen.cursor_position();
-        (row, col, screen.hide_cursor())
+        (
+            screen.scrollback_len() + usize::from(row),
+            usize::from(col),
+            screen.hide_cursor(),
+        )
     }
 }
 
@@ -444,5 +487,140 @@ mod tests {
         storage.remove("dsh.terminal.shell").unwrap();
         assert_eq!(storage.get("dsh.terminal.shell"), None);
         let _ = std::fs::remove_dir_all(directory);
+    }
+
+    fn test_parser(rows: u16, cols: u16, scrollback: usize) -> EmulatorParser {
+        vt100::Parser::new_with_callbacks(
+            NonZeroU16::new(rows).expect("rows"),
+            NonZeroU16::new(cols).expect("cols"),
+            scrollback,
+            TerminalCallbacks::default(),
+        )
+    }
+
+    #[test]
+    fn styled_capture_preserves_sgr_colors_encoded_output_and_scrollback() {
+        let mut parser = test_parser(5, 40, 20);
+        parser.process(b"\x1b[31mred\x1b[0m plain\r\n");
+        for line in 1..=12 {
+            parser.process(format!("line{line}\r\n").as_bytes());
+        }
+        let styled = capture_styled_screen(&mut parser);
+        assert!(styled.scrollback_len > 0);
+        assert!(styled.rows.len() > 5);
+        let red = styled
+            .rows
+            .iter()
+            .flat_map(|row| &row.cells)
+            .find(|cell| cell.text.contains('r'))
+            .expect("red cell");
+        assert_eq!(
+            red.style.foreground,
+            TerminalCellColor::Indexed { index: 1 }
+        );
+        assert_eq!(styled.cursor_row, styled.scrollback_len + 4);
+        let encoded = capture_encoded_screen(&parser);
+        assert!(encoded.contains("\x1b[31m"));
+        assert!(encoded.contains("line1"));
+        assert!(encoded.contains("line12"));
+    }
+
+    #[test]
+    fn osc_palette_sequences_update_the_terminal_theme() {
+        let mut parser = test_parser(5, 40, 20);
+        parser.process(b"\x1b]4;1;rgb:f/0/0\x07");
+        assert_eq!(
+            parser.callbacks().theme.indexed.get(&1).map(String::as_str),
+            Some("#ff0000")
+        );
+    }
+
+    #[test]
+    fn oracle_derived_rendering_fixtures_match_styled_capture() {
+        #[derive(serde::Deserialize)]
+        struct FixtureExpect {
+            scrollback: Option<bool>,
+            #[serde(rename = "encodedContains")]
+            encoded_contains: Option<Vec<String>>,
+            #[serde(rename = "firstCellText")]
+            first_cell_text: Option<String>,
+            #[serde(rename = "firstCellIndexedForeground")]
+            first_cell_indexed_foreground: Option<u8>,
+            #[serde(rename = "firstCellInverse")]
+            first_cell_inverse: Option<bool>,
+            #[serde(rename = "themeIndexed1")]
+            theme_indexed_1: Option<String>,
+        }
+        #[derive(serde::Deserialize)]
+        struct FixtureCase {
+            name: String,
+            rows: u16,
+            cols: u16,
+            scrollback: usize,
+            input: String,
+            expect: FixtureExpect,
+        }
+        #[derive(serde::Deserialize)]
+        struct Fixtures {
+            cases: Vec<FixtureCase>,
+        }
+        let fixtures: Fixtures =
+            serde_json::from_str(include_str!("terminal_rendering_fixtures.json"))
+                .expect("terminal rendering fixtures parse");
+        assert_eq!(fixtures.cases.len(), 3);
+        for case in fixtures.cases {
+            let mut parser = test_parser(case.rows, case.cols, case.scrollback);
+            parser.process(case.input.as_bytes());
+            let styled = capture_styled_screen(&mut parser);
+            let encoded = capture_encoded_screen(&parser);
+            if case.expect.scrollback.unwrap_or(false) {
+                assert!(styled.scrollback_len > 0, "{}", case.name);
+                assert!(styled.rows.len() > usize::from(case.rows), "{}", case.name);
+            }
+            for expected in case.expect.encoded_contains.unwrap_or_default() {
+                assert!(
+                    encoded.contains(&expected),
+                    "{} missing {expected:?}",
+                    case.name
+                );
+            }
+            if let Some(text) = case.expect.first_cell_text {
+                assert_eq!(styled.rows[0].cells[0].text, text, "{}", case.name);
+            }
+            if let Some(index) = case.expect.first_cell_indexed_foreground {
+                assert_eq!(
+                    styled.rows[0].cells[0].style.foreground,
+                    TerminalCellColor::Indexed { index },
+                    "{}",
+                    case.name
+                );
+            }
+            if let Some(inverse) = case.expect.first_cell_inverse {
+                assert_eq!(
+                    styled.rows[0].cells[0].style.inverse, inverse,
+                    "{}",
+                    case.name
+                );
+            }
+            if let Some(color) = case.expect.theme_indexed_1 {
+                assert_eq!(
+                    parser.callbacks().theme.indexed.get(&1).map(String::as_str),
+                    Some(color.as_str()),
+                    "{}",
+                    case.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn scrollback_capacity_bounds_retained_rows_under_output_growth() {
+        let mut parser = test_parser(5, 40, 20);
+        for line in 0..1_000 {
+            parser.process(format!("line{line}\r\n").as_bytes());
+        }
+        let styled = capture_styled_screen(&mut parser);
+        assert_eq!(styled.scrollback_len, 20);
+        assert_eq!(styled.rows.len(), 25);
     }
 }

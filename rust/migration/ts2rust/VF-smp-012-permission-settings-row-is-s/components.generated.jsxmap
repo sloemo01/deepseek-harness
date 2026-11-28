@@ -1,0 +1,478 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "fragment",
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.row}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.row}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.row",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.rowText}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.rowText}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.rowText",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{css.title}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.title}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.title",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('title')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{css.desc}",
+                      "role": "{state.error === null ? undefined : 'alert'}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.desc}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.desc",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "{state.error === null ? undefined : 'alert'}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ConditionalExpression",
+                          "text": "state.error === null ? undefined : 'alert'",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "Identifier",
+                        "text": "description",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "Menu",
+                "props": {
+                  "open": "{open}",
+                  "onClose": "{() => { setOpen(false) }}",
+                  "items": "{state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}",
+                  "selectedId": "{state.currentValue}",
+                  "onSelect": "{(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}",
+                  "align": "\"end\"",
+                  "portal": "true",
+                  "anchor": "{(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "open",
+                    "text": "{open}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "open",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClose",
+                    "text": "{() => { setOpen(false) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { setOpen(false) }",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "items",
+                    "text": "{state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "state.options.map(option => ({ id: option.id, label: optionLabel(option) }))",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "selectedId",
+                    "text": "{state.currentValue}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "state.currentValue",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onSelect",
+                    "text": "{(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "align",
+                    "text": "\"end\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "portal",
+                    "text": "true",
+                    "valueKind": "true",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "anchor",
+                    "text": "{(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ParenthesizedExpression",
+                      "text": "(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.selector}",
+                            "aria-haspopup": "\"menu\"",
+                            "aria-expanded": "{open}",
+                            "disabled": "{busy || !state.writable || state.options.length === 0}",
+                            "onClick": "{() => { setOpen(value => !value) }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "type",
+                              "text": "\"button\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.selector}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.selector",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-haspopup",
+                              "text": "\"menu\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-expanded",
+                              "text": "{open}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "open",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "disabled",
+                              "text": "{busy || !state.writable || state.options.length === 0}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "BinaryExpression",
+                                "text": "busy || !state.writable || state.options.length === 0",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{() => { setOpen(value => !value) }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "() => { setOpen(value => !value) }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "label",
+                              "jsx": []
+                            },
+                            {
+                              "type": "element",
+                              "tag": "IconChevronDownOutlineRegular",
+                              "props": {
+                                "className": "{css.chevron}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.chevron}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.chevron",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "RiskConfirmation",
+            "props": {
+              "open": "{confirmingFullAccess}",
+              "title": "{t('confirm.title')}",
+              "description": "{t('confirm.description')}",
+              "acknowledgeLabel": "{t('confirm.acknowledge')}",
+              "cancelLabel": "{t('confirm.cancel')}",
+              "closeLabel": "{t('close')}",
+              "confirmLabel": "{t('confirm.enable')}",
+              "acknowledged": "{acknowledged}",
+              "disabled": "{!state.writable || state.status === 'saving'}",
+              "onAcknowledgedChange": "{setAcknowledged}",
+              "onCancel": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}",
+              "onConfirm": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "open",
+                "text": "{confirmingFullAccess}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "confirmingFullAccess",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "title",
+                "text": "{t('confirm.title')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('confirm.title')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "description",
+                "text": "{t('confirm.description')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('confirm.description')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "acknowledgeLabel",
+                "text": "{t('confirm.acknowledge')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('confirm.acknowledge')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "cancelLabel",
+                "text": "{t('confirm.cancel')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('confirm.cancel')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "closeLabel",
+                "text": "{t('close')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('close')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "confirmLabel",
+                "text": "{t('confirm.enable')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('confirm.enable')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "acknowledged",
+                "text": "{acknowledged}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "acknowledged",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "disabled",
+                "text": "{!state.writable || state.status === 'saving'}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "!state.writable || state.status === 'saving'",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onAcknowledgedChange",
+                "text": "{setAcknowledged}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "setAcknowledged",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onCancel",
+                "text": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onConfirm",
+                "text": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ]
+}

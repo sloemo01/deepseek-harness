@@ -1,0 +1,52 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/locale/src/client/LanguageRow.tsx",
+      "lines": 68,
+      "bytes": 2370,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/AppearanceRow.tsx",
+      "lines": 64,
+      "bytes": 2582,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+      "lines": 58,
+      "bytes": 2435,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/FontSizeRow.tsx",
+      "lines": 100,
+      "bytes": 3862,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "LanguageRowInjected",
+    "AppearanceRowInjected",
+    "FontSettingsInjected",
+    "FontSizeRowInjected",
+    "FontSizeRowExpander"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "LanguageRowComponentProps",
+    "AppearanceRowComponentProps",
+    "FontSettingsGroupProps",
+    "FontSizeRowComponentProps"
+  ],
+  "classes": [],
+  "functions": [
+    "LanguageRow",
+    "AppearanceRow",
+    "FontSettingsGroup",
+    "FontSizeRow"
+  ],
+  "jsxRoots": 6,
+  "typeConversionNotes": 14
+}

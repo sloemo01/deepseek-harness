@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-smp-008-language-appearance-and-font",
+  "file_count": 4,
+  "files": [
+    "packages/client/locale/src/client/LanguageRow.tsx",
+    "packages/client/ui-theme/src/client/AppearanceRow.tsx",
+    "packages/client/ui-theme/src/client/FontSettingsGroup.tsx",
+    "packages/client/ui-theme/src/client/FontSizeRow.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

@@ -5,29 +5,34 @@
 //! assistant prose), retry/max-token notices, and turn errors.
 
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use dsh_client_ui_conversation::units::u117a::assembler::ConversationSnapshot;
+use dsh_client_ui_conversation::units::u117a::records::{
+    AssistantBlock, CompactionProgress, ConversationNode, ToolCallBlock, content_text,
+};
+use dsh_ui_prelude::gpui::prelude::*;
+use dsh_ui_prelude::gpui::{App, Window};
+use dsh_ui_prelude::locale::Catalog;
+use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
 
 use crate::browser::{
     BrowserAssistantBlock, BrowserSurfaceRow, BrowserToolCall, BrowserTranscriptRow,
     BrowserTranscriptSnapshot,
 };
-use dsh_client_ui_conversation::units::u117a::records::{
-    AssistantBlock, ConversationNode, ToolCallBlock, content_text,
-};
-use std::rc::Rc;
 
-use dsh_ui_prelude::gpui::prelude::*;
-use dsh_ui_prelude::gpui::{App, Window};
-use dsh_ui_prelude::{ActiveTheme, Locale, div, gpui, px};
-
-use super::format::format_tokens;
+use super::compaction_preview::{CompactionInteractionState, render_compaction_item};
+use super::format::RunDurationPart;
 use super::l10n::t;
+use super::locale::t as locale_t;
 use super::model::{
     AssistantBlock as ChatAssistantBlock, AssistantChatData, AssistantMessageNode, TurnTailChatData,
 };
 use super::process::{process_title, running_title, summarize};
+use crate::units::u115a::model::CompactionSummaryNode;
+use crate::units::u116b::controls::RowCallback;
 use crate::units::u116b::turn_tail::{TurnTailViewModel, render_turn_tail_node};
+use crate::units::u126a::running::render_running_status;
 
 /// Shell-owned interaction state for one rendered turn-tail footer row. The
 /// pure renderer stays platform-neutral while the shell supplies clipboard,
@@ -74,6 +79,22 @@ pub enum Row {
         is_error: bool,
         metadata: Option<String>,
     },
+    Compaction {
+        seq: u64,
+        summary_event_seq: Option<u64>,
+        shadowed_item_count: Option<u64>,
+        shadowed_token_count: Option<u64>,
+        progress: Option<CompactionProgress>,
+        manual: bool,
+        fallback_summary: Option<String>,
+    },
+    Command {
+        seq: u64,
+        title: String,
+        summary: String,
+        state: String,
+        body: Option<String>,
+    },
     Notice {
         seq: u64,
         text: String,
@@ -81,6 +102,18 @@ pub enum Row {
     Error {
         seq: u64,
         text: String,
+    },
+    /// Live or held running-turn tail indicator.
+    RunningStatus {
+        start_time_ms: Option<i64>,
+        now_ms: i64,
+        holding: bool,
+    },
+    /// Terminal fixed-duration/status control replacing the running Turn row.
+    TurnStatus {
+        seq: u64,
+        label: String,
+        duration: Vec<RunDurationPart>,
     },
     /// Completed-turn footer projected by the turn-tail accounting bridge.
     TurnTail {
@@ -98,9 +131,13 @@ impl Row {
             | Self::Reasoning { seq, .. }
             | Self::Process { seq, .. }
             | Self::Tool { seq, .. }
+            | Self::Compaction { seq, .. }
+            | Self::Command { seq, .. }
             | Self::Notice { seq, .. }
             | Self::Error { seq, .. }
+            | Self::TurnStatus { seq, .. }
             | Self::TurnTail { seq, .. } => *seq,
+            Self::RunningStatus { .. } => u64::MAX,
         }
     }
 }
@@ -220,6 +257,77 @@ pub fn rows(snapshot: &ConversationSnapshot, lang: &str) -> Vec<Row> {
                         text: content_text(content),
                         attachments: Vec::new(),
                     }),
+                    ConversationNode::Compaction {
+                        summary_event_seq,
+                        shadowed_item_count,
+                        shadowed_token_count,
+                        progress,
+                        ..
+                    } => out.push(Row::Compaction {
+                        seq,
+                        summary_event_seq: *summary_event_seq,
+                        shadowed_item_count: *shadowed_item_count,
+                        shadowed_token_count: *shadowed_token_count,
+                        progress: progress.clone(),
+                        manual: false,
+                        fallback_summary: None,
+                    }),
+                    ConversationNode::Command {
+                        command_id: _,
+                        name,
+                        outcome,
+                        compaction,
+                        ..
+                    } => {
+                        if let Some(compaction) = compaction {
+                            out.push(Row::Compaction {
+                                seq,
+                                summary_event_seq: compaction.summary_event_seq,
+                                shadowed_item_count: compaction.shadowed_item_count,
+                                shadowed_token_count: compaction.shadowed_token_count,
+                                progress: None,
+                                manual: true,
+                                fallback_summary: outcome
+                                    .as_ref()
+                                    .and_then(|outcome| outcome.text.clone()),
+                            });
+                        } else {
+                            let running = name.as_deref() == Some("compact");
+                            let summary = match outcome {
+                                None => {
+                                    if running {
+                                        t(lang, "message.compaction.running", &[])
+                                    } else {
+                                        t(lang, "command.running", &[])
+                                    }
+                                }
+                                Some(outcome) => outcome.text.clone().unwrap_or_else(|| {
+                                    if outcome.success {
+                                        t(lang, "command.done", &[])
+                                    } else {
+                                        t(lang, "command.failed", &[])
+                                    }
+                                }),
+                            };
+                            let body = outcome
+                                .as_ref()
+                                .and_then(|outcome| outcome.text.clone())
+                                .filter(|text| text.contains('\n'));
+                            out.push(Row::Command {
+                                seq,
+                                title: name
+                                    .clone()
+                                    .unwrap_or_else(|| t(lang, "command.title", &[])),
+                                summary,
+                                state: match outcome {
+                                    None => "running".into(),
+                                    Some(outcome) if outcome.success => "ok".into(),
+                                    Some(_) => "error".into(),
+                                },
+                                body,
+                            });
+                        }
+                    }
                     ConversationNode::TurnMaxTokens { .. } => out.push(Row::Notice {
                         seq,
                         text: t(lang, "message.maxTokens", &[]),
@@ -353,6 +461,24 @@ fn surface_display_text(row: &BrowserSurfaceRow) -> String {
     }
 }
 
+fn json_u64(value: Option<&serde_json::Value>) -> Option<u64> {
+    value.and_then(serde_json::Value::as_u64)
+}
+
+fn compaction_progress(value: Option<&serde_json::Value>) -> Option<CompactionProgress> {
+    match value?.get("status").and_then(serde_json::Value::as_str) {
+        Some("running") => Some(CompactionProgress::Running),
+        Some("interrupted") => Some(CompactionProgress::Interrupted),
+        Some("ended") => Some(CompactionProgress::Ended {
+            error: value?
+                .get("error")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned),
+        }),
+        _ => None,
+    }
+}
+
 /// Project the lossless browser transcript into native display rows. Unlike
 /// [`rows`], this path does not collapse tool calls into process summaries and
 /// carries attachment/request/provider/tool metadata through to the renderer.
@@ -391,6 +517,13 @@ fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang:
             }
         }
         BrowserTranscriptRow::Tool(row) => push_browser_tool(out, &row.call, 0),
+        BrowserTranscriptRow::Turn(row) => out(Row::Notice {
+            seq: browser_seq(row.anchor_seq),
+            text: format!(
+                "Turn {} · {} · {} tools · {} messages",
+                row.turn, row.status, row.tool_call_count, row.message_count
+            ),
+        }),
         BrowserTranscriptRow::Surface(row) => {
             let seq = browser_seq(row.seq);
             match row.kind.as_str() {
@@ -412,6 +545,95 @@ fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang:
                         })
                         .collect(),
                 }),
+                "compaction" => out(Row::Compaction {
+                    seq,
+                    summary_event_seq: row
+                        .data
+                        .as_ref()
+                        .and_then(|data| json_u64(data.get("summaryEventSeq"))),
+                    shadowed_item_count: row
+                        .data
+                        .as_ref()
+                        .and_then(|data| json_u64(data.get("shadowedItemCount"))),
+                    shadowed_token_count: row
+                        .data
+                        .as_ref()
+                        .and_then(|data| json_u64(data.get("shadowedTokenCount"))),
+                    progress: compaction_progress(
+                        row.data.as_ref().and_then(|data| data.get("progress")),
+                    ),
+                    manual: false,
+                    fallback_summary: None,
+                }),
+                "manual-compaction" | "command" => {
+                    let data = row.data.as_ref();
+                    let compaction = data.and_then(|data| data.get("compaction"));
+                    if row.kind == "manual-compaction"
+                        && compaction.is_some_and(|value| !value.is_null())
+                    {
+                        let outcome_text = data
+                            .and_then(|data| data.get("outcome"))
+                            .and_then(|outcome| outcome.get("text"))
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned);
+                        out(Row::Compaction {
+                            seq,
+                            summary_event_seq: compaction
+                                .and_then(|data| json_u64(data.get("summaryEventSeq"))),
+                            shadowed_item_count: compaction
+                                .and_then(|data| json_u64(data.get("shadowedItemCount"))),
+                            shadowed_token_count: compaction
+                                .and_then(|data| json_u64(data.get("shadowedTokenCount"))),
+                            progress: None,
+                            manual: true,
+                            fallback_summary: outcome_text,
+                        });
+                    } else {
+                        let name = data
+                            .and_then(|data| data.get("name"))
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned);
+                        let outcome = data.and_then(|data| data.get("outcome"));
+                        let outcome_present = outcome.is_some_and(|value| !value.is_null());
+                        let success = outcome
+                            .and_then(|outcome| outcome.get("success"))
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false);
+                        let text = outcome
+                            .and_then(|outcome| outcome.get("text"))
+                            .and_then(serde_json::Value::as_str)
+                            .map(str::to_owned);
+                        let compact = name.as_deref() == Some("compact");
+                        let summary = if !outcome_present {
+                            if compact {
+                                t(lang, "message.compaction.running", &[])
+                            } else {
+                                t(lang, "command.running", &[])
+                            }
+                        } else {
+                            text.clone().unwrap_or_else(|| {
+                                if success {
+                                    t(lang, "command.done", &[])
+                                } else {
+                                    t(lang, "command.failed", &[])
+                                }
+                            })
+                        };
+                        out(Row::Command {
+                            seq,
+                            title: name.unwrap_or_else(|| t(lang, "command.title", &[])),
+                            summary,
+                            state: if !outcome_present {
+                                "running".into()
+                            } else if success {
+                                "ok".into()
+                            } else {
+                                "error".into()
+                            },
+                            body: text.filter(|text| text.contains('\n')),
+                        });
+                    }
+                }
                 "turn-error" => out(Row::Error {
                     seq,
                     text: surface_display_text(row),
@@ -424,27 +646,6 @@ fn push_browser_row(out: &mut impl FnMut(Row), row: &BrowserTranscriptRow, lang:
                     seq,
                     text: t(lang, "message.retry.started", &[]),
                 }),
-                "compaction" => {
-                    let counts = row.data.as_ref().and_then(|data| {
-                        let items = data.get("shadowedItemCount")?.as_u64()?;
-                        let tokens = data.get("shadowedTokenCount")?.as_u64()?;
-                        Some((items, tokens))
-                    });
-                    let text = counts.map_or_else(
-                        || t(lang, "message.compaction.landed", &[]),
-                        |(items, tokens)| {
-                            let items_text = items.to_string();
-                            let tokens_text =
-                                format_tokens(tokens, Locale::from_tag(lang).unwrap_or_default());
-                            t(
-                                lang,
-                                "message.compaction.completed",
-                                &[("items", &items_text), ("tokens", &tokens_text)],
-                            )
-                        },
-                    );
-                    out(Row::Notice { seq, text });
-                }
                 _ => out(Row::Notice {
                     seq,
                     text: surface_display_text(row),
@@ -534,6 +735,30 @@ pub fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
         Row::Reasoning { text, .. } | Row::Notice { text, .. } | Row::Error { text, .. } => {
             clip_budget(text, field_budget);
         }
+        Row::Command {
+            title,
+            summary,
+            body,
+            ..
+        } => {
+            clip_budget(title, field_budget);
+            clip_budget(summary, field_budget);
+            if let Some(body) = body {
+                clip_budget(body, field_budget);
+            }
+        }
+        Row::Compaction {
+            progress,
+            fallback_summary,
+            ..
+        } => {
+            if let Some(CompactionProgress::Ended { error: Some(error) }) = progress {
+                clip_budget(error, field_budget);
+            }
+            if let Some(fallback_summary) = fallback_summary {
+                clip_budget(fallback_summary, field_budget);
+            }
+        }
         Row::TurnTail { data, .. } => {
             let data = data.as_mut();
             if let Some(closing) = data.closing.as_mut() {
@@ -545,7 +770,7 @@ pub fn enforce_row_budget(row: &mut Row, max_item_bytes: usize) {
                 }
             }
         }
-        Row::Process { .. } => {}
+        Row::Process { .. } | Row::RunningStatus { .. } | Row::TurnStatus { .. } => {}
     }
 }
 
@@ -653,6 +878,27 @@ pub fn row_resident_bytes(row: &Row) -> usize {
             metadata,
             ..
         } => args_raw.len() + result_text.len() + metadata.as_ref().map_or(0, String::len),
+        Row::Compaction {
+            progress,
+            fallback_summary,
+            ..
+        } => {
+            fallback_summary.as_ref().map_or(0, String::len)
+                + match progress {
+                    Some(CompactionProgress::Ended { error: Some(error) }) => error.len(),
+                    _ => 0,
+                }
+        }
+        Row::Command {
+            title,
+            summary,
+            body,
+            ..
+        } => title.len() + summary.len() + body.as_ref().map_or(0, String::len),
+        Row::RunningStatus { .. } => 0,
+        Row::TurnStatus {
+            label, duration, ..
+        } => label.len() + duration.iter().map(|part| part.text.len()).sum::<usize>(),
         Row::TurnTail { data, .. } => turn_tail_resident_bytes(data),
     };
     std::mem::size_of::<Row>() + text_bytes
@@ -675,6 +921,166 @@ pub fn browser_rows_within(
         enforce_row_budget(row, max_item_bytes);
     }
     rows
+}
+
+/// Shell-owned interaction binding for one compaction marker. The callback is
+/// asynchronous in the shell; the row itself only starts the gesture and renders
+/// the current epoch state.
+#[derive(Clone)]
+pub struct CompactionRowBinding {
+    pub available: bool,
+    pub interaction: CompactionInteractionState,
+    pub open: RowCallback,
+}
+
+fn render_locale(cx: &App) -> Locale {
+    cx.try_global::<Catalog>()
+        .map_or_else(Locale::detect, |catalog| catalog.locale())
+}
+
+fn render_command_status_row(
+    title: &str,
+    summary: &str,
+    state: &str,
+    body: Option<&str>,
+    cx: &App,
+) -> gpui::AnyElement {
+    let c = cx.theme().palette;
+    let color = match state {
+        "error" => c.alias_state_error_primary,
+        "ok" => c.alias_state_success_primary,
+        _ => c.alias_label_tertiary,
+    };
+    let mut card = div().flex().flex_col().py(px(2.0)).child(
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .h(px(24.0))
+            .rounded(px(6.0))
+            .text_size(px(13.0))
+            .child(div().flex_none().child(title.to_owned()))
+            .child(
+                div()
+                    .flex_none()
+                    .size(px(2.0))
+                    .mx(px(8.0))
+                    .rounded(px(1.0))
+                    .bg(c.alias_label_caption),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_color(color)
+                    .child(summary.to_owned()),
+            ),
+    );
+    if let Some(body) = body {
+        card = card.child(
+            div()
+                .mt(px(4.0))
+                .pl(px(24.0))
+                .text_size(px(12.0))
+                .text_color(c.alias_label_secondary)
+                .child(body.to_owned()),
+        );
+    }
+    card.into_any_element()
+}
+
+/// Render a projected automatic compaction row. Landed checkpoints are the only
+/// rows that can open a summary; progress rows deliberately have no action.
+pub fn render_compaction_row(
+    row: &Row,
+    binding: Option<&CompactionRowBinding>,
+    cx: &App,
+) -> gpui::AnyElement {
+    let Row::Compaction {
+        seq,
+        summary_event_seq,
+        shadowed_item_count,
+        shadowed_token_count,
+        progress,
+        manual,
+        fallback_summary,
+    } = row
+    else {
+        unreachable!("render_compaction_row requires Row::Compaction")
+    };
+    let locale = render_locale(cx);
+    let node = CompactionSummaryNode {
+        seq: *seq,
+        time: 0,
+        summary_event_seq: *summary_event_seq,
+        shadowed_item_count: *shadowed_item_count,
+        shadowed_token_count: *shadowed_token_count,
+    };
+    if let Some(progress) = progress.as_ref() {
+        let title = locale_t(locale, "message.compaction.commandTitle");
+        let (summary, state, body) = match progress {
+            CompactionProgress::Running => (
+                locale_t(locale, "message.compaction.running"),
+                "running",
+                None,
+            ),
+            CompactionProgress::Interrupted => {
+                (locale_t(locale, "message.taskStopped"), "error", None)
+            }
+            CompactionProgress::Ended { error } => {
+                let summary = error
+                    .clone()
+                    .unwrap_or_else(|| locale_t(locale, "command.done"));
+                let body = error.as_deref().filter(|error| error.contains('\n'));
+                let state = if error.is_some() { "error" } else { "ok" };
+                (summary, state, body)
+            }
+        };
+        return render_command_status_row(&title, &summary, state, body, cx);
+    }
+    let title = manual.then(|| locale_t(locale, "message.compaction.commandTitle"));
+    let identity = format!("{}:{:?}", node.seq, node.summary_event_seq);
+    let default_interaction = CompactionInteractionState::new(identity);
+    let interaction = binding.map_or(&default_interaction, |binding| &binding.interaction);
+    let noop: RowCallback = Rc::new(|_, _| {});
+    let open = binding.map_or(&noop, |binding| &binding.open);
+    render_compaction_item(
+        &node,
+        title.as_deref(),
+        fallback_summary.as_deref(),
+        binding.is_some_and(|binding| binding.available),
+        interaction,
+        open.clone(),
+        locale,
+        cx,
+    )
+}
+
+/// Render one row with shell bindings for both compaction preview and the
+/// interactive turn-tail footer.
+pub fn render_row_with_interactions(
+    row: &Row,
+    compaction: Option<&CompactionRowBinding>,
+    turn_tail: Option<&TurnTailInteraction>,
+    cx: &App,
+) -> gpui::AnyElement {
+    if let Row::Compaction { .. } = row {
+        return render_compaction_row(row, compaction, cx);
+    }
+    render_row(row, turn_tail, cx)
+}
+
+/// Render one row with an optional shell compaction opener. [`render_row`]
+/// remains the adapter for rows without compaction preview state.
+pub fn render_row_with_compaction(
+    row: &Row,
+    binding: Option<&CompactionRowBinding>,
+    cx: &App,
+) -> gpui::AnyElement {
+    render_row_with_interactions(row, binding, None, cx)
 }
 
 /// Project only the tail that fits the shell residency budget.
@@ -840,11 +1246,56 @@ pub fn render_row(
                 .child(lines.join("\n"))
                 .into_any_element()
         }
+        Row::Command {
+            title,
+            summary,
+            state,
+            body,
+            ..
+        } => render_command_status_row(title, summary, state, body.as_deref(), cx),
+        Row::Compaction { .. } => render_compaction_row(row, None, cx),
         Row::Notice { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_label_secondary)
             .child(text.clone())
             .into_any_element(),
+        Row::RunningStatus {
+            start_time_ms,
+            now_ms,
+            holding,
+        } => render_running_status(*start_time_ms, *now_ms, *holding, render_locale(cx), cx),
+        Row::TurnStatus {
+            label, duration, ..
+        } => {
+            let mut content = div()
+                .flex()
+                .flex_row()
+                .min_w_0()
+                .overflow_hidden()
+                .whitespace_nowrap()
+                .text_ellipsis()
+                .child(label.clone());
+            for part in duration {
+                let fragment = div().child(part.text.clone());
+                content = content.child(if part.numeric {
+                    fragment
+                        .font_family("ui-monospace, SFMono-Regular, Menlo, Consolas, monospace")
+                        .into_any_element()
+                } else {
+                    fragment.into_any_element()
+                });
+            }
+            div()
+                .h(px(33.))
+                .pb(px(8.))
+                .border_b(px(0.5))
+                .border_color(c.alias_border_l2)
+                .text_size(px(13.))
+                .line_height(px(24.))
+                .text_color(c.alias_label_tertiary)
+                .child(content)
+                .into_any_element()
+        }
         Row::Error { text, .. } => div()
             .text_size(px(13.))
             .text_color(c.alias_state_warn_primary)
@@ -1026,6 +1477,101 @@ mod tests {
         let mut only_tail = vec![merged[1].clone()];
         retain_rows_tail_within(&mut only_tail, 2, tail_bytes - 1);
         assert!(only_tail.is_empty());
+    }
+
+    #[test]
+    fn automatic_compaction_projects_checkpoint_counts_and_progress() {
+        let mut checkpoint = ev(
+            4,
+            "user/message",
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        let assembled = ConversationAssembler::load([
+            ev(1, "compaction/start", json!({"compactionId":"c1","turn":1})),
+            ev(
+                2,
+                "compaction/summary",
+                json!({"compactionId":"c1","shadowedSeqs":[1,2],"shadowedTokenCount":42}),
+            ),
+            checkpoint,
+        ]);
+        let projected = rows(&assembled.snapshot(), "en");
+        assert!(matches!(
+            projected.as_slice(),
+            [Row::Compaction {
+                seq: 4,
+                summary_event_seq: Some(2),
+                shadowed_item_count: Some(2),
+                shadowed_token_count: Some(42),
+                progress: None,
+                manual: false,
+                ..
+            }]
+        ));
+
+        let running = ConversationAssembler::load([ev(
+            1,
+            "compaction/start",
+            json!({"compactionId":"running","turn":1}),
+        )]);
+        assert!(matches!(
+            rows(&running.snapshot(), "en").as_slice(),
+            [Row::Compaction {
+                progress: Some(CompactionProgress::Running),
+                ..
+            }]
+        ));
+    }
+
+    #[test]
+    fn manual_compaction_projects_command_then_checkpoint_marker() {
+        let running = ConversationAssembler::load([ev(
+            1,
+            "command/run",
+            json!({"commandId":"cmd","name":"compact"}),
+        )]);
+        assert!(matches!(
+            rows(&running.snapshot(), "en").as_slice(),
+            [Row::Command { state, .. }] if state.as_str() == "running"
+        ));
+
+        let mut checkpoint = ev(
+            4,
+            "user/message",
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1","sourceCommandId":"cmd"}}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        let landed = ConversationAssembler::load([
+            ev(
+                1,
+                "command/run",
+                json!({"commandId":"cmd","name":"compact"}),
+            ),
+            ev(
+                2,
+                "compaction/summary",
+                json!({"sourceCommandId":"cmd","compactionId":"c1","shadowedSeqs":[1],"shadowedTokenCount":9}),
+            ),
+            checkpoint,
+            ev(
+                5,
+                "command/done",
+                json!({"commandId":"cmd","kind":"success","text":"compressed","sourceEventSeq":4}),
+            ),
+        ]);
+        assert!(matches!(
+            rows(&landed.snapshot(), "en").as_slice(),
+            [Row::Compaction {
+                seq: 4,
+                summary_event_seq: Some(2),
+                shadowed_item_count: Some(1),
+                shadowed_token_count: Some(9),
+                manual: true,
+                fallback_summary: Some(fallback),
+                ..
+            }] if fallback.as_str() == "compressed"
+        ));
     }
 
     #[test]

@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "X06-workspace-file-memory-e2e",
+  "file_count": 5,
+  "files": [
+    "packages/api/workspace-controller/src/client/index.ts",
+    "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+    "packages/client/ui-workspace/src/client/index.ts",
+    "packages/client/ui-workspace/src/client/navigation.ts",
+    "packages/client/ui-workspace/src/client/tree.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

@@ -1,0 +1,232 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "packages/client/ui-settings-general",
+      "testFileCount": 11,
+      "testFiles": [
+        {
+          "path": "packages/client/ui-settings-general/tests/apply.client.spec.ts",
+          "lines": 409,
+          "bytes": 20582,
+          "sha256": "c55163d18088150614943e61444ee637f7bac840eb5f8127e4ac87db4bf58b68",
+          "testNames": [
+            "asks about another Host release in the shell overlay and stops asking once dismissed",
+            "declares the services it uses",
+            "fills the five seats of the shell it declares, with the locale-following General label",
+            "keeps Host preferences off-loopback and withholds only the native document action",
+            "re-registers after a Loader rebuild of the declaring chain (stale disposers must not block)",
+            "reads availability from the shared mirror and follows its reconnect refresh",
+            "registers the zh/en settings dictionaries and frees the seats when its row unloads",
+            "removes every seat and the item declaration when its row unloads",
+            "removes the Desktop channel row and shell subscription when its plugin unloads",
+            "reports a Coding Tools toggle only when a known value changes to the requested one",
+            "the nav label thunk follows the active locale without re-registration",
+            "ui-settings-general apply",
+            "updates remote locale consumers after Host commits and reconnects"
+          ],
+          "expectCount": 86
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/components.client.spec.tsx",
+          "lines": 436,
+          "bytes": 22734,
+          "sha256": "3a1b9ac09dfd0e897d2ef3ee56fd1c577db2cbfa4b4b976bf7c09e540252b674",
+          "testNames": [
+            "Desktop collapsed update badge",
+            "GeneralSection",
+            "HeaderContent and CloseLabel render their translated text",
+            "Host release change confirmation",
+            "SettingsDocumentAction",
+            "TriggerContent drops the label in the rail state",
+            "TriggerContent renders the icon with the label in the wide column",
+            "appears only for a file-backed provider and requests its Host-owned document",
+            "chrome content",
+            "current version",
+            "dismisses a successful channel toast after its display lifetime",
+            "does not describe a saved selection that failed to apply as unsaved",
+            "keeps the action available and reports a native-open failure",
+            "keeps the failure toast after Settings unmounts and rolls back the remounted selector",
+            "keeps the settings-file notification for ten seconds with a details action",
+            "labels uncertain settings saves without claiming they were not written",
+            "omits the row when a partial build has no version metadata",
+            "renders the item slot as the section body",
+            "reports a failed developer-tool write and allows retry",
+            "shows channel load errors and waits for an explicit selection to settle",
+            "shows commits for a transition within one version and labels what the Host did not publish",
+            "shows the service and page transitions and either reloads or keeps the page",
+            "shows update and retry status and yields to connection feedback",
+            "stays absent without a document and follows a mirror refresh to available",
+            "stays hidden while no release change is announced",
+            "toggles developer tools using the accepted setting and disables duplicate writes",
+            "uses the concise Chinese configuration error for the settings notification"
+          ],
+          "expectCount": 77
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/config.host.spec.ts",
+          "lines": 19,
+          "bytes": 967,
+          "sha256": "91de246fa5367e05b1202bd4cf5870656c765227b9542808a950639bc177c621",
+          "testNames": [
+            "keeps its own instance off the generated Settings pages",
+            "validates and updates onboarding preferences without remounting"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/desktop-channel.client.spec.ts",
+          "lines": 171,
+          "bytes": 6696,
+          "sha256": "4b4930322f08b61d770043e9da6f2f7c33bdd10309a8f2941d724d4eb870d441",
+          "testNames": [
+            "allows same-channel recovery and suppresses feedback for a shell no-op",
+            "announces startup file errors once and keeps their state after the toast closes",
+            "does not let a late initial read overwrite an accepted selection",
+            "does not submit or toast for the current healthy selection",
+            "ignores events, successful replies and new requests after disposal",
+            "ignores rejected reads after an event and all rejected responses after disposal",
+            "keeps pushed multi-window state ahead of stale replies while settling its own operation",
+            "reports generic save failure after transport rejection without flagging global state",
+            "reports initial IPC failure and accepts a later explicit choice response",
+            "rolls back a rejected save and retains a toast across shell broadcasts"
+          ],
+          "expectCount": 24
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/desktop-update.client.spec.tsx",
+          "lines": 243,
+          "bytes": 10797,
+          "sha256": "0f8d46bbf3a2ca3995513516897e59dc362ebebaf22b9b909aef8485864895b6",
+          "testNames": [
+            "accepts initial status, coalesces actions, and ignores late events and action rejection after disposal",
+            "keeps a configuration error actionable while download progress continues",
+            "keeps an event newer than an initial-status failure",
+            "keeps bridge failures actionable and ignores status completion after unmount",
+            "keeps the newest event, hides for connection priority, and invokes only the shell action",
+            "localizes fullscreen timeout guidance and preserves the retry action",
+            "opens download status while the original download action remains pending and coalesces status clicks",
+            "renders nothing outside the Desktop carrier",
+            "renders the same semantic update in the active Web locale",
+            "shows fallback progress and error details when the shell omits optional fields"
+          ],
+          "expectCount": 29
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/section-icon.client.spec.tsx",
+          "lines": 84,
+          "bytes": 3913,
+          "sha256": "6f07325d40f0b2fbaaf881b13d5a464665b7b0d8f4e5c4e74ad3db5f6796528e",
+          "testNames": [
+            "renders a contributed section icon and restores the default after its plugin unloads"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/section-view.client.spec.tsx",
+          "lines": 20,
+          "bytes": 993,
+          "sha256": "f52374b6550c6e5512ece446e6a1b6e03665e5eebae7cc52a2eafd983da13d2b",
+          "testNames": [
+            "SettingsSectionView",
+            "renders the requested entry with the caller\\"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/settings-document-store.client.spec.ts",
+          "lines": 101,
+          "bytes": 4371,
+          "sha256": "7fab1795e9531a2e02356aa85b8b4742289ff2a4ffc1bb9e0f42f865076f7cc0",
+          "testNames": [
+            "SettingsDocumentStore",
+            "collapses concurrent open gestures and recovers after a failure",
+            "loads provider metadata and asks the settings domain to open its document",
+            "marks absent or failed metadata unavailable without opening anything",
+            "recovers availability via a mirror refresh after a failed first read"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/settings-root-styles.client.spec.ts",
+          "lines": 12,
+          "bytes": 541,
+          "sha256": "aaa8efa09f29dfe004608fa343d2f7ab87f6736836a774ebf6ae8476b98d4bdb",
+          "testNames": [
+            "keeps the indicator carrier full-width without inspecting account state"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/settings-root.client.spec.tsx",
+          "lines": 586,
+          "bytes": 27548,
+          "sha256": "43948804edf231df5f1201040ff0e14eac073e047b32d19546bd27d70b1ce76c",
+          "testNames": [
+            "SettingsPanel chrome seats",
+            "SettingsPanel close paths",
+            "SettingsPanel navigation",
+            "SettingsRoot trigger",
+            "closes via a mask click and restores trigger focus",
+            "closes via document-level Escape, restores trigger focus, and unhooks the listener",
+            "closes via the header button and restores trigger focus",
+            "drops the ledger subscription on unmount",
+            "explicitly reopens one onboarding editor during an existing session",
+            "falls back to the first row when the active entry unregisters",
+            "gives every section a nav glyph, distinct for the ids the shell knows",
+            "hides the notice row in the collapsed rail and keeps the same node",
+            "keeps onboarding active before a main Session is retained",
+            "keeps the attempt label steady through the hold and confirms for the full window",
+            "keeps the reconnect indicator out of the collapsed rail",
+            "lands focus on the active section when the dialog opens",
+            "mounts onboarding steps in order and transfers ownership only on completion",
+            "names the close button through the visually-hidden close seat text",
+            "names the dialog via aria-labelledby pointing at the header seat node",
+            "opens Account from the contributed sidebar launcher",
+            "opens above an existing body modal and gives the visible settings panel keyboard ownership",
+            "opens the section requested by the contributed sidebar launcher",
+            "paints no takeover chrome of its own around the mounted step",
+            "passes current Settings key labels to the launcher and removes them when unbound",
+            "projects rows, marks the first active, and renders only that section",
+            "renders an empty content column and focuses the title when the ledger is empty",
+            "renders header actions before the shell-owned close control",
+            "renders the notice row before the launcher row and opens the requested section",
+            "shows installation instead of expected backend reconnection and restores connection feedback after failure",
+            "shows outage, retry progress, and a two-second recovery confirmation",
+            "shows the effective settings binding on focus and exposes it to assistive technology",
+            "skips the hold when the attempt already stayed visible long enough",
+            "switches the rendered section on nav click",
+            "takes the panel down when an onboarding step appears beneath it"
+          ],
+          "expectCount": 105
+        },
+        {
+          "path": "packages/client/ui-settings-general/tests/shell.client.spec.ts",
+          "lines": 186,
+          "bytes": 10073,
+          "sha256": "5f08acee126b5079ec122af3b6b72c5562bbf7103eeddde202dda875f2e13715",
+          "testNames": [
+            "declares its services",
+            "occupies sidebar.settings, declared by ui-sidebar, and declares every child slot",
+            "projects onboarding entries into stable coordinator order",
+            "projects the roster Connection control without copying its state; reconnect opens a new $events generation",
+            "projects the section ledger: product sections in order, defaults for bare rows, stable snapshots",
+            "re-registers after the declarer reloads: the cascade removes the shell, the rebuilt declaration takes it back",
+            "shares one carrier subscription between both update locations and releases it on unload",
+            "shows Account first only while signed in and removes it on sign-out",
+            "ui-settings-general shell",
+            "unregisters the shell and collapses every child slot when its row unloads"
+          ],
+          "expectCount": 35
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 1,
+    "packagesWithTests": 1,
+    "testFiles": 11,
+    "testNames": 115
+  }
+}

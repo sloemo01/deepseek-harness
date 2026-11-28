@@ -18,6 +18,7 @@ pub mod presentation;
 pub mod protocol;
 mod sanitize;
 pub mod state;
+pub mod wire;
 
 pub use install::{asks_mirror, github_recovery_registry, offered_registries, registry_key};
 pub use sanitize::sanitize_install_input;

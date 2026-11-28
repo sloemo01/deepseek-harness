@@ -1,0 +1,42 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Editor.tsx",
+      "lines": 182,
+      "bytes": 10713,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/Reference.tsx",
+      "lines": 225,
+      "bytes": 12650,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-shortcuts/src/client/index.ts",
+      "lines": 73,
+      "bytes": 3668,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "ReferenceInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EditorInjected",
+    "EditorProps",
+    "Store",
+    "Locale"
+  ],
+  "classes": [],
+  "functions": [
+    "ShortcutEditor",
+    "ShortcutsRow",
+    "ShortcutReference",
+    "apply"
+  ],
+  "jsxRoots": 4,
+  "typeConversionNotes": 12
+}

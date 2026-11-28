@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-web-ui-009-the-browser-client-has-no-ma",
+  "file_count": 3,
+  "files": [
+    "packages/client/modules/src/index.ts",
+    "packages/client/web/src/boot-client.ts",
+    "packages/client/web/src/mount.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

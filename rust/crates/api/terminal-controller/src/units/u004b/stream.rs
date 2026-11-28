@@ -164,6 +164,14 @@ pub fn encoded_frame_bytes(frame: &TerminalFrame) -> usize {
 mod tests {
     use super::*;
 
+    fn block_on<F: std::future::Future>(future: F) -> F::Output {
+        dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("stream test runtime")
+            .block_on(future)
+    }
+
     fn frame() -> TerminalFrame {
         TerminalFrame::Output {
             sequence: 1,
@@ -171,45 +179,51 @@ mod tests {
         }
     }
 
-    #[dsh_prelude::tokio::test]
-    async fn exact_limit_and_graceful_finish() {
-        let frame = frame();
-        let follower = TerminalFollower::new(encoded_frame_bytes(&frame));
-        let cancel = CancelToken::new();
-        follower.push(frame.clone());
-        assert_eq!(follower.next(&cancel).await.unwrap(), Some(frame.clone()));
-        follower.push(frame.clone());
-        follower.finish();
-        follower.push(TerminalFrame::Output {
-            sequence: 2,
-            data: "ignored".into(),
+    #[test]
+    fn exact_limit_and_graceful_finish() {
+        block_on(async {
+            let frame = frame();
+            let follower = TerminalFollower::new(encoded_frame_bytes(&frame));
+            let cancel = CancelToken::new();
+            follower.push(frame.clone());
+            assert_eq!(follower.next(&cancel).await.unwrap(), Some(frame.clone()));
+            follower.push(frame.clone());
+            follower.finish();
+            follower.push(TerminalFrame::Output {
+                sequence: 2,
+                data: "ignored".into(),
+            });
+            assert_eq!(follower.next(&cancel).await.unwrap(), Some(frame));
+            assert_eq!(follower.next(&cancel).await.unwrap(), None);
         });
-        assert_eq!(follower.next(&cancel).await.unwrap(), Some(frame));
-        assert_eq!(follower.next(&cancel).await.unwrap(), None);
     }
 
-    #[dsh_prelude::tokio::test]
-    async fn overflow_fails_with_recovery_guidance() {
-        let frame = frame();
-        let follower = TerminalFollower::new(encoded_frame_bytes(&frame));
-        follower.push(frame.clone());
-        follower.push(frame);
-        assert!(
-            follower
-                .next(&CancelToken::new())
-                .await
-                .unwrap_err()
-                .0
-                .contains("reconnect to recover")
-        );
+    #[test]
+    fn overflow_fails_with_recovery_guidance() {
+        block_on(async {
+            let frame = frame();
+            let follower = TerminalFollower::new(encoded_frame_bytes(&frame));
+            follower.push(frame.clone());
+            follower.push(frame);
+            assert!(
+                follower
+                    .next(&CancelToken::new())
+                    .await
+                    .unwrap_err()
+                    .0
+                    .contains("reconnect to recover")
+            );
+        });
     }
 
-    #[dsh_prelude::tokio::test]
-    async fn close_discards_queued_data() {
-        let follower = TerminalFollower::new(1000);
-        follower.push(frame());
-        follower.close();
-        follower.push(frame());
-        assert_eq!(follower.next(&CancelToken::new()).await.unwrap(), None);
+    #[test]
+    fn close_discards_queued_data() {
+        block_on(async {
+            let follower = TerminalFollower::new(1000);
+            follower.push(frame());
+            follower.close();
+            follower.push(frame());
+            assert_eq!(follower.next(&CancelToken::new()).await.unwrap(), None);
+        });
     }
 }

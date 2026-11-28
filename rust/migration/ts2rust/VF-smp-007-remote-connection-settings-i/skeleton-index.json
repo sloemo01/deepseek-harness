@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/remote-connection/src/client/index.ts",
+      "lines": 101,
+      "bytes": 5421,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "classes": [],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 0
+}

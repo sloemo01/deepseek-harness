@@ -1,0 +1,538 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/client/ui-action-cards/src/client/mount.ts",
+      "bytes": 3314,
+      "lines": 64,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-action-cards/remote",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Card.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ACTION_CARD_FENCE",
+                "local": "ACTION_CARD_FENCE"
+              },
+              {
+                "imported": "ActionCardTail",
+                "local": "ActionCardTail"
+              },
+              {
+                "imported": "HiddenCardBlock",
+                "local": "HiddenCardBlock"
+              },
+              {
+                "imported": "TailInjected",
+                "local": "TailInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRow",
+                "local": "SettingsRow"
+              },
+              {
+                "imported": "CardSettings",
+                "local": "CardSettings"
+              },
+              {
+                "imported": "SettingsRowInjected",
+                "local": "SettingsRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./registry.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActionCardRegistry",
+                "local": "ActionCardRegistry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "ActionCardKey",
+                "local": "ActionCardKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap { actionCards: ActionCardKey }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap { actionCards: ActionCardKey }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Card bodies by action kind; kinds register theirs inside their own `ctx.effect`. */\n    actionCards: ActionCardRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Card bodies by action kind; kinds register theirs inside their own `ctx.effect`. */\n    actionCards: ActionCardRegistry\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const SETTINGS_NAMESPACE = 'action-cards'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "SETTINGS_NAMESPACE",
+              "type": null,
+              "initializer": "'action-cards'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'remote', 'remote.actionCards', 'configForms']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'remote', 'remote.actionCards', 'configForms']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  // Built at the plugin's top level: kinds register into it from their own apply.\n  const registry = new ActionCardRegistry(ctx)\n  ctx.reflect.provide('actionCards', registry)\n  ctx.effect(() => ctx.locale.register('actionCards', { en, zh, ja, es, fr, de, ru, pt }), 'action-cards: locale')\n  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({\n    name: 'conversation.chat.turnTail', id: '@deepseek-ai/dsh-client-ui-action-cards', locale: 'actionCards',\n    inject: (sessionId: SessionId): TailInjected => ({\n      sessionId,\n      hooks: { bodies: registry.source },\n      bind: locale => ctx.locale.bind(locale),\n      act: async (cardId, verb, payload) => {\n        const result = await ctx.remote.actionCards.act(sessionId, cardId, verb, payload)\n        return result.ok ? result.value : undefined\n      },\n    }),\n  }, ActionCardTail))\n  ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register(\n    { name: 'conversation.chat.markdown.fence', key: ACTION_CARD_FENCE, id: '@deepseek-ai/dsh-client-ui-action-cards/block' }, HiddenCardBlock,\n  ))\n  const form = ctx.configForms.get<CardSettings>(SETTINGS_NAMESPACE)\n  ctx.effect(() => ctx.configForms.whileServed([SETTINGS_NAMESPACE], () => ctx.slots.inject('settings.general.item', () =>\n    ctx.slots.register({\n      name: 'settings.general.item', id: 'action-cards', order: 40, locale: 'actionCards',\n      inject: (): SettingsRowInjected => ({ hooks: { cardSettings: form }, setEnabled: enabled => form.set('enabled', enabled) }),\n    }, SettingsRow))), 'action-cards: settings row')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  // Built at the plugin's top level: kinds register into it from their own apply.\n  const registry = new ActionCardRegistry(ctx)\n  ctx.reflect.provide('actionCards', registry)\n  ctx.effect(() => ctx.locale.register('actionCards', { en, zh, ja, es, fr, de, ru, pt }), 'action-cards: locale')\n  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({\n    name: 'conversation.chat.turnTail', id: '@deepseek-ai/dsh-client-ui-action-cards', locale: 'actionCards',\n    inject: (sessionId: SessionId): TailInjected => ({\n      sessionId,\n      hooks: { bodies: registry.source },\n      bind: locale => ctx.locale.bind(locale),\n      act: async (cardId, verb, payload) => {\n        const result = await ctx.remote.actionCards.act(sessionId, cardId, verb, payload)\n        return result.ok ? result.value : undefined\n      },\n    }),\n  }, ActionCardTail))\n  ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register(\n    { name: 'conversation.chat.markdown.fence', key: ACTION_CARD_FENCE, id: '@deepseek-ai/dsh-client-ui-action-cards/block' }, HiddenCardBlock,\n  ))\n  const form = ctx.configForms.get<CardSettings>(SETTINGS_NAMESPACE)\n  ctx.effect(() => ctx.configForms.whileServed([SETTINGS_NAMESPACE], () => ctx.slots.inject('settings.general.item', () =>\n    ctx.slots.register({\n      name: 'settings.general.item', id: 'action-cards', order: 40, locale: 'actionCards',\n      inject: (): SettingsRowInjected => ({ hooks: { cardSettings: form }, setEnabled: enabled => form.set('enabled', enabled) }),\n    }, SettingsRow))), 'action-cards: settings row')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-settings-session-log/src/client/index.ts",
+      "bytes": 1932,
+      "lines": 42,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./upload-preference.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UploadPreference",
+                "local": "UploadPreference"
+              },
+              {
+                "imported": "UploadSettings",
+                "local": "UploadSettings"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./UploadRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UploadRow",
+                "local": "UploadRow"
+              },
+              {
+                "imported": "UploadToast",
+                "local": "UploadToast"
+              },
+              {
+                "imported": "UploadInjected",
+                "local": "UploadInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** API Session-log preference copy. */\n    'settings.sessionLog': keyof typeof en\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** API Session-log preference copy. */\n    'settings.sessionLog': keyof typeof en\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'configForms']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'configForms']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  const locale = 'settings.sessionLog'\n  const namespace = 'session-log-deepseek'\n  ctx.effect(() => ctx.locale.register(locale, { en, zh, ja, es, fr, de, ru, pt }))\n  const form = ctx.configForms.get<UploadSettings>(namespace)\n  const preference = new UploadPreference(form)\n  const face = (): UploadInjected => ({\n    hooks: { upload: form, mutation: preference.state },\n    setEnabled: enabled => preference.setEnabled(enabled),\n    dismiss: () => { preference.dismiss() },\n  })\n  ctx.effect(() => ctx.configForms.whileServed([namespace], () => ctx.slots.inject('settings.general.item', () =>\n    ctx.slots.register({ name: 'settings.general.item', id: namespace, order: 90, locale, inject: face }, UploadRow))))\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'session-log-upload-toast', locale, inject: face,\n  }, UploadToast))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const locale = 'settings.sessionLog'\n  const namespace = 'session-log-deepseek'\n  ctx.effect(() => ctx.locale.register(locale, { en, zh, ja, es, fr, de, ru, pt }))\n  const form = ctx.configForms.get<UploadSettings>(namespace)\n  const preference = new UploadPreference(form)\n  const face = (): UploadInjected => ({\n    hooks: { upload: form, mutation: preference.state },\n    setEnabled: enabled => preference.setEnabled(enabled),\n    dismiss: () => { preference.dismiss() },\n  })\n  ctx.effect(() => ctx.configForms.whileServed([namespace], () => ctx.slots.inject('settings.general.item', () =>\n    ctx.slots.register({ name: 'settings.general.item', id: namespace, order: 90, locale, inject: face }, UploadRow))))\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'session-log-upload-toast', locale, inject: face,\n  }, UploadToast))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

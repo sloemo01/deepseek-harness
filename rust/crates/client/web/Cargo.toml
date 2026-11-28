@@ -22,6 +22,7 @@ dsh-client-connection = { path = "../connection" }
 dsh-client-modules = { path = "../modules" }
 dsh-client-ui-approval = { path = "../ui-approval" }
 dsh-client-ui-chat = { path = "../ui-chat" }
+dsh-client-ui-message-feedback = { path = "../ui-message-feedback" }
 dsh-client-ui-plan = { path = "../ui-plan" }
 dsh-client-ui-slots = { path = "../ui-slots" }
 dsh-client-ui-user-questions = { path = "../ui-user-questions" }
@@ -62,6 +63,7 @@ web-sys = { workspace = true, features = [
     "Location",
     "MessageEvent",
     "Navigator",
+    "Node",
     "Performance",
     "ProgressEvent",
     "RequestCredentials",

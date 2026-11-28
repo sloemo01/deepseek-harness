@@ -13,6 +13,9 @@ use dsh_client_shortcuts::units::u144a::{
     overlapping_bindings, present_binding, shortcut_profile,
 };
 use dsh_client_store::units::u139b::ObservableSnapshot;
+use dsh_client_ui_settings_general::units::u158b::commands::{
+    SETTINGS_OPEN_COMMAND, SettingsOpenResolution, resolve_settings_open,
+};
 use dsh_client_ui_shortcuts::units::u142c::{
     self as ui, Chord, ConfigState, ConfigStatus, ReadError, Row, SaveResult, Snapshot,
 };
@@ -68,6 +71,11 @@ pub fn user_data_dir() -> PathBuf {
     }
 }
 
+/// Complete shortcut-document byte budget. Ordinary documents are a few KiB;
+/// the cap bounds both the file read and every profile/id entry the parser can
+/// allocate from it, while read failures keep the last accepted configuration.
+pub const SHORTCUT_DOCUMENT_BYTES: usize = 256 * 1024;
+
 /// Desktop shortcut documents are user credentials-adjacent preferences. Keep the
 /// containing directory at 0700 and every newly written document at 0600, as the
 /// Electron atomic writer does, while preserving same-directory rename atomicity.
@@ -89,10 +97,24 @@ impl DesktopShortcutFileStorage {
 impl ShortcutStorage for DesktopShortcutFileStorage {
     async fn read(&self) -> Result<Option<String>, String> {
         let path = self.path.clone();
-        tokio::task::spawn_blocking(move || match std::fs::read_to_string(path) {
-            Ok(raw) => Ok(Some(raw)),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(error.to_string()),
+        tokio::task::spawn_blocking(move || {
+            use std::io::Read;
+            let file = match std::fs::File::open(path) {
+                Ok(file) => file,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                Err(error) => return Err(error.to_string()),
+            };
+            let mut limited = file.take((SHORTCUT_DOCUMENT_BYTES + 1) as u64);
+            let mut raw = String::new();
+            limited
+                .read_to_string(&mut raw)
+                .map_err(|error| error.to_string())?;
+            if raw.len() > SHORTCUT_DOCUMENT_BYTES {
+                return Err(format!(
+                    "shortcut document exceeds the {SHORTCUT_DOCUMENT_BYTES}-byte budget"
+                ));
+            }
+            Ok(Some(raw))
         })
         .await
         .map_err(|error| error.to_string())?
@@ -180,7 +202,40 @@ fn fixed_binding(chord: &Chord) -> ShortcutBinding {
     }
 }
 
-/// Register the command owned by the shortcut reference plus its fixed menu reservations.
+fn command_region(name: &'static str) -> service::ShortcutRegion {
+    match name {
+        "page" => service::ShortcutRegion::Page,
+        "editable" => service::ShortcutRegion::Editable,
+        "terminal" => service::ShortcutRegion::Terminal,
+        _ => panic!("unknown settings.open shortcut region: {name}"),
+    }
+}
+
+fn command_modifier(name: &'static str) -> ShortcutModifier {
+    match name {
+        "primary" => ShortcutModifier::Primary,
+        "control" => ShortcutModifier::Control,
+        "alt" => ShortcutModifier::Alt,
+        "shift" => ShortcutModifier::Shift,
+        "meta" => ShortcutModifier::Meta,
+        _ => panic!("unknown settings.open shortcut modifier: {name}"),
+    }
+}
+
+fn settings_open_binding(
+    default: &dsh_client_ui_settings_general::units::u158b::commands::SettingsOpenDefault,
+) -> ShortcutBinding {
+    binding_with(
+        default.code,
+        &default
+            .modifiers
+            .iter()
+            .map(|modifier| command_modifier(modifier))
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// Register settings.open plus fixed menu reservations used for conflict metadata.
 pub fn create_registry(
     locale: Locale,
     events: mpsc::Sender<HostEvent>,
@@ -211,89 +266,50 @@ pub fn create_registry(
             .unwrap_or_else(|error| panic!("register fixed shortcut: {error}"));
     }
 
-    let label_catalog = Arc::clone(&copy);
-    let mut defaults = BTreeMap::new();
-    for profile in [
-        "desktop:macos",
-        "desktop:windows",
-        "desktop:linux",
-        "web:macos",
-        "web:windows",
-        "web:linux",
-    ] {
-        defaults.insert(profile.to_owned(), binding("Slash"));
-    }
-    let resolve_events = events.clone();
-    let command = ShortcutCommand {
-        id: ShortcutCommandId::from("shortcuts.open"),
-        label: Arc::new(move || message(&label_catalog, "open")),
-        aliases: vec!["shortcuts".into(), "keyboard shortcuts".into()],
-        defaults,
-        regions: vec![
-            service::ShortcutRegion::Page,
-            service::ShortcutRegion::Editable,
-            service::ShortcutRegion::Terminal,
-        ],
-        modals: vec!["settings".into(), "shortcuts".into()],
-        resolve: Arc::new(move |_context| {
-            let events = resolve_events.clone();
-            ShortcutResolution::handled(move || {
-                let _ = events.send(HostEvent {
-                    method: "shortcuts/open",
-                    result: Ok(Value::Null),
-                });
-            })
-        }),
-    };
-    let _ = registry
-        .register(command)
-        .unwrap_or_else(|error| panic!("register shortcuts.open: {error}"));
-
     let settings_label_catalog = Arc::clone(&copy);
-    let mut settings_defaults = BTreeMap::new();
-    for profile in ["desktop:macos", "desktop:windows", "desktop:linux"] {
-        settings_defaults.insert(profile.to_owned(), binding("Comma"));
-    }
-    for profile in ["web:macos", "web:windows"] {
-        settings_defaults.insert(
-            profile.to_owned(),
-            binding_with("Comma", &[ShortcutModifier::Primary, ShortcutModifier::Alt]),
-        );
-    }
+    let settings_defaults = SETTINGS_OPEN_COMMAND
+        .defaults
+        .iter()
+        .map(|default| (default.profile.to_owned(), settings_open_binding(default)))
+        .collect();
     let settings_events = events;
     let settings_command = ShortcutCommand {
-        id: ShortcutCommandId::from("settings.open"),
+        id: ShortcutCommandId::from(SETTINGS_OPEN_COMMAND.id),
         label: Arc::new(move || {
             settings_label_catalog
                 .read()
                 .expect("shortcut copy catalog poisoned")
-                .lookup("settings", "shortcut.open")
+                .lookup("settings", SETTINGS_OPEN_COMMAND.label_key)
                 .unwrap_or("Open settings")
                 .to_owned()
         }),
-        aliases: vec!["settings".into(), "preferences".into()],
+        aliases: SETTINGS_OPEN_COMMAND
+            .aliases
+            .iter()
+            .map(|alias| (*alias).to_owned())
+            .collect(),
         defaults: settings_defaults,
-        regions: vec![
-            service::ShortcutRegion::Page,
-            service::ShortcutRegion::Editable,
-            service::ShortcutRegion::Terminal,
-        ],
-        modals: vec!["settings".into()],
+        regions: SETTINGS_OPEN_COMMAND
+            .regions
+            .iter()
+            .map(|region| command_region(region))
+            .collect(),
+        modals: SETTINGS_OPEN_COMMAND
+            .modals
+            .iter()
+            .map(|modal| (*modal).to_owned())
+            .collect(),
         resolve: Arc::new(move |context| {
-            if context
-                .modal
-                .as_ref()
-                .is_some_and(|modal| modal != "settings")
-            {
+            let resolution = resolve_settings_open(context.modal.as_deref());
+            if resolution == SettingsOpenResolution::BlockedModal {
                 return ShortcutResolution::Blocked {
                     reason: "modal".into(),
                 };
             }
-            let close = context.modal.as_deref() == Some("settings");
             let events = settings_events.clone();
             ShortcutResolution::handled(move || {
                 let _ = events.send(HostEvent {
-                    method: if close {
+                    method: if resolution == SettingsOpenResolution::CloseSettings {
                         "settings/close-shortcut"
                     } else {
                         "settings/open-shortcut"
@@ -543,5 +559,118 @@ pub fn ui_platform(platform: ShortcutPlatform) -> ui::Platform {
         ShortcutPlatform::Macos => ui::Platform::Mac,
         ShortcutPlatform::Windows => ui::Platform::Windows,
         ShortcutPlatform::Linux => ui::Platform::Linux,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_client_shortcuts::units::u144a::{
+        ShortcutContext, ShortcutDispatch, ShortcutRegion, ShortcutSource,
+        gesture_from_native_input,
+    };
+    use std::time::Duration;
+
+    fn ready_registry() -> (Arc<service::ShortcutRegistry>, mpsc::Receiver<HostEvent>) {
+        let (events, rx) = mpsc::channel();
+        let (registry, _) = create_registry(Locale::En, events);
+        let mut config = service::initial_shortcut_config();
+        config.status = ShortcutConfigStatus::Ready;
+        registry.configure(config);
+        (registry, rx)
+    }
+
+    fn settings_gesture(platform: ShortcutPlatform) -> service::ShortcutGesture {
+        gesture_from_native_input(
+            "Comma",
+            None,
+            platform != ShortcutPlatform::Macos,
+            false,
+            false,
+            platform == ShortcutPlatform::Macos,
+            false,
+        )
+    }
+
+    fn context(modal: Option<&str>) -> ShortcutContext {
+        ShortcutContext {
+            source: Some(ShortcutSource::Keyboard),
+            region: ShortcutRegion::Page,
+            modal: modal.map(str::to_owned),
+            target: None,
+        }
+    }
+
+    #[test]
+    fn settings_command_catalog_carries_oracle_aliases_and_effective_shortcut_metadata() {
+        let (registry, _rx) = ready_registry();
+        let row = registry
+            .catalog()
+            .into_iter()
+            .find(|row| row.id.0.as_str() == "settings.open")
+            .expect("settings.open catalog row");
+        assert_eq!(
+            row.aliases,
+            vec!["settings".to_owned(), "preferences".to_owned()]
+        );
+        assert!(!row.keys.is_empty());
+        assert_eq!(
+            row.aria.as_deref(),
+            Some(if registry.platform == ShortcutPlatform::Macos {
+                "Meta+,"
+            } else {
+                "Control+,"
+            })
+        );
+    }
+
+    #[test]
+    fn settings_command_opens_closes_settings_and_blocks_foreign_modals() {
+        for (modal, expected_method) in [
+            (None, "settings/open-shortcut"),
+            (Some("settings"), "settings/close-shortcut"),
+        ] {
+            let (registry, rx) = ready_registry();
+            let mut consumed = false;
+            let dispatch = registry.dispatch(
+                &settings_gesture(registry.platform),
+                &context(modal),
+                || consumed = true,
+            );
+            assert!(matches!(dispatch, ShortcutDispatch::Handled { .. }));
+            assert!(consumed);
+            let event = rx
+                .recv_timeout(Duration::from_secs(1))
+                .expect("settings command event");
+            assert_eq!(event.method, expected_method);
+        }
+
+        let (registry, rx) = ready_registry();
+        let mut consumed = false;
+        let dispatch = registry.dispatch(
+            &settings_gesture(registry.platform),
+            &context(Some("platform")),
+            || consumed = true,
+        );
+        assert!(matches!(
+            dispatch,
+            ShortcutDispatch::Blocked { ref reason, .. } if reason == "modal"
+        ));
+        assert!(consumed);
+        assert!(rx.recv_timeout(Duration::from_millis(20)).is_err());
+    }
+
+    #[tokio::test]
+    async fn shortcut_document_read_enforces_the_complete_byte_budget() {
+        let path = std::env::temp_dir().join(format!(
+            "dsh-shortcut-budget-{}-{}.json",
+            std::process::id(),
+            SHORTCUT_DOCUMENT_BYTES
+        ));
+        std::fs::write(&path, vec![b' '; SHORTCUT_DOCUMENT_BYTES + 1]).unwrap();
+        let storage = DesktopShortcutFileStorage::new(path.clone());
+        let error = storage.read().await.expect_err("oversized document");
+        assert!(error.contains("byte budget"));
+        let _ = std::fs::remove_file(path);
     }
 }

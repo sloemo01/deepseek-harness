@@ -1,0 +1,43 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "lines": 626,
+      "bytes": 27007,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/api/workspace-controller/src/index.ts",
+      "lines": 269,
+      "bytes": 10813,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-sidebar/src/index.ts",
+      "lines": 5,
+      "bytes": 135,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SessionControllerInternals",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "ResolvedConfig"
+  ],
+  "classes": [
+    "SessionController",
+    "WorkspaceController"
+  ],
+  "functions": [
+    "assertNever",
+    "apply"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 14
+}

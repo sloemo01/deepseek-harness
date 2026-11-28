@@ -16,14 +16,14 @@ use crate::units::u115a::format::{
     format_cache_hit_percent, format_exact_tokens, format_message_clock, format_run_duration,
     format_tokens, reasoning_text,
 };
-use crate::units::u115a::locale::{plural_key, t, t_with};
+use crate::units::u115a::locale::{t, t_with};
 use crate::units::u115a::markdown_view::{MarkdownLinkHandler, markdown_document};
 use crate::units::u115a::model::{
     AssistantBlock, AssistantStatus, ChatGroupTree, ChatNode, ChatNodeData, CommandOutcomeKind,
-    ContentBlock, ProcessActivity, ToolCallBlock, TurnTokenUsage, is_at_or_outside,
+    ContentBlock, ProcessActivity, ToolCallBlock, TurnContext, TurnTokenUsage, is_at_or_outside,
 };
 use crate::units::u115a::projection::{
-    ChatProjection, GroupSnapshot, RenderEntry, TurnNavigationItem,
+    ChatProjection, ChatTurnProcessPresentation, GroupSnapshot, RenderEntry,
 };
 use crate::units::u115a::settings::{
     ChatPresentationPolicy, CollapseTiming, FoldedReplies, LinkOpening, PerformanceUsageMode,
@@ -955,62 +955,112 @@ fn process_group_row(
     .into_any_element()
 }
 
-fn turn_process_row(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+fn turn_process_input<'a>(
+    data: &'a crate::units::u115a::model::TurnProcessChatData,
+    location_turn: Option<&TurnContext>,
+    presentation: Option<&ChatTurnProcessPresentation>,
+    policy: &ChatPresentationPolicy,
+    store: &ChatStoreState,
+) -> (
+    crate::units::u126a::turn_process_view::TurnProcessPresentation<'a>,
+    bool,
+) {
+    let turn_status = presentation
+        .and_then(|presentation| presentation.turn_status)
+        .or_else(|| location_turn.map(|turn| turn.status));
+    let end_reason = presentation
+        .and_then(|presentation| presentation.end_reason)
+        .or_else(|| location_turn.and_then(|turn| turn.end_reason));
+    let start_time_ms = presentation
+        .and_then(|presentation| presentation.start_time_ms)
+        .or_else(|| location_turn.and_then(|turn| turn.start_time_ms))
+        .and_then(|time| i64::try_from(time).ok());
+    let end_time_ms = presentation
+        .and_then(|presentation| presentation.end_time_ms)
+        .or_else(|| location_turn.and_then(|turn| turn.end_time_ms))
+        .and_then(|time| i64::try_from(time).ok());
+    let process_window_ready = presentation.is_some_and(|presentation| {
+        policy.fold_completed_turns
+            && presentation.turn == data.turn
+            && (presentation.turn_started || presentation.turn_closed)
+    });
+    // The control node owns its disclosure in the oracle (`ownsDisclosure`), so a
+    // ready process window is sufficient here; member visibility is decided row by row.
+    let foldable = process_window_ready;
+    let has_content = presentation.is_some_and(|presentation| {
+        !presentation.has_interleaved_input
+            && (data.inline_reasoning
+                || if policy.folded_replies == FoldedReplies::All {
+                    presentation.has_non_reply_process
+                } else {
+                    presentation.has_external_process
+                })
+    });
+    let contract_always_open = turn_status == Some(crate::units::u115a::model::TurnStatus::Open)
+        || matches!(
+            end_reason,
+            Some(
+                crate::units::u115a::model::TurnEndReason::Aborted
+                    | crate::units::u115a::model::TurnEndReason::Interrupted
+                    | crate::units::u115a::model::TurnEndReason::Error
+            )
+        );
+    let effective_always_open = contract_always_open
+        || presentation.is_some_and(|presentation| {
+            !presentation.turn_closed || presentation.has_interleaved_input
+        });
+    let stored_open = crate::units::u115a::store::turn_process_open(store, data, false);
+    let open = !foldable || effective_always_open || stored_open;
+    (
+        crate::units::u126a::turn_process_view::TurnProcessPresentation {
+            data,
+            turn_status,
+            end_reason,
+            start_time_ms,
+            end_time_ms,
+            foldable,
+            has_content,
+            always_open: contract_always_open,
+        },
+        open,
+    )
+}
+
+fn turn_process_row(
+    node: &ChatNode,
+    presentation: Option<&ChatTurnProcessPresentation>,
+    policy: &ChatPresentationPolicy,
+    store: &ChatStoreState,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
     let ChatNodeData::TurnProcess(data) = &node.data else {
         unreachable!()
     };
     let locale = Locale::detect();
-    let mut facts = Vec::new();
-    if data.tool_call_count > 0 {
-        facts.push(t_with(
-            locale,
-            &plural_key("message.turnProcess.toolCalls", data.tool_call_count as u64),
-            &[("count", data.tool_call_count.to_string())],
-        ));
+    let (input, open) = turn_process_input(
+        data,
+        node.location.turn_context(),
+        presentation,
+        policy,
+        store,
+    );
+    if crate::units::u126a::turn_process_view::turn_process_footer_content(&input, locale).is_none()
+    {
+        return div().into_any_element();
     }
-    if data.message_count > 0 {
-        facts.push(t_with(
-            locale,
-            &plural_key("message.turnProcess.messages", data.message_count as u64),
-            &[("count", data.message_count.to_string())],
-        ));
-    }
-    if data.subagent_count > 0 {
-        facts.push(t_with(
-            locale,
-            &plural_key("message.turnProcess.subagents", data.subagent_count as u64),
-            &[("count", data.subagent_count.to_string())],
-        ));
-    }
-    let title = if facts.is_empty() {
-        t(locale, "message.turnProcess.thoughtForAWhile")
-    } else {
-        facts.join(&t(locale, "message.turnProcess.separator"))
-    };
-    click(
-        dsh_ui_prelude::gpui::ElementId::Name(format!("turn-process-{}", data.turn).into()),
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap(px(6.0))
-            .h(px(28.0))
-            .text_size(px(13.0))
-            .line_height(px(20.0))
-            .text_color(cx.theme().palette.alias_label_secondary)
-            .child(icon("think-outline").size(14.0))
-            .child(title)
-            .child(
-                div()
-                    .ml_auto()
-                    .text_color(cx.theme().palette.alias_label_tertiary)
-                    .child(icon("chevron-right-outline").size(14.0)),
-            ),
-        ChatGesture::ToggleTurnProcess(data.turn),
-        dispatch,
+    let toggle = dispatch.clone();
+    let turn_id = data.turn;
+    let action: crate::units::u126a::commands::UiAction = Rc::new(move |window, cx| {
+        toggle(ChatGesture::ToggleTurnProcess(turn_id), window, cx);
+    });
+    crate::units::u126a::turn_process_view::render_turn_process_footer(
+        &input,
+        open,
+        Some(action),
+        locale,
         cx,
     )
-    .into_any_element()
 }
 
 fn usage_count(value: u64, locale: Locale, compact: bool) -> String {
@@ -1359,11 +1409,12 @@ fn render_visible_node(
     cx: &App,
 ) -> Option<AnyElement> {
     (!process_member_hidden(projection, chrome, node, group_part)).then(|| {
-        render_chat_node_with_state(
+        render_chat_node_with_process(
             node,
             group_part,
             &chrome.presentation,
             &chrome.store,
+            node_turn(node).and_then(|turn| projection.process.get(&turn)),
             dispatch,
             cx,
         )
@@ -1372,11 +1423,12 @@ fn render_visible_node(
 
 /// Render one materialized node. Group membership is supplied by the flow entries;
 /// this function is deliberately independent of ordering and scrolling.
-pub fn render_chat_node_with_state(
+fn render_chat_node_with_process(
     node: &ChatNode,
     group_part: Option<&str>,
     policy: &ChatPresentationPolicy,
     store: &ChatStoreState,
+    process: Option<&ChatTurnProcessPresentation>,
     dispatch: &ChatDispatch,
     cx: &App,
 ) -> AnyElement {
@@ -1398,9 +1450,26 @@ pub fn render_chat_node_with_state(
         | ChatNodeData::Unknown(_) => context_row(node, cx),
         ChatNodeData::ModelRetry(_) => retry_row(node, cx),
         ChatNodeData::TurnError(_) | ChatNodeData::TurnMaxTokens(_) => error_row(node, cx),
-        ChatNodeData::TurnProcess(_) => turn_process_row(node, dispatch, cx),
+        ChatNodeData::TurnProcess(_) => {
+            turn_process_row(node, process, policy, store, dispatch, cx)
+        }
         ChatNodeData::TurnTail(_) => turn_tail_row_with_state(node, store, dispatch, cx),
     }
+}
+
+/// Render one materialized node without cross-node process projection state.
+///
+/// Production transcript rendering uses the projection-aware internal path; this
+/// public compatibility entry preserves the pre-consolidation API for isolated rows.
+pub fn render_chat_node_with_state(
+    node: &ChatNode,
+    group_part: Option<&str>,
+    policy: &ChatPresentationPolicy,
+    store: &ChatStoreState,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    render_chat_node_with_process(node, group_part, policy, store, None, dispatch, cx)
 }
 
 /// Compatibility wrapper using a fresh, all-collapsed disclosure state.
@@ -2113,6 +2182,130 @@ pub fn format_clock(time_ms: i64, now_ms: i64, locale: Locale) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn turn_process_spec() -> crate::units::u115a::model::TurnProcessChatData {
+        crate::units::u115a::model::TurnProcessChatData {
+            turn: 1,
+            control_anchor_seq: 10,
+            process_start_seq: 10,
+            answer_anchor_seq: Some(20),
+            answer_step: Some(1),
+            inline_reasoning: true,
+            message_count: 1,
+            tool_call_count: 1,
+            subagent_count: 0,
+            turn_status: None,
+            end_reason: None,
+            start_time_ms: None,
+            end_time_ms: None,
+        }
+    }
+
+    fn projected_process(
+        spec: &crate::units::u115a::model::TurnProcessChatData,
+        status: crate::units::u115a::model::TurnStatus,
+        end_reason: Option<crate::units::u115a::model::TurnEndReason>,
+    ) -> ChatTurnProcessPresentation {
+        ChatTurnProcessPresentation {
+            turn: spec.turn,
+            spec: spec.clone(),
+            turn_started: true,
+            turn_closed: status == crate::units::u115a::model::TurnStatus::Closed,
+            turn_status: Some(status),
+            end_reason,
+            start_time_ms: Some(1_000),
+            end_time_ms: Some(49_000),
+            has_external_process: true,
+            has_non_reply_process: true,
+            has_interleaved_input: false,
+        }
+    }
+
+    fn stale_open_location() -> TurnContext {
+        TurnContext {
+            turn: 1,
+            status: crate::units::u115a::model::TurnStatus::Open,
+            start_seq: Some(10),
+            start_time_ms: None,
+            end_time_ms: None,
+            end_reason: None,
+        }
+    }
+
+    #[test]
+    fn projected_48_second_closed_turn_drives_completed_footer_input() {
+        let spec = turn_process_spec();
+        let location = stale_open_location();
+        let presentation = projected_process(
+            &spec,
+            crate::units::u115a::model::TurnStatus::Closed,
+            Some(crate::units::u115a::model::TurnEndReason::Completed),
+        );
+        let policy = presentation_policy_for(
+            TranscriptViewMode::Detailed,
+            CollapseTiming::Completion,
+            FoldedReplies::All,
+        );
+        let (input, _open) = turn_process_input(
+            &spec,
+            Some(&location),
+            Some(&presentation),
+            &policy,
+            &ChatStoreState::default(),
+        );
+        assert_eq!(input.start_time_ms, Some(1_000));
+        assert_eq!(input.end_time_ms, Some(49_000));
+        assert_eq!(
+            input.turn_status,
+            Some(crate::units::u115a::model::TurnStatus::Closed)
+        );
+        let content =
+            crate::units::u126a::turn_process_view::turn_process_footer_content(&input, Locale::En)
+                .expect("closed footer");
+        assert_eq!(content.text(), "Completed in 48s");
+    }
+
+    #[test]
+    fn projected_stopped_and_failed_turns_drive_replacement_footer_input() {
+        let spec = turn_process_spec();
+        let location = stale_open_location();
+        let policy = presentation_policy_for(
+            TranscriptViewMode::Detailed,
+            CollapseTiming::Completion,
+            FoldedReplies::All,
+        );
+        for (reason, expected) in [
+            (
+                crate::units::u115a::model::TurnEndReason::Aborted,
+                "Stopped",
+            ),
+            (
+                crate::units::u115a::model::TurnEndReason::Interrupted,
+                "Stopped",
+            ),
+            (crate::units::u115a::model::TurnEndReason::Error, "Failed"),
+        ] {
+            let presentation = projected_process(
+                &spec,
+                crate::units::u115a::model::TurnStatus::Closed,
+                Some(reason),
+            );
+            let (input, _open) = turn_process_input(
+                &spec,
+                Some(&location),
+                Some(&presentation),
+                &policy,
+                &ChatStoreState::default(),
+            );
+            let content = crate::units::u126a::turn_process_view::turn_process_footer_content(
+                &input,
+                Locale::En,
+            )
+            .expect("closed footer");
+            assert_eq!(content.text(), expected);
+            assert!(content.duration_parts.is_empty());
+        }
+    }
 
     #[test]
     fn closed_process_titles_follow_shared_prefix_and_more_rules() {

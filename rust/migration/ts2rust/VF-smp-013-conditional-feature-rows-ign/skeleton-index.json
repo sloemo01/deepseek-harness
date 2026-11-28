@@ -1,0 +1,27 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-action-cards/src/client/mount.ts",
+      "lines": 64,
+      "bytes": 3314,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-session-log/src/client/index.ts",
+      "lines": 42,
+      "bytes": 1932,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "classes": [],
+  "functions": [
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 0
+}

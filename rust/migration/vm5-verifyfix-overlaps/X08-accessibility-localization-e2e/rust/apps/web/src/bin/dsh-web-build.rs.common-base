@@ -1,0 +1,365 @@
+//! Reproducible Rust/WASM browser client artifact builder.
+//!
+//! This is build tooling only. The served product runtime is the compiled Rust
+//! WASM module plus wasm-bindgen-generated glue; this command does not install
+//! or invoke a JavaScript application runtime.
+
+use std::env;
+use std::ffi::OsStr;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+
+const HELP: &str = "Usage: cargo run -p dsh-app-web --bin dsh-web-build -- [options]\n\n\
+Build the Leptos browser client into a static dist directory.\n\n\
+Options:\n\
+  --dist <directory>   output directory (default: DSH_WEB_DIST or apps/web/dist)\n\
+  --profile <profile>  cargo profile: dev or release (default: release)\n\
+  -h, --help           show this help\n\n\
+Requirements: the wasm32-unknown-unknown Rust target and a wasm-bindgen CLI\n\
+whose version matches the wasm-bindgen crate resolved by Cargo. Install the\n\
+matching tool with `cargo install wasm-bindgen-cli --locked` when it is absent.\n";
+
+struct Options {
+    dist: PathBuf,
+    profile: String,
+}
+
+fn rust_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("apps/web is two directories below the Rust workspace root")
+        .to_path_buf()
+}
+
+fn parse_args() -> Result<Option<Options>, String> {
+    let root = rust_root();
+    let mut dist = env::var_os("DSH_WEB_DIST")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("dist"));
+    let mut profile = env::var("DSH_WEB_BUILD_PROFILE").unwrap_or_else(|_| "release".into());
+    let args = env::args().skip(1).collect::<Vec<_>>();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "-h" | "--help" => return Ok(None),
+            "--dist" => {
+                index += 1;
+                dist = args
+                    .get(index)
+                    .ok_or("option '--dist <directory>' argument missing")?
+                    .into();
+            }
+            "--profile" => {
+                index += 1;
+                profile = args
+                    .get(index)
+                    .ok_or("option '--profile <profile>' argument missing")?
+                    .clone();
+            }
+            unknown if unknown.starts_with('-') => {
+                return Err(format!("unknown option '{unknown}'"));
+            }
+            positional => return Err(format!("unexpected argument '{positional}'")),
+        }
+        index += 1;
+    }
+    if profile != "dev" && profile != "release" {
+        return Err(format!("--profile must be dev or release, got {profile:?}"));
+    }
+    if dist.is_relative() {
+        dist = root.join(dist);
+    }
+    Ok(Some(Options { dist, profile }))
+}
+
+fn run_command(command: &mut Command, description: &str) -> Result<(), String> {
+    let status = command
+        .status()
+        .map_err(|error| format!("could not start {description}: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{description} failed with {status}"))
+    }
+}
+
+fn fnv1a64(bytes: &[u8]) -> u64 {
+    let mut hash = 0xcbf29ce484222325_u64;
+    for byte in bytes {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100000001b3);
+    }
+    hash
+}
+
+fn digest(bytes: &[u8]) -> String {
+    format!("{:016x}", fnv1a64(bytes))
+}
+
+fn copy_support_files(source: &Path, destination: &Path) -> Result<(), String> {
+    for entry in
+        fs::read_dir(source).map_err(|error| format!("cannot read staging dir: {error}"))?
+    {
+        let entry = entry.map_err(|error| format!("cannot read staging entry: {error}"))?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        if name == "dsh_client_web.js"
+            || name == "dsh_client_web_bg.wasm"
+            || name.ends_with(".d.ts")
+        {
+            continue;
+        }
+        let file_type = entry
+            .file_type()
+            .map_err(|error| format!("cannot inspect staging entry {name}: {error}"))?;
+        if file_type.is_file() {
+            fs::copy(entry.path(), destination.join(name)).map_err(|error| {
+                format!("cannot copy wasm-bindgen support file {name}: {error}")
+            })?;
+        } else if file_type.is_dir() {
+            copy_tree(&entry.path(), &destination.join(name))?;
+        }
+    }
+    Ok(())
+}
+
+fn copy_tree(source: &Path, destination: &Path) -> Result<(), String> {
+    fs::create_dir_all(destination)
+        .map_err(|error| format!("cannot create {}: {error}", destination.display()))?;
+    for entry in fs::read_dir(source)
+        .map_err(|error| format!("cannot read {}: {error}", source.display()))?
+    {
+        let entry = entry.map_err(|error| format!("cannot read support entry: {error}"))?;
+        let target = destination.join(entry.file_name());
+        let file_type = entry
+            .file_type()
+            .map_err(|error| format!("cannot inspect support entry: {error}"))?;
+        if file_type.is_dir() {
+            copy_tree(&entry.path(), &target)?;
+        } else if file_type.is_file() {
+            fs::copy(entry.path(), &target)
+                .map_err(|error| format!("cannot copy {}: {error}", target.display()))?;
+        }
+    }
+    Ok(())
+}
+
+fn clear_generated_outputs(dist: &Path) -> Result<(), String> {
+    // Only the artifact namespaces owned by this builder are removable. An
+    // operator mistake in --dist must never recursively delete an arbitrary
+    // directory, while stale hashed assets still disappear on every rebuild.
+    for entry in
+        fs::read_dir(dist).map_err(|error| format!("cannot read {}: {error}", dist.display()))?
+    {
+        let entry = entry.map_err(|error| format!("cannot read dist entry: {error}"))?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else {
+            continue;
+        };
+        let owned = name == "index.html"
+            || name == "snippets"
+            || name.starts_with("dsh_client_web")
+            || name.starts_with(".wasm-bindgen-");
+        if !owned {
+            continue;
+        }
+        let path = entry.path();
+        let file_type = entry
+            .file_type()
+            .map_err(|error| format!("cannot inspect dist entry {name}: {error}"))?;
+        if file_type.is_dir() {
+            fs::remove_dir_all(&path).map_err(|error| {
+                format!(
+                    "cannot remove generated directory {}: {error}",
+                    path.display()
+                )
+            })?;
+        } else {
+            fs::remove_file(&path).map_err(|error| {
+                format!("cannot remove generated file {}: {error}", path.display())
+            })?;
+        }
+    }
+    Ok(())
+}
+
+fn concatenate_css(root: &Path) -> Result<Vec<u8>, String> {
+    let inputs = [
+        "crates/client/ui-leptos/src/primitives/foundation.css",
+        "crates/client/ui-leptos/src/shell/shell.css",
+    ];
+    let mut output = Vec::new();
+    for input in inputs {
+        let path = root.join(input);
+        let bytes = fs::read(&path)
+            .map_err(|error| format!("cannot read stylesheet {}: {error}", path.display()))?;
+        output.extend_from_slice(&bytes);
+        output.push(b'\n');
+    }
+    Ok(output)
+}
+
+fn boot_config(glue_js: &str, wasm: &str, css: &str) -> String {
+    serde_json::json!({
+        "api_base": "/api",
+        "asset_manifest": {
+            "glue_js": glue_js,
+            "wasm": wasm,
+            "css": [css],
+        },
+        "workspace_id": null,
+        "session_id": null,
+    })
+    .to_string()
+    .replace('<', "\\u003c")
+}
+
+fn index_html(glue_js: &str, wasm: &str, css: &str) -> String {
+    let boot = boot_config(glue_js, wasm, css);
+    format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>DeepSeek Harness</title><link rel=\"stylesheet\" href=\"/{css}\"><script type=\"module\" src=\"/{glue_js}\"></script></head><body><script id=\"dsh-boot-config\" type=\"application/json\">{boot}</script><noscript>DeepSeek Harness requires WebAssembly.</noscript></body></html>\n"
+    )
+}
+
+fn build(options: &Options) -> Result<(), String> {
+    let root = rust_root();
+    let target_dir = env::var_os("CARGO_TARGET_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| root.join("target"));
+
+    let mut cargo =
+        Command::new(env::var_os("CARGO").unwrap_or_else(|| OsStr::new("cargo").into()));
+    cargo
+        .current_dir(&root)
+        .arg("build")
+        .arg("-p")
+        .arg("dsh-client-web")
+        .arg("--target")
+        .arg("wasm32-unknown-unknown");
+    if options.profile == "release" {
+        cargo.arg("--release");
+    }
+    run_command(&mut cargo, "cargo browser-client build")?;
+
+    let profile_dir = if options.profile == "dev" {
+        "debug"
+    } else {
+        "release"
+    };
+    let input = target_dir
+        .join("wasm32-unknown-unknown")
+        .join(profile_dir)
+        .join("dsh_client_web.wasm");
+    if !input.is_file() {
+        return Err(format!(
+            "cargo did not produce the expected WASM artifact {}",
+            input.display()
+        ));
+    }
+
+    fs::create_dir_all(&options.dist)
+        .map_err(|error| format!("cannot create {}: {error}", options.dist.display()))?;
+    clear_generated_outputs(&options.dist)?;
+    let staging = options
+        .dist
+        .join(format!(".wasm-bindgen-{}", std::process::id()));
+    fs::create_dir(&staging)
+        .map_err(|error| format!("cannot create {}: {error}", staging.display()))?;
+
+    let bindgen = env::var_os("WASM_BINDGEN").unwrap_or_else(|| OsStr::new("wasm-bindgen").into());
+    let mut bindgen_command = Command::new(bindgen);
+    bindgen_command
+        .arg("--target")
+        .arg("web")
+        .arg("--out-dir")
+        .arg(&staging)
+        .arg(&input);
+    let bindgen_result = run_command(&mut bindgen_command, "wasm-bindgen");
+    if let Err(error) = bindgen_result {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(format!(
+            "{error}\nwasm-bindgen CLI is required; install the version matching the Cargo lockfile with `cargo install wasm-bindgen-cli --locked` or set WASM_BINDGEN"
+        ));
+    }
+
+    let glue_path = staging.join("dsh_client_web.js");
+    let wasm_path = staging.join("dsh_client_web_bg.wasm");
+    let wasm_bytes = fs::read(&wasm_path).map_err(|error| {
+        format!(
+            "cannot read generated WASM {}: {error}",
+            wasm_path.display()
+        )
+    })?;
+    let wasm_name = format!("dsh_client_web_bg-{}.wasm", digest(&wasm_bytes));
+
+    let glue = fs::read_to_string(&glue_path).map_err(|error| {
+        format!(
+            "cannot read generated glue {}: {error}",
+            glue_path.display()
+        )
+    })?;
+    if !glue.contains("dsh_client_web_bg.wasm") {
+        let _ = fs::remove_dir_all(&staging);
+        return Err("wasm-bindgen glue does not reference dsh_client_web_bg.wasm; unsupported generator output".into());
+    }
+    let mut glue = glue.replace("dsh_client_web_bg.wasm", &wasm_name);
+    if !glue.contains("__wbg_init") {
+        let _ = fs::remove_dir_all(&staging);
+        return Err(
+            "wasm-bindgen glue does not define __wbg_init; unsupported generator output".into(),
+        );
+    }
+    // wasm-bindgen leaves instantiation to the embedding document. Appending
+    // this one generated-boot call keeps the entire executable browser runtime
+    // in the generator-owned module rather than adding a handwritten JS shim.
+    glue.push_str("\n__wbg_init();\n");
+    let glue_name = format!("dsh_client_web-{}.js", digest(glue.as_bytes()));
+
+    let css = concatenate_css(&root)?;
+    let css_name = format!("dsh_client_web-{}.css", digest(&css));
+
+    fs::write(options.dist.join(&wasm_name), wasm_bytes)
+        .map_err(|error| format!("cannot write hashed WASM: {error}"))?;
+    fs::write(options.dist.join(&glue_name), glue)
+        .map_err(|error| format!("cannot write hashed glue: {error}"))?;
+    fs::write(options.dist.join(&css_name), css)
+        .map_err(|error| format!("cannot write stylesheet: {error}"))?;
+    copy_support_files(&staging, &options.dist)?;
+    fs::write(
+        options.dist.join("index.html"),
+        index_html(&glue_name, &wasm_name, &css_name),
+    )
+    .map_err(|error| format!("cannot write index.html: {error}"))?;
+    fs::remove_dir_all(&staging)
+        .map_err(|error| format!("cannot remove staging dir {}: {error}", staging.display()))?;
+    println!("built browser client dist: {}", options.dist.display());
+    println!("  index: index.html");
+    println!("  glue:  {glue_name}");
+    println!("  wasm:  {wasm_name}");
+    println!("  css:   {css_name}");
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    match parse_args() {
+        Ok(None) => {
+            print!("{HELP}");
+            ExitCode::SUCCESS
+        }
+        Ok(Some(options)) => match build(&options) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("dsh-web-build: error: {error}");
+                ExitCode::FAILURE
+            }
+        },
+        Err(error) => {
+            eprintln!("dsh-web-build: error: {error}\n\n{HELP}");
+            ExitCode::FAILURE
+        }
+    }
+}

@@ -15,9 +15,9 @@ pub use content::{
     resolve_composer_disposition, width_controls_seat_present, workspace_selection_state,
 };
 pub use context_meter::{
-    ContextBreakdown, ContextBreakdownColor, ContextMeterGesture, ContextMeterSegment,
-    ContextMeterState, ContextOccupancy, ContextPressureProjection, context_occupancy,
-    format_tokens, render_context_meter,
+    ContextBreakdown, ContextBreakdownColor, ContextMeterDispatch, ContextMeterGesture,
+    ContextMeterSegment, ContextMeterState, ContextOccupancy, ContextPressureProjection,
+    context_occupancy, format_tokens, render_context_meter,
 };
 pub use hero::{
     HeroGesture, render_composer_seat, render_conversation_scroll_body, render_hero_shell,

@@ -103,7 +103,7 @@ impl Default for SidebarState {
             can_start_session: true,
             more_open: false,
             pointer_inside: false,
-            has_entry_actions: true,
+            has_entry_actions: false,
             pins: PanelPins::default(),
             build_version: None,
             new_session_shortcut: None,

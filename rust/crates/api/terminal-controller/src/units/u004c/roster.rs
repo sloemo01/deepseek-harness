@@ -1,5 +1,6 @@
 //! One reference-counted terminal roster stream per watched Session.
 
+use super::reconnect::{is_carrier_failure, wait_for_replacement};
 use super::remote::TerminalRemote;
 use crate::units::u004b::signal::CancelToken;
 use crate::units::u004b::types::{SessionId, WebTerminalInfo};
@@ -124,6 +125,10 @@ impl TerminalRosters {
                     .lock()
                     .expect("terminal roster listeners poisoned")
                     .is_empty()
+                && !*entry
+                    .stopped
+                    .lock()
+                    .expect("terminal roster entry poisoned")
             {
                 self.open(&session, &entry);
             }
@@ -171,51 +176,74 @@ impl TerminalRosters {
             .cancellation
             .lock()
             .expect("terminal roster entry poisoned") = Some(cancellation.clone());
-        let mut receiver = self.remote.watch(session, cancellation);
         let session = session.clone();
         let task_entry = Arc::clone(entry);
+        let remote = Arc::clone(&self.remote);
         let received = Arc::clone(&self.received);
         let failed = Arc::clone(&self.failed);
         let task = self.runtime.spawn(async move {
             let entry = task_entry;
-            let mut accepted = false;
-            while let Some(item) = receiver.recv().await {
-                match item {
-                    Ok(terminals) => {
-                        accepted = true;
-                        *entry
-                            .latest
-                            .lock()
-                            .expect("terminal roster latest poisoned") = Some(terminals.clone());
-                        received(&session, &terminals);
-                        let listeners: Vec<_> = entry
-                            .listeners
-                            .lock()
-                            .expect("terminal roster listeners poisoned")
-                            .values()
-                            .cloned()
-                            .collect();
-                        for listener in listeners {
-                            notify_catching(&listener, &terminals, &failed);
+            while !cancellation.is_aborted() {
+                let mut receiver = remote.watch(&session, cancellation.clone());
+                let mut accepted = false;
+                let mut replace = false;
+                let mut terminal_failure = None;
+                while let Some(item) = receiver.recv().await {
+                    match item {
+                        Ok(terminals) => {
+                            accepted = true;
+                            *entry
+                                .latest
+                                .lock()
+                                .expect("terminal roster latest poisoned") =
+                                Some(terminals.clone());
+                            received(&session, &terminals);
+                            let listeners: Vec<_> = entry
+                                .listeners
+                                .lock()
+                                .expect("terminal roster listeners poisoned")
+                                .values()
+                                .cloned()
+                                .collect();
+                            for listener in listeners {
+                                notify_catching(&listener, &terminals, &failed);
+                            }
+                        }
+                        Err(error) if is_carrier_failure(&error) => {
+                            replace = true;
+                            break;
+                        }
+                        Err(error) => {
+                            terminal_failure = Some(error);
+                            break;
                         }
                     }
-                    Err(error) => {
-                        failed(error);
-                        break;
-                    }
                 }
-            }
-            if !*entry
-                .stopped
-                .lock()
-                .expect("terminal roster entry poisoned")
-            {
-                let name = format!("terminal roster {session}");
-                failed(if accepted {
-                    format!("{name} ended before release")
-                } else {
-                    format!("{name} ended before its first frame")
-                });
+                if cancellation.is_aborted() {
+                    break;
+                }
+                if let Some(error) = terminal_failure {
+                    failed(error);
+                    break;
+                }
+                // The roster has no natural end while watched. An end after its first
+                // frame is a carrier interruption; an end before it is a live stream failure.
+                if replace || accepted {
+                    if wait_for_replacement(&cancellation).await {
+                        continue;
+                    }
+                    break;
+                }
+                if !*entry
+                    .stopped
+                    .lock()
+                    .expect("terminal roster entry poisoned")
+                {
+                    failed(format!(
+                        "terminal roster {session} ended before its first frame"
+                    ));
+                }
+                break;
             }
             entry
                 .cancellation

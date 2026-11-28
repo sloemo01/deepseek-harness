@@ -342,6 +342,8 @@ mod tests {
                 turn: 1,
                 status: crate::units::u115a::model::TurnStatus::Open,
                 start_seq: Some(start),
+                start_time_ms: None,
+                end_time_ms: None,
                 end_reason: None,
             },
             step,

@@ -1,0 +1,3820 @@
+{
+  "schema": "dsh-ts2rust-fixture-candidates-v1",
+  "packages": [
+    {
+      "package": "apps/web",
+      "testFileCount": 319,
+      "testFiles": [
+        {
+          "path": "apps/web/tests/access-confirmation.e2e.ts",
+          "lines": 330,
+          "bytes": 17898,
+          "sha256": "6b8b132ceddce86d523d3bc40ab0d924f2c73bbfde140cd30a58d0561e2f527d",
+          "testNames": [
+            "keeps all permission names readable with a collapsed narrow trigger",
+            "keeps its snapshot inventory closed",
+            "matches the three confirmed Auto entry states and gates both visible picks",
+            "offers only the three standard modes in both pickers",
+            "refreshes both pickers through unload and reinstall without restoring Auto",
+            "requires acknowledgement before the composer picker can enable Full access",
+            "web e2e: default permission choices",
+            "web e2e: experimental Auto and Full access confirmation"
+          ],
+          "expectCount": 60
+        },
+        {
+          "path": "apps/web/tests/account-login.e2e.ts",
+          "lines": 218,
+          "bytes": 11318,
+          "sha256": "da0eb2ebffbf1f91128588ec48b766461055bbfeb06a151f909e4e1c85952205",
+          "testNames": [
+            "signs in through a themed tab and recovers both avatars on a later Settings entry"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/action-cards-setting.e2e.ts",
+          "lines": 123,
+          "bytes": 5929,
+          "sha256": "13061d7bb0df371f10fbee06605de3eba6578ec81b6d68d2e94116114101766d",
+          "testNames": [],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/additional-locales.e2e.ts",
+          "lines": 96,
+          "bytes": 6832,
+          "sha256": "997dfa15fa8512782541125d65b680300c9e30ecfec157ade2771807c9d07243",
+          "testNames": [],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/agent-preset-authoring.e2e.ts",
+          "lines": 120,
+          "bytes": 7112,
+          "sha256": "a89e1d9cfbe4263da657cabe9f65b2987d0e0ffb924a5ccf4a1af193271e31f9",
+          "testNames": [
+            "reads mode details and examples without changing the new-task default",
+            "runs without page errors or model calls",
+            "shows the shipped roster with mode help and a read-only view, and no editing actions",
+            "starts a Creator-mode task from the section entry",
+            "views a shipped composition read-only",
+            "web e2e: preset roster guidance"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/agent-preset-selection.e2e.ts",
+          "lines": 533,
+          "bytes": 28761,
+          "sha256": "6469cd80cdbb92c94407cebc715781fd864ac98f404c4a29de45a8dfecbe79c5",
+          "testNames": [
+            "applies the staged pick to the blank session, and the host honors it",
+            "clears an unapplied hidden pick and creates a Standard session with the roster editable in Settings",
+            "drove every surface without a page error or a stream warning",
+            "labels a resumed session with the preset it was created under",
+            "names every preset and what it is for",
+            "omits eagerly failed presets from selection and retains their diagnostics",
+            "preserves the current mode until New Session reuses its blank under the reset Standard default",
+            "re-reads the slash catalog through the composition the switch installed",
+            "web e2e: agent-preset selection"
+          ],
+          "expectCount": 58
+        },
+        {
+          "path": "apps/web/tests/agent-team-panel.e2e.ts",
+          "lines": 1079,
+          "bytes": 63247,
+          "sha256": "86b6bd401a994905d0cc889c9f71871c672ab15f5071b2b5ea7043d74fe3c4bc",
+          "testNames": [
+            "aligns settings with the root menu and keeps explanatory text noninteractive in wide and narrow viewports",
+            "confirms disabling after a recorded model request and keeps cancellation side-effect free",
+            "defaults off and saves a Session selection in the model menu",
+            "hides the Shared tasks section when the last shared task is deleted",
+            "hides the board while disabled and restores its tasks when re-enabled",
+            "holds back the tasks past five behind the fold control and keeps the choice while the panel is hidden",
+            "keeps compact tasks ordered, opens one full detail at a time, and scrolls only the Session panel",
+            "keeps the panel inside the viewport and closes on outside click or Escape",
+            "keeps the toggle focused in a narrow window and opens the catalog only on explicit activation",
+            "opens the member tree and live read-only tasks in their own sections",
+            "shows tasks in their own section without subagents and hides it after the last task is deleted",
+            "shows the Chinese Shared tasks section without subagents",
+            "shows the explanation and switch only on the detail pane and returns to the summary",
+            "toggles from the model menu and keeps text editing usable after refocusing",
+            "uses the Chinese collaboration name in the switch and disable confirmation",
+            "web e2e: agent teamwork panel"
+          ],
+          "expectCount": 190
+        },
+        {
+          "path": "apps/web/tests/anchored-panels.e2e.ts",
+          "lines": 78,
+          "bytes": 5394,
+          "sha256": "e031685043b3ee335c6ebdc658cef2c819288b37e128393568de3160fd8c3bdf",
+          "testNames": [],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/app-icons.spec.ts",
+          "lines": 84,
+          "bytes": 4255,
+          "sha256": "012f94758daa65a8288a4792edc33702d9d3d84e5e73245f6b2b5018e46eb931",
+          "testNames": [
+            "clips the tile when another group precedes it",
+            "crops the desktop shadow and scales only the maskable artwork",
+            "fails loudly on a source without the tile it transforms",
+            "preserves attributes on the source definitions",
+            "rejects a source without the definitions needed by the rounded tile",
+            "rejects non-PNG bytes and incomplete image headers",
+            "rounds the full tile with the macOS corner geometry and unscaled artwork",
+            "ships every declared variant at its declared edge",
+            "web install icons"
+          ],
+          "expectCount": 25
+        },
+        {
+          "path": "apps/web/tests/approval-composer.e2e.ts",
+          "lines": 194,
+          "bytes": 10100,
+          "sha256": "bade0946f5210743e2d7431cbebe5a6a4fb91c36b858784cdf5ff5fe37468c99",
+          "testNames": [
+            ";",
+            "caps the long command, answers through the panel, and runs the escalated command"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/assembled-boot.ts",
+          "lines": 370,
+          "bytes": 16966,
+          "sha256": "4fd1cccd36a875197667cccc700a6e787f6b5921f201603e7408a444b7ae6011",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/assembled-remote.spec.ts",
+          "lines": 45,
+          "bytes": 1608,
+          "sha256": "fc2df5fb93d1a4946bed6372f09252b9a93714fa0050744110c4c184f6879764",
+          "testNames": [
+            "advances turns and updates the Session summary after accepted prompts"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/assembled-remote.ts",
+          "lines": 460,
+          "bytes": 17696,
+          "sha256": "16efaf6db8c75d9c93ec409853e6f4ee42cd9abde4a270ccacd3dd9f7e598aef",
+          "testNames": [
+            "/"
+          ],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/auto-review-approval.e2e.ts",
+          "lines": 90,
+          "bytes": 4377,
+          "sha256": "8d6642f5e977197f7521b83a2c3470a824dd8eb747874d2c9770802d1eb3970c",
+          "testNames": [
+            "keeps its snapshot inventory closed",
+            "shows the user rejection and the specific reviewer failure, not an Auto denial"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/auto-review-denial.e2e.ts",
+          "lines": 147,
+          "bytes": 7469,
+          "sha256": "e2a02f907b6868ee7ed343c254e8d4a09be2afe1be93adf3f747cd3a76cca208",
+          "testNames": [
+            "keeps its snapshot inventory closed",
+            "shows only the Auto identity and normalized denial reason"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/auto-review-fixture.ts",
+          "lines": 21,
+          "bytes": 1124,
+          "sha256": "7525d88726e9e24db2e5f7fa00e303105c98a86504d4ceceeeeb53fb9c02d6ea",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/autolink-cjk-punctuation.e2e.ts",
+          "lines": 51,
+          "bytes": 2245,
+          "sha256": "3890526ada5180135775b555b6966a71bdd566a59f638ef0849c783bc887e204",
+          "testNames": [
+            "links only the URL and renders the following sentence as text",
+            "web e2e: bare URL before CJK punctuation"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/background-job-list.e2e.ts",
+          "lines": 307,
+          "bytes": 17294,
+          "sha256": "aedc8f71e02adcb1a57736893f5f656775c72200bdc3a09e1cc189a2f4de9e54",
+          "testNames": [
+            "fits the section into the narrow overlay and closes it on a press outside",
+            "holds back the rows past five in each group behind its fold control and keeps the choice while the panel is hidden",
+            "keeps its snapshot inventory closed",
+            "marks a job that finished with a nonzero exit code with the warning dot",
+            "opens the section over the conversation beside the expanded right sidebar and closes it with Escape",
+            "shows a running background job in the Session panel without a refresh, then kills it from the two-press stop control"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "apps/web/tests/bash-abort-row.e2e.ts",
+          "lines": 82,
+          "bytes": 3901,
+          "sha256": "02503187a14d0c445e259f6e9fd91fbe1f5df5c0e36c5814abaffb8c3d7c66ae",
+          "testNames": [
+            "expands the aborted row to its command and full error",
+            "keeps its snapshot inventory closed"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/blank-preset-reuse.e2e.ts",
+          "lines": 135,
+          "bytes": 5568,
+          "sha256": "32cac01fc44118128e06f21746684a6313a93862d418695330a1a611bf02d79a",
+          "testNames": [
+            "restores a saved blank under the default once its recorded preset is undeclared",
+            "restores a saved blank under the preset it recorded",
+            "reuses a blank recorded under an undeclared preset under the default when startup connects its Workspace",
+            "web e2e: blank Session reuse under the requested preset"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/blank-writer-reuse.e2e.ts",
+          "lines": 99,
+          "bytes": 4068,
+          "sha256": "88d79ea067fdcb5d8394886bb49f30756f17a95d43a509ef48d9146850015374",
+          "testNames": [
+            "reuses the selected blank or creates on contention without trying another blank"
+          ],
+          "expectCount": 9
+        },
+        {
+          "path": "apps/web/tests/bonus-notice.e2e.ts",
+          "lines": 912,
+          "bytes": 57215,
+          "sha256": "7a8c9b23d566d78e19bbfe5f6cc9b02e43598fc1bdc892a3555dd6174bf7b8e9",
+          "testNames": [
+            "\\n",
+            "acknowledges a notice shown under settings, refreshes once per entry, and localizes the request"
+          ],
+          "expectCount": 128
+        },
+        {
+          "path": "apps/web/tests/built-boot.expected.e2e.ts",
+          "lines": 190,
+          "bytes": 10223,
+          "sha256": "8f50acab11c24c5aeb45136485a92e75ceed4b6a976ed224437932f74cda3f24",
+          "testNames": [
+            "boots the built plugin graph and renders a fixture session end to end",
+            "boots without ui-chat and does not select another conversation view implicitly"
+          ],
+          "expectCount": 22
+        },
+        {
+          "path": "apps/web/tests/bundle-platform.e2e.ts",
+          "lines": 64,
+          "bytes": 4091,
+          "sha256": "25b4d6eeaeb344cd83dda183fa43aa654b10456347ef9936b71f3e4fcbfca60e",
+          "testNames": [
+            "disables unsupported bundles, shows the Host restriction, and refuses direct activation without changing PTC"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/caption-overlays.e2e.ts",
+          "lines": 108,
+          "bytes": 6942,
+          "sha256": "e986f1055fb94967d82c54ade279fa8e2219973f50f370d85ec692ebbdb29507",
+          "testNames": [
+            "keeps settings and expanded plugin dialogs clear of the Windows caption across fullscreen transitions"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "apps/web/tests/changed-files-turn.e2e.ts",
+          "lines": 813,
+          "bytes": 47362,
+          "sha256": "20e48d8256cde2ba61fb9df00e407bb8819302b6ac11a2034817101c40dd7ae0",
+          "testNames": [
+            "add",
+            "commit",
+            "fills empty alignment rows across a mixed comparison\u2019s scrollable columns",
+            "init",
+            "keeps edge gestures inside either diff column and accepts reverse scrolling",
+            "preserves filename endings when the review narrows and updates the fade after resizing or selecting another file",
+            "previews a single column with a scrollable path and no file notes or hunk headers",
+            "records the edited, created, and shell-appended files with their line counts",
+            "reviews a shell-appended file from the snapshots and an ignored file from its captured copies in one tab",
+            "web e2e: a git workspace turn ends with its changed files"
+          ],
+          "expectCount": 110
+        },
+        {
+          "path": "apps/web/tests/chat-continuous-conversation.e2e.ts",
+          "lines": 360,
+          "bytes": 15323,
+          "sha256": "73405c6a08ed8f7ac6a71f66dc74f1bc90be06a50d8038706c4da51cad9519c2",
+          "testNames": [
+            "web e2e: continuous conversation grown through the composer"
+          ],
+          "expectCount": 38
+        },
+        {
+          "path": "apps/web/tests/chat-flow-layout.e2e.ts",
+          "lines": 82,
+          "bytes": 4718,
+          "sha256": "20792ae9c6878897eb892ad315c65a2a03411b4cc469c3268bc6454107c629ff",
+          "testNames": [],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/chat-fold-opened-group.e2e.ts",
+          "lines": 351,
+          "bytes": 17245,
+          "sha256": "c2156c57a73fdb4548fcd49b388051a6929879ca158445bff329c601e28e3fd5",
+          "testNames": [
+            "folds the opened group above a long answer without scrolling away and back",
+            "keeps the view still while fold room below a short answer takes the new Turn"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/chat-long-interactions.e2e.ts",
+          "lines": 353,
+          "bytes": 18153,
+          "sha256": "bf53be6159da8f539365d0e8625c3ad26aa00e9fceee611563be9e9684bbcc18",
+          "testNames": [
+            "web e2e: long Chat interaction contract"
+          ],
+          "expectCount": 32
+        },
+        {
+          "path": "apps/web/tests/chat-scroll-contract.e2e.ts",
+          "lines": 2003,
+          "bytes": 104049,
+          "sha256": "a581f83d26c2af6558aca08ade5d39bdc13e3dc556e14086939a0ae2760f5d9b",
+          "testNames": [
+            "generates a current-format scroll seed with a protected system head and intact references",
+            "web e2e: long Chat scroll contract"
+          ],
+          "expectCount": 64
+        },
+        {
+          "path": "apps/web/tests/chat-scroll-fixture.ts",
+          "lines": 249,
+          "bytes": 8380,
+          "sha256": "08bb00f346187282af8d1adf01b711fbc58fbe3927396d410ee605557f964100",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/clickable-links-gallery.e2e.ts",
+          "lines": 567,
+          "bytes": 25584,
+          "sha256": "902efd05347f736bed7b5f7ff787a31a647b7df3a31a62f4ae2fbad8a00b64de",
+          "testNames": [
+            "web e2e: clickable links gallery"
+          ],
+          "expectCount": 44
+        },
+        {
+          "path": "apps/web/tests/client-config-sync.e2e.ts",
+          "lines": 107,
+          "bytes": 5243,
+          "sha256": "69c93aeef1e498e05f4aa6168cea6721dab62da05fbb7bf38928aa84507d5f50",
+          "testNames": [
+            "renders volatile Config without secrets or ordinary fields and updates it in place from a profile edit"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/client-plugin-live.e2e.ts",
+          "lines": 454,
+          "bytes": 26043,
+          "sha256": "fc3a3f1a26b17291be808e88cea2aeaddf9bee368a57691509c9f2df0f06800c",
+          "testNames": [
+            "keeps a failed client download local and retries without changing Host enablement",
+            "keeps ordered legacy Session menu rows before Archive and removes them with their fiber",
+            "recovers an uncreated client entry with rebuilt factory code without navigation",
+            "removes the client UI and resources while Host cleanup is still pending",
+            "reports bootstrap rebuilds without remounting the settings page or navigating",
+            "synchronizes two pages, disposes effects and restores an offline page from the latest graph without navigation"
+          ],
+          "expectCount": 62
+        },
+        {
+          "path": "apps/web/tests/client-ui-stats-panel.e2e.ts",
+          "lines": 161,
+          "bytes": 7223,
+          "sha256": "7119ddb16e9616e79cfec51487b701e5f2d31fe11d4a2698ad3212c3b268a821",
+          "testNames": [
+            "Statistics view overlay",
+            "mounts the experimental client plugin over the shipped Web surface",
+            "renders the measured context, timing, cache, and tool columns",
+            "web e2e: Statistics view"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/clock.e2e.ts",
+          "lines": 52,
+          "bytes": 2392,
+          "sha256": "a9fb741a84ea05280488d8d3799f1c5ddaf4af42be0c7b659a07d544217817be",
+          "testNames": [
+            "advances pinned dates and native timers across navigation with a pinned Host clock"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/code-card-layout.e2e.ts",
+          "lines": 162,
+          "bytes": 8203,
+          "sha256": "e8171d763380eee8887842e300563f795a0783b79e506d5e78a751e8a55b161d",
+          "testNames": [
+            "web e2e: code-card layout"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/code-language.snapshot.ts",
+          "lines": 96,
+          "bytes": 5492,
+          "sha256": "afaecd3c070e246a9d5042b28b224aa233f0271f25f38d220f0ba3764ea745ce",
+          "testNames": [
+            "replays highlighted Python stubs, PowerShell and CSV reads with their document previews"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/cold-blank-session.e2e.ts",
+          "lines": 77,
+          "bytes": 3513,
+          "sha256": "7709672065119bb97b6de945c9aa3c46ec0cbd43505f3cc5ffd3061fffd2abf7",
+          "testNames": [
+            "restores a pending row on opening and reload, then edits and removes it",
+            "web e2e: cold Inbox recovery"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/collapse-timing.e2e.ts",
+          "lines": 191,
+          "bytes": 9301,
+          "sha256": "826f14e49b9cf5d1b06287e986e8210c5d771234b152700cebfa30d283aa3108",
+          "testNames": [
+            "folds at completion, defers the latest process until ordinary input, and keeps Verbose open"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/command-image-envelope.expected.e2e.ts",
+          "lines": 100,
+          "bytes": 4918,
+          "sha256": "ef7c9a6b371247467a9c937dbf02eacd9ac277b948295a03ebfe5aca83ed7d50",
+          "testNames": [
+            "consumes images through a declaring command and clears the composer on success",
+            "refuses an image-carrying submit to a non-declaring command and keeps draft and images",
+            "submits a bare /plan with an image as an image-only plan request"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/complex-history.perf.ts",
+          "lines": 1456,
+          "bytes": 54068,
+          "sha256": "594c38b3ce7259ef63e8976e5dc63081da4b05df8c3d2768dbd81372547d953a",
+          "testNames": [
+            "manual web performance: complex workspace and history",
+            "reports default 24-turn history plus eight continued turns",
+            "reports fully expanded 500-turn history plus eight continued turns",
+            "reports one hundred generated turns and the next user-message paint",
+            "reports workspace, history, and trajectory cardinality costs"
+          ],
+          "expectCount": 38
+        },
+        {
+          "path": "apps/web/tests/composer-draft-scroll.e2e.ts",
+          "lines": 407,
+          "bytes": 20308,
+          "sha256": "52e1bd40c6892f2456ec7327414f0292f516fe2daf1c3388e11845dd036488a7",
+          "testNames": [
+            "Home and End move the caret to its line ends without scrolling a long conversation",
+            "a draft ending in a newline scrolls to its true end, not a line above it",
+            "a wheel gesture over a long draft moves the draft",
+            "caps the draft box at 14 lines with a single scroll offset",
+            "commits exactly the fixtures it reads",
+            "matches the committed composer scroll geometry golden",
+            "typing at the end of a scrolled draft brings the caret back into view",
+            "web e2e: composer draft scrolling"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "apps/web/tests/composer-focus.e2e.ts",
+          "lines": 290,
+          "bytes": 15025,
+          "sha256": "f44fb1bfdfe96e897d26505d042814dfcdefada11e1d449a3742c00008a071d9",
+          "testNames": [
+            "keeps mobile submission keyboard navigation in the composer while retaining desktop focus",
+            "restores the previous caret or selection in fresh and existing sessions"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/composer-history.e2e.ts",
+          "lines": 117,
+          "bytes": 5682,
+          "sha256": "91c534638d8f46fab74124a5b89708e0f90e049cf4066db236ac1533463cc108",
+          "testNames": [],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/composer-paste-routing.e2e.ts",
+          "lines": 169,
+          "bytes": 8735,
+          "sha256": "e810dee46e22129495b5659c0474cfdbdbfff1635a9e3eced47c4b9aa503274b",
+          "testNames": [
+            "\\n",
+            "ignores an unfocused paste while Settings is open",
+            "pastes into the focused editor once and an unfocused paste into the last focused composer",
+            "sends an unfocused paste to the main composer once the focused Sidebar collapses",
+            "web e2e: composer paste routing"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/composer-placeholder.e2e.ts",
+          "lines": 73,
+          "bytes": 3299,
+          "sha256": "ee22696ffdbb5ac1abcd24c106193b68bfb18dcba491e2b89796f7181124d853",
+          "testNames": [
+            "hides the placeholder for typed and pasted spaces and restores it after deletion"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/composer-shortcuts.e2e.ts",
+          "lines": 49,
+          "bytes": 2226,
+          "sha256": "a77708bc18aeeffa2d5f193a598acf5510fd0c1162c528b39d9d5bc5f1e6b185",
+          "testNames": [
+            "preserves the composer draft and menu for application Enter combinations"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/composer-tab-geometry.e2e.ts",
+          "lines": 488,
+          "bytes": 23820,
+          "sha256": "61b53612a180820ed3b3117b149219d2d0d1278e23f7a9f158be850e7fa9ef17",
+          "testNames": [
+            "commits exactly the fixtures it reads",
+            "holds the input card in place at a viewport where it shrinks with the column",
+            "holds the input card in place when the tab changes",
+            "keeps fixed-position overlays out of the docked composer",
+            "keeps the docked composer at one stacking rank while its command menu opens",
+            "keeps the statistics row height whether or not its readings are present",
+            "matches the committed tab geometry golden",
+            "moves the card again once the seat compensation is removed in the page",
+            "reserves the gutter in Chat and lets Trajectory own its width",
+            "rests the docked composer at the floor when no View fills the column",
+            "web e2e: input card position across view tabs"
+          ],
+          "expectCount": 46
+        },
+        {
+          "path": "apps/web/tests/connection-recovery.e2e.ts",
+          "lines": 90,
+          "bytes": 4495,
+          "sha256": "9cf232a76c463f160dc6e5c7f2c0180bd3954035312d35ce96b1bb3b2833219d",
+          "testNames": [],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/context-menus.e2e.ts",
+          "lines": 465,
+          "bytes": 29967,
+          "sha256": "6c67efaced3d33c089bbed70c869651120ad0be212a26d9e07db69d2014fef5e",
+          "testNames": [
+            "keeps context-menu layout size during browser zoom and scrolls overflowing rows",
+            "keeps original preview open when dismissing its menu and fits both themes at the viewport edge",
+            "offers completed Desktop destinations as toast text actions without enabling remote-image menu reveal",
+            "prepares complete menus, anchors above the frame inset, and treats repeated gestures as separate occurrences",
+            "preserves file line navigation, URL text, image format, and existing tab close actions",
+            "shares Session entries without selecting the background Session, and dismisses at viewport edges",
+            "shares Workspace menus and keeps folder gestures independent from expansion",
+            "updates an open Session menu from another window\u2019s shortcut preferences and still renames the captured row"
+          ],
+          "expectCount": 70
+        },
+        {
+          "path": "apps/web/tests/context-meter.e2e.ts",
+          "lines": 115,
+          "bytes": 5479,
+          "sha256": "2a909ba68a0dc4021b96d82265d8ef889793d901982e1941fa98dd68055856bf",
+          "testNames": [],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/conversation-view-tabs.e2e.ts",
+          "lines": 111,
+          "bytes": 4952,
+          "sha256": "1db3f53e427ef3c735afe5d51264aa5ecd9e049b8c053ecc9e9d8864fdd8f039",
+          "testNames": [
+            "keeps the selected bar above the Trajectory toolbar",
+            "takes presses above and beside the label",
+            "web e2e: conversation view tabs"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/cordis-inspect-subagent.e2e.ts",
+          "lines": 61,
+          "bytes": 2975,
+          "sha256": "be03d8d4b7444908367e58afb24538e1cabd97cf8ea867543e1c07eeb35d8355",
+          "testNames": [
+            "answers Client queries for subagents without adopting their Session as an ordinary Agent"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/cordis-tool-round.e2e.ts",
+          "lines": 68,
+          "bytes": 3556,
+          "sha256": "5a5be209093de76fecf2bebd0dced0340a44e97dc7cc2ae69cc3fc280058e050",
+          "testNames": [
+            "renders recorded definition source and lifecycle results without registering retired tools"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/cot-translation-paid.e2e.ts",
+          "lines": 295,
+          "bytes": 19886,
+          "sha256": "48b3b2aaea37a2c3aa7b3f7b0de75b12c6699874e4c4bb94e4b78172423dc009",
+          "testNames": [
+            "llm/adapters-updated"
+          ],
+          "expectCount": 45
+        },
+        {
+          "path": "apps/web/tests/cot-translation.e2e.ts",
+          "lines": 392,
+          "bytes": 22168,
+          "sha256": "329adcb263c3dd8f7b70ed53c1547a6be7e2fe509b6c6f62f8a3b4a8772c4c20",
+          "testNames": [],
+          "expectCount": 61
+        },
+        {
+          "path": "apps/web/tests/creation-recommendations.e2e.ts",
+          "lines": 140,
+          "bytes": 9410,
+          "sha256": "f66c9d78dca1482dc9544310d4b64f2c6d75adb7472d8015b87961defdd2bfa2",
+          "testNames": [
+            "creation recommendation after an explicit wish",
+            "keeps the creation controls after a documentation example and restores only the chosen dismissal"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "apps/web/tests/creator-persona.e2e.ts",
+          "lines": 63,
+          "bytes": 3516,
+          "sha256": "997886e0cee56bab8c1019748f15677bc6d32fc2925fe1c590d5a3c533f84a4f",
+          "testNames": [
+            "sends the Creator customization intent without taking actions for an ordinary request"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/cua-optin.e2e.ts",
+          "lines": 292,
+          "bytes": 20680,
+          "sha256": "a4f657c0d60aff24d43e9507553be77a0d850f0d8b3537dfdd33ab6c25d70d7b",
+          "testNames": [],
+          "expectCount": 87
+        },
+        {
+          "path": "apps/web/tests/cua-permissions.e2e.ts",
+          "lines": 374,
+          "bytes": 24651,
+          "sha256": "f73e1ec10f8830fdd4cc2931f5ecab2b690cf9b6c5dad18e6807b1d0a54d33c0",
+          "testNames": [
+            "\\n"
+          ],
+          "expectCount": 47
+        },
+        {
+          "path": "apps/web/tests/cua-run-code.e2e.ts",
+          "lines": 119,
+          "bytes": 7532,
+          "sha256": "9c572e01040c59afaa1c0c4ec41c382d3d0acbcc1dfd1036c48187b3761374b1",
+          "testNames": [],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/declared-reasoning.e2e.ts",
+          "lines": 265,
+          "bytes": 13362,
+          "sha256": "f5420e4fcc67aac0714a2ad35fc71ceb49e5c5b1ff56fdc0c72bd19f646fff9c",
+          "testNames": [
+            "keeps its snapshot inventory closed",
+            "offers exactly the declared levels and records the picked one",
+            "opens from the pointer with keyboard focus and closes from the trigger in every pane",
+            "selects model and effort by mouse and keeps keyboard control after cancelled or rejected clicks"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/deepseek-chat-import.e2e.ts",
+          "lines": 175,
+          "bytes": 10112,
+          "sha256": "d2da0d6d2bfba4cbb2be889181fb0d2bad993a497b1e3c27f0017c519bc629e4",
+          "testNames": [
+            "\\n",
+            "continues a Session imported from a DeepSeek chat export with one model turn"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/deepseek-messages-chat.e2e.ts",
+          "lines": 77,
+          "bytes": 3744,
+          "sha256": "b487c9474b93598d17dbd547d980d7c94e93af432a86292e3a89d87fe588eb5b",
+          "testNames": [
+            "keeps the recorded-session inventory closed",
+            "replays the historical Messages provider while displaying DeepSeek in the model selector"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/deepseek-messages-settings.e2e.ts",
+          "lines": 340,
+          "bytes": 21483,
+          "sha256": "4789265fdc525f846f4407ee65bbe8624620de7d179058b60bed8106b7e26e36",
+          "testNames": [
+            "offers one DeepSeek card and saves Messages settings using the existing credential reference",
+            "selects an available DeepSeek model after provider settings remove the default"
+          ],
+          "expectCount": 54
+        },
+        {
+          "path": "apps/web/tests/default-model.e2e.ts",
+          "lines": 669,
+          "bytes": 37956,
+          "sha256": "9b64dfd23fe7043fcad563319128000237fbbbac681a7f49dff91d3af1f2e6ab",
+          "testNames": [
+            "exposes inline model labels with exact routes throughout the composer picker",
+            "hides search only in the button menu when four models remain",
+            "keeps command popup searches borderless in both palettes",
+            "paints only pinned provider headings across themes, filtering, and reopening",
+            "retains the saved route and editable composer when its provider is removed",
+            "shares provider order, fuzzy result order and sticky header material between both model pickers",
+            "web e2e: the composer model switch is the default for later sessions",
+            "writes the switched model as the default and leaves a logged session alone"
+          ],
+          "expectCount": 71
+        },
+        {
+          "path": "apps/web/tests/default-product-isolation.e2e.ts",
+          "lines": 130,
+          "bytes": 6939,
+          "sha256": "e9e4efeda46a8c8338ed9443c84cf8cd187b1c2715d4cbe02543a204321686f9",
+          "testNames": [
+            "activates the actual default Client registry without experimental packages"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/default-workspace.e2e.ts",
+          "lines": 215,
+          "bytes": 12006,
+          "sha256": "3c5d2136d671a7f6007a6f9561a24027cd24c7d0154b5e7dd76651d5618adc48",
+          "testNames": [
+            "keeps an explicitly deleted default absent on startup",
+            "prepares a blank Session on startup, reuses it after reload, and sends through the ordinary composer",
+            "reports a startup directory conflict and opens the composed folder picker for recovery"
+          ],
+          "expectCount": 33
+        },
+        {
+          "path": "apps/web/tests/desktop-boot.spec.ts",
+          "lines": 65,
+          "bytes": 2636,
+          "sha256": "549905e0c2a8d1525ce2c1b71d326423ba91924ff22ca9150f84bf74dc658917",
+          "testNames": [
+            "forwards client initialization failures to native recovery",
+            "leaves browser failure presentation with the Web boot kernel",
+            "rejects the shared boot wait when the Desktop Host cannot start"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/desktop-channel.e2e.ts",
+          "lines": 79,
+          "bytes": 5078,
+          "sha256": "40ebeff481fc7d3d7611b2ac0abe5b1e87bd20e303a8fdbed88e914ddc6265c9",
+          "testNames": [
+            "persists a Desktop channel from Settings and keeps external edits startup-only"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/desktop-locale.e2e.ts",
+          "lines": 135,
+          "bytes": 7306,
+          "sha256": "b36eaec3fb062c90fae6d11668522b2116e4448378ffe1ce7e397d9da7bdf4ff",
+          "testNames": [
+            "uses OS languages without saving them, then shares an explicit choice across reloads"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/desktop-onboarding.e2e.ts",
+          "lines": 517,
+          "bytes": 32472,
+          "sha256": "e2ccdbff1d7dcbc72e9892e92dbafabef425d3f3a32040415a1efea307529735",
+          "testNames": [
+            "applies API-key defaults without opening App onboarding or repeating after account login",
+            "keeps Web unchanged, resumes App progress, and returns to credit even when balance refresh fails",
+            "keeps funded credit actions stable and rechecks on reload in English dark mode",
+            "leaves a bonus unacknowledged on onboarding exit and presents it only in the workspace"
+          ],
+          "expectCount": 77
+        },
+        {
+          "path": "apps/web/tests/desktop-updates.e2e.ts",
+          "lines": 145,
+          "bytes": 8538,
+          "sha256": "d8452776c5f1ee7630d6caa6d4aaed9a25839e1ae8e6bb481e024d4714e19fbf",
+          "testNames": [
+            "web e2e: Desktop update workspace chrome"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/details-session-lifecycle.e2e.ts",
+          "lines": 459,
+          "bytes": 26256,
+          "sha256": "37f4915ade23240dfe800bff2b11503e761881d5bc836eb40cf8e88df5ad60dd",
+          "testNames": [
+            " ",
+            "retains each Session sidebar and applies normal, fullscreen, and capacity-close geometry"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "apps/web/tests/developer-tools-settings.e2e.ts",
+          "lines": 110,
+          "bytes": 7449,
+          "sha256": "b7bb0294bf69ebc6a766db09002331c30fdcbb3e912ff7bbeb8a2aad4167f388",
+          "testNames": [
+            "persists Coding Tools and limits the built-in PTC and Minimal choices in sessions and Settings"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/device-pairing.e2e.ts",
+          "lines": 591,
+          "bytes": 35640,
+          "sha256": "7bb2ece3efc8c06bfcbe19e3c1894c9facbb4e2f4e26879ec81d9fb6facbadeb",
+          "testNames": [
+            "keeps Token and pairing usable on the same page after a QR exchange fails",
+            "keeps one Remote connection panel, its QR invitation, and login link while another browser requests approval",
+            "lets a paired mobile browser approve another device and keeps denied or cancelled applicants signed out behind a public mount",
+            "shows expiry and lets the applicant start a new request without signing in"
+          ],
+          "expectCount": 119
+        },
+        {
+          "path": "apps/web/tests/devtools-frontend.e2e.ts",
+          "lines": 111,
+          "bytes": 6671,
+          "sha256": "00c05f3c0a4c40bdecd8add93e2fd82d14aa004d20b592aa36088bac718b704f",
+          "testNames": [
+            "serves the built DevTools frontend under its own path without rebuilding DevTools"
+          ],
+          "expectCount": 32
+        },
+        {
+          "path": "apps/web/tests/diff-context.e2e.ts",
+          "lines": 68,
+          "bytes": 3087,
+          "sha256": "691c044a9d9720f2e2120101df96f2c49cc65e21cbb31c7b525cea427850c3fd",
+          "testNames": [
+            "keeps collapsed and expanded counts consistent with the displayed diff"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/dingtalk-connection.e2e.ts",
+          "lines": 154,
+          "bytes": 8955,
+          "sha256": "2147fecb4ecf85c777475154b4a7e1f82fe76ddff6a8fc2527e71323e37cbea7",
+          "testNames": [
+            "reports a failed sign-in without its output, connects on retry, signs in to another organization, and signs out after confirmation"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/document-preview.e2e.ts",
+          "lines": 1893,
+          "bytes": 120790,
+          "sha256": "d3c34e3b18f87e3603282dbb80d6fdbd16fbd487a669444ca59f2c6e9dd77f1e",
+          "testNames": [
+            "\\n",
+            "opens text, isolated HTML, width-fitted images, and rendered PDF from the Session workspace",
+            "preserves Markdown reading position beyond the first page after automatic and manual refresh",
+            "rejects renamed text and renders Chinese Office documents through the PDF worker"
+          ],
+          "expectCount": 191
+        },
+        {
+          "path": "apps/web/tests/draft-attachment-session-switch.e2e.ts",
+          "lines": 100,
+          "bytes": 4726,
+          "sha256": "e9d2a98cb134ba6f97651d1c469702730d71cf12505a48ee20b3e8ca0f8172c6",
+          "testNames": [
+            "keeps the pasted image and the typed draft when the sidebar leaves and returns"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "apps/web/tests/draft-initialization.e2e.ts",
+          "lines": 757,
+          "bytes": 35951,
+          "sha256": "32d19a2a592b7ccfecd6d8bd6b5982be5dc676de5a4c7b4ea36328d7d9dfc559",
+          "testNames": [
+            "applies a parameter transition matrix to one reusable target without changing another Workspace draft",
+            "carries all reference capsules through the real Workspace picker and leaves the source draft empty",
+            "preserves drafts through explicit Workspace draft navigation and treats empty prompts according to clearPreviousDraft",
+            "reads a legacy string from the existing conversation key and saves ordinary edits as a structured draft",
+            "rebuilds a claimed command chip from the stored draft after reload without submitting",
+            "rematches the current draft after a delayed real skills catalog without replacing text, selection or undo history",
+            "restores repeated file, folder and Session capsules across edits, Workspace switches and reload without submitting"
+          ],
+          "expectCount": 47
+        },
+        {
+          "path": "apps/web/tests/entry-customization.e2e.ts",
+          "lines": 59,
+          "bytes": 2798,
+          "sha256": "e94122fee19256cd6b9f401eeb59bb64c7a6bb7ef64ba3c19e7fb23fe53a0ee4",
+          "testNames": [
+            "default navigation entry customization",
+            "keeps navigation outside More and offers only browsing and creation after reload"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/excel-opc.e2e.ts",
+          "lines": 95,
+          "bytes": 6110,
+          "sha256": "0cb93ba1b3a43992605d9609b61d980acc416524caabc061b63b5c0dfa9b0dca",
+          "testNames": [
+            "opens comments, Tables and equivalent OPC encodings without hiding cell data"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/feedback-command.e2e.ts",
+          "lines": 105,
+          "bytes": 4847,
+          "sha256": "99bffa10ccfc7f131ae16cf1f3ee3865456dbf6d5e7b592da6cfa7897e745b12",
+          "testNames": [
+            "drives the recorded prompt to a settled turn (all modes)",
+            "web e2e: /feedback command acknowledgement"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/feedback-release.e2e.ts",
+          "lines": 321,
+          "bytes": 17091,
+          "sha256": "9708852c8a7f3cb4b469fc309c3be32c50adb6f30126d4fc458534625c1716c1",
+          "testNames": [
+            "drives the recorded prompt to a settled turn (all modes)"
+          ],
+          "expectCount": 33
+        },
+        {
+          "path": "apps/web/tests/feishu-connection.e2e.ts",
+          "lines": 145,
+          "bytes": 8419,
+          "sha256": "57904a46ac75e84fa45e4c339c715f7e7835774e3f0646d82c0c93e0aa8cc5a1",
+          "testNames": [
+            "reports failed local setup, then links an existing app, signs in, and signs out"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/file-browser-composition.e2e.ts",
+          "lines": 64,
+          "bytes": 4032,
+          "sha256": "f9fcfe43369a1f2fb4d5bf0ef0d9a466f6cc2701fe64aee669f8ecd453221656",
+          "testNames": [
+            "lists the workspace without the document preview, leaving files nothing can open unclickable",
+            "previews a linked file without the file browser, with no navigator or toggle beside it"
+          ],
+          "expectCount": 9
+        },
+        {
+          "path": "apps/web/tests/file-browser.e2e.ts",
+          "lines": 695,
+          "bytes": 43178,
+          "sha256": "ea698dede91a874e997556b2711d949fec341ef4db7ca2b4b9150ef491ae7505",
+          "testNames": [
+            "browses workspace files in tabs that share one pane tree",
+            "moves a file between the docked column and a floating panel from the file menu, keeping its reading position",
+            "searches the whole workspace, respects .gitignore on request, saves exclusion rules, restores the default list, and shows hidden entries"
+          ],
+          "expectCount": 107
+        },
+        {
+          "path": "apps/web/tests/file-upload-round.e2e.ts",
+          "lines": 438,
+          "bytes": 24576,
+          "sha256": "fd802b22fd90cc98a43c707f6b69160e699a109f83e81649376471f9845daccb",
+          "testNames": [
+            "uploads on pick, gates send on the staged receipt, and settles the turn (all modes)",
+            "web e2e: generic file upload through the real assembly"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/demo-composer-review-session/client.js",
+          "lines": 93,
+          "bytes": 3057,
+          "sha256": "a7ab5d7660b989249cb13da5da61deb089fecd5148a371a434f833304ea1a8b9",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/demo-composer-review-session/index.js",
+          "lines": 11,
+          "bytes": 379,
+          "sha256": "a594e8b2f17c902a8714bc48c8e519c022dd7e0919b184249f7645de59292f62",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/demo-composer-shortcuts/client.js",
+          "lines": 76,
+          "bytes": 2551,
+          "sha256": "ffec6763b627749fedee26ba957eb2af75f7924bd80cd8ddae529b222c8c9f1a",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/demo-composer-shortcuts/index.js",
+          "lines": 3,
+          "bytes": 94,
+          "sha256": "04151aa63dc89e5e342743207dca27014fffc0d39ed2d31cac74ac8d06715488",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-bundle/index.js",
+          "lines": 6,
+          "bytes": 138,
+          "sha256": "510a06af3b3fef78badd0515e70c7f43d45c8caf3d5295b604adf6e0439a4475",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-bundle/review.js",
+          "lines": 3,
+          "bytes": 94,
+          "sha256": "392886e77eaf0f6ede866f3a5c3f3d7cca8b482c6a126529b632a9b107fe56ef",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-bundle/search.js",
+          "lines": 3,
+          "bytes": 94,
+          "sha256": "0a868240172fbd94ca7c233e88aea313f98304c5c0a92938ca90634040293179",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-forge-extension/client.js",
+          "lines": 118,
+          "bytes": 6821,
+          "sha256": "ae3e7aba0b28277b823eedd6bfd560469541eebc308b1454e896960ece86f28f",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-forge-extension/index.js",
+          "lines": 28,
+          "bytes": 981,
+          "sha256": "71069ee92d321851d4c5e874daac6b782d3e8b9334298423e160790eb2024071",
+          "testNames": [
+            "\\n"
+          ],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-icon-skin/client.js",
+          "lines": 22,
+          "bytes": 749,
+          "sha256": "db4002225b0168b1516bc8dec4e60c8bd992f33228706a43d5056b816d7cfabd",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-icon-skin/index.js",
+          "lines": 3,
+          "bytes": 76,
+          "sha256": "5393edba27db78ab9e745ef36aa3ab204b2f105a7beb6cee7b47fea1dc04ae9a",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-input-extension/client.js",
+          "lines": 47,
+          "bytes": 2608,
+          "sha256": "21b148be5ca1b6e1561c594363cdfb1221680d53b4240aa2645a0f73a06044d9",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-input-extension/index.js",
+          "lines": 3,
+          "bytes": 91,
+          "sha256": "cce17ab277bbfad7cb9ba1a0bc5cabee5179b7ae9d3d5c523f1a5969a77b3061",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-layout-bottom/client.js",
+          "lines": 31,
+          "bytes": 1223,
+          "sha256": "a64dc7624372335f27dac78fd850595bb72e8a9576410a71e006aca3b43070a3",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-layout-bottom/index.js",
+          "lines": 3,
+          "bytes": 86,
+          "sha256": "49e83b41ba1734e00055e8717eadd4e2a2c2943f712b78f449edb67a6de98641",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-live-client/client.js",
+          "lines": 126,
+          "bytes": 6698,
+          "sha256": "9f39cda53825c5c3eff87bb28ad977a5fa99a5013dd01909ddff7526ebc3c036",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-live-client/index.js",
+          "lines": 3,
+          "bytes": 89,
+          "sha256": "21ab1b345ba540fe7eb0ef01c89a38809ffde52cee936894b3980d26a3a50824",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-remote-connection-extension/client.js",
+          "lines": 124,
+          "bytes": 5312,
+          "sha256": "8ceb3e1d5bc72c197de9d67c8938031b1f5215185cf291b53ffb394dfbf6f37f",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-remote-connection-extension/index.js",
+          "lines": 3,
+          "bytes": 90,
+          "sha256": "e09163c71c61d7fc113d3b8df603121eb6525c61e45d56c84a9ce4576acde92a",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-remote-connection/client.js",
+          "lines": 39,
+          "bytes": 2003,
+          "sha256": "c576c18970f31a29ae2e00f9a8d1697699e9abd092bed2d2aa11e32055e7f468",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-remote-connection/index.js",
+          "lines": 3,
+          "bytes": 101,
+          "sha256": "bda680bb7ee8e87453f2bcd629474fcd47902b5f7e1308ca67c68107cdf88f0b",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-settings-section/client.js",
+          "lines": 17,
+          "bytes": 652,
+          "sha256": "7c551357d9af00740ff26e0407fc6b332fdb23934afcaf90b3ba96196e667e6d",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-settings-section/index.js",
+          "lines": 3,
+          "bytes": 87,
+          "sha256": "66f2c144fafe61c303df4a9c35161aa1b1465cab943ba8e941bfa133aaeeb8b5",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-synced-config/client.js",
+          "lines": 30,
+          "bytes": 1041,
+          "sha256": "eabf65db9bb282c375b80366b75da9c26a673158e6364031e3d43763c00a644e",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/plugins/fixture-synced-config/index.js",
+          "lines": 16,
+          "bytes": 595,
+          "sha256": "906d6433af5e0aa2233ea56a3366f688624c6debbd4f0947e34b1a9e1e44a44b",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/registry-ping.mjs",
+          "lines": 31,
+          "bytes": 1334,
+          "sha256": "9eb9be6bfdbb68f4ea8d30a2dbb36d69288e961e4aabab4f637bb8556cafa979",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/fixtures/restart-startup.js",
+          "lines": 31,
+          "bytes": 1197,
+          "sha256": "a7aea2a399c3d21b48a08447a4e9dd5263cf9dd92eb1d76396a5e0584332ed78",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/focus-rings.e2e.ts",
+          "lines": 530,
+          "bytes": 24971,
+          "sha256": "1c578f25588f0423a4cdb7c9871c99937e6f2fd1f1bc8daade9f51511b74b2a6",
+          "testNames": [
+            "gives an undeclared ring the standard width and legible contrast in both themes",
+            "keeps Shift/Escape silent while Tab, Home, End and paging reveal a blue outline",
+            "negative control: blanket shadow suppression destroys input and card paint and misses descendants",
+            "preserves clicked text-input paint and card elevation while suppressing descendant rings",
+            "silences high-specificity table rings without hiding selected-state shadows",
+            "source-compiled supplementary focus paint"
+          ],
+          "expectCount": 68
+        },
+        {
+          "path": "apps/web/tests/fold-blank-matrix.e2e.ts",
+          "lines": 978,
+          "bytes": 49172,
+          "sha256": "b500b729aad0cf3977dc14b01c71694ce461dfe27f3b66e4a32ff1714d876eb2",
+          "testNames": [
+            "\\n",
+            "counts gaps left by the frame writers, including consecutive frames with the same gap",
+            "skips a band between fully transparent rows and counts a band beside a visible row",
+            "web e2e: fold blank measurement"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/forge-panel.e2e.ts",
+          "lines": 2741,
+          "bytes": 180881,
+          "sha256": "b7589e353d000a669f17d848c199d639643f76ad819acdf4cc5a3bcc6b9691ed",
+          "testNames": [
+            " b/",
+            "...",
+            "/compare/",
+            "=",
+            "?",
+            "\\\\n",
+            "\\n"
+          ],
+          "expectCount": 248
+        },
+        {
+          "path": "apps/web/tests/fork-mid-turn.e2e.ts",
+          "lines": 193,
+          "bytes": 10697,
+          "sha256": "bc135c0f1762c8cba5f6f650e442af785748fee93489427510a6056227be8552",
+          "testNames": [
+            "web e2e: exact-boundary fork seeds branch closers and continues"
+          ],
+          "expectCount": 19
+        },
+        {
+          "path": "apps/web/tests/github-ready-review.e2e.ts",
+          "lines": 217,
+          "bytes": 9959,
+          "sha256": "0ead49fd18a55546712f9a9f8fdafa1ba30aab3325c2ec86047110d6b7755ebf",
+          "testNames": [
+            "isolates ingress and creates a browsable Workspace Session"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/goal-bar.e2e.ts",
+          "lines": 155,
+          "bytes": 7671,
+          "sha256": "5f871e288e8c46b3792b8542f799c84e3d38d71546a894ea9d566b99473f5b24",
+          "testNames": [
+            "renders one active goal and clears it without exposing a stale error",
+            "resumes a blocked goal after its objective is edited",
+            "web e2e: goal bar clear convergence"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/goal-command-presentation.e2e.ts",
+          "lines": 139,
+          "bytes": 7314,
+          "sha256": "aedfc24b6ad87b54d244208dbead29d9e5b204acfc5d87cc87151590f7682072",
+          "testNames": [
+            "completes with Tab and shows the bare input and result without a model turn",
+            "reloads the same bubble and result from the persisted command lifecycle",
+            "web e2e: /goal human transcript presentation"
+          ],
+          "expectCount": 22
+        },
+        {
+          "path": "apps/web/tests/goal-multi-turn-actions.e2e.ts",
+          "lines": 211,
+          "bytes": 10810,
+          "sha256": "d6df97ac2529c75088f5e2d5411868173c71dd6904ba546c23aa200c9d7afde9",
+          "testNames": [
+            "web e2e: Goal keeps one assistant action row per completed turn"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/hmr-live.e2e.ts",
+          "lines": 171,
+          "bytes": 7636,
+          "sha256": "201243bbdeb703b82773421a1d9edb56b49a0f397be5733ca1b11215ab2116dc",
+          "testNames": [
+            "hot-reloads a real client-plugin source edit without refreshing the page"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/home-path-tilde.expected.e2e.ts",
+          "lines": 46,
+          "bytes": 2061,
+          "sha256": "acacd88a1c3df2304da9fbbefb41a867cf5a5a7d60cd537f54804aa09f0a68ab",
+          "testNames": [
+            "assembled POSIX home-path display",
+            "shows the home-descendant Workspace path as ~ and copies the full path"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/home-whale.e2e.ts",
+          "lines": 202,
+          "bytes": 10257,
+          "sha256": "c2d9fd65d6b133820d0c1186799fb6877ecbc8f3001bde08a07527bc7edd7204",
+          "testNames": [
+            "alternates grayscale dot and code breaches on click and respects reduced motion",
+            "keeps native draft editing independent of the decoration",
+            "keeps neutral dots visible in both themes and fits a narrow home",
+            "loads from the default composition without a separately enabled bundle",
+            "official home whale in the default web profile",
+            "paints the decoration between the Conversation background and the home content"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "apps/web/tests/hover-input.e2e.ts",
+          "lines": 260,
+          "bytes": 13399,
+          "sha256": "2fca4e390b99ec6df26cf0b60ae65fb1aa9cdfa871d816dd2ea092790463cde1",
+          "testNames": [],
+          "expectCount": 43
+        },
+        {
+          "path": "apps/web/tests/icon-skin.e2e.ts",
+          "lines": 154,
+          "bytes": 9131,
+          "sha256": "2effca3432b0c1c3d3f5042e6ccb90f255b6d42e4d60df6dfc635ef554bb84c5",
+          "testNames": [
+            "renders product icons from the sprite and swaps in a theme plugin replacement"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "apps/web/tests/idle-submission-handoff.e2e.ts",
+          "lines": 193,
+          "bytes": 9163,
+          "sha256": "73f7dcb0914ea1ea6c14534960b6c627fac60436424fe20d70610540668fc5f4",
+          "testNames": [],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/image-display.expected.e2e.ts",
+          "lines": 215,
+          "bytes": 9736,
+          "sha256": "395f3d99a6737567922083ae2915e80e074b3b31f0d4492eb8fcceb8341b4fdc",
+          "testNames": [
+            ":",
+            "accepts a whole-page drop under the limits-labeled overlay and refuses an over-limit batch at intake",
+            "accepts pasted images into the composer rail in order and removes them",
+            "renders a host dimension rejection with the projected 2000px limit",
+            "renders the history image pair through the authorized attachment route and opens the lightbox"
+          ],
+          "expectCount": 18
+        },
+        {
+          "path": "apps/web/tests/input-plugin-extensions.e2e.ts",
+          "lines": 175,
+          "bytes": 9654,
+          "sha256": "23dd73175ef7904a8f91d4a1ac13d824f4bb8423638995ece266bd17fd31bdeb",
+          "testNames": [
+            "expands an input activity and inserts one undoable result without overwriting subsequent edits",
+            "offers bundle guidance only after explicit activation and navigates to its configuration",
+            "shows shortcuts, a Plan outline, and Session review steps before restoring the built-in placeholder"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/inspector-late-enable.e2e.ts",
+          "lines": 62,
+          "bytes": 3769,
+          "sha256": "ed400b0474648e3453905bbbfad0b213721f8bf334e1cd4bbc9351c35e72dfdc",
+          "testNames": [
+            "opens bottom DevTools after the Developer Tools bundle is enabled on an already loaded page"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/inspector-panels.e2e.ts",
+          "lines": 84,
+          "bytes": 4278,
+          "sha256": "b8580feb2036a012d2fdfbb36a29fa89083b21cd1ed1f052ecd449ebcbd448fd",
+          "testNames": [],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/inspector-source-build.e2e.ts",
+          "lines": 75,
+          "bytes": 4050,
+          "sha256": "064e70a0ca2439f77ddc5afaa33c153c00fa518420dc24feed2006173d06e630",
+          "testNames": [],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/interrupted-turn.e2e.ts",
+          "lines": 78,
+          "bytes": 3794,
+          "sha256": "22fe73f9079b9fb85f5bc842be714d4ee55139d6a62fc3f6cbbc2a1803615fc0",
+          "testNames": [
+            "keeps its snapshot inventory closed",
+            "shows the stopped summary and the interruption notice"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/japanese-plugin-metadata.e2e.ts",
+          "lines": 33,
+          "bytes": 2004,
+          "sha256": "ade0f59523b8d01575890f2e5cd793c0ef99030d8cfc918bc140afb87f338f92",
+          "testNames": [
+            "displays Japanese plugin titles and descriptions from package metadata"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/jobs-panel-layering.e2e.ts",
+          "lines": 198,
+          "bytes": 10426,
+          "sha256": "e29b0a53246af4726f9fe67935d51d406d79bc8b5542c62b9a77ddec3fe3f69c",
+          "testNames": [
+            "keeps the section and its live output in the conversation body beside the Browser dock and dismissable"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/katex-fonts.spec.ts",
+          "lines": 76,
+          "bytes": 3985,
+          "sha256": "9dd54833268f0fa85ae7704428f02d4f99c614948f39beb3d3f350958cf0ddae",
+          "testNames": [
+            "preserves older font formats in unrelated stylesheets",
+            "ships all KaTeX WOFF2 faces with identical font bytes and layout styles"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/layout-bottom.e2e.ts",
+          "lines": 98,
+          "bytes": 5722,
+          "sha256": "b1698a3f3546401df7459dedcedfe76eb6bb79c34d32d593c29cbe5c5aa4d6a5",
+          "testNames": [
+            "reserves bottom content height without remounting it on main-panel navigation"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/lifecycle-chrome.e2e.ts",
+          "lines": 651,
+          "bytes": 36666,
+          "sha256": "76263efe529981454ade884d8f21cfb4a3de3ee7812d436f00fed79685712a6e",
+          "testNames": [
+            "sends the first prompt from the empty-state hero (all modes)",
+            "web e2e: lifecycle & chrome (workspace flow / reload / dark mode)"
+          ],
+          "expectCount": 59
+        },
+        {
+          "path": "apps/web/tests/linear-connection.e2e.ts",
+          "lines": 78,
+          "bytes": 4246,
+          "sha256": "f604849db0e2e77b93c859507822b5f67d7878e7d2135e084568496c95a286bd",
+          "testNames": [
+            "connects the account from the plugin page and signs out after confirmation",
+            "web e2e: Linear plugin connection"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/linear-oauth-fixture.ts",
+          "lines": 119,
+          "bytes": 6124,
+          "sha256": "b00dd91725398f4361c1242fc25d62cf94e57cb1c5b60894f2f8fb208483fe7e",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/live-interactions.e2e.ts",
+          "lines": 502,
+          "bytes": 27775,
+          "sha256": "2e34231699fda065d87aba989b33ac001181db6e83d2eecc9ce6d6c17f74aa46",
+          "testNames": [
+            "web e2e: live-turn interactions (cancel / error / retry)"
+          ],
+          "expectCount": 57
+        },
+        {
+          "path": "apps/web/tests/live-job-stream.e2e.ts",
+          "lines": 158,
+          "bytes": 7982,
+          "sha256": "a70e5ad7c2630e5e569af95136e03055634e8dcd28f1f68b95ff62a3254c6111",
+          "testNames": [
+            "keeps its snapshot inventory closed",
+            "streams a running job\\"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/markdown-cjk-strong-open.e2e.ts",
+          "lines": 58,
+          "bytes": 2587,
+          "sha256": "36f240c6d0b7f4fc863d3202794dcce2de7240633e6ede1b6e4298e1b9c74893",
+          "testNames": [
+            "renders each punctuation-led span after CJK text as strong and leaves no bare markers",
+            "web e2e: strong emphasis opening after CJK text"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/markdown-cjk-strong.e2e.ts",
+          "lines": 167,
+          "bytes": 6772,
+          "sha256": "aeff1eec89f25e58ec174f5d7f978f562b6def19acacb0dee555884431cf4d1c",
+          "testNames": [
+            "web e2e: CJK-adjacent Markdown strong emphasis"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/markdown-file-links.e2e.ts",
+          "lines": 394,
+          "bytes": 23944,
+          "sha256": "b84d64b94ca30d5e2bc5e2d93e4f25bc9143ce922f62fbf3df5fd58c6cac5def",
+          "testNames": [
+            "adds a recorded line-labeled file to the draft without its line suffix or a new turn",
+            "keeps absolute links and opened tabs on their files after the Session leaves their directory",
+            "opens parent-path prose and read-card links while retaining each address across reload",
+            "previews relative and absolute links at the requested line without duplicate tabs",
+            "replays colon line suffixes as locations and shares tabs with fragment links",
+            "resolves relative links and images from the Session\\",
+            "web e2e: Markdown file links"
+          ],
+          "expectCount": 44
+        },
+        {
+          "path": "apps/web/tests/markdown-image-refresh.e2e.ts",
+          "lines": 102,
+          "bytes": 5125,
+          "sha256": "35ea2b2bbd1998f85476dbad45bad28bd0c9a19ce2aa163c0bed6ffbeba40a4e",
+          "testNames": [
+            "loads the current file for an image mounted after the file changes",
+            "web e2e: rewritten Markdown image files"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/markdown-images.e2e.ts",
+          "lines": 351,
+          "bytes": 15492,
+          "sha256": "89f8515b143d2a490d85eed0501682d0d0b1dd83462374ad13529f1a415a7cbc",
+          "testNames": [
+            "authenticates file requests and isolates directly opened active content",
+            "web e2e: Markdown image rendering"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/markdown-inline-code-links.e2e.ts",
+          "lines": 150,
+          "bytes": 5918,
+          "sha256": "a325eeb24b76b36741f91f360f93b7b3af7c4ec41eb9e49e3f54c47a4eabef85",
+          "testNames": [
+            "web e2e: Markdown inline-code links"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/markdown-wide-table.e2e.ts",
+          "lines": 584,
+          "bytes": 27536,
+          "sha256": "4369892413d4d640933b02a71c8aad2c68fb9d590edf03e9bfb86da689f633be",
+          "testNames": [
+            " ",
+            "commits exactly the fixtures it reads",
+            "fills narrow tables, scrolls wide ones, and breaks them out where the transcript is wider",
+            "gives the gutter to painted table content, not transparent breakout padding",
+            "keeps a fitting wide table and its following paragraph stationary during interaction",
+            "keeps the fill/scroll relations under page zoom",
+            "keeps the wide table keyboard-scrollable",
+            "matches the committed geometry golden",
+            "reports the same relations on a high-DPI page",
+            "reveals the wide table scrollbar on hover only",
+            "web e2e: markdown tables fill the column, wide ones break out and scroll"
+          ],
+          "expectCount": 33
+        },
+        {
+          "path": "apps/web/tests/math-rendering.e2e.ts",
+          "lines": 168,
+          "bytes": 6711,
+          "sha256": "6a66a5d4d7c143ee069ab4f8b40592c322e63f15147a4ac61351fbc251d90706",
+          "testNames": [
+            "web e2e: settled Markdown math rendering"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/max-tokens-notice.expected.e2e.ts",
+          "lines": 57,
+          "bytes": 2729,
+          "sha256": "63dec25c59db3906efbd123653a0509f630a67506240bc602f7e40ab293010dd",
+          "testNames": [
+            "assembled max-tokens turn-end notice",
+            "renders the localized truncation notice after the cut-off answer instead of ending silently"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/mention-path-presence.e2e.ts",
+          "lines": 80,
+          "bytes": 3878,
+          "sha256": "e4cb7590dd55f59d5a57444d0ba5508bf3c70bc3909aa826f95da20292754542",
+          "testNames": [
+            "decorates typed mentions of existing paths and keeps other @ text verbatim across reload"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/menu-material.e2e.ts",
+          "lines": 205,
+          "bytes": 10826,
+          "sha256": "b47c58c037b6b39a56fc7f2119ee8e76bfc2c501ad488645334083ca0c3b39a9",
+          "testNames": [
+            "keeps the view options menu anchored and dismissible through WebKit window resizing",
+            "shares menu transparency and blur across palettes and follows native menu bounds"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/menu-position.e2e.ts",
+          "lines": 65,
+          "bytes": 3847,
+          "sha256": "02a2ad4c6ffe47547da257d1480095d0698334d588fc95f5f6fc6c26da46c02e",
+          "testNames": [],
+          "expectCount": 1
+        },
+        {
+          "path": "apps/web/tests/message-actions.e2e.ts",
+          "lines": 524,
+          "bytes": 28233,
+          "sha256": "d88ee866de0aca6eac92916034624f7d246ea7ee7159e2bd66fdc60f3698a6cd",
+          "testNames": [
+            "\\n",
+            "web e2e: message IconActions and clocks on settled history"
+          ],
+          "expectCount": 33
+        },
+        {
+          "path": "apps/web/tests/message-feedback-protocol.snapshot.ts",
+          "lines": 118,
+          "bytes": 4610,
+          "sha256": "06005529becc9e1d9434441dfa6aa46759ad23b3419a722875ccc1bf22915365",
+          "testNames": [
+            "message feedback Host Remote protocol",
+            "snapshots strict list, put, conflict, and delete calls through the shipped Web Host"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/message-feedback.e2e.ts",
+          "lines": 184,
+          "bytes": 10090,
+          "sha256": "b46f052a3b547c75fc453c384121e546cc56c0a851c77462aa9d05322a446ce8",
+          "testNames": [
+            "web e2e: durable per-message feedback"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "apps/web/tests/minimal-preset.snapshot.ts",
+          "lines": 599,
+          "bytes": 32281,
+          "sha256": "cf1916e4fbba4868f04c348796d1e0d8aaf599cd72fa555c0e7e5a68c46438bc",
+          "testNames": [
+            "continues with the summary and the same minimal prompt and tools",
+            "keeps its snapshot inventory closed",
+            "logs a durable image with the minimal tool roster",
+            "minimal agent preset",
+            "minimal image reading",
+            "minimal manual compaction",
+            "records the manual command, summary, and durable history replacement",
+            "sends the exact RL prompt with shell and image schemas, then executes the persistent shell"
+          ],
+          "expectCount": 63
+        },
+        {
+          "path": "apps/web/tests/model-badge.e2e.ts",
+          "lines": 186,
+          "bytes": 10580,
+          "sha256": "3b0bfef04ca4179135c24abd4983b7d0b72232a2e22a21039cfe88c28b97da50",
+          "testNames": [
+            "ellipsizes long names while keeping badges visible in every placement and both theme palettes",
+            "llm/models-updated",
+            "shows each catalog badge in all placements while preserving the chosen provider and model id",
+            "updates and clears badges in an already-open page and model menu"
+          ],
+          "expectCount": 24
+        },
+        {
+          "path": "apps/web/tests/model-input-layout.ts",
+          "lines": 89,
+          "bytes": 4732,
+          "sha256": "52522f3f7b748c8dc159a002be19588705445cbef4611b77f9fb794d8980eaba",
+          "testNames": [],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/model-menu-observer.e2e.ts",
+          "lines": 472,
+          "bytes": 25788,
+          "sha256": "20fa9ecfad4603516e40aeba49b9970e8c868576af1ad4d37189820358f52e08",
+          "testNames": [],
+          "expectCount": 30
+        },
+        {
+          "path": "apps/web/tests/model-row-drop.e2e.ts",
+          "lines": 48,
+          "bytes": 2571,
+          "sha256": "12e6797b6b3a2bc6a95862598bcd123cce029fc9b6c41c191d6889cf79261a75",
+          "testNames": [
+            "drops a model directly into the middle of an inactive row gap"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/models-settings-recovery.e2e.ts",
+          "lines": 98,
+          "bytes": 5768,
+          "sha256": "e3888fa93b6302e2c05951ea026c88d75d095c1a2fb2aad8b1e044456542ed50",
+          "testNames": [
+            "rejects an invalid edit without persisting and accepts removal of the obsolete model",
+            "shows the failed provider beside healthy providers and keeps the add action usable",
+            "web e2e: repairs a stored provider after catalog drift"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/models-settings.e2e.ts",
+          "lines": 906,
+          "bytes": 55946,
+          "sha256": "386a9228814ac1713fdb635fc990d3be4d01f1640e401670d761b673b585d365",
+          "testNames": [
+            "applies a customized-settings field as a merge patch",
+            "confirms an identified provider deletion before removing its profile and key",
+            "declares a route the adapter does not ship",
+            "describes reference-free deletion without claiming a credential exists",
+            "filters the discovered model catalog and deselects only visible candidates",
+            "inherits installed vision input and retains it when adopting a discovered model",
+            "llm/adapters-updated",
+            "opens the add card over the dormant directory vocabulary",
+            "refuses a key no HTTP header can carry before anything is written",
+            "rejects layout checks without an explicit viewport before resizing the page",
+            "reopens the name and protocol a declared route was created with",
+            "replaces an installed catalog model\\",
+            "saves a blank key as a reference-free provider-native profile",
+            "saves image-only input and reopens the same selection",
+            "saves model drag order, discards canceled moves, and preserves the other provider",
+            "stores the key under the derived reference and keeps the route live",
+            "web e2e: Models settings page configures a dormant provider"
+          ],
+          "expectCount": 117
+        },
+        {
+          "path": "apps/web/tests/navigation-panes.e2e.ts",
+          "lines": 889,
+          "bytes": 51280,
+          "sha256": "5e0dc6965ef603ad9a11e560c91122863e801a9ce2948a65a09049daaec1114f",
+          "testNames": [
+            "\\n",
+            "web e2e: navigation & panes over a rich seeded session"
+          ],
+          "expectCount": 79
+        },
+        {
+          "path": "apps/web/tests/new-session-refused.e2e.ts",
+          "lines": 63,
+          "bytes": 3176,
+          "sha256": "ba3f5ee146ac283cf207a6bf75b5ce9114f2c0d0bb5111486380da30164a55b5",
+          "testNames": [
+            "shows the Host refusal as a notice and leaves the Workspace without a Session"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/notice-wake-tail.e2e.ts",
+          "lines": 221,
+          "bytes": 10846,
+          "sha256": "2fda6df0440e6a92c7b8595aee47c827c4b9a2b799e724547cfb03d570847a3c",
+          "testNames": [
+            "api-session/status",
+            "web e2e: notice Turn after a long Detailed Turn"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/notion-connection.e2e.ts",
+          "lines": 77,
+          "bytes": 4203,
+          "sha256": "415da1ab4b9d4e98e1898a8a1440c63d65e0052f894d2768e0a1a4009aa86cd8",
+          "testNames": [
+            "connects the account from the plugin page and signs out after confirmation",
+            "web e2e: Notion plugin connection"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/notion-oauth-fixture.ts",
+          "lines": 105,
+          "bytes": 5505,
+          "sha256": "d92680297cf81d559418474e299d70b82b3de9d97d3589a2aa05a8ab789401eb",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/office-fixture.ts",
+          "lines": 55,
+          "bytes": 5338,
+          "sha256": "e1bd9c76616d6e3168b3ea47220d7589090c1f489e12d89c551c94b1dc32f68d",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/official-subagent-bundle.e2e.ts",
+          "lines": 216,
+          "bytes": 12168,
+          "sha256": "ec912fd8143cd7aa4ac0c656a87b05224ed955808d46386bc5826139c814b055",
+          "testNames": [
+            "persists the SDK delegation, actual native result, and unchanged workspace"
+          ],
+          "expectCount": 26
+        },
+        {
+          "path": "apps/web/tests/onboarding-deepseek-config.e2e.ts",
+          "lines": 322,
+          "bytes": 19052,
+          "sha256": "ac45986d44d3d73ef616d3ea7b6e6ae4ce14e5420b10980ddc4710daacd234d1",
+          "testNames": [
+            "\\n\\n",
+            "configures arbitrary DeepSeek models and prompts after the selected model is removed",
+            "keeps the fixture inventory closed",
+            "never paints the takeover chrome on a configured reload, even with the settings join held open",
+            "shows an empty model list after removing the API key without replacing the saved default",
+            "stores a key write-only and observes configured state without restarting"
+          ],
+          "expectCount": 48
+        },
+        {
+          "path": "apps/web/tests/onboarding-native.e2e.ts",
+          "lines": 106,
+          "bytes": 5746,
+          "sha256": "0041e54ce25a9574c3442b4a642a502addaa763f764efaa5e374e5ac7a588cb8",
+          "testNames": [
+            "keeps the notice and Models settings without another credential dialog or credential write"
+          ],
+          "expectCount": 18
+        },
+        {
+          "path": "apps/web/tests/onboarding-usable-provider.e2e.ts",
+          "lines": 133,
+          "bytes": 7043,
+          "sha256": "1b74aff30b758449f3114074aa3c222d9b0db936dd161451e5aa5d9837fbd92f",
+          "testNames": [
+            "closes the setup card without discarding the add card beside it",
+            "keeps the fixture inventory closed",
+            "stops prompting for DeepSeek once the other provider can serve requests"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/open-in-app-menus.e2e.ts",
+          "lines": 325,
+          "bytes": 19155,
+          "sha256": "20f4a21f639c2c326dc948c632000437388065201050c4a76187f2a7935972a9",
+          "testNames": [
+            "Open in Session menus",
+            "captures a background Session, remembers only success, and prevents a second launch while busy",
+            "keeps export feedback across Session navigation and dismissal does not cancel the download"
+          ],
+          "expectCount": 27
+        },
+        {
+          "path": "apps/web/tests/open-in-app-ssh.e2e.ts",
+          "lines": 79,
+          "bytes": 3941,
+          "sha256": "016fc70152652a72cf23b500ad690f0f04bef7575cc0ea7031e2d6ea2c9721c2",
+          "testNames": [
+            "hides a remembered app after the real host returns an empty catalog"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/open-in-app-toolbar.e2e.ts",
+          "lines": 137,
+          "bytes": 8196,
+          "sha256": "f37332c767bdea3c2fc358b1c5081f3399c4ccbec986e1b2c8bc901b0f2daf9f",
+          "testNames": [],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/pairing-completion.e2e.ts",
+          "lines": 107,
+          "bytes": 5909,
+          "sha256": "a73f6aac5bf0409a7e7c6abf7f2ef34c0eab738aa25ea4ace9f3fc6ccb90ec48",
+          "testNames": [
+            "recognizes a delivered browser session when the pairing result crosses the local deadline"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/pairing-recovery.e2e.ts",
+          "lines": 115,
+          "bytes": 6753,
+          "sha256": "c1318cac24bc7c4a0ce5fcce948d5af7d6bc1cff366d4f94b9c5234962270891",
+          "testNames": [],
+          "expectCount": 9
+        },
+        {
+          "path": "apps/web/tests/permission-policy-context.e2e.ts",
+          "lines": 223,
+          "bytes": 12403,
+          "sha256": "7fd484167e75dc5e01d1b4077f0b3dbda1802a3e152644547fbe5ae64b8e8ec2",
+          "testNames": [
+            "switches read-only, danger-full-access, and workspace-write through the real GUI command path",
+            "web e2e: current sandbox policy reaches the model before tools"
+          ],
+          "expectCount": 31
+        },
+        {
+          "path": "apps/web/tests/pinned-clock.e2e.ts",
+          "lines": 61,
+          "bytes": 2498,
+          "sha256": "52b8bd314da82c053a4a1b793790086069bcde49ea50caf19851fd6c99f8f392",
+          "testNames": [
+            "web e2e: pinned fixture clocks"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/plan-control-row.e2e.ts",
+          "lines": 294,
+          "bytes": 14737,
+          "sha256": "36c4cbb2521dfb23f1b0e04c46748312d2ea84c1a850252f84b9aa0ed0ed5937",
+          "testNames": [
+            "collapses the model text on a narrow composer without another control",
+            "keeps controls clickable and collapses model text only when the row needs space",
+            "keeps the snapshot inventory closed",
+            "web e2e: plan chip click area at the narrow viewport"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/plan-review.e2e.ts",
+          "lines": 464,
+          "bytes": 25902,
+          "sha256": "2001d005c12d4c648ba13b484835e10425d89237b4bcda78b8a484e71ac9c78f",
+          "testNames": [
+            "opens a review for a Session whose Sidebar layout was never saved",
+            "opens a review that arrives while another Session is on screen",
+            "reviews the plan on a decision card and approves through it",
+            "web e2e: dismissed plan history",
+            "web e2e: plan review takeover round trip"
+          ],
+          "expectCount": 53
+        },
+        {
+          "path": "apps/web/tests/plugin-config.e2e.ts",
+          "lines": 570,
+          "bytes": 34561,
+          "sha256": "1bf11b2c8363849382d21860baa9fc4f35dc2b2bf281a4b368764863cb08b052",
+          "testNames": [
+            "clears the field back to the composed default on reset",
+            "drops a staged edit when the page is left, without touching the document",
+            "keeps configuration pages first and opens the full experimental plugin list separately",
+            "opens field explanations with the keyboard and retains unsaved edits",
+            "refuses to save a draft that is not a number",
+            "renders a community bundle\\",
+            "saves limits and the model allowlist together from the shared card",
+            "saves subagent limits and resets them to the deployment defaults",
+            "selects search and fetch providers independently and keeps each provider\u2019s settings",
+            "shows a settings.section entry in Settings and on its bundle row",
+            "stages an edit and writes it only when saved",
+            "web e2e: a community plugin settings page",
+            "web e2e: plugin configuration pages"
+          ],
+          "expectCount": 110
+        },
+        {
+          "path": "apps/web/tests/plugin-hmr-lifecycle.e2e.ts",
+          "lines": 254,
+          "bytes": 13506,
+          "sha256": "ec55e65d943235eafdfbae99ccf8480418f0791bbb356f37e8f781c7887c30a7",
+          "testNames": [
+            "\\n",
+            "asks for a restart after installing into a profile that applies changes at startup",
+            "installs, switches off and on, and upgrades without a restart",
+            "reports an upgrade that loads but cannot start, then recovers with a working version",
+            "starts a plugin linked to another directory without a restart",
+            "stops the running version and names the load error when the upgrade cannot load, then applies the fix",
+            "uninstalls and reinstalls the same package with its new code",
+            "web e2e: plugin installation without HMR",
+            "web e2e: plugin lifecycle with HMR"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/plugin-install-approve.e2e.ts",
+          "lines": 79,
+          "bytes": 5503,
+          "sha256": "685017f3d8569d5416c5d93732ced2518854cfbb2faf02e8322ada589d614afe",
+          "testNames": [
+            "offers approval for blocked install scripts and installs once they are allowed"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/plugin-install-cancel.e2e.ts",
+          "lines": 289,
+          "bytes": 18337,
+          "sha256": "11c510f140e817c30108a56e4500259ac2c88d7179e2778f0a88e7c0c0d13285",
+          "testNames": [
+            "cancels installation, retries and highlights the enabled plugin at 40% alpha, and recovers unknown results"
+          ],
+          "expectCount": 25
+        },
+        {
+          "path": "apps/web/tests/plugin-install-github.e2e.ts",
+          "lines": 189,
+          "bytes": 11442,
+          "sha256": "d56093e1d642c367cb514f09c59cbff7dac317de59b93bee04a95184cccfc3b3",
+          "testNames": [
+            "shows the failed check"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "apps/web/tests/plugin-install-registry.e2e.ts",
+          "lines": 139,
+          "bytes": 10493,
+          "sha256": "7a0f3f030cd655cf601424b78730994c7484d23bac2d2cc40b36a6871e5229db",
+          "testNames": [
+            "\\n"
+          ],
+          "expectCount": 9
+        },
+        {
+          "path": "apps/web/tests/plugin-install-silent-failure.e2e.ts",
+          "lines": 60,
+          "bytes": 3999,
+          "sha256": "91ba7f1a004922b4db4f309e52c209faa38d06ba86f85cd87d16c20c4bb393c8",
+          "testNames": [
+            "reports a failed install whose pnpm printed nothing with its command line, output, and log file"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/plugin-manager.e2e.ts",
+          "lines": 1725,
+          "bytes": 104019,
+          "sha256": "3d2dc9fcafd493c4d4da0661e9c78329805e573d7fc94c43849f1d1d798f419e",
+          "testNames": [
+            "aligns the first-read skeleton with the loaded plugin cards",
+            "authenticates Timeline edits and withdraws the channel when the plugin unloads",
+            "checks a spec before installing it and words what the check refused",
+            "delays refresh hints and keeps cards through manual refresh, failure, and retry",
+            "enables a bundle into the profile manifest, mounts its rows live, and switches one of them",
+            "enables both default-hidden shipped bundles by name without adding a profile dependency",
+            "introduces code review and worktrees with localized artwork before activation",
+            "keeps IME confirmation Enter in install fields and submits only a plain Enter",
+            "keeps off-state switch thumbs light in both themes",
+            "keeps plugin header actions on one line as the available width changes",
+            "keeps the plugin page title and actions pinned while the cards scroll",
+            "keeps touch actions direct before keyboard focus and mouse hover",
+            "lists the installed bundles with their switches and leaves the installation\\",
+            "localizes independent exports and falls back per field without activating the plugins",
+            "mounts the delivered Automation tasks rows without a bundle switch",
+            "opens the saved Timeline tree after forking a cold session from its sidebar row",
+            "prefers manifest icons for packages and reads exported icons for subpath plugins",
+            "provides Team mode per Session without an experimental plugin switch",
+            "reveals LiveShare only while its plugin rows run, and hides it again when they stop",
+            "saves a bundle selection that waits for the next start and keeps its rows read-only",
+            "shows a bundle detail document image before activation and leaves other plugin details unchanged",
+            "shows the automatic Timeline sidebar setting and saves an opt-out",
+            "starts with an unavailable selected bundle and lets the user clear its error",
+            "updates built-in names and descriptions when the UI language changes",
+            "uses icon actions before shrinking tabs and wraps only when both still cannot fit",
+            "web e2e: plugin manager",
+            "web e2e: startup-applied plugin management"
+          ],
+          "expectCount": 233
+        },
+        {
+          "path": "apps/web/tests/plugin-market-toolbar.e2e.ts",
+          "lines": 180,
+          "bytes": 9933,
+          "sha256": "e7e414bfdb079f39bc0e24edead1e4b514f42fc3a186a66b9459af4f7df4452e",
+          "testNames": [
+            "keeps Discover controls reachable when the toolbar wraps and retains search focus across widths"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/plugin-recommendations.e2e.ts",
+          "lines": 98,
+          "bytes": 5749,
+          "sha256": "ea61e50e5110aef223b842219d01e19cb5476fe260041a8bebbb9be5461ec25f",
+          "testNames": [
+            "offers the action-card block as one card below the answer, and reports a dismissal on the next request",
+            "official plugin recommendation in a conversation"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/plugin-sticky-motion.e2e.ts",
+          "lines": 219,
+          "bytes": 11765,
+          "sha256": "3492c55aeee092480ba603dd4cb069f5e56cb75879469ddbc0562bc5a7afd783",
+          "testNames": [
+            "does not manufacture extra scroll range or clamp a nearly fitting list while the header moves",
+            "preserves both header layouts and follows the scroll position without changing the scroll range",
+            "preserves the full header width when the list reserves a scrollbar gutter"
+          ],
+          "expectCount": 36
+        },
+        {
+          "path": "apps/web/tests/png-size.ts",
+          "lines": 14,
+          "bytes": 613,
+          "sha256": "3208cca135cb46c292b0e1a2d9e47313387b62070e40b77251d892638a03a94a",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/prefix-proxy.ts",
+          "lines": 139,
+          "bytes": 5745,
+          "sha256": "e6878570632e3c71a5e0e43d7970be43c7c068d82b51c0a2febbc617a10169ab",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/present-after-closing-reply.e2e.ts",
+          "lines": 58,
+          "bytes": 2930,
+          "sha256": "4df5cc897c5cc5310ba711f66d2b7590003063ab484a3a66bcd98d128d27b8c2",
+          "testNames": [
+            "shows the delivery card under the closing reply and previews the file",
+            "web e2e: delivery after the closing reply"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/present-svg.e2e.ts",
+          "lines": 228,
+          "bytes": 11790,
+          "sha256": "7b8e3193f286672076c72b04440853bd364cfa43504cbfb09018093532cadd29",
+          "testNames": [
+            "opens the single edited file from its compact card",
+            "web e2e: requested SVG is explicitly delivered",
+            "writes valid SVG and provides the requested file card before the final reply"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/present.e2e.ts",
+          "lines": 362,
+          "bytes": 22089,
+          "sha256": "26ba21552026de06a49c6281fb37fb24f6be815e709352d0646abd616a9242fa",
+          "testNames": [
+            "/",
+            "\\n",
+            "announces mobile native opens and reveals on another device, and reports a deleted file",
+            "declares nested deliveries even when the enclosing program subsequently fails",
+            "opens current source files after edits and reload, and reports deletion without downloading"
+          ],
+          "expectCount": 60
+        },
+        {
+          "path": "apps/web/tests/preset-migration.snapshot.ts",
+          "lines": 145,
+          "bytes": 10089,
+          "sha256": "bd06e88b4e50a945179f927978b233d4dd66e46c4f8f416130f4a0ed3816e6c4",
+          "testNames": [
+            "\\n"
+          ],
+          "expectCount": 21
+        },
+        {
+          "path": "apps/web/tests/preview-boot.e2e.ts",
+          "lines": 933,
+          "bytes": 49829,
+          "sha256": "cdbc3eddc7480d793da92a2c70817848ddd0277a48995f2657d38aa576444873",
+          "testNames": [
+            "\\n",
+            "\\n\\n",
+            "boots the packed worker deployment to an interactive page"
+          ],
+          "expectCount": 62
+        },
+        {
+          "path": "apps/web/tests/produced-file-mentions.e2e.ts",
+          "lines": 177,
+          "bytes": 7311,
+          "sha256": "abcfbccfbd6e94efa8829f12711a0f3a2b55827483883978b39e9c60f376680d",
+          "testNames": [
+            "web e2e: inline-code mentions of produced files"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/prompt-admission.e2e.ts",
+          "lines": 76,
+          "bytes": 3860,
+          "sha256": "a372098d2b47229d45a5d837780d35cb3a89edb9cbfee439b8cc9e9f861c3672",
+          "testNames": [
+            "web e2e: prompt admission"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/ptc-escalation.e2e.ts",
+          "lines": 127,
+          "bytes": 7472,
+          "sha256": "26287ec0068db391d1c0f13c9e57e181630d36259197d364d5b2f467a2867ff2",
+          "testNames": [
+            "keeps the file absent until approval and records the granted program"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/ptc-round.e2e.ts",
+          "lines": 313,
+          "bytes": 17794,
+          "sha256": "a105293be97ae8c0e3f0383c7fba6c208ab0f34371c8c27cbc97dc0ae6f836fe",
+          "testNames": [
+            "drives the recorded prompt to a settled turn (all modes)"
+          ],
+          "expectCount": 36
+        },
+        {
+          "path": "apps/web/tests/public-mount.e2e.ts",
+          "lines": 118,
+          "bytes": 4968,
+          "sha256": "f76790f97a308ac42ffbfdb5faee61bcaecc4031b125bf525c3b16e7c6c046d3",
+          "testNames": [
+            "keeps relative fetches under the mount after in-page navigation",
+            "loads the shell, its plugin bundles, and the Gateway WebSocket under the mount"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/pwa-manifest.e2e.ts",
+          "lines": 198,
+          "bytes": 10101,
+          "sha256": "49f6c6312f9f8b5a30159eaece15c0872bfff1ec4ae72c62a6d5329cd0f127cd",
+          "testNames": [
+            "decodes every generated and shipped icon with full artwork and its intended corner treatment",
+            "keeps the shipped maskable artwork inside its opaque platform safe zone",
+            "preserves fractional coverage along the Apple icon curves",
+            "ships fixed-color favicons selected by document media queries",
+            "ships install metadata with the built web application"
+          ],
+          "expectCount": 26
+        },
+        {
+          "path": "apps/web/tests/pwsh-terminal.e2e.ts",
+          "lines": 108,
+          "bytes": 5926,
+          "sha256": "a17c882a020dab6cfdb68bdb08f237d4425130621fffba1ac6ce9a9158893a40",
+          "testNames": [
+            "guards the lane fixture inventory",
+            "renders the seeded pwsh call as a terminal card with the parsed exit pill"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/question-composer-recommended.e2e.ts",
+          "lines": 93,
+          "bytes": 4672,
+          "sha256": "b9559b73df04ae87fe9d3bc3e09a7b27218e8461a88bc9e5b69ab6d7e29a6d99",
+          "testNames": [
+            "preselects every recommended option and submits them unchanged",
+            "web e2e: recommended multi-select options"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/question-composer.e2e.ts",
+          "lines": 1271,
+          "bytes": 68038,
+          "sha256": "f9504e81ab4b88893adfb652c4037fb43e805805c6248de834badc5010c6da51",
+          "testNames": [
+            "\\n",
+            "asks through the composer, answers, and completes with the answer logged",
+            "expands to the cancellation verdict and original questions",
+            "keeps a submitted reply read-only across a browser reload",
+            "keeps the fixture inventory closed",
+            "reads a late answer as an answered question and reopens its answers",
+            "web e2e: resident question composer round trip"
+          ],
+          "expectCount": 141
+        },
+        {
+          "path": "apps/web/tests/question-ptc.e2e.ts",
+          "lines": 118,
+          "bytes": 6267,
+          "sha256": "46453b332417b223d497e4268be2a3b6326cef005633b1263ddcaf632f5d16df",
+          "testNames": [
+            "records a real subcall answer once and retains its bubble when process rows fold"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/queue-actions.e2e.ts",
+          "lines": 504,
+          "bytes": 25941,
+          "sha256": "715d2ab16c87cdd5f6bdcb2e93ad8b828f6b761825043aff1407220e88c666ea",
+          "testNames": [
+            "web e2e: queue row actions"
+          ],
+          "expectCount": 39
+        },
+        {
+          "path": "apps/web/tests/queue-image.e2e.ts",
+          "lines": 206,
+          "bytes": 10986,
+          "sha256": "100971a021c3a919628f003da4074ff5f2881e89806e4b48003658cd82289638",
+          "testNames": [
+            "web e2e: queued image submission"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/rail-search-expand.e2e.ts",
+          "lines": 69,
+          "bytes": 3424,
+          "sha256": "3bccda1ef770843a7a2b48847264a3ca2582de1bd788e0679ae8ab01d628b657",
+          "testNames": [
+            "expands the search and lands focus in the input from one rail click",
+            "web e2e: rail search click survives its own document-level bubble"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "apps/web/tests/reasoning-preview.e2e.ts",
+          "lines": 168,
+          "bytes": 8859,
+          "sha256": "21f739af569b56a6032fed2e61473b490984363f23da0078331d86da7a31bed3",
+          "testNames": [],
+          "expectCount": 20
+        },
+        {
+          "path": "apps/web/tests/reasoning-spacing.e2e.ts",
+          "lines": 120,
+          "bytes": 5559,
+          "sha256": "8f760fa009717e45729c753a6a99c1e32ba2263d10ade4278eaece28b483c7b2",
+          "testNames": [
+            "keeps 4px between reasoning and tool rows around display-empty reasoning blocks"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/reference-composer.e2e.ts",
+          "lines": 554,
+          "bytes": 28506,
+          "sha256": "05f6359795e5dbada8737cbd0ba13b1db2b94dae3440fdcb88a42c8990602b2b",
+          "testNames": [
+            "a drilled listing carries a breadcrumb back to the workspace root",
+            "adds a sidebar file after retained selection without sending and undoes it as one edit",
+            "arrows step across a chip in one move and Backspace removes it whole",
+            "groups both sources and projects files and sessions as structured inline icon labels",
+            "keeps a file path typed by hand in typed order",
+            "renders the direct message followed by its logged recall as a collapsed Context row",
+            "settles a folder as an atomic chip; Tab and the chevron drill instead",
+            "typing a trigger directly ahead of a chip inserts without disturbing it"
+          ],
+          "expectCount": 43
+        },
+        {
+          "path": "apps/web/tests/remote-connection-fixture.ts",
+          "lines": 141,
+          "bytes": 5970,
+          "sha256": "83a19980a6f1aeca9493d1a2680291cc4ea6d58ebf029650006f7e29d0990585",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/remote-connection.e2e.ts",
+          "lines": 1489,
+          "bytes": 91132,
+          "sha256": "32750ffde7a9663ccf04081c6f6f157f41dcb2e34e167db489199b6fb4bb8ff6",
+          "testNames": [
+            "adds options alongside the panel and preserves them across content replacement",
+            "cancels an unused code without logging out an existing browser",
+            "copies the plain address after a failed read and restores the credential link on reload",
+            "keeps both cards in place while regenerating a QR with a local spinner",
+            "keeps copying busy while a Token read finishes and only warns after a credential copy",
+            "keeps ordinary login choices after rejected QR exchanges and signs in through the Token form",
+            "keeps the address and copy label after both clipboard methods reject the write",
+            "matches Models heading typography across Remote connection and Agent presets",
+            "places the expiry banner below the QR controls at full width and allows regeneration",
+            "redeems a QR invitation at the root when the phone already has a Token login",
+            "shows the Remote-owned anonymous page, rejects an invalid Token in place, and signs in with the independent Token URL",
+            "signs in a separate phone browser once, preserves its login, and reports use without desktop approval",
+            "signs in over HTTP and preserves the phone login after the desktop closes without allowing code reuse",
+            "web e2e: one-use QR browser login"
+          ],
+          "expectCount": 371
+        },
+        {
+          "path": "apps/web/tests/remote-settings.e2e.ts",
+          "lines": 130,
+          "bytes": 5814,
+          "sha256": "4566d1b15d072d6cdd847ed0991a5819eac26ac543e7633ed1c3ddd025a3fd4e",
+          "testNames": [
+            "persists welcome acknowledgement, model configuration, and appearance across reloads and browser contexts"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/replay-round-trip.e2e.ts",
+          "lines": 378,
+          "bytes": 20591,
+          "sha256": "81f810594842946c0c597b8ee72e8fe06d6929457cf66c18da7648166072635f",
+          "testNames": [
+            "\\n\\n",
+            "drives the recorded prompt to a settled turn (all modes)",
+            "exposes the assembled Web URL to the real bash tool",
+            "keeps value-free Web guidance in the system prompt and process values in runtime context",
+            "web e2e: fresh round trip through the real assembly"
+          ],
+          "expectCount": 31
+        },
+        {
+          "path": "apps/web/tests/rich-text-quotes.e2e.ts",
+          "lines": 652,
+          "bytes": 32106,
+          "sha256": "8c3b25bb9e2de3a1e49c69188c791203108e850471e09af98ad9036ef081b28d",
+          "testNames": [
+            "keeps adjacent quote previews exclusive while crossing their hover gaps",
+            "renders and restores rich quotes with uniform styling after reference recognition"
+          ],
+          "expectCount": 41
+        },
+        {
+          "path": "apps/web/tests/scaffold-generation.spec.ts",
+          "lines": 136,
+          "bytes": 6170,
+          "sha256": "776f4ec261ead7fb47eecc62adb8a4b63cd5858b343aa4f471c95aee86a2e962",
+          "testNames": [
+            "Web seed stream timing",
+            "Web snapshot generation filenames",
+            "Web snapshot working directories",
+            "leaves an absent override-only parent fixture unresolved",
+            "records beside an older generation and preserves the parent or child role",
+            "selects the highest parent and child generations without counting retained inputs twice",
+            "treats retained generations as one exact inventory role",
+            "uses the Session directory by default without requiring a workspace"
+          ],
+          "expectCount": 19
+        },
+        {
+          "path": "apps/web/tests/scaffold-hermetic.e2e.ts",
+          "lines": 76,
+          "bytes": 3110,
+          "sha256": "7872c8d060d5353260d4f50bc1454b486978def8ee8cd2c57c01f5c7be22a4fc",
+          "testNames": [
+            "isolates replay skill discovery from every ambient host root"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/scaffold.ts",
+          "lines": 1843,
+          "bytes": 89771,
+          "sha256": "ba46599e153be2cc499f5ecf09e0ae6283c8f0c49131c87f7ca016b804bd5d26",
+          "testNames": [
+            "/",
+            ";",
+            "\\n",
+            "{{cwd}}",
+            "{{harnessHome}}",
+            "{{session:1}}",
+            "{{sessionId}}"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/schedule-after.e2e.ts",
+          "lines": 1459,
+          "bytes": 82171,
+          "sha256": "b3792a60037501c95cd7c89c844c294c8cbc57a85312d3d430cd6b6e09b0fa71",
+          "testNames": [
+            "\\n",
+            "batches one latest occurrence per overdue Every record and advances both schedules",
+            "keeps a wide schedule catalog below its header trigger in a narrow viewport",
+            "keeps the fixture inventory closed",
+            "manages cross-Session tasks from the sidebar without activating their Sessions",
+            "reads stored tasks without a live Session and deletes them through the catalog",
+            "removes every ended task from the page and keeps the active ones",
+            "renders After as an ordinary assistant follow-up",
+            "restores the latest linked Session after reviewing a concurrent destination change",
+            "shows a tool-created daily rule as repeating with its original time zone",
+            "shows the pruning footer only for confirmed cleanup after the final saved page",
+            "uses request-local browser context to create an explicit local At reminder"
+          ],
+          "expectCount": 148
+        },
+        {
+          "path": "apps/web/tests/schedule-header.e2e.ts",
+          "lines": 96,
+          "bytes": 4908,
+          "sha256": "8aa1afb51d4a4b814ea492d09395e4cbe0d41f1ab5b2d20195babcfd80ce50fb",
+          "testNames": [
+            "keeps the automation title intact before moving New to another line"
+          ],
+          "expectCount": 1
+        },
+        {
+          "path": "apps/web/tests/schedule-manual.e2e.ts",
+          "lines": 431,
+          "bytes": 30333,
+          "sha256": "a6595eba96ae06bbcacceb6e1b927cb24df172c9d8fe0310c44163819417ef74",
+          "testNames": [
+            " ",
+            "creates and edits Custom Cron through the built UI while retaining its explicit zone and record kind",
+            "creates from a paused empty state, selects the task, and saves an inline edit without starting an Agent",
+            "opens stored timing fields immediately without selecting another repeat option"
+          ],
+          "expectCount": 72
+        },
+        {
+          "path": "apps/web/tests/schedule-phone.e2e.ts",
+          "lines": 291,
+          "bytes": 15953,
+          "sha256": "d2ab3e5100bc6eda3884841a074caa8cf9a6256d4765b080f37f08eb681e799c",
+          "testNames": [
+            "keeps the automation page on screen with its text fields at the touch step"
+          ],
+          "expectCount": 37
+        },
+        {
+          "path": "apps/web/tests/schedule-pickers.e2e.ts",
+          "lines": 205,
+          "bytes": 10051,
+          "sha256": "7b0e2a9e850fc67cc9e2b9f721e65f122fe8d13ba32709085320271fdc34a863",
+          "testNames": [
+            "keeps the repeat menu inside the short layout viewport before and after zoom"
+          ],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/search-card.expected.e2e.ts",
+          "lines": 81,
+          "bytes": 4461,
+          "sha256": "8082f28991d87fbac316ea325b300f974b6289d40191309b710166a5db54561d",
+          "testNames": [
+            "assembled search card",
+            "renders the grep card, its truncation summary, and its capped head/tail slice from the built bundles"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/search-empty-include.e2e.ts",
+          "lines": 64,
+          "bytes": 2833,
+          "sha256": "142ade41292ca80023c35c6b4d07d7a1ba61804e6dd9589a35c482786ad52ce0",
+          "testNames": [
+            "renders both recorded searches as file-grouped matches rather than generic JSON"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/seeded-history.e2e.ts",
+          "lines": 895,
+          "bytes": 51344,
+          "sha256": "a0b706bdaca33b644856c2b186f184215f351bc22eed1b9d1cc9b2c56a39cd7a",
+          "testNames": [
+            "\\n",
+            "web e2e: seeded history renders through cold resume"
+          ],
+          "expectCount": 59
+        },
+        {
+          "path": "apps/web/tests/server-restart.e2e.ts",
+          "lines": 273,
+          "bytes": 13113,
+          "sha256": "a98f7573f7a5bc165cc3e04e6f813190284e98db9f4d9e4926fc3da0abbeee3a",
+          "testNames": [
+            ";",
+            "keeps a live blank Session blank across a graceful server restart"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/session-archive-active.e2e.ts",
+          "lines": 254,
+          "bytes": 13552,
+          "sha256": "59646c6e49219a102806b3e8093eb1c20701c8811596e3911210e9fdc956647a",
+          "testNames": [
+            "confirming stops the turn like the stop button, then hides the row",
+            "kept the console clean and the fixture inventory closed",
+            "refuses the plain archive of a running Session and asks to stop it instead",
+            "the restored Session continues the conversation from a regular log"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "apps/web/tests/session-drag-scroll.e2e.ts",
+          "lines": 111,
+          "bytes": 5414,
+          "sha256": "2fd6671854db9dc1bf35486bfaf846cf7d2306a8dd9b52f62aff4ac2046367ae",
+          "testNames": [
+            "scrolls the Session list while a dragged Session rests near its edges",
+            "web e2e: session drag scrolling"
+          ],
+          "expectCount": 3
+        },
+        {
+          "path": "apps/web/tests/session-inspector.e2e.ts",
+          "lines": 169,
+          "bytes": 10411,
+          "sha256": "24c0eec6ec9f1432b9ad0317a264fe3c7a515f00f22ed277c3e5fa7ff302b9ad",
+          "testNames": [],
+          "expectCount": 11
+        },
+        {
+          "path": "apps/web/tests/session-log-upload.e2e.ts",
+          "lines": 73,
+          "bytes": 4183,
+          "sha256": "228d431345824b104b44c7f6c257a53949dffd82591971851f3a53e8090ebca5",
+          "testNames": [],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/session-panel-layout.e2e.ts",
+          "lines": 663,
+          "bytes": 37209,
+          "sha256": "2852d086cdfbec68135371268e0331b3aa1e2fafd640dce61ef1ebd6b5f4147c",
+          "testNames": [
+            "docks in the end gutter where it holds the panel, and elsewhere has the transcript move into its start gutter",
+            "lays the working folder row out by its marks, with no room or highlight for a menu that renders nothing",
+            "leaves the transcript centered where its start gutter cannot give the room, floats on request, and docks once it can",
+            "moves the transcript with the panel when a press shows or hides it, and shows it at once on a reload",
+            "puts a rendered menu on the panel end column and shows it, with the row highlight, on hover",
+            "reorders sections by dragging a title row, keeps Environment first, and keeps the order across a reload",
+            "resizes the transcript from either width handle beside the docked panel, moving only its start edge"
+          ],
+          "expectCount": 70
+        },
+        {
+          "path": "apps/web/tests/session-reading.e2e.ts",
+          "lines": 180,
+          "bytes": 8965,
+          "sha256": "a0f0b45deac7c1f472017c8b979bce19d352abae040b3117f8f917f360ef469f",
+          "testNames": [
+            "preserves manual unread on window focus and clears it after the main view leaves and returns",
+            "shares a manual reminder on restored history without claiming its outcome",
+            "synchronizes manual marks, retains them across reload, and acknowledges only on a new view entry"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/session-replay-reload.e2e.ts",
+          "lines": 80,
+          "bytes": 4314,
+          "sha256": "7655e2fd49f35e540fa171b8fe17eb3585b19a31eba43af1619735f7be0868b5",
+          "testNames": [],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/session-send-message.snapshot.ts",
+          "lines": 145,
+          "bytes": 8230,
+          "sha256": "d601d2ea62a5be8093b6d44bd3cf66e673b74653eeb9b6acad83492cf0e01179",
+          "testNames": [],
+          "expectCount": 16
+        },
+        {
+          "path": "apps/web/tests/session-unarchive.e2e.ts",
+          "lines": 134,
+          "bytes": 6642,
+          "sha256": "77667ca615b558be7a380088af2b5c1ecefe5feedd6740234dabbc789c3f6d93",
+          "testNames": [
+            "archives the seed, restores it through the sidebar filter, and keeps it restored across reload",
+            "web e2e: archived sessions are restored from the sidebar filter"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/sessionless-header.e2e.ts",
+          "lines": 76,
+          "bytes": 4150,
+          "sha256": "3f9f3a945c4d454af37c5b37fe07f74483a6903460d0e6d449fd7c1c8ff46d1a",
+          "testNames": [
+            "navigation without a selected Session"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/settings-appearance.e2e.ts",
+          "lines": 289,
+          "bytes": 16097,
+          "sha256": "0ab5e7ff58beb9a0d196a58a7d763bacdf3a0993906a962aac32d13858ab89b5",
+          "testNames": [
+            "shares settings card materials and control sizes in both palettes",
+            "shows complete English settings navigation across sidebar and narrow layouts",
+            "stacks font fields at narrow widths while keeping font-size controls on the right",
+            "uses 16px text for coarse-pointer font fields and preserves compact fine-pointer fields"
+          ],
+          "expectCount": 32
+        },
+        {
+          "path": "apps/web/tests/settings-chrome.e2e.ts",
+          "lines": 1191,
+          "bytes": 67753,
+          "sha256": "53955090f2f74ec207fa740e3d3c1a8019bd07bac0d1e1518548ab210738b9c6",
+          "testNames": [
+            "fills a phone viewport and turns the rail into the horizontal section strip",
+            "flips the theme through the Appearance cubes and persists across reload and a distinct port",
+            "hides link-opening settings when the built-in browser is disabled",
+            "leaves Settings for the sidebar Plugins page from the Plugin management entry",
+            "opens a browser asking for no shipped language in English",
+            "opens an English browser in English without any stored preference",
+            "opens the settings dialog, switches sections, and closes by every path",
+            "persists the busy-state Enter behavior across reload and a distinct port",
+            "persists the settings language across reload and a distinct port",
+            "scrolls overflowing section navigation independently of the title and settings content",
+            "sets text and code fonts and the code size independently, applies them, and persists across reload",
+            "steps the content font size, applies it to body, and persists across reload",
+            "stores Permission as the default for future sessions without changing an existing session",
+            "uses the persisted dark preference while plugins are still loading",
+            "web e2e: Host-backed collapse timing preference",
+            "web e2e: settings modal and General preferences",
+            "\u4ee3\u7801\u5b57\u4f53",
+            "\u6b63\u6587\u5b57\u4f53"
+          ],
+          "expectCount": 152
+        },
+        {
+          "path": "apps/web/tests/settings-import.e2e.ts",
+          "lines": 44,
+          "bytes": 2487,
+          "sha256": "4e7c7d82d66ec40573e284bcf8471bc89594dd5c3548f57a0d16412cae60be98",
+          "testNames": [
+            "imports settings.yaml into the profile once and applies the imported values"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/shared-inspector.e2e.ts",
+          "lines": 343,
+          "bytes": 22127,
+          "sha256": "685d12b4e850499635e9d2153cd2e6ab762f6198186ee325bd383d748451fb74",
+          "testNames": [
+            "marks a retained Client tree disconnected and clears the attribute when the page returns",
+            "opens bottom DevTools and retains its document and selected panel across Sessions",
+            "toggles bottom DevTools from the page and iframe without a selected Session"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "apps/web/tests/shell-command-details.e2e.ts",
+          "lines": 236,
+          "bytes": 13116,
+          "sha256": "d9b6c9db483c03138e56a42e489bffd133586db9c4cd6c15fcb91672d04199a0",
+          "testNames": [
+            "\\n"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "apps/web/tests/shipped-composition.e2e.ts",
+          "lines": 1113,
+          "bytes": 47398,
+          "sha256": "4d8836b3bda78369a713c5f7148f960ed9cb01641d19fc4a11cee5d497f305ee",
+          "testNames": [
+            "assembles the shipped Web transport, catalog, guidance, and defaults",
+            "lets a preset producer reach the background-job registry",
+            "reviews initially authorized, restricted, and cold-resumed child calls independently",
+            "rolls back a failed shipped Auto initialization before publishing or intercepting tools",
+            "routes one browser-authored Auto request through the same model and asks the user after a denial",
+            "ships PTC with run_code but without the general workflow SDK binding",
+            "withdraws Auto on shipped Loader unload and does not restore migrated live sessions"
+          ],
+          "expectCount": 100
+        },
+        {
+          "path": "apps/web/tests/shortcuts-desktop.e2e.ts",
+          "lines": 448,
+          "bytes": 28988,
+          "sha256": "f487b69b3b1ef684e16bde0649841e2a322992201c6a06c7a10b5c392b423617",
+          "testNames": [
+            "+"
+          ],
+          "expectCount": 84
+        },
+        {
+          "path": "apps/web/tests/shortcuts-fixed.e2e.ts",
+          "lines": 66,
+          "bytes": 3439,
+          "sha256": "277d358803ff58512d2e1f630ad7ba778a97e16b85f7db67abecdd0b9a53e57c",
+          "testNames": [
+            "web e2e: fixed approval rejection keys"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/shortcuts-panels.e2e.ts",
+          "lines": 316,
+          "bytes": 20602,
+          "sha256": "5b409798dea30b7c98b5c51fe72fe542faaeb14336445a6dfa1660f8e238ee54",
+          "testNames": [],
+          "expectCount": 50
+        },
+        {
+          "path": "apps/web/tests/shortcuts-workspace.e2e.ts",
+          "lines": 395,
+          "bytes": 24574,
+          "sha256": "64a0acdd00322db204eb20fbed0373b8bf8071d3aba2fc6c222ed3ab49413f3d",
+          "testNames": [
+            "runs seven owner operations with saved bindings and preserves the completed fork prefix"
+          ],
+          "expectCount": 40
+        },
+        {
+          "path": "apps/web/tests/shortcuts.e2e.ts",
+          "lines": 459,
+          "bytes": 33807,
+          "sha256": "4642623e094a05e9a9087f0eb2ef128c9ca53a2b44834010004734578d9a0dbc",
+          "testNames": [
+            " ",
+            "web e2e: shortcut reference"
+          ],
+          "expectCount": 125
+        },
+        {
+          "path": "apps/web/tests/sidebar-alignment.e2e.ts",
+          "lines": 660,
+          "bytes": 36443,
+          "sha256": "827c9644fb776dbb334d5bfb3de2a79ff32287d6ed57b9400de3f5f88cf60c95",
+          "testNames": [
+            "aligns the 32px expanded search with both edges of New session",
+            "interpolates header spacing with the search expansion and collapse",
+            "keeps a clipped search title clear of the unarchive target",
+            "spans the first root workspace with its insertion marker during a native drag",
+            "web e2e: sidebar search alignment and row action targets"
+          ],
+          "expectCount": 72
+        },
+        {
+          "path": "apps/web/tests/sidebar-browser.e2e.ts",
+          "lines": 124,
+          "bytes": 6628,
+          "sha256": "454acf8eed48fb6c291796ebd900187f2e814f8ea5550311d79707e5543f1bdf",
+          "testNames": [
+            "navigates sandboxed HTTP(S) with application-known history"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/sidebar-drawer.e2e.ts",
+          "lines": 756,
+          "bytes": 45517,
+          "sha256": "c423f9bfe4167c9353178adcb9b0271bf6410e922c01bf0142294d18457edd08",
+          "testNames": [
+            "dismisses retained sidebar menus at the drawer breakpoint and preserves their rows",
+            "hides a collapsed rail immediately when it becomes a drawer",
+            "keeps drawer shortcuts and hit targets above fullscreen and floating right panels",
+            "overlays the conversation and closes after navigation without losing its sidebar content",
+            "retains the closing slide when an expanded sidebar becomes a collapsed drawer"
+          ],
+          "expectCount": 83
+        },
+        {
+          "path": "apps/web/tests/sidebar-right.e2e.ts",
+          "lines": 1465,
+          "bytes": 80696,
+          "sha256": "3c49020a6141e24d725479c94c052f1924615e6a6bbf696c949204ebcd5ff8e5",
+          "testNames": [
+            "CONTROL: the host endpoint answers when called directly, bypassing the wire",
+            "CONTROL: the old fileReferences namespace answers over the same wire",
+            "closes background and active tabs with the middle button and keeps the last guide",
+            "covers the viewport in fullscreen without changing the underlying columns",
+            "drops a pane whose last tab closes, and follows the last-tab rule on the surface",
+            "expands the collapsed column when a floating panel\\",
+            "keeps a capacity-closed panel closed after widening and uses fullscreen on a narrow viewport",
+            "keeps a dragged tab when a middle click is chorded with the primary button",
+            "keeps each session\\",
+            "keeps the conversation still during fullscreen entry and installs the hidden track without animation",
+            "keeps the frame unscrolled when PageUp moves the composer caret beside the collapsed panel",
+            "opens a context menu on right-click that the strip cannot clip",
+            "opens content once, splits, and floats it outside the column",
+            "preserves the open surface after a reload",
+            "renders the shipped Chinese copy on a Chinese page",
+            "resists a floating panel dragged past the viewport edges and springs it back inside",
+            "shows nothing on the right while no session keys a surface",
+            "starts collapsed behind a header button and squeezes the conversation when opened",
+            "survives grip drags past both clamps on a squeezed viewport",
+            "web e2e: shipped right Sidebar",
+            "with a settled session",
+            "\u00a79.3/\u00a79.4 runs the whole pointer chain in a real browser"
+          ],
+          "expectCount": 170
+        },
+        {
+          "path": "apps/web/tests/sidebar-scrollbar.e2e.ts",
+          "lines": 637,
+          "bytes": 31088,
+          "sha256": "b05c2b32b62f0bb9f25f1d72111f04beaab70709fede18b8cbdd10ee5e599bb2",
+          "testNames": [
+            "commits exactly the fixtures it reads",
+            "continues a wheel event that starts over the navigation into the session list",
+            "draws no thumb until the pointer is over the column, and fades it out shortly after the pointer leaves",
+            "hands one downward wheel event from the navigation to the session list and back",
+            "keeps the delay and drops the fade under reduced motion",
+            "keeps the toolbar at the top through empty search results",
+            "matches the committed scrollbar geometry golden in both palettes",
+            "removes both scroll ranges without moving row edges when grouped content fits",
+            "renders the themed thumb through the WebKit path in both palettes",
+            "reserves a scrollbar gutter on the overflowing session list",
+            "web e2e: sidebar session list scrollbar (reserved gutter / themed thumb)"
+          ],
+          "expectCount": 59
+        },
+        {
+          "path": "apps/web/tests/sidebar-subagent-activity.e2e.ts",
+          "lines": 200,
+          "bytes": 8570,
+          "sha256": "510cc0baca8a39340905e2171c25be0b1bdb7027ef6b9295bbe5ddfd0ed0dfc3",
+          "testNames": [
+            "pins a running descendant on its visible idle owner row",
+            "web e2e: sidebar subagent activity"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/sidebar-terminal.e2e.ts",
+          "lines": 715,
+          "bytes": 42631,
+          "sha256": "2eda14b8347ea82a05285b539e0daa76e54513421dc0fd0fe4405c1fdfaffa4e",
+          "testNames": [
+            "chooses a shell from the guide menu, opens it directly, and remembers it after reload",
+            "completes commands, preserves the process through collapse and reload, resizes, and kills on tab close",
+            "delivers a short-key burst through the real mux while the provider pauses input",
+            "explains that exited terminals count toward the quota and permits creation after closing one",
+            "follows light, dark and system themes while preserving the running shell and its output",
+            "holds a collapsed layout across windows and reclaims only after the last transport disappears",
+            "keeps new terminals independent when two same-origin windows mint the same tab id",
+            "offers reconnection after transport loss and resumes the same process without a new terminal",
+            "preserves program palettes and keeps ANSI text and cursors readable across DSH themes",
+            "starts in the current directory while earlier terminals keep theirs and the sandbox root follows the directory",
+            "validates terminal uplink frames and keeps a read-only attachment following output"
+          ],
+          "expectCount": 85
+        },
+        {
+          "path": "apps/web/tests/sidebar-title-hover-scroll.e2e.ts",
+          "lines": 129,
+          "bytes": 7138,
+          "sha256": "6551c255c83aeee841020407d33ed2fce4964b9bee3b9f9f0ac5cb3c873b0212",
+          "testNames": [
+            "crawls the clipped title under the pointer and restores its start after",
+            "web e2e: hovering a clipped session title marquees it to its far edge"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/skill-invocation-policy.e2e.ts",
+          "lines": 207,
+          "bytes": 9576,
+          "sha256": "ecd61d31bfe394a6cac7e0a8e6f68a5d74fea1f3354ce5d3d98be9b834cf33f0",
+          "testNames": [
+            "\\n",
+            "opens skill and file references beside the unchanged draft with matching hover backgrounds",
+            "renders every user-invocable skill and marks the user-only entry",
+            "web e2e: skill invocation policy through the real host"
+          ],
+          "expectCount": 18
+        },
+        {
+          "path": "apps/web/tests/skill-menu-plugin-change.e2e.ts",
+          "lines": 99,
+          "bytes": 4678,
+          "sha256": "5912cfb2b80eb92993a76201ef0554da6e16930a5a42578caf5f61e315c41f76",
+          "testNames": [
+            "lists a switched bundle\\",
+            "web e2e: the slash menu follows plugin switches"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/skill-tool-row.e2e.ts",
+          "lines": 126,
+          "bytes": 6443,
+          "sha256": "f65f61d64b85269a9344155fe47ff4878b35563ed41db8541184eda11c169f03",
+          "testNames": [
+            "expands the loaded skill to its exact recorded instructions",
+            "keeps its snapshot inventory closed",
+            "keeps the collapsed Skill line on the global ToolCall font-size axis"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "apps/web/tests/skill-user-invoke.e2e.ts",
+          "lines": 199,
+          "bytes": 9782,
+          "sha256": "a5f7eb5d0ff80631bbccfa71e6d17444f286087a0063545b95c3c0036e6cf4c1",
+          "testNames": [
+            "claims /name args into a gesture bubble, logged instructions, and a replayed answer",
+            "keeps its snapshot inventory closed",
+            "previews sent skill and quoted file references with prose-link hover styling after reloading history"
+          ],
+          "expectCount": 17
+        },
+        {
+          "path": "apps/web/tests/smoke-real.e2e.ts",
+          "lines": 905,
+          "bytes": 40819,
+          "sha256": "04ac51bc00d299d39ae588f43be8544f184d66c620496aea13691bfa11b40b03",
+          "testNames": [
+            " ",
+            ";",
+            "\\n",
+            "bash differential rendering: tool row click leaves the default details column closed",
+            "cold start: loading page settles into the three-column frame",
+            "dark mode: the body attribute cascades the token sheets",
+            "dsh web keyless CLI smoke",
+            "empty-state first send completes a real model round",
+            "reload recovery: history replays after a fresh boot",
+            "retries a partial transport failure through the shipped Web composition",
+            "routes web runtime context and workspace instructions through the real CLI request",
+            "serves a usable app from three immutable plugin batches",
+            "sidebar drag widens the column and resets across reload",
+            "stayed clean: no page errors across every flow",
+            "view tabs: Chat and Trajectory switch"
+          ],
+          "expectCount": 35
+        },
+        {
+          "path": "apps/web/tests/source-static-modules.client.ts",
+          "lines": 42,
+          "bytes": 1950,
+          "sha256": "cb306c025c3a962c5efb54e3f5c04bd3ed0270c312b62a80b0408d867829d628",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/standalone-string-editor.e2e.ts",
+          "lines": 91,
+          "bytes": 4907,
+          "sha256": "f1bc9475da8b084fa6cc81e0e073b6d997da41809ba36eafbecf1e1a35598e30",
+          "testNames": [
+            "executes the explicitly composed SDK tool, persists its subcall, and verifies the created file",
+            "web snapshot: standalone string editor through PTC"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/standard-dsh-doc.e2e.ts",
+          "lines": 51,
+          "bytes": 2734,
+          "sha256": "92620a7ecb59daf7dc5c9e0993b9e3dc478b46b8463f899817243b893d8b0181",
+          "testNames": [
+            "lists dsh-doc once without loading instructions or calling tools for an ordinary task"
+          ],
+          "expectCount": 7
+        },
+        {
+          "path": "apps/web/tests/startup-auto-selection.e2e.ts",
+          "lines": 175,
+          "bytes": 8468,
+          "sha256": "f5bddabc81bbb78e1e86189d98732ebbe484944337950aac9f0cccf775759df4",
+          "testNames": [
+            "keeps the hero and composer visible while the opening follow snapshot is pending",
+            "keeps the resident Hero and composer nodes when the first Workspace session appears",
+            "web e2e: startup auto-selection"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/startup-rpc-budget.e2e.ts",
+          "lines": 85,
+          "bytes": 3746,
+          "sha256": "40b7865963870801c3c233c2291bb3534640359cd440fce75b57ca93f8004b9c",
+          "testNames": [
+            "keeps settings and Web Search credential reads at their publication counts",
+            "startup RPC budget"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/stats-paged-history.e2e.ts",
+          "lines": 157,
+          "bytes": 7060,
+          "sha256": "12464fbcf07a92fbc65ce520aa4573244f6295396eb219b3f1e167835d86f260",
+          "testNames": [
+            "issued zero model calls and stayed clean",
+            "matches the paged-stats aria golden",
+            "renders full-session counts on the partial tail page and keeps them across load-older",
+            "web e2e: whole-session stats survive history paging"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/stats-truncated-tooltip.e2e.ts",
+          "lines": 109,
+          "bytes": 4308,
+          "sha256": "5740ffd51a038bef6d06493f1380c8a9fe6a3397c991662037681a06709e3ff7",
+          "testNames": [
+            "shows the full reading of a pill the narrow composer cuts off",
+            "stayed clean",
+            "web e2e: truncated composer statistics"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/steering.e2e.ts",
+          "lines": 699,
+          "bytes": 35236,
+          "sha256": "d1476a63e114919f3100215b170374b330d4ae033240b2899f4198f566a61fd6",
+          "testNames": [
+            "keeps both inputs before the response in Chat and Trajectory, including after reload",
+            "strictly steers one queued row and deduplicates its retry after claiming",
+            "web e2e: composer shortcut follows the swapped busy behavior",
+            "web e2e: empty-draft Cmd+Enter steers the whole queue",
+            "web e2e: mid-turn steering lands durably and visibly"
+          ],
+          "expectCount": 49
+        },
+        {
+          "path": "apps/web/tests/streaming-fence-highlight.e2e.ts",
+          "lines": 187,
+          "bytes": 8157,
+          "sha256": "ca3979cd00de940fb6f63d0ae7022c2cb2ff18e550ec01dee2f81a6eadce5061",
+          "testNames": [
+            "renders the growing fence through shiki and preserves its token tree when the turn settles"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/subagent-conversation.e2e.ts",
+          "lines": 1199,
+          "bytes": 65787,
+          "sha256": "285e539065aada3c2517b846948f82f2719271a24aa03ef4ad20280275bf6301",
+          "testNames": [
+            "\\n",
+            "cold-resumes the original subagent while its ordinary fork stays active",
+            "continues through FIFO follow-up admission and receives the child follow events",
+            "enters the sibling tree after pointer or keyboard activation of the breadcrumb switcher",
+            "expands locally available cold catalogs without requesting or activating either level",
+            "holds back the subagents past five behind the fold control and keeps the choice while the panel is hidden",
+            "lists direct subagents by label in the reference menu",
+            "matches the settled addressed-conversation aria golden and stays clean",
+            "opens a one-shot child as permanently read-only history",
+            "opens a persisted grandchild with input enabled while its creator is offline",
+            "opens child history in the right Sidebar and releases it when closed",
+            "opens the completed child from persistence without activating it",
+            "places an ordinary fork from a subagent beside its workspace-owning ancestor",
+            "retries a failed cold catalog and discovers descendants through the breadcrumb switcher",
+            "shows each subagent on one line and its name, state, and measures in a hover card",
+            "shows shared tasks only in the root conversation while keeping child navigation",
+            "stops at a migration-required child until its history opens",
+            "waits for the initial catalog before restoring a saved child",
+            "web e2e: migration-required subagent catalog",
+            "web e2e: persisted subagent conversation and human continuation"
+          ],
+          "expectCount": 141
+        },
+        {
+          "path": "apps/web/tests/subagent-fork-divider.e2e.ts",
+          "lines": 68,
+          "bytes": 3515,
+          "sha256": "1e5da375b7d975353e24c30bf1857cb6f68e0d29eda33bf4bb713520292e01ea",
+          "testNames": [
+            "places the inherited-history divider between the parent turn and the child prompt"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/subagent-fork-schedule.snapshot.ts",
+          "lines": 185,
+          "bytes": 9438,
+          "sha256": "e4c09de1673d077aeefe62e01320389f438fefadb5dc8572e086074c275583de",
+          "testNames": [],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/subagent-interrupt-ui.e2e.ts",
+          "lines": 402,
+          "bytes": 21147,
+          "sha256": "7eed909895c7e544dba939316b9289b5e5e975d6cff266c3c9d0c7d2289fb955",
+          "testNames": [
+            "\\n",
+            "interrupts through subagents/interruptByUser, parks the follow-up, and resumes it FIFO",
+            "keeps its snapshot inventory closed",
+            "queues and interrupts the live child despite its creator being listed offline"
+          ],
+          "expectCount": 32
+        },
+        {
+          "path": "apps/web/tests/subagent-interrupt.e2e.ts",
+          "lines": 204,
+          "bytes": 9539,
+          "sha256": "6e731303f87a64ac5bcae54aeee25200bcfe08297ad73e94484469361472f7b0",
+          "testNames": [
+            "parks a queued follow-up on interrupt and resumes it FIFO on a waking send"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/subagent-result-notice.e2e.ts",
+          "lines": 131,
+          "bytes": 7384,
+          "sha256": "581cc6b24bdfd36f4122923076ac1eb14abcd3c6cf9a659bd1fa97f8aeb513c1",
+          "testNames": [
+            "keeps the fixture inventory closed"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/subagent-summary.e2e.ts",
+          "lines": 273,
+          "bytes": 14990,
+          "sha256": "e692b11a4ac17d93a35d96e97909fee90e3cc2b14b86f6941e5426b675c9a220",
+          "testNames": [
+            "\\n",
+            "agent/assistant-stream",
+            "falls back to the prompt, keeps synchronous replies in details, and preserves errors",
+            "keeps the fixture inventory closed",
+            "presents fork creation with a distinct title, task summary, and restored receipt",
+            "streams the description and preserves it through creation and restored history"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/submission-echo.e2e.ts",
+          "lines": 64,
+          "bytes": 3225,
+          "sha256": "529d25f5c39180df3ff76a57200538f46188e1fc0e7934b4e493238f75f2e31c",
+          "testNames": [
+            "keeps a send in the composer until the Host accepts it and then shows the message once"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/support-timezone.e2e.ts",
+          "lines": 60,
+          "bytes": 2635,
+          "sha256": "57ccb439122848c82dc0a210bf9669d06380374611632fdbd58feb8fa6081e2a",
+          "testNames": [
+            "keeps browser timers and animation frames live with the Host date pinned, including reload"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/support.ts",
+          "lines": 611,
+          "bytes": 29621,
+          "sha256": "e2a81856041e0c21aa8b7b41b0439ef288131d138fb22dc9598c2c7b586ee791",
+          "testNames": [],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/support/listen-probe.mjs",
+          "lines": 10,
+          "bytes": 312,
+          "sha256": "17e1968635fbf6a4ac71b1ebb8946f36d10cf8ecc0046d87735201b63d142088",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/tencent-docs-connection.e2e.ts",
+          "lines": 80,
+          "bytes": 4523,
+          "sha256": "bbe4beada7cec0f636d6003f0187f63ca0767c542ca1a5c1a97d43fea5026eb2",
+          "testNames": [
+            "connects the account from the plugin page and signs out after confirmation",
+            "web e2e: Tencent Docs plugin connection"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/tencent-docs-oauth-fixture.ts",
+          "lines": 114,
+          "bytes": 6097,
+          "sha256": "00a5f2f757a3de468e2f9a09d364814b2cb9e9cc7b3111d20b66f96cf5c5e0d9",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "apps/web/tests/tencent-meeting-connection.e2e.ts",
+          "lines": 129,
+          "bytes": 7211,
+          "sha256": "c0b460658d6d6054bf726dc653135b6e31f3b5c02c6a9d21244b2d26ea175e19",
+          "testNames": [
+            "reports a failed sign-in without its output, signs in, and signs out after confirmation"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/terminal-command-browser.ts",
+          "lines": 314,
+          "bytes": 16390,
+          "sha256": "c2514892b6ec957b74109cf97b3b1ca3c263b399b09b4bcb3da28bb9d28b0c10",
+          "testNames": [
+            "\\n"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "apps/web/tests/thinking-markdown.e2e.ts",
+          "lines": 306,
+          "bytes": 17420,
+          "sha256": "1984f5a0d243bab57c32555eca54ff4982c8b013fa60bcec1565ede10d1f0134",
+          "testNames": [
+            " ",
+            "web e2e: secondary Thinking Markdown"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "apps/web/tests/todo-row.expected.e2e.ts",
+          "lines": 72,
+          "bytes": 3587,
+          "sha256": "14df31d366d6e5a3fb65395d283e71345ff57abc76fef9e1d36762ae6c6a365b",
+          "testNames": [
+            "assembled todo surfaces",
+            "renders the parallel plan as a row summary, a separate active count, and the dock plan strip"
+          ],
+          "expectCount": 2
+        },
+        {
+          "path": "apps/web/tests/tool-details.e2e.ts",
+          "lines": 126,
+          "bytes": 6765,
+          "sha256": "0200549a6b4a73f17f2e32b313b41faac2d9daee2a088abd91f34629671b0ada",
+          "testNames": [
+            "expands every recorded tool through its keyed renderer",
+            "keeps the snapshot inventory closed"
+          ],
+          "expectCount": 15
+        },
+        {
+          "path": "apps/web/tests/trajectory-image-display.expected.e2e.ts",
+          "lines": 115,
+          "bytes": 5533,
+          "sha256": "4d485c7333610039275c9cf799b7f777d5dfb33ddead4d6d58850d81c1877aed",
+          "testNames": [
+            ":",
+            "renders durable record images in the Trajectory details panel from the shared cache"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/trajectory-virtualization.e2e.ts",
+          "lines": 360,
+          "bytes": 15248,
+          "sha256": "1734fd09be9f40f99a1e533b90323244f9e221b2c277460bb7f98741dbf5d7a9",
+          "testNames": [
+            "web e2e: Trajectory virtualization over tail-paged history"
+          ],
+          "expectCount": 14
+        },
+        {
+          "path": "apps/web/tests/turn-tail-actions.e2e.ts",
+          "lines": 397,
+          "bytes": 21489,
+          "sha256": "17bf3d31f00c27fa7e9ef98106db0ab0c6168ba26033cd8a0df90c8c74043330",
+          "testNames": [
+            "keeps copy tooltips hidden during a WebKit touch copy",
+            "web e2e: assistant IconActions wait for the turn to end"
+          ],
+          "expectCount": 53
+        },
+        {
+          "path": "apps/web/tests/user-text-secret-mask.e2e.ts",
+          "lines": 75,
+          "bytes": 3985,
+          "sha256": "354e4c35558353e25c1c1d3600edb977673a52637a688489f2bed766703b3da8",
+          "testNames": [
+            "masks the credential in the bubble and reveals it from its own control",
+            "web e2e: credential mask in user text"
+          ],
+          "expectCount": 6
+        },
+        {
+          "path": "apps/web/tests/vite-entry.e2e.ts",
+          "lines": 64,
+          "bytes": 2675,
+          "sha256": "725bb3bf93fb35c603e5f09be6fcf7d72a033f259f3fc6d862639048ee487f6e",
+          "testNames": [
+            "Web development entry",
+            "rejects the package dev alias with the full-host correction",
+            "rejects the standalone Vite server with the full-host correction"
+          ],
+          "expectCount": 9
+        },
+        {
+          "path": "apps/web/tests/voice-download.e2e.ts",
+          "lines": 127,
+          "bytes": 7906,
+          "sha256": "bd70fdb88e7c0cea5dff1f63c1cc06a447068d5d5a78b9a5d68378477eb033a5",
+          "testNames": [
+            "shows the failed asset, actual download source and recovery advice, then retries on request"
+          ],
+          "expectCount": 13
+        },
+        {
+          "path": "apps/web/tests/voice-input.e2e.ts",
+          "lines": 291,
+          "bytes": 17981,
+          "sha256": "7497ad0168ca9b7231c81d0645f1bfda80554aa44df7bb1c8602dca3236ed066",
+          "testNames": [],
+          "expectCount": 37
+        },
+        {
+          "path": "apps/web/tests/voice-setup.e2e.ts",
+          "lines": 53,
+          "bytes": 3758,
+          "sha256": "97e4d898332063a794e35c7ceba8371654ae66ca965cd3120f81e5791c3403fb",
+          "testNames": [
+            "guides a newly enabled voice plugin to installation and lets the user postpone it"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "apps/web/tests/web-fetch-failure-row.e2e.ts",
+          "lines": 76,
+          "bytes": 3655,
+          "sha256": "6647d5230f0066df5395af545f808f2ed91f5d196a10a48b58cd01882ef827ab",
+          "testNames": [
+            "keeps its snapshot inventory closed",
+            "leads with the localized summary and expands to the recorded detail"
+          ],
+          "expectCount": 4
+        },
+        {
+          "path": "apps/web/tests/web-search-round.e2e.ts",
+          "lines": 317,
+          "bytes": 15086,
+          "sha256": "ed2428068e0a32fac4862c1eaee99e91b0031174a0d8ab41a6ca982e76934010",
+          "testNames": [
+            "drives the recorded search to a settled turn (all modes)",
+            "web e2e: Search API web search"
+          ],
+          "expectCount": 20
+        },
+        {
+          "path": "apps/web/tests/wecom-connection.e2e.ts",
+          "lines": 124,
+          "bytes": 7137,
+          "sha256": "9eb9b3ac72bb1f31c858a7f29efa0284394ebefaa57bfa950ff46c8cf8a16f6d",
+          "testNames": [
+            "reports a failed QR-code authorization without its output, connects, and changes the bot after confirmation"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/window-drag-coverage.e2e.ts",
+          "lines": 1019,
+          "bytes": 55015,
+          "sha256": "ef92ac46d556dcb8ed8e147973e28bea35c22c1ff2524a1685c01d1d8dc2f417",
+          "testNames": [
+            "detects an overlay button that loses its no-drag exclusion",
+            "keeps a covering overlay out of the drag surface",
+            "keeps a detail page\u2019s head row draggable and its body out of the drag surface",
+            "keeps an entry page\u2019s chrome row draggable",
+            "keeps fullscreen panel chrome excluded while another pane floats",
+            "keeps no-drag subtraction within panes and horizontally scrolling tab viewports",
+            "keeps the Conversation header draggable over the collapsed column, and the seat out of it",
+            "keeps the drawer titlebar draggable without swallowing its close button",
+            "keeps the header draggable when transcript controls scroll above their clip",
+            "keeps the macOS sidebar toggle stationary as its expanded content starts fading",
+            "leaves no interactive box inside the drag surface, and keeps the panel strip row draggable",
+            "subtracts tooltips and hover cards that cover otherwise draggable header pixels",
+            "web e2e: macOS window drag coverage"
+          ],
+          "expectCount": 96
+        },
+        {
+          "path": "apps/web/tests/window-drag-inheritance.e2e.ts",
+          "lines": 98,
+          "bytes": 5163,
+          "sha256": "be29a1a4e6e576707a37ed74512c5251dc73690e0819bf004cd5565c1c19256a",
+          "testNames": [
+            "resets inherited app-regions before clipped descendants subtract header pixels"
+          ],
+          "expectCount": 12
+        },
+        {
+          "path": "apps/web/tests/workflow-run.e2e.ts",
+          "lines": 236,
+          "bytes": 12547,
+          "sha256": "0d86cd186b77a198c1c3b0d7d734bad4103189a325375926aac57fc0c5b2db51",
+          "testNames": [
+            "rebuilds the terminal record from history after reload",
+            "shows the live member, opens its local child, then retains the settled record beside the tool row",
+            "stays clean and owns only its one golden"
+          ],
+          "expectCount": 36
+        },
+        {
+          "path": "apps/web/tests/workspace-management.e2e.ts",
+          "lines": 1183,
+          "bytes": 66438,
+          "sha256": "6f40cee7d76fb892a7cd53a1431d545dd4d6c1cd9413304cde216896e41bf794",
+          "testNames": [
+            "\\n",
+            "adds two workspaces through the dialog, each on a folder it created",
+            "archives the seeded session from its row menu, hiding it durably across reload",
+            "deletes only the Workspace registration and keeps its current Session, folder, and log",
+            "keeps an open row menu up while the pointer moves between trigger and list",
+            "keeps session details beside action tooltips with the tooltips above the card",
+            "matches the directory-browser dialog aria golden at a staged directory",
+            "opens folders with identical basenames as distinct workspaces",
+            "opts into Workspace tree grouping and preserves the parent Workspace session",
+            "renames a workspace over the wire with a duplicate-name pre-check",
+            "returns to the startup blank instead of reusing the recorded conversation",
+            "reuses a deleted title for a different new directory without any transient error surface",
+            "shares one dwell and one visible card across Workspace and Session rows",
+            "shares the first session dwell across each list and its active hover card",
+            "shows the session hover card after a dwell on the row",
+            "switches to the flat ",
+            "walks the panes with the typed path: deeper past a separator, back up on erase, whole on a miss",
+            "web e2e: New Session after an outdated blank cache",
+            "web e2e: finds a workspace beyond the picker scroll cap and opens a new Session there",
+            "web e2e: workspace management (create / rename / grouping / hover affordances)"
+          ],
+          "expectCount": 125
+        },
+        {
+          "path": "apps/web/tests/workspace-new-session-folding.e2e.ts",
+          "lines": 150,
+          "bytes": 7284,
+          "sha256": "63268fb14e985e3dc614232eb6f113155b27898c872fb4ccaaf18e898f9a5274",
+          "testNames": [
+            "keeps five established sessions beside the provisional row",
+            "raises the watermark to the open session, keeps it after leaving, and resets it on fold",
+            "web e2e: blank New Session folding quota"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "apps/web/tests/workspace-recency.e2e.ts",
+          "lines": 193,
+          "bytes": 9491,
+          "sha256": "062f425302a903a836c7aa8d2e4c52978c3ac269a24969c2ba25fb1dde7e74a7",
+          "testNames": [
+            "pauses current recency in Manual, preserves drags on reload, and resets on Last updated",
+            "web e2e: workspace recency"
+          ],
+          "expectCount": 5
+        },
+        {
+          "path": "apps/web/tests/worktree-opt-in.e2e.ts",
+          "lines": 132,
+          "bytes": 7343,
+          "sha256": "e02a36e0b0e18d393d3425538fd7cb324118ddb3ce549a4fdf9a8a214d65021d",
+          "testNames": [
+            "-c",
+            "add",
+            "config",
+            "init",
+            "persists the unified review and worktree switch and retains checkouts after disabling",
+            "rev-parse",
+            "show-ref"
+          ],
+          "expectCount": 29
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    },
+    {
+      "package": "packages/client/web",
+      "testFileCount": 8,
+      "testFiles": [
+        {
+          "path": "packages/client/web/tests/base-styles.client.spec.ts",
+          "lines": 89,
+          "bytes": 3893,
+          "sha256": "44180245f83ddf4d0660c9b26006e86a261eb96ef41d83d12141fbeed1b486d4",
+          "testNames": [
+            ",",
+            "auto-spaces prose while preserving literal content",
+            "declares the darwin drag surface through the mark chrome rows set",
+            "keeps the one-frame recall mark out of the drag surface while it is set",
+            "leaves theme styles to the dynamic ui-theme client entry",
+            "limits interactive subtraction to controls inside marked chrome rows",
+            "resets inherited regions on elements while preserving pseudo-element regions",
+            "web shell base.css"
+          ],
+          "expectCount": 10
+        },
+        {
+          "path": "packages/client/web/tests/boot-client.client.spec.ts",
+          "lines": 264,
+          "bytes": 12687,
+          "sha256": "f27ef70311fce4cf4b267dc2edeca2b0dc48e6e7df131c0d7d93923e28c0fa07",
+          "testNames": [
+            "activates every seeded row without touching the bundle transport",
+            "assertEntriesActive",
+            "bootClient",
+            "ignores required names absent from the boot graph",
+            "names the recorded import error of a fiberless entry when the module system is supplied",
+            "passes without a warning when every entry is active",
+            "rejects a required row waiting on a service the roster never provides",
+            "rejects a required row whose module exports no plugin and names it",
+            "rejects inactive required entries and lists every inactive entry without a separate warning",
+            "rejects startup when the Session status row cannot be imported",
+            "rejects startup when the Session status row fails to apply",
+            "reports and logs an import failure for a required row that is neither seeded nor a graph row",
+            "resolves past an optional row that cannot be imported and warns once",
+            "resolves past an optional row whose module exports no plugin and warns once",
+            "uses the singular form for one required entry",
+            "warns about import failures, missing services, and activation errors of optional entries"
+          ],
+          "expectCount": 23
+        },
+        {
+          "path": "packages/client/web/tests/boot-page.client.spec.ts",
+          "lines": 62,
+          "bytes": 2339,
+          "sha256": "d9586e6ac010f5fdae7ba0b8669e698e6e99fcd3c13a169eb74d55c750bf72c0",
+          "testNames": [
+            "BootPage",
+            "detaches on disposal",
+            "draws the loading skeleton before any plugin state arrives",
+            "keeps loading while entries are active or loading",
+            "lists failed entries",
+            "shows the complete sweep report"
+          ],
+          "expectCount": 16
+        },
+        {
+          "path": "packages/client/web/tests/boot.client.spec.ts",
+          "lines": 344,
+          "bytes": 12821,
+          "sha256": "f646b4d5bfad086b0e82c6d1816ea748cdd28e2f76715554825d27e82cb94045",
+          "testNames": [
+            "allows a modules-dependent row to be created before the modules row",
+            "bootstrap failure rendering",
+            "draws the shared boot page before Host injections and resumes without replacing the document",
+            "leaves the loading page visible when a carrier owns fatal presentation",
+            "plugin activation",
+            "prefetches a parser-loaded immediate row through the injected bundle transport",
+            "renders a create failure owned by the facade",
+            "renders a malformed boot manifest",
+            "renders a missing bootstrap facade",
+            "renders a module-system construction failure"
+          ],
+          "expectCount": 30
+        },
+        {
+          "path": "packages/client/web/tests/mount.client.spec.ts",
+          "lines": 48,
+          "bytes": 1827,
+          "sha256": "d9b432bf778f3207b5e66c06262393d993ec7eec024052a66f58fa36215c86bc",
+          "testNames": [
+            "mountClient",
+            "mounts into the container and unmounts when the tree is disposed",
+            "remounts when uiRenderer is replaced"
+          ],
+          "expectCount": 8
+        },
+        {
+          "path": "packages/client/web/tests/source-static-modules.client.ts",
+          "lines": 42,
+          "bytes": 1939,
+          "sha256": "1be7d85a39c401297aaaf073da2917861889366563058d76f3c013149ef113d6",
+          "testNames": [],
+          "expectCount": 0
+        },
+        {
+          "path": "packages/client/web/tests/window-drag-recall.client.spec.ts",
+          "lines": 447,
+          "bytes": 14915,
+          "sha256": "6a90e99ab7064a264673660c554bd949cb3d0b80748d02a039d8f16641cede47",
+          "testNames": [
+            "cancels a pending frame, clears the mark, and stops watching",
+            "collects the surface once when it is installed",
+            "disposal",
+            "drives the pulse from the animation frame queue and observes boxes",
+            "ignores a change that cannot move the surface: a change in a container without a marked row",
+            "installs nothing outside the darwin platform",
+            "keeps at most one frame pending across several reported changes",
+            "keeps measuring after a report whose box has not moved yet",
+            "keeps pulsing while a box moves and stops when the geometry settles",
+            "leaves a marked row out of the watch set while it stays put",
+            "never measures from a frame a seam could not cancel",
+            "pulses for a row that was removed, and drops its box watcher",
+            "re-arms on a plain sibling inserted in a container that holds a marked row",
+            "re-arms only for a transition on a marked row, or on an element holding one",
+            "the shell defaults",
+            "watches no boxes where the document has no ResizeObserver",
+            "what re-arms the watcher",
+            "window drag watcher installation"
+          ],
+          "expectCount": 56
+        },
+        {
+          "path": "packages/client/web/tests/window-drag-regions.client.spec.ts",
+          "lines": 61,
+          "bytes": 2602,
+          "sha256": "7b413e1c5c75b6bbb5cec6c86652863bdebd40f9b2e0d217ef485f42c1a81f22",
+          "testNames": [
+            ", ",
+            "decides by document order, not by box size or direction",
+            "drags inside a lone band and stops at its edges",
+            "keeps a point outside every box undraggable",
+            "lets a later drag box re-add what an earlier no-drag box removed",
+            "lets a later no-drag box subtract an earlier drag box",
+            "publishes the interactive selector base.css declares",
+            "treats edges as half-open so adjacent boxes never both claim a point",
+            "window drag-region composition"
+          ],
+          "expectCount": 15
+        }
+      ],
+      "fixtureUse": "oracle candidates; execute or transliterate each behavior fixture during the owning Rust conversion lane"
+    }
+  ],
+  "totals": {
+    "packages": 2,
+    "packagesWithTests": 2,
+    "testFiles": 327,
+    "testNames": 919
+  }
+}

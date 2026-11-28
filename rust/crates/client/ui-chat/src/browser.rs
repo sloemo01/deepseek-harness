@@ -12,17 +12,26 @@ use std::collections::{BTreeMap, HashMap};
 
 use dsh_client_ui_conversation::units::u117a::assembler::{ConversationAssembler, Event};
 use dsh_client_ui_conversation::units::u117a::records::{
-    AssistantBlock as SurfaceAssistantBlock, ConversationNode, ToolPhase as SurfaceToolPhase,
+    AssistantBlock as SurfaceAssistantBlock, CompactionProgress, ConversationNode,
+    ToolPhase as SurfaceToolPhase,
+};
+use dsh_client_ui_conversation::units::u119b::{
+    ConversationLocation as IndexedConversationLocation, ConversationLocationIndex,
+    LocationStatus as IndexedLocationStatus, SessionEvent as IndexedSessionEvent,
+    StepLocation as IndexedStepLocation, TurnLocation as IndexedTurnLocation,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::units::u115a::stats_pills::{WindowStats, derive_stats_from_conversation_nodes};
 use crate::units::u120d::events::{
-    AssistantBlock as ExactAssistantBlock, ChatNodeData as ExactNodeData, ChatVisibility,
-    ConversationEvent, ConversationLocation, ConversationMatch, ConversationMatchRole,
-    ConversationNodeContext,
+    AssistantBlock as ExactAssistantBlock, CHAT_SYNTHETIC_SEQ_OFFSETS,
+    ChatNodeData as ExactNodeData, ChatVisibility, ConversationEvent, ConversationLocation,
+    ConversationLocationDataStore as ExactLocationDataStore, ConversationMatch,
+    ConversationMatchRole, ConversationNodeContext, LocationStatus as ExactLocationStatus,
+    LocationValue, StepLocation as ExactStepLocation, TurnLocation as ExactTurnLocation,
 };
-use crate::units::u120d::{assistant, tool};
+use crate::units::u120d::{assistant, tool, turn_process};
 
 pub(crate) const SEQ_SCALE: f64 = 1024.0;
 const MAX_PREPARING_ARGUMENT_BYTES: usize = 256 * 1024;
@@ -333,6 +342,38 @@ pub struct BrowserToolRow {
     pub call: BrowserToolCall,
 }
 
+/// Turn-scoped process disclosure row. The fields mirror the oracle
+/// `TurnProcessChatData` projection and add boundary facts needed by renderers
+/// for duration, state, and turn-navigation anchoring.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserTurnRow {
+    pub key: String,
+    pub anchor_seq: f64,
+    pub turn: u32,
+    pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_seq: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_time: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_seq: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_time: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_reason: Option<Value>,
+    pub control_anchor_seq: f64,
+    pub process_start_seq: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer_anchor_seq: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer_step: Option<u32>,
+    pub inline_reasoning: bool,
+    pub message_count: u32,
+    pub tool_call_count: u32,
+    pub subagent_count: u32,
+}
+
 /// A non-tool/non-assistant surface or fallback node. Raw fields are retained;
 /// attachments are additionally projected for renderers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -361,6 +402,7 @@ pub struct BrowserSurfaceRow {
 pub enum BrowserTranscriptRow {
     Assistant(BrowserAssistantRow),
     Tool(BrowserToolRow),
+    Turn(BrowserTurnRow),
     Surface(BrowserSurfaceRow),
 }
 
@@ -369,6 +411,7 @@ impl BrowserTranscriptRow {
         match self {
             Self::Assistant(row) => row.anchor_seq,
             Self::Tool(row) => row.anchor_seq,
+            Self::Turn(row) => row.anchor_seq,
             Self::Surface(row) => row.seq,
         }
     }
@@ -377,6 +420,7 @@ impl BrowserTranscriptRow {
         match self {
             Self::Assistant(row) => &row.key,
             Self::Tool(row) => &row.key,
+            Self::Turn(row) => &row.key,
             Self::Surface(row) => &row.key,
         }
     }
@@ -410,10 +454,12 @@ impl<State> ExactContext<State> {
 /// [`apply`](Self::apply) for contiguous tail events.
 pub struct BrowserTranscriptAssembler {
     base: ConversationAssembler,
+    location_index: ConversationLocationIndex,
     request_configs: Vec<(f64, Value)>,
     provider_metadata: BTreeMap<(u32, u32), ProviderMetadata>,
     assistant_contexts: BTreeMap<String, ExactContext<assistant::AssistantState>>,
     tool_contexts: BTreeMap<String, ExactContext<tool::ToolState>>,
+    turn_contexts: BTreeMap<String, ExactContext<turn_process::TurnProcessState>>,
     preparing_args: HashMap<String, String>,
     preparing_total_bytes: usize,
     last_event_time: f64,
@@ -425,10 +471,12 @@ impl Default for BrowserTranscriptAssembler {
     fn default() -> Self {
         Self {
             base: ConversationAssembler::default(),
+            location_index: ConversationLocationIndex::default(),
             request_configs: Vec::new(),
             provider_metadata: BTreeMap::new(),
             assistant_contexts: BTreeMap::new(),
             tool_contexts: BTreeMap::new(),
+            turn_contexts: BTreeMap::new(),
             preparing_args: HashMap::new(),
             preparing_total_bytes: 0,
             last_event_time: 0.0,
@@ -447,11 +495,91 @@ fn push_context_match(matches: &mut Vec<ConversationMatch>, conversation_match: 
     matches.push(conversation_match);
 }
 
-fn locationless_match(event: ConversationEvent, role: ConversationMatchRole) -> ConversationMatch {
-    ConversationMatch {
-        event,
-        role,
-        location: ConversationLocation::Unresolved,
+fn exact_index_event(event: &IndexedSessionEvent) -> ConversationEvent {
+    ConversationEvent::new(
+        event.event_type.clone(),
+        event.seq,
+        event.time,
+        event.data.clone(),
+    )
+}
+
+fn exact_index_status(status: IndexedLocationStatus) -> ExactLocationStatus {
+    match status {
+        IndexedLocationStatus::Open => ExactLocationStatus::Open,
+        IndexedLocationStatus::Closed => ExactLocationStatus::Closed,
+        IndexedLocationStatus::Unknown => ExactLocationStatus::Unknown,
+    }
+}
+
+fn exact_index_step(step: &IndexedStepLocation) -> ExactStepLocation {
+    ExactStepLocation {
+        turn: step.turn,
+        step: step.step,
+        start: step.start.as_deref().map(exact_index_event),
+        end: step.end.as_deref().map(exact_index_event),
+        status: exact_index_status(step.status),
+        data: ExactLocationDataStore::new(),
+    }
+}
+
+fn exact_index_turn(turn: &IndexedTurnLocation) -> ExactTurnLocation {
+    ExactTurnLocation {
+        turn: turn.turn,
+        start: turn.start.as_deref().map(exact_index_event),
+        end: turn.end.as_deref().map(exact_index_event),
+        status: exact_index_status(turn.status),
+        steps: turn.steps.iter().map(exact_index_step).collect(),
+        data: ExactLocationDataStore::new(),
+    }
+}
+
+fn exact_index_location(location: &IndexedConversationLocation) -> ConversationLocation {
+    match location {
+        IndexedConversationLocation::Session => ConversationLocation::Session,
+        IndexedConversationLocation::Turn { turn } => ConversationLocation::Turn {
+            turn: Box::new(exact_index_turn(turn)),
+        },
+        IndexedConversationLocation::Step { turn, step } => ConversationLocation::Step {
+            turn: Box::new(exact_index_turn(turn)),
+            step: Box::new(exact_index_step(step)),
+        },
+        IndexedConversationLocation::Unresolved => ConversationLocation::Unresolved,
+    }
+}
+
+fn indexed_probe(event: &ConversationEvent) -> IndexedSessionEvent {
+    IndexedSessionEvent {
+        event_type: event.event_type.clone(),
+        seq: event.seq,
+        time: event.time,
+        data: Value::Null,
+    }
+}
+
+fn matched_location(
+    index: &ConversationLocationIndex,
+    event: &ConversationEvent,
+) -> ConversationLocation {
+    exact_index_location(&index.location_of(&indexed_probe(event)))
+}
+
+fn refresh_exact_context_locations<State>(
+    contexts: &mut BTreeMap<String, ExactContext<State>>,
+    index: &ConversationLocationIndex,
+) {
+    for context in contexts.values_mut() {
+        // Projection decisions read the owning start location (or, before a
+        // start exists, the latest evidence). Intermediate matches already
+        // carry the location captured when they were folded and are iterated
+        // only for their event payloads, so refreshing every retained match
+        // would clone the turn tree once per match. Refresh only the boundary
+        // references used by the exact state machines.
+        if let Some(start) = &mut context.context.start {
+            start.location = matched_location(index, &start.event);
+        } else if let Some(last) = context.context.matches.last_mut() {
+            last.location = matched_location(index, &last.event);
+        }
     }
 }
 
@@ -476,11 +604,16 @@ impl BrowserTranscriptAssembler {
 
     /// Apply one durable or live event in window order.
     pub fn apply(&mut self, event: BrowserEvent) -> bool {
+        let locations_changed = self.index_event_location(&event);
+        if locations_changed {
+            self.refresh_exact_locations();
+        }
         let changed = self.base.apply(&event.base_event());
         self.index_metadata(&event);
         self.fold_preparing_args(&event);
         self.fold_assistant(&event);
         self.fold_tool(&event);
+        self.fold_turn_process(&event);
         self.last_event_time = event.time;
         self.revision += 1;
         changed || true
@@ -491,6 +624,48 @@ impl BrowserTranscriptAssembler {
             self.diagnostics.remove(0);
         }
         self.diagnostics.push(message);
+    }
+
+    fn index_event_location(&mut self, event: &BrowserEvent) -> bool {
+        let indexed = IndexedSessionEvent::at(
+            event.seq,
+            event.time,
+            event.kind.clone(),
+            event.data.clone(),
+        );
+        if matches!(
+            event.kind.as_str(),
+            "turn/start" | "turn/end" | "step/start" | "step/end"
+        ) {
+            match self.location_index.append_boundary(indexed) {
+                Ok(changed) => !changed.is_empty(),
+                Err(error) => {
+                    self.push_diagnostic(format!("location-index: {error}"));
+                    false
+                }
+            }
+        } else {
+            self.location_index.append_non_boundary(indexed);
+            false
+        }
+    }
+
+    fn refresh_exact_locations(&mut self) {
+        refresh_exact_context_locations(&mut self.assistant_contexts, &self.location_index);
+        refresh_exact_context_locations(&mut self.tool_contexts, &self.location_index);
+        refresh_exact_context_locations(&mut self.turn_contexts, &self.location_index);
+    }
+
+    fn exact_match(
+        &self,
+        event: &ConversationEvent,
+        role: ConversationMatchRole,
+    ) -> ConversationMatch {
+        ConversationMatch {
+            event: event.clone(),
+            role,
+            location: matched_location(&self.location_index, event),
+        }
     }
 
     /// Index only the metadata needed by published rows. Raw envelopes are
@@ -588,7 +763,7 @@ impl BrowserTranscriptAssembler {
         };
         let id = result.id.clone();
         let role = result.role;
-        let conversation_match = locationless_match(exact, role);
+        let conversation_match = self.exact_match(&exact, role);
         if !self.assistant_contexts.contains_key(&id) {
             if role != ConversationMatchRole::Start {
                 return;
@@ -634,7 +809,7 @@ impl BrowserTranscriptAssembler {
         };
         let id = result.id.clone();
         let role = result.role;
-        let conversation_match = locationless_match(exact, role);
+        let conversation_match = self.exact_match(&exact, role);
         if !self.tool_contexts.contains_key(&id) {
             if role != ConversationMatchRole::Start {
                 return;
@@ -657,6 +832,119 @@ impl BrowserTranscriptAssembler {
         update_context.state = Some(state);
         context.context.state = Some(tool::update(&update_context, &conversation_match));
         push_context_match(&mut context.context.matches, conversation_match);
+    }
+
+    fn fold_turn_process(&mut self, event: &BrowserEvent) {
+        let exact = event.exact_event();
+        let Some(result) = turn_process::match_event(&exact) else {
+            return;
+        };
+        let id = result.id.clone();
+        let role = result.role;
+        let conversation_match = self.exact_match(&exact, role);
+        if !self.turn_contexts.contains_key(&id) {
+            if role != ConversationMatchRole::Start {
+                return;
+            }
+            let mut context = ExactContext::new("turn-process", &id);
+            match turn_process::start(&context.context, &conversation_match) {
+                Ok(state) => {
+                    context.context.state = Some(state);
+                    context.context.start = Some(conversation_match.clone());
+                    push_context_match(&mut context.context.matches, conversation_match);
+                    self.turn_contexts.insert(id, context);
+                }
+                Err(error) => self.push_diagnostic(error),
+            }
+            return;
+        }
+        let context = self.turn_contexts.get_mut(&id).expect("existence checked");
+        let state = context
+            .context
+            .state
+            .clone()
+            .unwrap_or_else(|| turn_process::initial_turn_process_state(0));
+        let mut update_context = context.context.clone();
+        update_context.state = Some(state);
+        context.context.state = Some(turn_process::update(&update_context, &conversation_match));
+        push_context_match(&mut context.context.matches, conversation_match);
+    }
+
+    fn turn_with_assistant_data(&self, turn: &ExactTurnLocation) -> ExactTurnLocation {
+        let mut turn = turn.clone();
+        for context in self.assistant_contexts.values() {
+            let Some(projection) = assistant::project_assistant(&context.context) else {
+                continue;
+            };
+            let data = projection.data;
+            if data.turn != turn.turn {
+                continue;
+            }
+            if let Some(step) = turn.steps.iter_mut().find(|step| step.step == data.step) {
+                step.data
+                    .insert("assistant-step", LocationValue::AssistantStep(data));
+            }
+        }
+        turn
+    }
+
+    fn exact_turn_rows(&self) -> Vec<BrowserTranscriptRow> {
+        let mut rows = Vec::new();
+        for context in self.turn_contexts.values() {
+            let Some(location) = context
+                .context
+                .start
+                .as_ref()
+                .map(|start| &start.location)
+                .or_else(|| context.context.matches.last().map(|last| &last.location))
+            else {
+                continue;
+            };
+            let Some(indexed_turn) = location.turn_location() else {
+                continue;
+            };
+            let turn = self.turn_with_assistant_data(indexed_turn);
+            let Some(state) = context
+                .context
+                .state
+                .clone()
+                .or_else(|| turn_process::fallback_state(&context.context))
+            else {
+                continue;
+            };
+            let Some(spec) = turn_process::process_spec(&state, &turn) else {
+                continue;
+            };
+            let status = match turn.status {
+                ExactLocationStatus::Open => "open",
+                ExactLocationStatus::Closed => "closed",
+                ExactLocationStatus::Unknown => "unknown",
+            }
+            .to_owned();
+            rows.push(BrowserTranscriptRow::Turn(BrowserTurnRow {
+                key: context.context.key.clone(),
+                anchor_seq: spec.control_anchor_seq + CHAT_SYNTHETIC_SEQ_OFFSETS.process_control,
+                turn: spec.turn,
+                status,
+                start_seq: turn.start.as_ref().map(|event| event.seq),
+                start_time: turn.start.as_ref().map(|event| event.time),
+                end_seq: turn.end.as_ref().map(|event| event.seq),
+                end_time: turn.end.as_ref().map(|event| event.time),
+                end_reason: turn
+                    .end
+                    .as_ref()
+                    .and_then(|event| event.data.get("reason").cloned()),
+                control_anchor_seq: spec.control_anchor_seq,
+                process_start_seq: spec.process_start_seq,
+                answer_anchor_seq: spec.answer_anchor_seq,
+                answer_step: spec.answer_step,
+                inline_reasoning: spec.inline_reasoning,
+                message_count: spec.message_count,
+                tool_call_count: spec.tool_call_count,
+                subagent_count: spec.subagent_count,
+            }));
+        }
+        rows
     }
 
     fn latest_request_config(&self, seq: f64) -> Option<Value> {
@@ -946,9 +1234,14 @@ impl BrowserTranscriptAssembler {
                     name,
                     args,
                     outcome,
+                    compaction,
                 } => rows.push(BrowserTranscriptRow::Surface(BrowserSurfaceRow {
                     key: format!("command:{command_id}"),
-                    kind: "command".into(),
+                    kind: if name.as_deref() == Some("compact") {
+                        "manual-compaction".into()
+                    } else {
+                        "command".into()
+                    },
                     seq: *seq as f64 / SEQ_SCALE,
                     time: *time as f64,
                     message_id: Some(command_id.clone()),
@@ -963,6 +1256,15 @@ impl BrowserTranscriptAssembler {
                             "text": outcome.text,
                             "sourceEventSeq": outcome.source_event_seq,
                         })),
+                        "compaction": compaction.as_ref().map(|compaction| serde_json::json!({
+                            "seq": compaction.seq,
+                            "time": compaction.time,
+                            "summaryEventSeq": compaction
+                                .summary_event_seq
+                                .map(|seq| (seq as f64 / SEQ_SCALE).round() as u64),
+                            "shadowedItemCount": compaction.shadowed_item_count,
+                            "shadowedTokenCount": compaction.shadowed_token_count,
+                        })),
                     })),
                 })),
                 ConversationNode::Compaction {
@@ -971,6 +1273,7 @@ impl BrowserTranscriptAssembler {
                     summary_event_seq,
                     shadowed_item_count,
                     shadowed_token_count,
+                    progress,
                 } => rows.push(BrowserTranscriptRow::Surface(BrowserSurfaceRow {
                     key: format!("compaction:{seq}"),
                     kind: "compaction".into(),
@@ -981,9 +1284,18 @@ impl BrowserTranscriptAssembler {
                     attachments: Vec::new(),
                     source: None,
                     data: Some(serde_json::json!({
-                        "summaryEventSeq": summary_event_seq,
+                        // The reusable assembler scales fractional browser positions;
+                        // summaryEventSeq is a durable Session sequence and is
+                        // published at the unscaled boundary for preview reads.
+                        "summaryEventSeq": summary_event_seq
+                            .map(|seq| (seq as f64 / SEQ_SCALE).round() as u64),
                         "shadowedItemCount": shadowed_item_count,
                         "shadowedTokenCount": shadowed_token_count,
+                        "progress": progress.as_ref().map(|progress| match progress {
+                            CompactionProgress::Running => serde_json::json!({"status":"running"}),
+                            CompactionProgress::Interrupted => serde_json::json!({"status":"interrupted"}),
+                            CompactionProgress::Ended { error } => serde_json::json!({"status":"ended","error":error}),
+                        }),
                     })),
                 })),
                 ConversationNode::Unknown {
@@ -1069,11 +1381,19 @@ impl BrowserTranscriptAssembler {
         rows
     }
 
+    /// Window-scoped statistics fallback borrowed directly from the assembled
+    /// conversation nodes. This folds in place and therefore does not clone the
+    /// transcript merely to render composer readings.
+    pub fn stats_fallback(&self) -> WindowStats {
+        derive_stats_from_conversation_nodes(self.base.nodes())
+    }
+
     /// Materialize the complete lossless browser transcript.
     pub fn snapshot(&self) -> BrowserTranscriptSnapshot {
         let mut rows = self.surface_rows();
         rows.extend(self.exact_assistant_rows());
         rows.extend(self.exact_tool_rows());
+        rows.extend(self.exact_turn_rows());
 
         let exact_running_assistant = rows.iter().any(
             |row| matches!(row, BrowserTranscriptRow::Assistant(row) if row.status == "running"),
@@ -1234,6 +1554,46 @@ mod tests {
     }
 
     #[test]
+    fn automatic_compaction_checkpoint_surface_preserves_counts_and_summary_seq() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(BrowserEvent::durable(
+            "compaction/start",
+            1.0,
+            10.0,
+            json!({"compactionId":"c1","turn":1}),
+        ));
+        assembler.apply(BrowserEvent::durable(
+            "compaction/summary",
+            2.0,
+            20.0,
+            json!({"compactionId":"c1","shadowedSeqs":[1,2],"shadowedTokenCount":42}),
+        ));
+        let mut checkpoint = BrowserEvent::durable(
+            "user/message",
+            4.0,
+            40.0,
+            json!({"source":{"kind":"compact-checkpoint","compactionId":"c1"},"content":[]}),
+        );
+        checkpoint.surface_op = Some(json!({"op":"replace","startSeq":1,"endSeq":2}));
+        assembler.apply(checkpoint);
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Surface(row) if row.kind == "compaction" => Some(row),
+                _ => None,
+            })
+            .expect("compaction row");
+        assert_eq!(row.seq, 4.0);
+        let data = row.data.as_ref().expect("compaction data");
+        assert_eq!(data["summaryEventSeq"], 2);
+        assert_eq!(data["shadowedItemCount"], 2);
+        assert_eq!(data["shadowedTokenCount"], 42);
+        assert!(data["progress"].is_null());
+    }
+
+    #[test]
     fn assistant_rows_retain_fractional_stream_order_provider_and_request_metadata() {
         let mut assembler = BrowserTranscriptAssembler::new();
         assembler.apply(BrowserEvent::durable(
@@ -1281,6 +1641,110 @@ mod tests {
         let rows = attachment_rows(&content);
         assert_eq!(rows[0].name.as_deref(), Some("a.png"));
         assert_eq!(rows[0].raw["custom"]["x"], 1);
+    }
+
+    #[test]
+    fn turn_end_interrupts_running_tool_like_the_oracle() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(append("turn/start", 1.0, json!({"turn":1})));
+        assembler.apply(append("step/start", 2.0, json!({"turn":1,"step":1})));
+        assembler.apply(append(
+            "tool/call",
+            3.0,
+            json!({"turn":1,"step":1,"callId":"root","name":"read","arguments":"{\"path\":\"a\"}"}),
+        ));
+        assembler.apply(append("turn/end", 4.0, json!({"turn":1})));
+        let snapshot = assembler.snapshot();
+        let tool_row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Tool(row) => Some(row),
+                _ => None,
+            })
+            .expect("tool row");
+        assert_eq!(tool_row.call.phase, "result");
+        assert_eq!(
+            tool_row
+                .call
+                .error
+                .as_ref()
+                .map(|error| error.code.as_str()),
+            Some("interrupted")
+        );
+    }
+
+    #[test]
+    fn turn_end_freezes_visible_streaming_assistant_like_the_oracle() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(append("turn/start", 1.0, json!({"turn":1})));
+        assembler.apply(append("step/start", 2.0, json!({"turn":1,"step":1})));
+        assembler.apply(BrowserEvent::transient(
+            "assistant/live-chunk",
+            2.5,
+            25.0,
+            json!({"turn":1,"step":1,"chunk":{"type":"text-delta","index":0,"text":"partial"}}),
+        ));
+        assembler.apply(append("turn/end", 3.0, json!({"turn":1})));
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Assistant(row) => Some(row),
+                _ => None,
+            })
+            .expect("assistant row");
+        assert_eq!(row.status, "interrupted");
+        assert!(row.interrupted);
+    }
+
+    #[test]
+    fn turn_process_rows_preserve_oracle_counts_boundaries_and_answer_anchor() {
+        let mut assembler = BrowserTranscriptAssembler::new();
+        assembler.apply(append("turn/start", 1.0, json!({"turn":1})));
+        assembler.apply(append("step/start", 2.0, json!({"turn":1,"step":1})));
+        assembler.apply(append(
+            "tool/call",
+            3.0,
+            json!({"turn":1,"step":1,"callId":"tool","name":"read","arguments":"{}"}),
+        ));
+        assembler.apply(append(
+            "tool/result",
+            4.0,
+            json!({"turn":1,"step":1,"message":{"source":{"callId":"tool"},"content":[{"type":"text","text":"ok"}],"isError":false}}),
+        ));
+        assembler.apply(append("step/end", 5.0, json!({"turn":1,"step":1})));
+        assembler.apply(append("step/start", 6.0, json!({"turn":1,"step":2})));
+        assembler.apply(append(
+            "assistant/message",
+            7.0,
+            json!({"turn":1,"step":2,"message":{"id":"answer","source":{},"content":[{"type":"text","text":"done"}]}}),
+        ));
+        assembler.apply(append("step/end", 8.0, json!({"turn":1,"step":2})));
+        assembler.apply(append(
+            "turn/end",
+            9.0,
+            json!({"turn":1,"reason":{"kind":"completed"}}),
+        ));
+        let snapshot = assembler.snapshot();
+        let row = snapshot
+            .rows
+            .iter()
+            .find_map(|row| match row {
+                BrowserTranscriptRow::Turn(row) => Some(row),
+                _ => None,
+            })
+            .expect("turn process row");
+        assert_eq!(row.turn, 1);
+        assert_eq!(row.status, "closed");
+        assert_eq!(row.tool_call_count, 1);
+        assert_eq!(row.subagent_count, 0);
+        assert_eq!(row.message_count, 0);
+        assert_eq!(row.answer_anchor_seq, Some(7.0));
+        assert_eq!(row.answer_step, Some(2));
+        assert_eq!(row.start_seq, Some(1.0));
+        assert_eq!(row.end_seq, Some(9.0));
     }
 
     #[test]

@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-sp-006-compaction-indicators-are-om",
+  "file_count": 3,
+  "files": [
+    "packages/client/ui-chat/src/client/chat/CompactionItem.tsx",
+    "packages/client/ui-chat/src/client/conversation-nodes/compaction.ts",
+    "packages/compaction/compaction/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

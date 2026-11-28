@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ type: 'baseline' }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "WorkspaceBaselineFrame"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: RemoteStreamCarrierFailure) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WorkspaceStateStreamOptions.carrierFailed"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(error: unknown) => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "WorkspaceStateStreamOptions.failed"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'success' | 'warning'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "ArchiveNotice.tone"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'> & ForkSessionInjected & RenameSessionInjected & SessionIdInjected & { readonly markSession: (sessionId: SessionId, unread: boolean) => void }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "Actions"
+    }
+  ]
+}

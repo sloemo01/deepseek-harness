@@ -1,0 +1,3443 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "MarkdownText",
+        "props": {
+          "key": "{i}",
+          "text": "{block.text}",
+          "streaming": "{streaming}",
+          "labels": "{labels}",
+          "fileMentions": "{mentions}",
+          "pathImages": "{pathImages}",
+          "textInteractionSource": "{textInteractionSource}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "key",
+            "text": "{i}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "i",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "text",
+            "text": "{block.text}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "block.text",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "streaming",
+            "text": "{streaming}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "streaming",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "labels",
+            "text": "{labels}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "labels",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "fileMentions",
+            "text": "{mentions}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "mentions",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "pathImages",
+            "text": "{pathImages}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "pathImages",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "textInteractionSource",
+            "text": "{textInteractionSource}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "textInteractionSource",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "ProcessReasoning",
+        "props": {
+          "key": "{i}",
+          "hidden": "{reasoningHidden}",
+          "reveal": "{revealProcess}",
+          "useGroupAction": "{useGroupAction}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "key",
+            "text": "{i}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "i",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "hidden",
+            "text": "{reasoningHidden}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "reasoningHidden",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "reveal",
+            "text": "{revealProcess}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "revealProcess",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "useGroupAction",
+            "text": "{useGroupAction}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "useGroupAction",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "ReasoningRow",
+            "props": {
+              "text": "{block.text}",
+              "running": "{streaming && i === last}",
+              "usePresentation": "{usePresentation}",
+              "useDisclosure": "{useDisclosure}",
+              "renderSlot": "{renderSlot}",
+              "textInteractionSource": "{textInteractionSource}",
+              "t": "{t}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "text",
+                "text": "{block.text}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "block.text",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "running",
+                "text": "{streaming && i === last}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "streaming && i === last",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "usePresentation",
+                "text": "{usePresentation}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "usePresentation",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "useDisclosure",
+                "text": "{useDisclosure}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "useDisclosure",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "renderSlot",
+                "text": "{renderSlot}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "renderSlot",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "textInteractionSource",
+                "text": "{textInteractionSource}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "textInteractionSource",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "t",
+                "text": "{t}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "t",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "Fragment",
+        "props": {
+          "key": "{start}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "key",
+            "text": "{start}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "start",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "renderSlot('conversation.chat.message.images', {\n              images: group.map(({ attachment }) => ({ attachment })), loadImage, align: 'start',\n            })",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "rootIndex": 3,
+      "tree": {
+        "type": "element",
+        "tag": "JsonBlock",
+        "props": {
+          "key": "{i}",
+          "label": "{t('message.unknownBlock')}",
+          "payload": "{block.block}",
+          "truncatedLabel": "{total => t('json.truncated', { total })}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "key",
+            "text": "{i}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "i",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "label",
+            "text": "{t('message.unknownBlock')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('message.unknownBlock')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "payload",
+            "text": "{block.block}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "block.block",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "truncatedLabel",
+            "text": "{total => t('json.truncated', { total })}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "total => t('json.truncated', { total })",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "rootIndex": 4,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.root}",
+          "data-streaming": "{streaming || undefined}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.root}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.root",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-streaming",
+            "text": "{streaming || undefined}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "BinaryExpression",
+              "text": "streaming || undefined",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.body}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.body}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.body",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "rendered",
+                "jsx": []
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "interrupted && (groupPart === undefined || groupPart === 'response'\n          || !blocks.some(block => block.kind !== 'reasoning' && block.kind !== 'tool-call'))\n          && <span className={css.stopped}>{t('message.stopped')}</span>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.stopped}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.stopped}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.stopped",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('message.stopped')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+      "rootIndex": 5,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "ref": "{ref}",
+          "className": "{css.reasoning}",
+          "data-turn-process-inline": "{hidden || undefined}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{ref}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "ref",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.reasoning}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.reasoning",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-turn-process-inline",
+            "text": "{hidden || undefined}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "BinaryExpression",
+              "text": "hidden || undefined",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "Identifier",
+            "text": "children",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "FenceCodeBlock",
+        "props": {
+          "lang": "{fence.lang}",
+          "code": "{fence.code}",
+          "streaming": "{fence.streaming}",
+          "labels": "{codeLabels}",
+          "diff": "{false}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "lang",
+            "text": "{fence.lang}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "fence.lang",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "code",
+            "text": "{fence.code}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "fence.code",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "streaming",
+            "text": "{fence.streaming}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "fence.streaming",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "labels",
+            "text": "{codeLabels}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "codeLabels",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "diff",
+            "text": "{false}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "FalseKeyword",
+              "text": "false",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.frame}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.frame}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.frame",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "scroll.initialized && (\n        <TurnNavigator\n          items={railItems}\n          activeTurn={scroll.activeTurn}\n          busyTurn={scroll.busyTurn}\n          onNavigate={scroll.navigateToTurn}\n          t={t}\n        />\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "TurnNavigator",
+                "props": {
+                  "items": "{railItems}",
+                  "activeTurn": "{scroll.activeTurn}",
+                  "busyTurn": "{scroll.busyTurn}",
+                  "onNavigate": "{scroll.navigateToTurn}",
+                  "t": "{t}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "items",
+                    "text": "{railItems}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "railItems",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "activeTurn",
+                    "text": "{scroll.activeTurn}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "scroll.activeTurn",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "busyTurn",
+                    "text": "{scroll.busyTurn}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "scroll.busyTurn",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onNavigate",
+                    "text": "{scroll.navigateToTurn}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "scroll.navigateToTurn",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "t",
+                    "text": "{t}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "t",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "ChatAside",
+            "props": {
+              "renderSlot": "{renderSlot}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "renderSlot",
+                "text": "{renderSlot}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "renderSlot",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.root}",
+              "data-chat-following-tail": "{scroll.followingTail ? '' : undefined}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.root}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.root",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "data-chat-following-tail",
+                "text": "{scroll.followingTail ? '' : undefined}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "scroll.followingTail ? '' : undefined",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "ref": "{scroll.listRef}",
+                  "className": "{css.scroll}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "ref",
+                    "text": "{scroll.listRef}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "scroll.listRef",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.scroll}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.scroll",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "ref": "{scroll.columnRef}",
+                      "className": "{css.column}",
+                      "data-chat-flow": "\"\"",
+                      "data-chat-motion": "{deferCompletedTurns && scroll.initialized\n              && (running || motionTail || pendingInputs.length > 0) ? '' : undefined}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "ref",
+                        "text": "{scroll.columnRef}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "scroll.columnRef",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.column}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.column",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "data-chat-flow",
+                        "text": "\"\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "data-chat-motion",
+                        "text": "{deferCompletedTurns && scroll.initialized\n              && (running || motionTail || pendingInputs.length > 0) ? '' : undefined}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "ConditionalExpression",
+                          "text": "deferCompletedTurns && scroll.initialized\n              && (running || motionTail || pendingInputs.length > 0) ? '' : undefined",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "openState === 'loading' && <div className={css.hint}>{t('chat.loadingHistory')}</div>",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "div",
+                            "props": {
+                              "className": "{css.hint}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.hint}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.hint",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('chat.loadingHistory')",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "openState === 'error' && openError !== null && (\n              <div className={css.openError}>\n                {t('chat.loadError', { message: openError.message, code: openError.code })}\n              </div>\n            )",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "div",
+                            "props": {
+                              "className": "{css.openError}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.openError}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.openError",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "t('chat.loadError', { message: openError.message, code: openError.code })",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "(hasMore || historyWasPartial) && (\n              <div className={css.older} ref={scroll.historyEdgeRef} data-chat-history={historyLoadStatus}>\n                <button type=\"button\" disabled={!hasMore}\n                  onClick={scroll.loadEarlier}>\n                  {([\n                    ['more', t('chat.loadOlder')],\n                    ['loading', t('chat.loadingOlder')],\n                    ['processing', t('chat.processingOlder')],\n                    ['error', t('chat.retryOlder')],\n                    ['start', t('chat.historyStart')],\n                  ] as const).map(([state, label]) => {\n                    const current = !hasMore ? 'start' : loadingOlder ? 'loading'\n                      : historyLoadStatus === 'error' ? 'error'\n                        : scroll.historyInputHeld ? 'more'\n                          : scroll.historyProcessing ? 'processing' : 'more'\n                    return <span key={state} aria-hidden={state !== current}\n                      className={state === current ? undefined : css.historyHidden}>{label}</span>\n                  })}\n                </button>\n              </div>\n            )",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "div",
+                            "props": {
+                              "className": "{css.older}",
+                              "ref": "{scroll.historyEdgeRef}",
+                              "data-chat-history": "{historyLoadStatus}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.older}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.older",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "ref",
+                                "text": "{scroll.historyEdgeRef}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "scroll.historyEdgeRef",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "data-chat-history",
+                                "text": "{historyLoadStatus}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "historyLoadStatus",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "element",
+                                "tag": "button",
+                                "props": {
+                                  "type": "\"button\"",
+                                  "disabled": "{!hasMore}",
+                                  "onClick": "{scroll.loadEarlier}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "type",
+                                    "text": "\"button\"",
+                                    "valueKind": "StringLiteral",
+                                    "expression": null
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "disabled",
+                                    "text": "{!hasMore}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PrefixUnaryExpression",
+                                      "text": "!hasMore",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "onClick",
+                                    "text": "{scroll.loadEarlier}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "scroll.loadEarlier",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "CallExpression",
+                                    "text": "([\n                    ['more', t('chat.loadOlder')],\n                    ['loading', t('chat.loadingOlder')],\n                    ['processing', t('chat.processingOlder')],\n                    ['error', t('chat.retryOlder')],\n                    ['start', t('chat.historyStart')],\n                  ] as const).map(([state, label]) => {\n                    const current = !hasMore ? 'start' : loadingOlder ? 'loading'\n                      : historyLoadStatus === 'error' ? 'error'\n                        : scroll.historyInputHeld ? 'more'\n                          : scroll.historyProcessing ? 'processing' : 'more'\n                    return <span key={state} aria-hidden={state !== current}\n                      className={state === current ? undefined : css.historyHidden}>{label}</span>\n                  })",
+                                    "jsx": [
+                                      {
+                                        "type": "element",
+                                        "tag": "span",
+                                        "props": {
+                                          "key": "{state}",
+                                          "aria-hidden": "{state !== current}",
+                                          "className": "{state === current ? undefined : css.historyHidden}"
+                                        },
+                                        "orderedProps": [
+                                          {
+                                            "type": "attribute",
+                                            "name": "key",
+                                            "text": "{state}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "Identifier",
+                                              "text": "state",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "aria-hidden",
+                                            "text": "{state !== current}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "BinaryExpression",
+                                              "text": "state !== current",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "className",
+                                            "text": "{state === current ? undefined : css.historyHidden}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "ConditionalExpression",
+                                              "text": "state === current ? undefined : css.historyHidden",
+                                              "jsx": []
+                                            }
+                                          }
+                                        ],
+                                        "children": [
+                                          {
+                                            "type": "expression",
+                                            "kind": "Identifier",
+                                            "text": "label",
+                                            "jsx": []
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "MarkdownDelegateProvider",
+                        "props": {
+                          "getTriggerProps": "{getMarkdownTriggerProps}",
+                          "openFile": "{requestOpenFile}",
+                          "openExternalLink": "{openExternalLink}",
+                          "fileImages": "{fileImages}",
+                          "renderCode": "{renderCode}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "getTriggerProps",
+                            "text": "{getMarkdownTriggerProps}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "getMarkdownTriggerProps",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "openFile",
+                            "text": "{requestOpenFile}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "requestOpenFile",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "openExternalLink",
+                            "text": "{openExternalLink}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "openExternalLink",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "fileImages",
+                            "text": "{fileImages}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "fileImages",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "renderCode",
+                            "text": "{renderCode}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "renderCode",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "renderSlot('conversation.chat.flow', {\n                entries, pendingInputs, lastInputTurn, deferCollapse,\n                cwd, openFile: requestOpenFile, inspectCall, forkAt, loadImage,\n              }, { hookContext: flowContext })",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {
+                          "ref": "{interactionSurfaceRef}",
+                          "className": "{css.textInteraction}",
+                          "data-text-interaction-surface": "\"\"",
+                          "aria-hidden": "{textInteraction.active === null}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "ref",
+                            "text": "{interactionSurfaceRef}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "interactionSurfaceRef",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.textInteraction}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.textInteraction",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-text-interaction-surface",
+                            "text": "\"\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-hidden",
+                            "text": "{textInteraction.active === null}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "textInteraction.active === null",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "BinaryExpression",
+                            "text": "textInteraction.active !== null && renderSlot('conversation.chat.text-interaction', {\n                trigger: textInteraction.active.trigger, readText: textInteraction.readText,\n                dismiss: textInteraction.dismiss, clearSelection: textInteraction.clearSelection,\n              }, { entryKey: textInteraction.active.id })",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": null,
+                        "text": "",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": null,
+                    "text": "",
+                    "jsx": []
+                  },
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{css.turnSpacer}",
+                      "data-chat-turn-spacer": "true",
+                      "aria-hidden": "\"true\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.turnSpacer}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.turnSpacer",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "data-chat-turn-spacer",
+                        "text": "true",
+                        "valueKind": "true",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-hidden",
+                        "text": "\"true\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "!scroll.followingTail && (\n        <div className={css.toBottomSlot}>\n          <button\n            type=\"button\"\n            className={css.toBottom}\n            aria-label={t('chat.toBottom')}\n            onClick={scroll.returnToBottom}\n          >\n            <IconChevronDownOutlineRegular size={16} />\n          </button>\n        </div>\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.toBottomSlot}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.toBottomSlot}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.toBottomSlot",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "button",
+                    "props": {
+                      "type": "\"button\"",
+                      "className": "{css.toBottom}",
+                      "aria-label": "{t('chat.toBottom')}",
+                      "onClick": "{scroll.returnToBottom}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "type",
+                        "text": "\"button\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.toBottom}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.toBottom",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-label",
+                        "text": "{t('chat.toBottom')}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "CallExpression",
+                          "text": "t('chat.toBottom')",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "onClick",
+                        "text": "{scroll.returnToBottom}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "scroll.returnToBottom",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "IconChevronDownOutlineRegular",
+                        "props": {
+                          "size": "{16}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{16}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "16",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "fileOpenError !== null && (\n        <FileOpenErrorDialog\n          message={fileOpenError.message}\n          busy={fileOpenBusy}\n          onClose={closeFileOpenError}\n          onRetry={() => { requestOpenFile(fileOpenError.path) }}\n          t={t}\n        />\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "FileOpenErrorDialog",
+                "props": {
+                  "message": "{fileOpenError.message}",
+                  "busy": "{fileOpenBusy}",
+                  "onClose": "{closeFileOpenError}",
+                  "onRetry": "{() => { requestOpenFile(fileOpenError.path) }}",
+                  "t": "{t}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "message",
+                    "text": "{fileOpenError.message}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "fileOpenError.message",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "busy",
+                    "text": "{fileOpenBusy}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "fileOpenBusy",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClose",
+                    "text": "{closeFileOpenError}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "closeFileOpenError",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onRetry",
+                    "text": "{() => { requestOpenFile(fileOpenError.path) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { requestOpenFile(fileOpenError.path) }",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "t",
+                    "text": "{t}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "t",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "Modal",
+        "props": {
+          "open": "true",
+          "onClose": "{onClose}",
+          "closeLabel": "{t('close')}",
+          "title": "{t('fileOpen.title')}",
+          "description": "{message}",
+          "footer": "{(\n        <>\n          <Button variant=\"outline\" className={css.modalAction} onClick={onClose}>{t('cancel')}</Button>\n          <Button variant=\"primary\" className={css.modalAction} disabled={busy} onClick={onRetry}>{t('retry')}</Button>\n        </>\n      )}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "onClose",
+            "text": "{onClose}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "onClose",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "closeLabel",
+            "text": "{t('close')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('close')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t('fileOpen.title')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('fileOpen.title')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "description",
+            "text": "{message}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "message",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "footer",
+            "text": "{(\n        <>\n          <Button variant=\"outline\" className={css.modalAction} onClick={onClose}>{t('cancel')}</Button>\n          <Button variant=\"primary\" className={css.modalAction} disabled={busy} onClick={onRetry}>{t('retry')}</Button>\n        </>\n      )}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ParenthesizedExpression",
+              "text": "(\n        <>\n          <Button variant=\"outline\" className={css.modalAction} onClick={onClose}>{t('cancel')}</Button>\n          <Button variant=\"primary\" className={css.modalAction} disabled={busy} onClick={onRetry}>{t('retry')}</Button>\n        </>\n      )",
+              "jsx": [
+                {
+                  "type": "fragment",
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "className": "{css.modalAction}",
+                        "onClick": "{onClose}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"outline\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.modalAction}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.modalAction",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{onClose}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "onClose",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('cancel')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"primary\"",
+                        "className": "{css.modalAction}",
+                        "disabled": "{busy}",
+                        "onClick": "{onRetry}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"primary\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.modalAction}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.modalAction",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "disabled",
+                          "text": "{busy}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "busy",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{onRetry}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "onRetry",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('retry')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "fragment",
+        "children": [
+          {
+            "type": "expression",
+            "kind": "Identifier",
+            "text": "first",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "className": "{css.sep}",
+              "aria-hidden": "true"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.sep}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.sep",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "aria-hidden",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "text",
+                "text": "·"
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "Identifier",
+            "text": "second",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "span",
+        "props": {
+          "className": "{css.anchor}",
+          "data-composer-stat": "{stat}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.anchor}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.anchor",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-composer-stat",
+            "text": "{stat}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "stat",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": null,
+            "text": "",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "Tooltip",
+            "props": {
+              "label": "{text}",
+              "...FULL_READING_TOOLTIP": "spread",
+              "openOnClick": "true"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "label",
+                "text": "{text}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "text",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "spread",
+                "name": "...FULL_READING_TOOLTIP",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "FULL_READING_TOOLTIP",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "openOnClick",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.pill}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.pill}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.pill",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "icon",
+                    "jsx": []
+                  },
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.label}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.label}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.label",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "Identifier",
+                        "text": "label",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "span",
+        "props": {
+          "ref": "{rootRef}",
+          "style": "{{ anchorName }}",
+          "className": "{css.anchor}",
+          "data-composer-stat": "{stat}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{rootRef}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "rootRef",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "style",
+            "text": "{{ anchorName }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ObjectLiteralExpression",
+              "text": "{ anchorName }",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.anchor}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.anchor",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-composer-stat",
+            "text": "{stat}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "stat",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": null,
+            "text": "",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "Tooltip",
+            "props": {
+              "label": "{text}",
+              "...FULL_READING_TOOLTIP": "spread",
+              "disabled": "{open}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "label",
+                "text": "{text}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "text",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "spread",
+                "name": "...FULL_READING_TOOLTIP",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "FULL_READING_TOOLTIP",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "disabled",
+                "text": "{open}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "open",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "button",
+                "props": {
+                  "type": "\"button\"",
+                  "className": "{css.pill}",
+                  "aria-haspopup": "\"dialog\"",
+                  "aria-expanded": "{open}",
+                  "aria-label": "{text}",
+                  "onClick": "{() => { setOpen(!open) }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "type",
+                    "text": "\"button\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.pill}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.pill",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-haspopup",
+                    "text": "\"dialog\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-expanded",
+                    "text": "{open}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "open",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-label",
+                    "text": "{text}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "text",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClick",
+                    "text": "{() => { setOpen(!open) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { setOpen(!open) }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "icon",
+                    "jsx": []
+                  },
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.label}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.label}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.label",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "Identifier",
+                        "text": "label",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={title}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              {icon}\n              {title}\n            </span>\n            {titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>}\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          {children}\n        </div>,\n        document.body,\n      )",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "ref": "{panelRef}",
+                  "className": "{dialogCss.panel}",
+                  "role": "\"dialog\"",
+                  "aria-label": "{title}",
+                  "style": "{{ positionAnchor: anchorName }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "ref",
+                    "text": "{panelRef}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "panelRef",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{dialogCss.panel}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "dialogCss.panel",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"dialog\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-label",
+                    "text": "{title}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "title",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "style",
+                    "text": "{{ positionAnchor: anchorName }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ObjectLiteralExpression",
+                      "text": "{ positionAnchor: anchorName }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{dialogCss.title}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{dialogCss.title}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "dialogCss.title",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "span",
+                        "props": {
+                          "className": "{dialogCss.titleLabel}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{dialogCss.titleLabel}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "dialogCss.titleLabel",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "Identifier",
+                            "text": "icon",
+                            "jsx": []
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "Identifier",
+                            "text": "title",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "span",
+                            "props": {
+                              "className": "{dialogCss.titleValue}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{dialogCss.titleValue}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "dialogCss.titleValue",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "Identifier",
+                                "text": "titleValue",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{dialogCss.titleRule}",
+                      "aria-hidden": "true"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{dialogCss.titleRule}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "dialogCss.titleRule",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "aria-hidden",
+                        "text": "true",
+                        "valueKind": "true",
+                        "expression": null
+                      }
+                    ],
+                    "children": []
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "children",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 3,
+      "tree": {
+        "type": "element",
+        "tag": "IconGaugeOutlineRegular",
+        "props": {},
+        "orderedProps": [],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 4,
+      "tree": {
+        "type": "element",
+        "tag": "PlainPill",
+        "props": {
+          "stat": "\"activity\"",
+          "icon": "{icon}",
+          "...reading(speed, null)": "spread"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "stat",
+            "text": "\"activity\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "icon",
+            "text": "{icon}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "icon",
+              "jsx": []
+            }
+          },
+          {
+            "type": "spread",
+            "name": "...reading(speed, null)",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "reading(speed, null)",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 5,
+      "tree": {
+        "type": "element",
+        "tag": "PlainPill",
+        "props": {
+          "...content": "spread"
+        },
+        "orderedProps": [
+          {
+            "type": "spread",
+            "name": "...content",
+            "expression": {
+              "kind": "Identifier",
+              "text": "content",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 6,
+      "tree": {
+        "type": "element",
+        "tag": "DialogPill",
+        "props": {
+          "...content": "spread",
+          "title": "{t('stats.dialog.title')}",
+          "titleValue": "{counts}"
+        },
+        "orderedProps": [
+          {
+            "type": "spread",
+            "name": "...content",
+            "expression": {
+              "kind": "Identifier",
+              "text": "content",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t('stats.dialog.title')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('stats.dialog.title')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "titleValue",
+            "text": "{counts}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "counts",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "dl",
+            "props": {
+              "className": "{dialogCss.details}",
+              "data-session-stats-details": "true"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{dialogCss.details}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "dialogCss.details",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "data-session-stats-details",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "stats.llmMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.llmTime')}</dt>\n            <dd>{formatDuration(stats.llmMs, t)}</dd>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('stats.dialog.llmTime')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "formatDuration(stats.llmMs, t)",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "stats.toolMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.toolTime')}</dt>\n            <dd>{formatDuration(stats.toolMs, t)}</dd>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('stats.dialog.toolTime')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "formatDuration(stats.toolMs, t)",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "stats.ttftSteps > 0 && (\n          <>\n            <dt>{t('stats.dialog.ttft')}</dt>\n            <dd>{formatDuration(stats.ttftMs / stats.ttftSteps, t)}</dd>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('stats.dialog.ttft')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "formatDuration(stats.ttftMs / stats.ttftSteps, t)",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "speed !== null && (\n          <>\n            <dt>{t('stats.dialog.speed')}</dt>\n            <dd>{speed}</dd>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('stats.dialog.speed')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "Identifier",
+                            "text": "speed",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 7,
+      "tree": {
+        "type": "element",
+        "tag": "IconDatabaseOutlineRegular",
+        "props": {},
+        "orderedProps": [],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 8,
+      "tree": {
+        "type": "element",
+        "tag": "PlainPill",
+        "props": {
+          "stat": "\"usage\"",
+          "icon": "{icon}",
+          "...reading(cacheHitText, null)": "spread"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "stat",
+            "text": "\"usage\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "icon",
+            "text": "{icon}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "icon",
+              "jsx": []
+            }
+          },
+          {
+            "type": "spread",
+            "name": "...reading(cacheHitText, null)",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "reading(cacheHitText, null)",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "rootIndex": 9,
+      "tree": {
+        "type": "element",
+        "tag": "DialogPill",
+        "props": {
+          "stat": "\"usage\"",
+          "icon": "{icon}",
+          "...reading(totalText, cacheHitText)": "spread",
+          "title": "{t('stats.dialog.usageTitle')}",
+          "titleValue": "{exactCount(total, t)}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "stat",
+            "text": "\"usage\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "icon",
+            "text": "{icon}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "icon",
+              "jsx": []
+            }
+          },
+          {
+            "type": "spread",
+            "name": "...reading(totalText, cacheHitText)",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "reading(totalText, cacheHitText)",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t('stats.dialog.usageTitle')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('stats.dialog.usageTitle')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "titleValue",
+            "text": "{exactCount(total, t)}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "exactCount(total, t)",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": null,
+            "text": "",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "dl",
+            "props": {
+              "className": "{dialogCss.details}",
+              "data-session-stats-usage": "true"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{dialogCss.details}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "dialogCss.details",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "data-session-stats-usage",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "cacheHit !== null && (\n          <>\n            <dt>{t('message.turnUsage.cacheHit')}</dt>\n            <dd>{`${cacheHit}%`}</dd>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('message.turnUsage.cacheHit')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "TemplateExpression",
+                            "text": "`${cacheHit}%`",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "dt",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('message.turnUsage.input')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "dd",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "exactCount(usage.uncachedInputTokens, t)",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "dt",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('message.turnUsage.cacheRead')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "dd",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "exactCount(usage.cacheReadTokens, t)",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "usage.cacheWriteTokens !== 0 && (\n          <>\n            <dt>{t('message.turnUsage.cacheWrite')}</dt>\n            <dd>{exactCount(usage.cacheWriteTokens, t)}</dd>\n          </>\n        )",
+                "jsx": [
+                  {
+                    "type": "fragment",
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "dt",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "t('message.turnUsage.cacheWrite')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "dd",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "exactCount(usage.cacheWriteTokens, t)",
+                            "jsx": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "dt",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('message.turnUsage.output')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "dd",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "exactCount(usage.outputTokens, t)",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": null,
+            "text": "",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/TurnNavigator.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "button",
+        "props": {
+          "ref": "{registerElement}",
+          "data-index": "{index}",
+          "type": "\"button\"",
+          "className": "{classes.join(' ')}",
+          "aria-label": "{t(\n        item.anchor.kind === 'loaded' ? 'chat.turnNavigation.jump' : 'chat.turnNavigation.jumpLoad',\n        { turn: item.turn },\n      )}",
+          "aria-current": "{active ? 'true' : undefined}",
+          "aria-busy": "{busy ? 'true' : undefined}",
+          "aria-describedby": "{previewId}",
+          "onPointerMove": "{() => { onPreview(item.turn) }}",
+          "onClick": "{() => { onNavigate(item) }}",
+          "onFocus": "{() => { onFocusChange(item.turn) }}",
+          "onBlur": "{() => { onFocusChange(null) }}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "ref",
+            "text": "{registerElement}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "registerElement",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "data-index",
+            "text": "{index}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "index",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "type",
+            "text": "\"button\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{classes.join(' ')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "classes.join(' ')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "aria-label",
+            "text": "{t(\n        item.anchor.kind === 'loaded' ? 'chat.turnNavigation.jump' : 'chat.turnNavigation.jumpLoad',\n        { turn: item.turn },\n      )}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t(\n        item.anchor.kind === 'loaded' ? 'chat.turnNavigation.jump' : 'chat.turnNavigation.jumpLoad',\n        { turn: item.turn },\n      )",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "aria-current",
+            "text": "{active ? 'true' : undefined}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "active ? 'true' : undefined",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "aria-busy",
+            "text": "{busy ? 'true' : undefined}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "busy ? 'true' : undefined",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "aria-describedby",
+            "text": "{previewId}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "previewId",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onPointerMove",
+            "text": "{() => { onPreview(item.turn) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { onPreview(item.turn) }",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onClick",
+            "text": "{() => { onNavigate(item) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { onNavigate(item) }",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onFocus",
+            "text": "{() => { onFocusChange(item.turn) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { onFocusChange(item.turn) }",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onBlur",
+            "text": "{() => { onFocusChange(null) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { onFocusChange(null) }",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-chat/src/client/chat/TurnNavigator.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.slot}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.slot}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.slot",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "nav",
+            "props": {
+              "className": "{css.frame}",
+              "aria-label": "{t('chat.turnNavigation.label')}",
+              "onPointerEnter": "{() => { pointerInsideRef.current = true }}",
+              "onPointerLeave": "{() => {\n          pointerInsideRef.current = false\n          setPreviewTurn(null)\n        }}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.frame}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.frame",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "aria-label",
+                "text": "{t('chat.turnNavigation.label')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('chat.turnNavigation.label')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onPointerEnter",
+                "text": "{() => { pointerInsideRef.current = true }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { pointerInsideRef.current = true }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onPointerLeave",
+                "text": "{() => {\n          pointerInsideRef.current = false\n          setPreviewTurn(null)\n        }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => {\n          pointerInsideRef.current = false\n          setPreviewTurn(null)\n        }",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "ref": "{scrollerRef}",
+                  "className": "{fadeClasses.join(' ')}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "ref",
+                    "text": "{scrollerRef}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "scrollerRef",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{fadeClasses.join(' ')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "fadeClasses.join(' ')",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "ref": "{virtualizer.containerRef}",
+                      "className": "{css.marks}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "ref",
+                        "text": "{virtualizer.containerRef}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "virtualizer.containerRef",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.marks}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.marks",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "virtualItems.map(({ index, key }) => {\n              const item = items[index]\n              if (item === undefined) return null\n              return (\n                <TurnMark\n                  key={key}\n                  item={item}\n                  index={index}\n                  active={item.turn === activeTurn}\n                  busy={item.turn === busyTurn}\n                  previewId={item.turn === previewTurn ? previewId : undefined}\n                  registerElement={virtualizer.measureElement}\n                  onNavigate={onNavigate}\n                  onPreview={setPreviewTurn}\n                  onFocusChange={onFocusChange}\n                  t={t}\n                />\n              )\n            })",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "TurnMark",
+                            "props": {
+                              "key": "{key}",
+                              "item": "{item}",
+                              "index": "{index}",
+                              "active": "{item.turn === activeTurn}",
+                              "busy": "{item.turn === busyTurn}",
+                              "previewId": "{item.turn === previewTurn ? previewId : undefined}",
+                              "registerElement": "{virtualizer.measureElement}",
+                              "onNavigate": "{onNavigate}",
+                              "onPreview": "{setPreviewTurn}",
+                              "onFocusChange": "{onFocusChange}",
+                              "t": "{t}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "key",
+                                "text": "{key}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "key",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "item",
+                                "text": "{item}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "item",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "index",
+                                "text": "{index}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "index",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "active",
+                                "text": "{item.turn === activeTurn}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "BinaryExpression",
+                                  "text": "item.turn === activeTurn",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "busy",
+                                "text": "{item.turn === busyTurn}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "BinaryExpression",
+                                  "text": "item.turn === busyTurn",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "previewId",
+                                "text": "{item.turn === previewTurn ? previewId : undefined}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ConditionalExpression",
+                                  "text": "item.turn === previewTurn ? previewId : undefined",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "registerElement",
+                                "text": "{virtualizer.measureElement}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "virtualizer.measureElement",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onNavigate",
+                                "text": "{onNavigate}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "onNavigate",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onPreview",
+                                "text": "{setPreviewTurn}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "setPreviewTurn",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onFocusChange",
+                                "text": "{onFocusChange}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "onFocusChange",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "t",
+                                "text": "{t}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "t",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "preview !== undefined && previewPosition !== undefined && (\n          <div\n            id={previewId}\n            role=\"tooltip\"\n            className={css.preview}\n            style={{\n              '--turn-preview-center': `${String(previewPosition.start + previewPosition.size / 2 - scrollTop)}px`,\n            } as CSSProperties}\n          >\n            <div className={css.previewPrompt}>\n              {preview.prompt || t('chat.turnNavigation.turn', { turn: preview.turn })}\n            </div>\n            {preview.response !== '' && <div className={css.previewResponse}>{preview.response}</div>}\n          </div>\n        )",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "id": "{previewId}",
+                      "role": "\"tooltip\"",
+                      "className": "{css.preview}",
+                      "style": "{{\n              '--turn-preview-center': `${String(previewPosition.start + previewPosition.size / 2 - scrollTop)}px`,\n            } as CSSProperties}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "id",
+                        "text": "{previewId}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "Identifier",
+                          "text": "previewId",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "\"tooltip\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.preview}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.preview",
+                          "jsx": []
+                        }
+                      },
+                      {
+                        "type": "attribute",
+                        "name": "style",
+                        "text": "{{\n              '--turn-preview-center': `${String(previewPosition.start + previewPosition.size / 2 - scrollTop)}px`,\n            } as CSSProperties}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "AsExpression",
+                          "text": "{\n              '--turn-preview-center': `${String(previewPosition.start + previewPosition.size / 2 - scrollTop)}px`,\n            } as CSSProperties",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "div",
+                        "props": {
+                          "className": "{css.previewPrompt}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.previewPrompt}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.previewPrompt",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "BinaryExpression",
+                            "text": "preview.prompt || t('chat.turnNavigation.turn', { turn: preview.turn })",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "preview.response !== '' && <div className={css.previewResponse}>{preview.response}</div>",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "div",
+                            "props": {
+                              "className": "{css.previewResponse}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.previewResponse}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.previewResponse",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "PropertyAccessExpression",
+                                "text": "preview.response",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

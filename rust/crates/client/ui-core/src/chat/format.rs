@@ -275,22 +275,6 @@ pub fn format_message_clock(time_ms: i64, now_ms: i64, locale: Locale) -> String
     format!("{} {clock}", t_with(locale, key, &args))
 }
 
-/// Extract Markdown text only from a valid compaction/summary event payload.
-pub fn compaction_summary_text(event_type: &str, data: &serde_json::Value) -> Option<String> {
-    if event_type != "compaction/summary" {
-        return None;
-    }
-    let blocks = data.get("summary")?.as_array()?;
-    let mut text = String::new();
-    for block in blocks {
-        if block.get("type").and_then(|v| v.as_str()) != Some("text") {
-            continue;
-        }
-        text.push_str(block.get("text")?.as_str()?);
-    }
-    (!text.trim().is_empty()).then_some(text)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

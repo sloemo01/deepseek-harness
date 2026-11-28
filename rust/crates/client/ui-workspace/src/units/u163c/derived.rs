@@ -78,17 +78,33 @@ pub fn derive_by_value<S: PartialEq, T: Clone>(
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::rc::Rc;
 
     use super::*;
 
     #[test]
     fn projects_only_when_generation_moves() {
-        let generation = Cell::new(0u64);
-        let calls = Cell::new(0u32);
+        let generation = std::rc::Rc::new(Cell::new(0u64));
+        let calls = std::rc::Rc::new(Cell::new(0u32));
+        let derived = {
+            let generation = std::rc::Rc::clone(&generation);
+            let calls = std::rc::Rc::clone(&calls);
+            Derived::new(
+                move || (generation.get(), generation.get() * 10),
+                move |snapshot: &u64| {
+                    calls.set(calls.get() + 1);
+                    snapshot + 1
+                },
+            )
+        };
+        let generation = Rc::new(Cell::new(0u64));
+        let calls = Rc::new(Cell::new(0u32));
+        let source_generation = generation.clone();
+        let project_calls = calls.clone();
         let derived = Derived::new(
-            || (generation.get(), generation.get() * 10),
-            |snapshot: &u64| {
-                calls.set(calls.get() + 1);
+            move || (source_generation.get(), source_generation.get() * 10),
+            move |snapshot: &u64| {
+                project_calls.set(project_calls.get() + 1);
                 snapshot + 1
             },
         );

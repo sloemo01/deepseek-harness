@@ -1,10 +1,9 @@
 //! Settings shell, navigation modal, and General section (`packages/client/ui-settings-general`).
 //!
-//! Renders the sidebar-foot settings trigger row, the centered 824×800 settings
-//! modal with a 212px navigation rail and independently scrollable options pane,
-//! the General section items (Developer Tools, Desktop Update Channel, Current
-//! Version), the local settings-document header action, desktop update indicator,
-//! connection indicator, and Host release change reload prompt.
+//! Renders the sidebar-foot settings trigger row and the centered 824×800
+//! settings modal with a 212px navigation rail, independently scrollable options
+//! pane, local settings-document header action, and connection/update affordances.
+//! Feature sections supply the options body through the embedding shell.
 
 pub mod locales;
 pub mod stores;
@@ -13,12 +12,11 @@ pub mod types;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window, prelude::*,
+    AnyElement, App, Div, FocusHandle, FontWeight, MouseButton, ScrollHandle, SharedString, Window,
+    prelude::*,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
-use dsh_ui_prelude::{
-    ActiveTheme, Elevation, FocusRing, Locale, Platform, components, div, icon, px,
-};
+use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
 
 pub use stores::*;
 
@@ -30,6 +28,8 @@ pub const TRIGGER_HEIGHT_WIDE: f32 = 42.0;
 pub const TRIGGER_SIZE_RAIL: f32 = 36.0;
 pub const RECOVERY_CONFIRMATION_MS: u64 = 2_000;
 pub const CONNECTING_MIN_VISIBLE_MS: u64 = 800;
+/// Time the web indicator spends fading after the confirmation window.
+pub const CONNECTION_RECOVERY_FADE_MS: u64 = 150;
 
 /// Map a settings section id to its sidebar navigation glyph.
 pub fn nav_icon_glyph(section_id: &str) -> &'static str {
@@ -104,7 +104,92 @@ pub enum Gesture {
 
 pub type Dispatch = Rc<dyn Fn(Gesture, &mut Window, &mut App)>;
 
-fn interactive_row(
+/// Effective shortcut presentation supplied by the shell's shortcut catalog.
+/// `keys` are platform-formatted keycap tokens (including any Windows `+`
+/// separator), while `aria` is the one-key ARIA shortcut spelling when valid.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SettingsShortcutPresentation {
+    pub keys: Vec<String>,
+    pub aria: Option<String>,
+}
+
+struct SettingsTriggerTooltip {
+    label: SharedString,
+    keys: Vec<String>,
+    aria: Option<String>,
+}
+
+impl SettingsTriggerTooltip {
+    /// Accessible bubble name in the same token order as the oracle Tooltip.
+    pub fn accessibility_label(&self) -> String {
+        let mut parts = vec![self.label.to_string()];
+        if let Some(aria) = &self.aria {
+            parts.push(aria.clone());
+        }
+        parts.join(" ")
+    }
+}
+
+impl Render for SettingsTriggerTooltip {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = cx.theme().palette;
+        let mut content = div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .whitespace_nowrap()
+            .child(self.label.clone());
+        if !self.keys.is_empty() {
+            let joined = self.keys.iter().any(|key| key == "+");
+            let mut keycaps = div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(px(2.0))
+                .text_size(px(11.0))
+                .line_height(px(14.0));
+            if joined {
+                keycaps = keycaps
+                    .h(px(16.0))
+                    .px(px(4.0))
+                    .rounded(px(4.0))
+                    .bg(p.alias_tooltip_key_bg);
+            }
+            for key in &self.keys {
+                if key == "+" {
+                    keycaps = keycaps.child(div().flex_none().child(key.clone()));
+                    continue;
+                }
+                let mut cap = div()
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .min_w(px(16.0))
+                    .h(px(16.0))
+                    .px(px(2.0))
+                    .rounded(px(4.0));
+                if !joined {
+                    cap = cap.bg(p.alias_tooltip_key_bg);
+                }
+                keycaps = keycaps.child(cap.child(key.clone()));
+            }
+            content = content.child(keycaps);
+        }
+        div()
+            .max_w(px(360.0))
+            .px(px(7.0))
+            .py(px(3.0))
+            .rounded(px(radius::SM))
+            .bg(p.alias_tooltip_bg)
+            .text_color(p.alias_tooltip_label)
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .child(content)
+    }
+}
+
+pub(crate) fn interactive_row(
     id: impl Into<dsh_ui_prelude::gpui::ElementId>,
     body: Div,
     gesture: Gesture,
@@ -132,8 +217,10 @@ fn interactive_row(
 pub fn render_trigger(
     wide: bool,
     open: bool,
+    shortcut: &SettingsShortcutPresentation,
     connection_indicator: Option<ConnectionIndicatorState>,
     desktop_update: &DesktopUpdateView,
+    trigger_focus: &FocusHandle,
     locale: Locale,
     dispatch: &Dispatch,
     cx: &App,
@@ -178,23 +265,27 @@ pub fn render_trigger(
             )
     };
 
-    let trigger_el = interactive_row(
+    let mut trigger_el = interactive_row(
         "settings-trigger",
         trigger_body,
         Gesture::Open,
         dispatch,
         cx,
-    );
-    let trigger_el = if open {
-        trigger_el
-    } else {
-        let shortcut = match cx.theme().platform {
-            Platform::MacOs => "⌘,",
-            Platform::Windows | Platform::Linux => "Ctrl+,",
-        };
-        let label = format!("{} {shortcut}", copy(locale, "trigger"));
-        trigger_el.tooltip(move |_, cx| cx.new(|_| TextTooltip(label.clone())).into())
-    };
+    )
+    .track_focus(trigger_focus);
+    if !open {
+        let label = SharedString::from(copy(locale, "trigger"));
+        let keys = shortcut.keys.clone();
+        let aria = shortcut.aria.clone();
+        trigger_el = trigger_el.tooltip(move |_, cx| {
+            cx.new(|_| SettingsTriggerTooltip {
+                label: label.clone(),
+                keys: keys.clone(),
+                aria: aria.clone(),
+            })
+            .into()
+        });
+    }
 
     let mut row = div()
         .flex()
@@ -244,29 +335,20 @@ pub fn render_trigger(
             } else {
                 row = row.child(pill);
             }
-        } else if let Some(pres) = &desktop_update.presentation {
-            if matches!(
-                pres.phase,
-                DesktopUpdatePhase::Available
-                    | DesktopUpdatePhase::Downloading
-                    | DesktopUpdatePhase::Ready
-                    | DesktopUpdatePhase::Installing
-            ) {
-                row = row.child(interactive_row(
-                    "settings-desktop-update",
-                    div()
-                        .px(px(8.0))
-                        .py(px(3.0))
-                        .rounded(px(radius::PILL))
-                        .bg(p.alias_brand_primary)
-                        .text_size(px(12.0))
-                        .text_color(p.alias_label_on_color)
-                        .child(pres.version.clone().unwrap_or_else(|| "Update".into())),
-                    Gesture::OpenDesktopUpdate,
-                    dispatch,
-                    cx,
-                ));
-            }
+        }
+        let installing = desktop_update
+            .presentation
+            .as_ref()
+            .is_some_and(|pres| pres.phase == DesktopUpdatePhase::Installing);
+        if let Some(indicator) = crate::units::u158b::views::render_desktop_update_indicator(
+            wide,
+            connection_indicator.is_some() && !installing,
+            desktop_update,
+            locale,
+            dispatch,
+            cx,
+        ) {
+            row = row.child(indicator);
         }
     }
 
@@ -278,6 +360,7 @@ pub fn render_trigger(
 pub fn render_settings_modal(
     rows: &[SettingsSectionRow],
     active_id: Option<&str>,
+    section_icon: &dyn Fn(&str, bool) -> &'static str,
     document: Option<&SettingsDocumentState>,
     nav_scroll: &ScrollHandle,
     options_scroll: &ScrollHandle,
@@ -317,7 +400,7 @@ pub fn render_settings_modal(
             .when(is_active, |d| d.bg(p.specific_sidebar_nav_item_active))
             .hover(move |s| s.bg(p.alias_interactive_bg_hover))
             .child(
-                icon(nav_icon_glyph(&row.id))
+                icon(section_icon(&row.id, is_active))
                     .size(16.0)
                     .color(p.alias_label_primary),
             )
@@ -493,251 +576,6 @@ pub fn render_settings_modal(
             close_mask(Gesture::Close, window, cx);
         })
         .child(panel)
-}
-
-/// Render the General section column containing feature-owned items + Developer Tools,
-/// optional Desktop Channel row, and Current Version row.
-pub fn render_general_section(
-    feature_items: impl IntoIterator<Item = AnyElement>,
-    developer_tools_enabled: bool,
-    desktop_channel: Option<&DesktopChannelSnapshot>,
-    current_version: &str,
-    locale: Locale,
-    dispatch: &Dispatch,
-    cx: &App,
-) -> Div {
-    let p = cx.theme().palette;
-    let mut col = div()
-        .flex()
-        .flex_col()
-        .gap(px(16.0))
-        .w_full()
-        .children(feature_items);
-
-    // Developer tools toggle row
-    let switch_track = div()
-        .flex()
-        .items_center()
-        .w(px(36.0))
-        .h(px(20.0))
-        .p(px(2.0))
-        .rounded(px(radius::PILL))
-        .bg(if developer_tools_enabled {
-            p.alias_brand_primary
-        } else {
-            p.alias_border_l1
-        })
-        .when(developer_tools_enabled, |d| d.justify_end())
-        .when(!developer_tools_enabled, |d| d.justify_start())
-        .child(
-            div()
-                .size(px(16.0))
-                .rounded(px(radius::PILL))
-                .bg(p.alias_label_on_color),
-        );
-
-    col = col.child(
-        div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .gap(px(12.0))
-            .py(px(8.0))
-            .border_t(px(0.5))
-            .border_color(p.alias_border_l2)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(2.0))
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(p.alias_label_primary)
-                            .child(copy(locale, "developerTools.title")),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(p.alias_label_tertiary)
-                            .child(copy(locale, "developerTools.description")),
-                    ),
-            )
-            .child(interactive_row(
-                "general-developer-tools-toggle",
-                switch_track,
-                Gesture::ToggleDeveloperTools(!developer_tools_enabled),
-                dispatch,
-                cx,
-            )),
-    );
-
-    // Optional desktop update channel row
-    if let Some(ch_snap) = desktop_channel {
-        let active_channel = ch_snap
-            .pending
-            .or_else(|| ch_snap.state.as_ref().and_then(|s| s.channel))
-            .unwrap_or(DesktopUpdateChannel::Stable);
-        let mut pills = div().flex().gap(px(6.0));
-        for (idx, ch, label_key) in [
-            (
-                0usize,
-                DesktopUpdateChannel::Stable,
-                "desktop.channel.stable",
-            ),
-            (
-                1usize,
-                DesktopUpdateChannel::Nightly,
-                "desktop.channel.nightly",
-            ),
-        ] {
-            let selected = active_channel == ch;
-            pills = pills.child(interactive_row(
-                ("desktop-channel", idx),
-                div()
-                    .px(px(10.0))
-                    .py(px(4.0))
-                    .rounded(px(radius::SM))
-                    .border_1()
-                    .border_color(if selected {
-                        p.alias_brand_primary
-                    } else {
-                        p.alias_border_l1
-                    })
-                    .bg(if selected {
-                        p.alias_interactive_bg_hover
-                    } else {
-                        p.alias_bg_layer_2
-                    })
-                    .text_size(px(12.0))
-                    .text_color(p.alias_label_primary)
-                    .child(copy(locale, label_key)),
-                Gesture::SelectDesktopChannel(ch),
-                dispatch,
-                cx,
-            ));
-        }
-        col = col.child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(12.0))
-                .py(px(8.0))
-                .border_t(px(0.5))
-                .border_color(p.alias_border_l2)
-                .child(
-                    div()
-                        .text_size(px(14.0))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(p.alias_label_primary)
-                        .child(copy(locale, "desktop.channel.title")),
-                )
-                .child(pills),
-        );
-    }
-
-    // Current version row: the oracle owns one interpolated string rather than
-    // a separate label/value pair.
-    col = col.child(
-        div()
-            .py(px(8.0))
-            .border_t(px(0.5))
-            .border_color(p.alias_border_l2)
-            .text_size(px(14.0))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(p.alias_label_primary)
-            .child(copy_with(
-                locale,
-                "general.currentVersion",
-                &[("version", current_version.to_owned())],
-            )),
-    );
-
-    col
-}
-
-/// Render the Host release-change reload confirmation dialog overlay.
-pub fn render_host_release_prompt(
-    release: &HostReleaseChange,
-    locale: Locale,
-    dispatch: &Dispatch,
-    cx: &App,
-) -> Option<Div> {
-    if release.dismissed {
-        return None;
-    }
-    let theme = cx.theme();
-    let p = theme.palette;
-    Some(
-        div()
-            .absolute()
-            .inset_0()
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(p.alias_bg_mask_1)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap(px(12.0))
-                    .w(px(400.0))
-                    .p(px(20.0))
-                    .rounded(px(radius::LG))
-                    .bg(p.alias_bg_layer_2)
-                    .shadow(theme.elevation_prominent(p.alias_border_l1))
-                    .child(
-                        div()
-                            .text_size(px(15.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.alias_label_primary)
-                            .child(copy(locale, "hostRelease.title")),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(13.0))
-                            .line_height(px(20.0))
-                            .text_color(p.alias_label_secondary)
-                            .child(copy(locale, "hostRelease.description")),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .justify_end()
-                            .gap(px(8.0))
-                            .child(interactive_row(
-                                "host-release-later",
-                                div()
-                                    .px(px(12.0))
-                                    .py(px(6.0))
-                                    .rounded(px(radius::SM))
-                                    .bg(p.alias_interactive_bg_hover)
-                                    .text_size(px(13.0))
-                                    .text_color(p.alias_label_primary)
-                                    .child(copy(locale, "hostRelease.later")),
-                                Gesture::DismissReleasePrompt,
-                                dispatch,
-                                cx,
-                            ))
-                            .child(interactive_row(
-                                "host-release-reload",
-                                div()
-                                    .px(px(12.0))
-                                    .py(px(6.0))
-                                    .rounded(px(radius::SM))
-                                    .bg(p.alias_brand_primary)
-                                    .text_size(px(13.0))
-                                    .text_color(p.alias_label_on_color)
-                                    .child(copy(locale, "hostRelease.reload")),
-                                Gesture::ReloadPage,
-                                dispatch,
-                                cx,
-                            )),
-                    ),
-            ),
-    )
 }
 
 #[cfg(test)]
@@ -930,6 +768,16 @@ mod tests {
                 .map(|s| s.id.as_str()),
             Some("models")
         );
+    }
+
+    #[test]
+    fn trigger_tooltip_accessible_name_combines_label_and_effective_aria_shortcut() {
+        let tooltip = SettingsTriggerTooltip {
+            label: "Settings".into(),
+            keys: vec!["Ctrl".into(), "+".into(), ",".into()],
+            aria: Some("Control+,".into()),
+        };
+        assert_eq!(tooltip.accessibility_label(), "Settings Control+,");
     }
 
     #[test]
