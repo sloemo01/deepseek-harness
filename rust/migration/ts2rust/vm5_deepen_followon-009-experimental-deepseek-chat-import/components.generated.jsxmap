@@ -1,0 +1,1285 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "fragment",
+        "children": [
+          {
+            "type": "expression",
+            "kind": "Identifier",
+            "text": "children",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "Tooltip",
+            "props": {
+              "label": "{t('action.label')}",
+              "delayMs": "{500}",
+              "side": "{wide ? 'bottom' : 'right'}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "label",
+                "text": "{t('action.label')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('action.label')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "delayMs",
+                "text": "{500}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "FirstLiteralToken",
+                  "text": "500",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "side",
+                "text": "{wide ? 'bottom' : 'right'}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "wide ? 'bottom' : 'right'",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "button",
+                "props": {
+                  "type": "\"button\"",
+                  "className": "{clsx(css.trigger, wide && css.wide)}",
+                  "aria-label": "{t('action.label')}",
+                  "onClick": "{() => { setOpen(true) }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "type",
+                    "text": "\"button\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{clsx(css.trigger, wide && css.wide)}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "clsx(css.trigger, wide && css.wide)",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-label",
+                    "text": "{t('action.label')}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "t('action.label')",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClick",
+                    "text": "{() => { setOpen(true) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { setOpen(true) }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "ConditionalExpression",
+                    "text": "wide ? <IconUploadOutlineMedium size={14} /> : <IconUploadOutlineRegular size={18} />",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "IconUploadOutlineMedium",
+                        "props": {
+                          "size": "{14}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "IconUploadOutlineRegular",
+                        "props": {
+                          "size": "{18}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{18}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "18",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "open && <ImportDialog {...props} onClose={() => { setOpen(false) }} />",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "ImportDialog",
+                "props": {
+                  "...props": "spread",
+                  "onClose": "{() => { setOpen(false) }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "spread",
+                    "name": "...props",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "props",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClose",
+                    "text": "{() => { setOpen(false) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { setOpen(false) }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "Modal",
+        "props": {
+          "open": "true",
+          "onClose": "{close}",
+          "closeLabel": "{t('dialog.close')}",
+          "title": "{t('dialog.title')}",
+          "footer": "{<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "onClose",
+            "text": "{close}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "close",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "closeLabel",
+            "text": "{t('dialog.close')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('dialog.close')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t('dialog.title')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('dialog.title')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "footer",
+            "text": "{<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "JsxElement",
+              "text": "<Button variant=\"primary\" onClick={close}>{t('dialog.done')}</Button>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"primary\"",
+                    "onClick": "{close}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "variant",
+                      "text": "\"primary\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{close}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "close",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('dialog.done')",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.summary}",
+              "role": "\"status\""
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.summary}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.summary",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "role",
+                "text": "\"status\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {},
+                "orderedProps": [],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t(plural('result.imported', result.sessionIds.length), { count: String(result.sessionIds.length), name: state.workspace })",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "result.omittedByLimit > 0 && <p>{t(plural('result.omitted', result.omittedByLimit), { count: String(result.omittedByLimit) })}</p>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "p",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(plural('result.omitted', result.omittedByLimit), { count: String(result.omittedByLimit) })",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "result.skipped.length > 0 && <p>{t(plural('result.skipped', result.skipped.length), { count: String(result.skipped.length) })}</p>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "p",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(plural('result.skipped', result.skipped.length), { count: String(result.skipped.length) })",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "Modal",
+        "props": {
+          "open": "true",
+          "onClose": "{close}",
+          "closeLabel": "{t('dialog.close')}",
+          "title": "{t('dialog.title')}",
+          "description": "{t('dialog.description')}",
+          "footer": "{(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "open",
+            "text": "true",
+            "valueKind": "true",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "onClose",
+            "text": "{close}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "close",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "closeLabel",
+            "text": "{t('dialog.close')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('dialog.close')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "title",
+            "text": "{t('dialog.title')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('dialog.title')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "description",
+            "text": "{t('dialog.description')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('dialog.description')",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "footer",
+            "text": "{(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ParenthesizedExpression",
+              "text": "(\n        <>\n          <Button variant=\"outline\" onClick={close}>{t('dialog.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            disabled={running || file === null || workspace === undefined}\n            onClick={!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}\n          >\n            {progressText}\n          </Button>\n        </>\n      )",
+              "jsx": [
+                {
+                  "type": "fragment",
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "onClick": "{close}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"outline\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{close}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "close",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('dialog.cancel')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"primary\"",
+                        "disabled": "{running || file === null || workspace === undefined}",
+                        "onClick": "{!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"primary\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "disabled",
+                          "text": "{running || file === null || workspace === undefined}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "BinaryExpression",
+                            "text": "running || file === null || workspace === undefined",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ConditionalExpression",
+                            "text": "!running && file !== null && workspace !== undefined ? () => { submit(file, workspace) } : undefined",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "Identifier",
+                          "text": "progressText",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.fields}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.fields}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.fields",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.field}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.field}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.field",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.label}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.label}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.label",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('dialog.file')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{css.value}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.value}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.value",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "file !== null && <span className={css.fileName} title={file.name}>{file.name}</span>",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "span",
+                            "props": {
+                              "className": "{css.fileName}",
+                              "title": "{file.name}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.fileName}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.fileName",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "title",
+                                "text": "{file.name}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "file.name",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "PropertyAccessExpression",
+                                "text": "file.name",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "BinaryExpression",
+                        "text": "file !== null && <span className={css.fileSize}>{fileSizeText(file.size)}</span>",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "span",
+                            "props": {
+                              "className": "{css.fileSize}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.fileSize}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.fileSize",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "CallExpression",
+                                "text": "fileSizeText(file.size)",
+                                "jsx": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "Button",
+                        "props": {
+                          "className": "{css.fileButton}",
+                          "variant": "\"outline\"",
+                          "size": "\"sm\"",
+                          "disabled": "{running}",
+                          "data-modal-autofocus": "true",
+                          "onClick": "{() => { fileInput.current?.click() }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.fileButton}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.fileButton",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "variant",
+                            "text": "\"outline\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "\"sm\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{running}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "running",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-modal-autofocus",
+                            "text": "true",
+                            "valueKind": "true",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { fileInput.current?.click() }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { fileInput.current?.click() }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "ConditionalExpression",
+                            "text": "file === null ? t('dialog.chooseFile') : t('dialog.changeFile')",
+                            "jsx": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "element",
+                        "tag": "input",
+                        "props": {
+                          "ref": "{fileInput}",
+                          "className": "{css.hiddenInput}",
+                          "type": "\"file\"",
+                          "accept": "\".zip,application/zip\"",
+                          "aria-label": "{t('dialog.file')}",
+                          "tabIndex": "{-1}",
+                          "onChange": "{(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "ref",
+                            "text": "{fileInput}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "fileInput",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.hiddenInput}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.hiddenInput",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "type",
+                            "text": "\"file\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "accept",
+                            "text": "\".zip,application/zip\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{t('dialog.file')}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t('dialog.file')",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "tabIndex",
+                            "text": "{-1}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PrefixUnaryExpression",
+                              "text": "-1",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onChange",
+                            "text": "{(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "(event) => {\n                const chosen = event.target.files?.[0]\n                if (chosen !== undefined) {\n                  setFile(chosen)\n                  setState({ phase: 'editing', error: null })\n                }\n                event.target.value = ''\n              }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.field}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.field}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.field",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "span",
+                    "props": {
+                      "className": "{css.label}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.label}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.label",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t('dialog.workspace')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "className": "{css.value}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.value}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.value",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "element",
+                        "tag": "button",
+                        "props": {
+                          "ref": "{workspaceButton}",
+                          "type": "\"button\"",
+                          "className": "{css.workspaceButton}",
+                          "disabled": "{running}",
+                          "aria-haspopup": "\"menu\"",
+                          "aria-expanded": "{pickerOpen}",
+                          "title": "{workspace?.path}",
+                          "onClick": "{() => { setPickerOpen(open => !open) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "ref",
+                            "text": "{workspaceButton}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "workspaceButton",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "type",
+                            "text": "\"button\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.workspaceButton}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.workspaceButton",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{running}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "running",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-haspopup",
+                            "text": "\"menu\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-expanded",
+                            "text": "{pickerOpen}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "pickerOpen",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "title",
+                            "text": "{workspace?.path}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "workspace?.path",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { setPickerOpen(open => !open) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { setPickerOpen(open => !open) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "element",
+                            "tag": "IconFolderCloseRegular",
+                            "props": {
+                              "size": "{16}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "{16}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "FirstLiteralToken",
+                                  "text": "16",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          },
+                          {
+                            "type": "element",
+                            "tag": "span",
+                            "props": {
+                              "className": "{css.workspaceTitle}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.workspaceTitle}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.workspaceTitle",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "BinaryExpression",
+                                "text": "workspace?.title ?? t('dialog.chooseWorkspace')",
+                                "jsx": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "element",
+                            "tag": "IconChevronDownOutlineRegular",
+                            "props": {
+                              "size": "{14}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "size",
+                                "text": "{14}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "FirstLiteralToken",
+                                  "text": "14",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "renderFactorySlot('workspace.picker', {\n              open: pickerOpen,\n              anchorRef: workspaceButton,\n              selectedId: workspaceId,\n              onPick: (id) => {\n                setWorkspaceId(id)\n                setPickerOpen(false)\n                setState({ phase: 'editing', error: null })\n              },\n              onClose: () => { setPickerOpen(false) },\n            })",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "state.phase === 'running' && <ProgressBar progress={state.progress} label={progressText} />",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "ProgressBar",
+                "props": {
+                  "progress": "{state.progress}",
+                  "label": "{progressText}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "progress",
+                    "text": "{state.progress}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "state.progress",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "label",
+                    "text": "{progressText}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "progressText",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "BinaryExpression",
+            "text": "state.phase === 'editing' && state.error !== null && <div className={css.error} role=\"alert\">{state.error}</div>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.error}",
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.error}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.error",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "PropertyAccessExpression",
+                    "text": "state.error",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/experimental/deepseek-chat-import/src/client/ImportSessions.tsx",
+      "rootIndex": 3,
+      "tree": {
+        "type": "element",
+        "tag": "progress",
+        "props": {
+          "className": "{css.progress}",
+          "aria-label": "{label}",
+          "...value": "spread"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.progress}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.progress",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "aria-label",
+            "text": "{label}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "label",
+              "jsx": []
+            }
+          },
+          {
+            "type": "spread",
+            "name": "...value",
+            "expression": {
+              "kind": "Identifier",
+              "text": "value",
+              "jsx": []
+            }
+          }
+        ],
+        "children": []
+      }
+    }
+  ]
+}
