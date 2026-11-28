@@ -8,6 +8,7 @@
 //! native MCP protocol implementation during domain integration.
 
 pub mod config;
+pub mod content;
 pub mod diagnostic;
 pub mod reconnect;
 pub mod status;
@@ -24,6 +25,10 @@ pub use config::{
     McpOAuthConfig, McpToolLoading, RECONNECT_DEFAULTS, ReconnectConfig, ResolvedReconnectPolicy,
     StdioConfig, StreamableHttpConfig, has_oauth_with_authorization_header,
     resolve_reconnect_policy, valid_server_name,
+};
+pub use content::{
+    canonical_base64_shape, extract_text, image_diagnostic, project_content_text,
+    supported_image_media_type,
 };
 pub use diagnostic::{
     McpLocalError, McpLocalErrorCode, McpToolError, McpToolErrorCode, REDACTED, describe_error,
