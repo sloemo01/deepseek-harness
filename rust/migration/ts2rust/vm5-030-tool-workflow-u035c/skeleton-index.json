@@ -1,0 +1,48 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/workflow/tool-workflow/src/index.ts",
+      "lines": 494,
+      "bytes": 22772
+    },
+    {
+      "path": "packages/workflow/tool-workflow/src/record.ts",
+      "lines": 65,
+      "bytes": 2399
+    },
+    {
+      "path": "packages/workflow/tool-workflow/src/types.ts",
+      "lines": 65,
+      "bytes": 2006
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "WorkflowRecorder",
+    "ToolWorkflowRecordEventMap",
+    "WorkflowRecordMirror",
+    "ToolWorkflowRunStartData",
+    "ToolWorkflowAgentStartData",
+    "ToolWorkflowAgentEndData",
+    "ToolWorkflowRunEndData"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig",
+    "WorkflowCallArgs"
+  ],
+  "functions": [
+    "renderRecordingError",
+    "createWorkflowRecorder",
+    "presentWorkflowCall",
+    "presentWorkflowResult",
+    "stopReasonError",
+    "jobOutcomeOf",
+    "renderResult",
+    "startBackgroundRun",
+    "apply",
+    "createWorkflowRecordMirror"
+  ],
+  "jsxRoots": 0
+}
