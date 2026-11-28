@@ -7,3 +7,10 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+anyhow.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+tokio-util = "0.7"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
