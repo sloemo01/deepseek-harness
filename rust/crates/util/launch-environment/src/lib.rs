@@ -1,7 +1,8 @@
-//! Rust migration crate for `packages/util/launch-environment`.
+//! Rust migration crate for a packages/util package.
 //!
-//! Implementation ownership during the migration is split by generated unit
-//! directories. Integration passes are expected to replace this compatibility
-//! layout with idiomatic crate modules after the behavior is available.
+//! Lane experimental-b implements this crate inside its migration unit
+//! directory; the crate root re-exports the unit's public API for consumers.
 
 pub mod units;
+
+pub use units::u078a::*;

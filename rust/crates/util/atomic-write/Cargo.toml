@@ -7,3 +7,6 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
