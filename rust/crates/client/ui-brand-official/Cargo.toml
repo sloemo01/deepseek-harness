@@ -8,3 +8,7 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+image = { version = "0.25.10", default-features = false, features = ["webp"] }
+smallvec = "1.16.6"
+resvg = "0.45.1"
+usvg = "0.45.1"

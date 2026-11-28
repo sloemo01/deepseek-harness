@@ -1,0 +1,2667 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:48.111Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/skill/skill-filesystem/src/index.ts",
+      "bytes": 40125,
+      "lines": 1065,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "access",
+                "local": "access"
+              },
+              {
+                "imported": "lstat",
+                "local": "lstat"
+              },
+              {
+                "imported": "readdir",
+                "local": "readdir"
+              },
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "realpath",
+                "local": "realpath"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "unwatchFile",
+                "local": "unwatchFile"
+              },
+              {
+                "imported": "watchFile",
+                "local": "watchFile"
+              },
+              {
+                "imported": "Stats",
+                "local": "Stats"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "chokidar",
+          "clause": {
+            "default": "chokidar",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "Schema",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "yaml",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parse",
+                "local": "parseYaml"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileSystem",
+                "local": "FileSystem"
+              },
+              {
+                "imported": "FsDirEntry",
+                "local": "FsDirEntry"
+              },
+              {
+                "imported": "FsTarget",
+                "local": "FsTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-home-paths",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "canonicalizeWatchPath",
+                "local": "canonicalizeWatchPath"
+              },
+              {
+                "imported": "resolveAgentsHome",
+                "local": "resolveAgentsHome"
+              },
+              {
+                "imported": "resolveDshHome",
+                "local": "resolveDshHome"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-skill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BUNDLED_SKILL_RANK",
+                "local": "BUNDLED_SKILL_RANK"
+              },
+              {
+                "imported": "isSkillName",
+                "local": "isSkillName"
+              },
+              {
+                "imported": "SkillError",
+                "local": "SkillError"
+              },
+              {
+                "imported": "SkillCandidate",
+                "local": "SkillCandidate"
+              },
+              {
+                "imported": "SkillDefinition",
+                "local": "SkillDefinition"
+              },
+              {
+                "imported": "SkillInvocationPolicy",
+                "local": "SkillInvocationPolicy"
+              },
+              {
+                "imported": "SkillLookupOptions",
+                "local": "SkillLookupOptions"
+              },
+              {
+                "imported": "SkillProvider",
+                "local": "SkillProvider"
+              },
+              {
+                "imported": "SkillProviderControl",
+                "local": "SkillProviderControl"
+              },
+              {
+                "imported": "SkillProviderObservation",
+                "local": "SkillProviderObservation"
+              },
+              {
+                "imported": "SkillSource",
+                "local": "SkillSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply",
+        "FileSystemSkillProvider"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PROJECT_DSH_RANK = 100",
+          "variables": [
+            {
+              "name": "PROJECT_DSH_RANK",
+              "type": null,
+              "initializer": "100"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PROJECT_AGENTS_RANK = 200",
+          "variables": [
+            {
+              "name": "PROJECT_AGENTS_RANK",
+              "type": null,
+              "initializer": "200"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CUSTOM_RANK = 300",
+          "variables": [
+            {
+              "name": "CUSTOM_RANK",
+              "type": null,
+              "initializer": "300"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const USER_DSH_RANK = 400",
+          "variables": [
+            {
+              "name": "USER_DSH_RANK",
+              "type": null,
+              "initializer": "400"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const USER_AGENTS_RANK = 500",
+          "variables": [
+            {
+              "name": "USER_AGENTS_RANK",
+              "type": null,
+              "initializer": "500"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_WATCH_STABILITY_THRESHOLD_MS = 200",
+          "variables": [
+            {
+              "name": "DEFAULT_WATCH_STABILITY_THRESHOLD_MS",
+              "type": null,
+              "initializer": "200"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_WATCH_POLL_INTERVAL_MS = 100",
+          "variables": [
+            {
+              "name": "DEFAULT_WATCH_POLL_INTERVAL_MS",
+              "type": null,
+              "initializer": "100"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_WATCH_MAX_PROJECTS = 128",
+          "variables": [
+            {
+              "name": "DEFAULT_WATCH_MAX_PROJECTS",
+              "type": null,
+              "initializer": "128"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'skill-filesystem'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'skill-filesystem'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['skills']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['skills']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Unique provider name. Defaults to `filesystem`. */\n  providerName?: string\n  /** Whether project and user roots are included around custom roots. */\n  includeDefaultRoots?: boolean\n  /** DeepSeek Harness config root. Defaults to `$DSH_HOME` or `~/.dsh`. */\n  dshHome?: string\n  /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */\n  agentsHome?: string\n  /** Additional skill roots scanned after project roots and before user roots. */\n  customSkillDirs?: string[]\n  /** Whether host-local skill roots are watched for catalog changes. */\n  watch?: boolean\n  /** Whether Chokidar uses polling instead of native filesystem events. */\n  watchUsePolling?: boolean\n  /** Milliseconds a changed skill entry must remain stable before it is observed. */\n  watchStabilityThresholdMs?: number\n  /** Milliseconds between Chokidar stability or polling probes. */\n  watchPollIntervalMs?: number\n  /** Maximum distinct project roots whose skill directories remain watched. */\n  watchMaxProjects?: number\n  /** Whether watched symbolic links follow their target files. */\n  watchFollowSymlinks?: boolean\n  /** Bundled skill root; defaults to `$DSH_BUNDLED_SKILL_DIR` when default roots are included, otherwise mounts none. */\n  bundledSkillDir?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "providerName",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "includeDefaultRoots",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dshHome",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "agentsHome",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "customSkillDirs",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watch",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watchUsePolling",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watchStabilityThresholdMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watchPollIntervalMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watchMaxProjects",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watchFollowSymlinks",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bundledSkillDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: Schema<Config> = z.object({\n  providerName: z.string().min(1).default('filesystem'),\n  includeDefaultRoots: z.boolean().default(true),\n  dshHome: z.string(),\n  agentsHome: z.string(),\n  customSkillDirs: z.array(z.string()).default([]),\n  watch: z.boolean().default(true),\n  watchUsePolling: z.boolean().default(false),\n  watchStabilityThresholdMs: z.number().default(DEFAULT_WATCH_STABILITY_THRESHOLD_MS),\n  watchPollIntervalMs: z.number().default(DEFAULT_WATCH_POLL_INTERVAL_MS),\n  watchMaxProjects: z.number().default(DEFAULT_WATCH_MAX_PROJECTS),\n  watchFollowSymlinks: z.boolean().default(true),\n  bundledSkillDir: z.string(),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "Schema<Config>",
+              "initializer": "z.object({\n  providerName: z.string().min(1).default('filesystem'),\n  includeDefaultRoots: z.boolean().default(true),\n  dshHome: z.string(),\n  agentsHome: z.string(),\n  customSkillDirs: z.array(z.string()).default([]),\n  watch: z.boolean().default(true),\n  watchUsePolling: z.boolean().default(false),\n  watchStabilityThresholdMs: z.number().default(DEFAULT_WATCH_STABILITY_THRESHOLD_MS),\n  watchPollIntervalMs: z.number().default(DEFAULT_WATCH_POLL_INTERVAL_MS),\n  watchMaxProjects: z.number().default(DEFAULT_WATCH_MAX_PROJECTS),\n  watchFollowSymlinks: z.boolean().default(true),\n  bundledSkillDir: z.string(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SkillRoot",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SkillRoot {\n  path: string\n  source: SkillSource\n  rank: number\n  skipSystem?: boolean\n  projectRoot?: string\n  trustedHost?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [],
+              "type": "SkillSource",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rank",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "skipSystem",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "projectRoot",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "trustedHost",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SkillRootEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SkillRootEntry {\n  name: string\n  type: 'directory' | 'file' | 'other'\n  path: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "type": "'directory' | 'file' | 'other'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SkillText",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SkillText {\n  path: string\n  content: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "content",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ParsedSkill",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ParsedSkill extends SkillText {\n  name: string\n  description: string\n  whenToUse?: string\n  invocation: SkillInvocationPolicy\n  metadata?: Record<string, unknown>\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SkillText"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "whenToUse",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "invocation",
+              "modifiers": [],
+              "type": "SkillInvocationPolicy",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "metadata",
+              "modifiers": [],
+              "type": "Record<string, unknown>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LocalLocator",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface LocalLocator {\n  path: string\n  directory: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "directory",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedWatchConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ResolvedWatchConfig {\n  enabled: boolean\n  usePolling: boolean\n  stabilityThresholdMs: number\n  pollIntervalMs: number\n  maxProjects: number\n  followSymlinks: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "enabled",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "usePolling",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stabilityThresholdMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pollIntervalMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxProjects",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "followSymlinks",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config = {}): void {\n  let provider!: FileSystemSkillProvider\n  ctx.skills.registerProvider((control) => {\n    provider = new FileSystemSkillProvider(ctx, control, config)\n    return provider\n  })\n  ctx.effect(function* () {\n    yield async () => { await provider.dispose() }\n  }, 'skill-filesystem watcher')\n  ctx.on('fs/observed', (target, _observation, actor) => {\n    if (mutationToolName(actor) === undefined) return\n    provider.observeHostMutation(target.displayPath)\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  let provider!: FileSystemSkillProvider\n  ctx.skills.registerProvider((control) => {\n    provider = new FileSystemSkillProvider(ctx, control, config)\n    return provider\n  })\n  ctx.effect(function* () {\n    yield async () => { await provider.dispose() }\n  }, 'skill-filesystem watcher')\n  ctx.on('fs/observed', (target, _observation, actor) => {\n    if (mutationToolName(actor) === undefined) return\n    provider.observeHostMutation(target.displayPath)\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "FileSystemSkillProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class FileSystemSkillProvider implements SkillProvider {\n  readonly name: string\n  private readonly includeDefaultRoots: boolean\n  private readonly dshHome: string\n  private readonly agentsHome: string\n  private readonly customSkillDirs: string[]\n  private readonly watchManager: SkillWatchManager\n  private readonly bundledSkillDir: string | undefined\n  private disposal: Promise<void> | undefined\n\n  constructor(\n    private readonly ctx: Context,\n    control: SkillProviderControl,\n    config: Config = {},\n  ) {\n    this.name = config.providerName ?? 'filesystem'\n    this.includeDefaultRoots = config.includeDefaultRoots ?? true\n    this.dshHome = resolveDshHome(config.dshHome)\n    this.agentsHome = resolveAgentsHome(config.agentsHome)\n    this.customSkillDirs = (config.customSkillDirs ?? []).map(root => resolve(root))\n    this.watchManager = new SkillWatchManager(ctx, control.invalidate, resolveWatchConfig(config))\n    control.signal.addEventListener('abort', () => { void this.dispose() }, { once: true })\n    // The environment bundled root is a default root: an isolated provider\n    // must see only its explicit roots, or every such provider would\n    // re-discover the app's bundled skills under its own provider name.\n    const bundledSkillDir = config.bundledSkillDir\n      ?? (this.includeDefaultRoots ? process.env.DSH_BUNDLED_SKILL_DIR : undefined)\n    this.bundledSkillDir = bundledSkillDir === undefined ? undefined : resolve(bundledSkillDir)\n  }\n\n  /**\n   * Discover local skill summaries for a cwd-sensitive workspace.\n   * @param options - lookup options; `cwd` selects the project roots to scan.\n   * @returns candidates from readable roots with stable ranks. Failed roots are\n   *   logged and omitted; root or watcher failures make the observation incomplete.\n   */\n  async list(options: SkillLookupOptions): Promise<SkillCandidate[] | SkillProviderObservation> {\n    const roots = await this.roots(options.cwd)\n    let complete = true\n    try {\n      await this.watchManager.observeRoots(roots)\n    } catch (error) {\n      if (this.disposal !== undefined) throw error\n      complete = false\n    }\n    const candidates: SkillCandidate[] = []\n    for (const root of roots) {\n      options.signal?.throwIfAborted()\n      try {\n        const discovered = await discoverRoot(root, this.ctx, this.name)\n        options.signal?.throwIfAborted()\n        candidates.push(...discovered)\n      } catch (error) {\n        options.signal?.throwIfAborted()\n        complete = false\n        this.ctx.logger.warn(`skill root \"${root.path}\" skipped: ${errorMessage(error)}. Other roots remain available; check this directory's permissions and symlinks. Discovery retries on the next lookup.`)\n      }\n    }\n    return complete ? candidates : { candidates, complete }\n  }\n\n  /**\n   * Load a complete local skill body from the candidate's file locator.\n   * @param candidate - the winning candidate returned by this provider.\n   * @param options - lookup options whose signal cancels filesystem reads.\n   * @returns the full local skill, or `undefined` if the file disappeared.\n   */\n  async get(candidate: SkillCandidate, options: SkillLookupOptions): Promise<SkillDefinition | undefined> {\n    const locator = candidate.locator as LocalLocator\n    const parsed = await parseSkillFile(locator.path, this.ctx, options.signal, candidate.source === 'bundled')\n    if (parsed === undefined) return undefined\n    return {\n      name: parsed.name,\n      description: parsed.description,\n      ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},\n      invocation: parsed.invocation,\n      source: candidate.source,\n      provider: this.name,\n      resourceBase: { kind: 'directory', path: locator.directory },\n      path: parsed.path,\n      ...parsed.metadata !== undefined ? { metadata: parsed.metadata } : {},\n      content: parsed.content,\n    }\n  }\n\n  /**\n   * Invalidate this provider synchronously after a first-party filesystem mutation.\n   * @param path - host display path observed after a model-facing write or edit.\n   */\n  observeHostMutation(path: string): void {\n    this.watchManager.observeHostMutation(path)\n  }\n\n  /**\n   * Close every host watcher and contain late filesystem callbacks.\n   * @returns a shared promise that settles when every watcher reaches quiescence.\n   */\n  dispose(): Promise<void> {\n    this.disposal ??= this.watchManager.dispose()\n    return this.disposal\n  }\n\n  private async roots(cwd: string | undefined): Promise<SkillRoot[]> {\n    const roots: SkillRoot[] = []\n    if (this.includeDefaultRoots && cwd !== undefined) {\n      const projectRoot = await findProjectRoot(resolve(cwd), optionalFileSystem(this.ctx))\n      roots.push(\n        { path: join(projectRoot, '.dsh/skills'), source: 'project-dsh', rank: PROJECT_DSH_RANK, projectRoot },\n        { path: join(projectRoot, '.agents/skills'), source: 'project-agents', rank: PROJECT_AGENTS_RANK, projectRoot },\n      )\n    }\n    roots.push(...this.customSkillDirs.map(path => ({ path, source: 'custom' as const, rank: CUSTOM_RANK })))\n    if (this.includeDefaultRoots) {\n      roots.push(\n        { path: join(this.dshHome, 'skills'), source: 'user-dsh', rank: USER_DSH_RANK, skipSystem: true },\n        { path: join(this.agentsHome, 'skills'), source: 'user-agents', rank: USER_AGENTS_RANK },\n      )\n    }\n    if (this.bundledSkillDir !== undefined) {\n      roots.push({ path: this.bundledSkillDir, source: 'bundled', rank: BUNDLED_SKILL_RANK, trustedHost: true })\n    }\n    return roots\n  }\n}",
+          "heritage": [
+            "implements SkillProvider"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "includeDefaultRoots",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "dshHome",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "agentsHome",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "customSkillDirs",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "watchManager",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "SkillWatchManager",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "bundledSkillDir",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposal",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "control",
+                  "type": "SkillProviderControl",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.name = config.providerName ?? 'filesystem'\n    this.includeDefaultRoots = config.includeDefaultRoots ?? true\n    this.dshHome = resolveDshHome(config.dshHome)\n    this.agentsHome = resolveAgentsHome(config.agentsHome)\n    this.customSkillDirs = (config.customSkillDirs ?? []).map(root => resolve(root))\n    this.watchManager = new SkillWatchManager(ctx, control.invalidate, resolveWatchConfig(config))\n    control.signal.addEventListener('abort', () => { void this.dispose() }, { once: true })\n    // The environment bundled root is a default root: an isolated provider\n    // must see only its explicit roots, or every such provider would\n    // re-discover the app's bundled skills under its own provider name.\n    const bundledSkillDir = config.bundledSkillDir\n      ?? (this.includeDefaultRoots ? process.env.DSH_BUNDLED_SKILL_DIR : undefined)\n    this.bundledSkillDir = bundledSkillDir === undefined ? undefined : resolve(bundledSkillDir)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SkillCandidate[] | SkillProviderObservation>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "options",
+                  "type": "SkillLookupOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SkillCandidate[] | SkillProviderObservation>",
+              "body": "{\n    const roots = await this.roots(options.cwd)\n    let complete = true\n    try {\n      await this.watchManager.observeRoots(roots)\n    } catch (error) {\n      if (this.disposal !== undefined) throw error\n      complete = false\n    }\n    const candidates: SkillCandidate[] = []\n    for (const root of roots) {\n      options.signal?.throwIfAborted()\n      try {\n        const discovered = await discoverRoot(root, this.ctx, this.name)\n        options.signal?.throwIfAborted()\n        candidates.push(...discovered)\n      } catch (error) {\n        options.signal?.throwIfAborted()\n        complete = false\n        this.ctx.logger.warn(`skill root \"${root.path}\" skipped: ${errorMessage(error)}. Other roots remain available; check this directory's permissions and symlinks. Discovery retries on the next lookup.`)\n      }\n    }\n    return complete ? candidates : { candidates, complete }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "get",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SkillDefinition | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "candidate",
+                  "type": "SkillCandidate",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "SkillLookupOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SkillDefinition | undefined>",
+              "body": "{\n    const locator = candidate.locator as LocalLocator\n    const parsed = await parseSkillFile(locator.path, this.ctx, options.signal, candidate.source === 'bundled')\n    if (parsed === undefined) return undefined\n    return {\n      name: parsed.name,\n      description: parsed.description,\n      ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},\n      invocation: parsed.invocation,\n      source: candidate.source,\n      provider: this.name,\n      resourceBase: { kind: 'directory', path: locator.directory },\n      path: parsed.path,\n      ...parsed.metadata !== undefined ? { metadata: parsed.metadata } : {},\n      content: parsed.content,\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeHostMutation",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.watchManager.observeHostMutation(path)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.disposal ??= this.watchManager.dispose()\n    return this.disposal\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "roots",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<SkillRoot[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "cwd",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SkillRoot[]>",
+              "body": "{\n    const roots: SkillRoot[] = []\n    if (this.includeDefaultRoots && cwd !== undefined) {\n      const projectRoot = await findProjectRoot(resolve(cwd), optionalFileSystem(this.ctx))\n      roots.push(\n        { path: join(projectRoot, '.dsh/skills'), source: 'project-dsh', rank: PROJECT_DSH_RANK, projectRoot },\n        { path: join(projectRoot, '.agents/skills'), source: 'project-agents', rank: PROJECT_AGENTS_RANK, projectRoot },\n      )\n    }\n    roots.push(...this.customSkillDirs.map(path => ({ path, source: 'custom' as const, rank: CUSTOM_RANK })))\n    if (this.includeDefaultRoots) {\n      roots.push(\n        { path: join(this.dshHome, 'skills'), source: 'user-dsh', rank: USER_DSH_RANK, skipSystem: true },\n        { path: join(this.agentsHome, 'skills'), source: 'user-agents', rank: USER_AGENTS_RANK },\n      )\n    }\n    if (this.bundledSkillDir !== undefined) {\n      roots.push({ path: this.bundledSkillDir, source: 'bundled', rank: BUNDLED_SKILL_RANK, trustedHost: true })\n    }\n    return roots\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SkillWatchEvent",
+          "exported": false,
+          "modifiers": [],
+          "text": "type SkillWatchEvent = 'add' | 'addDir' | 'change' | 'unlink' | 'unlinkDir'",
+          "aliasType": "'add' | 'addDir' | 'change' | 'unlink' | 'unlinkDir'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RootWatchMode",
+          "exported": false,
+          "modifiers": [],
+          "text": "type RootWatchMode =\n  | { kind: 'root'; anchor: string }\n  | { kind: 'ancestor'; anchor: string; nextPath: string }",
+          "aliasType": "| { kind: 'root'; anchor: string }\n  | { kind: 'ancestor'; anchor: string; nextPath: string }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RootWatchState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RootWatchState {\n  root: SkillRoot\n  owners: Set<string>\n  watcher: WatchHandle | undefined\n  opening: Promise<void> | undefined\n  unhealthy: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "root",
+              "modifiers": [],
+              "type": "SkillRoot",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owners",
+              "modifiers": [],
+              "type": "Set<string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "watcher",
+              "modifiers": [],
+              "type": "WatchHandle | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "opening",
+              "modifiers": [],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "unhealthy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WatchHandle",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface WatchHandle {\n  mode: RootWatchMode\n  close(): Promise<void> | void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "type": "RootWatchMode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "close",
+              "modifiers": [],
+              "type": "Promise<void> | void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SkillWatchManager",
+          "exported": false,
+          "modifiers": [],
+          "text": "class SkillWatchManager {\n  private readonly roots = new Map<string, RootWatchState>()\n  private readonly projects = new Map<string, Set<string>>()\n  private readonly lifecycle = new AbortController()\n  private closing = false\n  private invalidationQueued = false\n\n  constructor(\n    private readonly ctx: Context,\n    private readonly invalidate: () => void,\n    private readonly config: ResolvedWatchConfig,\n  ) {}\n\n  async observeRoots(roots: readonly SkillRoot[]): Promise<void> {\n    if (this.closing) return\n    const projectRoots = new Map<string, SkillRoot[]>()\n    const pending: Promise<void>[] = []\n    for (const root of roots) {\n      if (root.projectRoot === undefined) {\n        pending.push(this.retainRoot(root, `shared:${root.path}`))\n        continue\n      }\n      const grouped = projectRoots.get(root.projectRoot) ?? []\n      grouped.push(root)\n      projectRoots.set(root.projectRoot, grouped)\n    }\n    for (const [projectRoot, grouped] of projectRoots) {\n      const owner = `project:${projectRoot}`\n      this.projects.delete(projectRoot)\n      const paths = new Set(grouped.map(root => root.path))\n      this.projects.set(projectRoot, paths)\n      for (const root of grouped) pending.push(this.retainRoot(root, owner))\n    }\n    let evictedProject = false\n    while (this.projects.size > this.config.maxProjects) {\n      const oldest = this.projects.entries().next()\n      /* v8 ignore next -- the loop condition proves one project exists. */\n      if (oldest.done) break\n      const [projectRoot, paths] = oldest.value\n      this.projects.delete(projectRoot)\n      const owner = `project:${projectRoot}`\n      for (const path of paths) pending.push(this.releaseRoot(path, owner))\n      evictedProject = true\n    }\n    await Promise.all(pending)\n    if (evictedProject) this.invalidate()\n  }\n\n  observeHostMutation(path: string): void {\n    if (this.closing) return\n    const normalized = resolve(path)\n    if (![...this.roots.values()].some(state => isPotentialSkillPath(state.root, normalized))) return\n    this.invalidate()\n  }\n\n  async dispose(): Promise<void> {\n    this.closing = true\n    this.lifecycle.abort(new Error('skill-filesystem watcher disposed'))\n    const states = [...this.roots.values()]\n    this.roots.clear()\n    this.projects.clear()\n    await Promise.all(states.map(async (state) => {\n      await settleWatcherOpening(state.opening)\n      const watcher = state.watcher\n      state.watcher = undefined\n      if (watcher !== undefined) await this.closeWatcher(watcher)\n    }))\n  }\n\n  private async retainRoot(root: SkillRoot, owner: string): Promise<void> {\n    let state = this.roots.get(root.path)\n    if (state === undefined) {\n      state = { root, owners: new Set(), watcher: undefined, opening: undefined, unhealthy: true }\n      this.roots.set(root.path, state)\n    }\n    state.owners.add(owner)\n    if (this.config.enabled) await this.ensureWatcher(state)\n  }\n\n  private async releaseRoot(path: string, owner: string): Promise<void> {\n    const state = this.roots.get(path)\n    /* v8 ignore next -- Concurrent cwd observations can evict the same shared root before this release settles. */\n    if (state === undefined) return\n    state.owners.delete(owner)\n    if (state.owners.size > 0) return\n    this.roots.delete(path)\n    await settleWatcherOpening(state.opening)\n    const watcher = state.watcher\n    state.watcher = undefined\n    if (watcher !== undefined) await this.closeWatcher(watcher)\n  }\n\n  private ensureWatcher(state: RootWatchState): Promise<void> {\n    /* v8 ignore next -- A scheduled rewatch can reach this guard only when teardown wins its await. */\n    if (this.closing || !this.config.enabled) return Promise.resolve()\n    if (state.opening !== undefined) return state.opening\n    const opening = this.ensureCurrentWatcher(state)\n    state.opening = opening\n    void opening.then(\n      () => {\n        state.opening = undefined\n      },\n      () => {\n        state.opening = undefined\n      },\n    )\n    return opening\n  }\n\n  private async ensureCurrentWatcher(state: RootWatchState): Promise<void> {\n    const watcher = state.watcher\n    if (watcher !== undefined && !state.unhealthy) {\n      const current = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n      // A child unlink can publish an empty catalog before root unlinkDir arrives.\n      // Discovery therefore revalidates the retained handle independently.\n      // oxlint-disable-next-line typescript/no-unnecessary-condition -- watcher callbacks can mark unhealthy while the probe awaits\n      if (!state.unhealthy && sameWatchMode(watcher.mode, current)) return\n    }\n    await this.replaceWatcher(state)\n  }\n\n  private async replaceWatcher(state: RootWatchState): Promise<void> {\n    const previous = state.watcher\n    state.watcher = undefined\n    if (previous !== undefined) await this.closeWatcher(previous)\n    /* v8 ignore next -- Teardown can win while an unhealthy watcher is still closing. */\n    if (this.closing || state.owners.size === 0) return\n    try {\n      const watcher = await this.openStableWatcher(state)\n      /* v8 ignore next -- The loop returns no handle only when teardown wins between awaited probes. */\n      if (watcher === undefined) return\n      /* v8 ignore start -- Post-open teardown is timing-dependent; the disposal race has an explicit integration test. */\n      // oxlint-disable-next-line typescript/no-unnecessary-condition -- teardown can race awaited watcher startup\n      if (this.closing || state.owners.size === 0) {\n        await this.closeWatcher(watcher)\n        return\n      }\n      /* v8 ignore stop */\n      state.watcher = watcher\n      state.unhealthy = false\n    } catch (error) {\n      // oxlint-disable-next-line typescript/no-unnecessary-condition -- teardown can race awaited watcher startup\n      if (!this.closing) {\n        state.unhealthy = true\n        this.ctx.logger.warn(`skill-filesystem: failed to watch ${state.root.path}: ${errorMessage(error)}`)\n      }\n      throw error\n    }\n  }\n\n  // TODO(file-watch-service): Extract Chokidar and missing-root observation below into a Cordis\n  // service; keep skill filtering and invalidation here.\n  private async openStableWatcher(state: RootWatchState): Promise<WatchHandle | undefined> {\n    while (!this.closing && state.owners.size > 0) {\n      const mode = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n      const watcher = mode.kind === 'ancestor'\n        ? this.openAncestorWatcher(state, mode)\n        : await this.openRootWatcher(state, mode)\n      const current = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n      /* v8 ignore else -- A host path transition between the two probes is timing-dependent. */\n      if (sameWatchMode(mode, current)) return watcher\n      /* v8 ignore next -- Covered by the same host path transition guard. */\n      await this.closeWatcher(watcher)\n    }\n    /* v8 ignore next -- The loop exits only when teardown wins between awaited probes. */\n    return undefined\n  }\n\n  private openAncestorWatcher(state: RootWatchState, mode: Extract<RootWatchMode, { kind: 'ancestor' }>): WatchHandle {\n    const listener = (_current: Stats, _previous: Stats): void => {\n      void this.handleAncestorWatchEvent(state, mode)\n    }\n    watchFile(mode.nextPath, {\n      persistent: false,\n      interval: this.config.pollIntervalMs,\n    }, listener)\n    return {\n      mode,\n      close() {\n        unwatchFile(mode.nextPath, listener)\n      },\n    }\n  }\n\n  private async handleAncestorWatchEvent(\n    state: RootWatchState,\n    mode: Extract<RootWatchMode, { kind: 'ancestor' }>,\n  ): Promise<void> {\n    let current: RootWatchMode\n    try {\n      current = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n    } catch (error) {\n      /* v8 ignore start -- Non-absence stat failures need a platform permission or I/O fault. */\n      if (!this.closing && state.owners.size > 0) this.handleWatcherError(state, error)\n      return\n      /* v8 ignore stop */\n    }\n    if (this.closing || state.owners.size === 0 || sameWatchMode(mode, current)) return\n    this.queueInvalidation()\n    state.unhealthy = true\n    this.scheduleRewatch(state)\n  }\n\n  private async openRootWatcher(state: RootWatchState, mode: Extract<RootWatchMode, { kind: 'root' }>): Promise<WatchHandle> {\n    const watcher = chokidar.watch(mode.anchor, {\n      // Chokidar owns late native fs.watch errors only for persistent watchers;\n      // this provider's effect explicitly closes every handle at teardown.\n      persistent: true,\n      ignoreInitial: true,\n      depth: 1,\n      followSymlinks: this.config.followSymlinks,\n      atomic: true,\n      awaitWriteFinish: {\n        stabilityThreshold: this.config.stabilityThresholdMs,\n        pollInterval: this.config.pollIntervalMs,\n      },\n      usePolling: this.config.usePolling,\n      interval: this.config.pollIntervalMs,\n    })\n    let ready = false\n    const readiness = Promise.withResolvers<undefined>()\n    const signal = this.lifecycle.signal\n    const onError = (error: unknown): void => {\n      if (!ready) {\n        readiness.reject(error)\n        return\n      }\n      this.handleWatcherError(state, error)\n    }\n    const handle: WatchHandle = {\n      mode,\n      close: () => {\n        // `close()` drops every listener but leaves a scheduled write-settle\n        // poll; its straggler stats a file this teardown is deleting, which\n        // Windows reports as EPERM, and an 'error' emission with no listener\n        // is rethrown as an uncaught exception. Re-attach across the close.\n        const closing = watcher.close()\n        watcher.on('error', onError)\n        return closing\n      },\n    }\n    if (signal.aborted) {\n      await this.closeWatcher(handle)\n      signal.throwIfAborted()\n    }\n    const onAbort = (): void => { readiness.reject(signal.reason) }\n    signal.addEventListener('abort', onAbort, { once: true })\n    watcher.on('error', onError)\n    watcher.once('ready', () => {\n      ready = true\n      readiness.resolve(undefined)\n    })\n    for (const event of ['add', 'addDir', 'change', 'unlink', 'unlinkDir'] as const) {\n      watcher.on(event, (path) => { this.handleWatchEvent(state, mode, event, path) })\n    }\n    try {\n      await readiness.promise\n    } catch (error) {\n      await this.closeWatcher(handle)\n      throw error\n    } finally {\n      signal.removeEventListener('abort', onAbort)\n    }\n    return handle\n  }\n\n  private handleWatchEvent(\n    state: RootWatchState,\n    mode: Extract<RootWatchMode, { kind: 'root' }>,\n    event: SkillWatchEvent,\n    path: string,\n  ): void {\n    const target = resolve(path)\n    if (this.closing || !isRelevantWatchEvent({ ...state.root, path: mode.anchor }, event, target)) return\n    this.queueInvalidation()\n    if (target === mode.anchor && event === 'unlinkDir') {\n      state.unhealthy = true\n      this.scheduleRewatch(state)\n    }\n  }\n\n  private handleWatcherError(state: RootWatchState, error: unknown): void {\n    if (this.closing) return\n    this.ctx.logger.warn(`skill-filesystem: watcher for ${state.root.path} failed: ${errorMessage(error)}`)\n    state.unhealthy = true\n    this.queueInvalidation()\n    this.scheduleRewatch(state)\n  }\n\n  private scheduleRewatch(state: RootWatchState): void {\n    const currentOpening = state.opening ?? Promise.resolve()\n    void (async () => {\n      await settleWatcherOpening(currentOpening)\n      try {\n        await this.ensureWatcher(state)\n      } catch {\n        // Watch startup logged the retry failure; the next incomplete discovery retries it again.\n        return\n      }\n      this.queueInvalidation()\n    })()\n  }\n\n  private queueInvalidation(): void {\n    if (this.closing || this.invalidationQueued) return\n    this.invalidationQueued = true\n    queueMicrotask(() => {\n      this.invalidationQueued = false\n      /* v8 ignore next -- Effect teardown can win this queued microtask before provider disposal emits. */\n      if (this.closing) return\n      this.invalidate()\n    })\n  }\n\n  private async closeWatcher(watcher: WatchHandle): Promise<void> {\n    try {\n      await watcher.close()\n    } catch (error) {\n      this.ctx.logger.warn(`skill-filesystem: failed to close watcher: ${errorMessage(error)}`)\n    }\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "roots",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, RootWatchState>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "projects",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, Set<string>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifecycle",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "invalidationQueued",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "invalidate",
+                  "type": "() => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "ResolvedWatchConfig",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeRoots",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "roots",
+                  "type": "readonly SkillRoot[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.closing) return\n    const projectRoots = new Map<string, SkillRoot[]>()\n    const pending: Promise<void>[] = []\n    for (const root of roots) {\n      if (root.projectRoot === undefined) {\n        pending.push(this.retainRoot(root, `shared:${root.path}`))\n        continue\n      }\n      const grouped = projectRoots.get(root.projectRoot) ?? []\n      grouped.push(root)\n      projectRoots.set(root.projectRoot, grouped)\n    }\n    for (const [projectRoot, grouped] of projectRoots) {\n      const owner = `project:${projectRoot}`\n      this.projects.delete(projectRoot)\n      const paths = new Set(grouped.map(root => root.path))\n      this.projects.set(projectRoot, paths)\n      for (const root of grouped) pending.push(this.retainRoot(root, owner))\n    }\n    let evictedProject = false\n    while (this.projects.size > this.config.maxProjects) {\n      const oldest = this.projects.entries().next()\n      /* v8 ignore next -- the loop condition proves one project exists. */\n      if (oldest.done) break\n      const [projectRoot, paths] = oldest.value\n      this.projects.delete(projectRoot)\n      const owner = `project:${projectRoot}`\n      for (const path of paths) pending.push(this.releaseRoot(path, owner))\n      evictedProject = true\n    }\n    await Promise.all(pending)\n    if (evictedProject) this.invalidate()\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "observeHostMutation",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.closing) return\n    const normalized = resolve(path)\n    if (![...this.roots.values()].some(state => isPotentialSkillPath(state.root, normalized))) return\n    this.invalidate()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.closing = true\n    this.lifecycle.abort(new Error('skill-filesystem watcher disposed'))\n    const states = [...this.roots.values()]\n    this.roots.clear()\n    this.projects.clear()\n    await Promise.all(states.map(async (state) => {\n      await settleWatcherOpening(state.opening)\n      const watcher = state.watcher\n      state.watcher = undefined\n      if (watcher !== undefined) await this.closeWatcher(watcher)\n    }))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "retainRoot",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "root",
+                  "type": "SkillRoot",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "owner",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    let state = this.roots.get(root.path)\n    if (state === undefined) {\n      state = { root, owners: new Set(), watcher: undefined, opening: undefined, unhealthy: true }\n      this.roots.set(root.path, state)\n    }\n    state.owners.add(owner)\n    if (this.config.enabled) await this.ensureWatcher(state)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "releaseRoot",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "owner",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const state = this.roots.get(path)\n    /* v8 ignore next -- Concurrent cwd observations can evict the same shared root before this release settles. */\n    if (state === undefined) return\n    state.owners.delete(owner)\n    if (state.owners.size > 0) return\n    this.roots.delete(path)\n    await settleWatcherOpening(state.opening)\n    const watcher = state.watcher\n    state.watcher = undefined\n    if (watcher !== undefined) await this.closeWatcher(watcher)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureWatcher",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    /* v8 ignore next -- A scheduled rewatch can reach this guard only when teardown wins its await. */\n    if (this.closing || !this.config.enabled) return Promise.resolve()\n    if (state.opening !== undefined) return state.opening\n    const opening = this.ensureCurrentWatcher(state)\n    state.opening = opening\n    void opening.then(\n      () => {\n        state.opening = undefined\n      },\n      () => {\n        state.opening = undefined\n      },\n    )\n    return opening\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureCurrentWatcher",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const watcher = state.watcher\n    if (watcher !== undefined && !state.unhealthy) {\n      const current = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n      // A child unlink can publish an empty catalog before root unlinkDir arrives.\n      // Discovery therefore revalidates the retained handle independently.\n      // oxlint-disable-next-line typescript/no-unnecessary-condition -- watcher callbacks can mark unhealthy while the probe awaits\n      if (!state.unhealthy && sameWatchMode(watcher.mode, current)) return\n    }\n    await this.replaceWatcher(state)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replaceWatcher",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const previous = state.watcher\n    state.watcher = undefined\n    if (previous !== undefined) await this.closeWatcher(previous)\n    /* v8 ignore next -- Teardown can win while an unhealthy watcher is still closing. */\n    if (this.closing || state.owners.size === 0) return\n    try {\n      const watcher = await this.openStableWatcher(state)\n      /* v8 ignore next -- The loop returns no handle only when teardown wins between awaited probes. */\n      if (watcher === undefined) return\n      /* v8 ignore start -- Post-open teardown is timing-dependent; the disposal race has an explicit integration test. */\n      // oxlint-disable-next-line typescript/no-unnecessary-condition -- teardown can race awaited watcher startup\n      if (this.closing || state.owners.size === 0) {\n        await this.closeWatcher(watcher)\n        return\n      }\n      /* v8 ignore stop */\n      state.watcher = watcher\n      state.unhealthy = false\n    } catch (error) {\n      // oxlint-disable-next-line typescript/no-unnecessary-condition -- teardown can race awaited watcher startup\n      if (!this.closing) {\n        state.unhealthy = true\n        this.ctx.logger.warn(`skill-filesystem: failed to watch ${state.root.path}: ${errorMessage(error)}`)\n      }\n      throw error\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openStableWatcher",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WatchHandle | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WatchHandle | undefined>",
+              "body": "{\n    while (!this.closing && state.owners.size > 0) {\n      const mode = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n      const watcher = mode.kind === 'ancestor'\n        ? this.openAncestorWatcher(state, mode)\n        : await this.openRootWatcher(state, mode)\n      const current = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n      /* v8 ignore else -- A host path transition between the two probes is timing-dependent. */\n      if (sameWatchMode(mode, current)) return watcher\n      /* v8 ignore next -- Covered by the same host path transition guard. */\n      await this.closeWatcher(watcher)\n    }\n    /* v8 ignore next -- The loop exits only when teardown wins between awaited probes. */\n    return undefined\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openAncestorWatcher",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "WatchHandle",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": "Extract<RootWatchMode, { kind: 'ancestor' }>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "WatchHandle",
+              "body": "{\n    const listener = (_current: Stats, _previous: Stats): void => {\n      void this.handleAncestorWatchEvent(state, mode)\n    }\n    watchFile(mode.nextPath, {\n      persistent: false,\n      interval: this.config.pollIntervalMs,\n    }, listener)\n    return {\n      mode,\n      close() {\n        unwatchFile(mode.nextPath, listener)\n      },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "handleAncestorWatchEvent",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": "Extract<RootWatchMode, { kind: 'ancestor' }>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    let current: RootWatchMode\n    try {\n      current = await resolveRootWatchMode(state.root.path, this.config.followSymlinks)\n    } catch (error) {\n      /* v8 ignore start -- Non-absence stat failures need a platform permission or I/O fault. */\n      if (!this.closing && state.owners.size > 0) this.handleWatcherError(state, error)\n      return\n      /* v8 ignore stop */\n    }\n    if (this.closing || state.owners.size === 0 || sameWatchMode(mode, current)) return\n    this.queueInvalidation()\n    state.unhealthy = true\n    this.scheduleRewatch(state)\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openRootWatcher",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<WatchHandle>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": "Extract<RootWatchMode, { kind: 'root' }>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WatchHandle>",
+              "body": "{\n    const watcher = chokidar.watch(mode.anchor, {\n      // Chokidar owns late native fs.watch errors only for persistent watchers;\n      // this provider's effect explicitly closes every handle at teardown.\n      persistent: true,\n      ignoreInitial: true,\n      depth: 1,\n      followSymlinks: this.config.followSymlinks,\n      atomic: true,\n      awaitWriteFinish: {\n        stabilityThreshold: this.config.stabilityThresholdMs,\n        pollInterval: this.config.pollIntervalMs,\n      },\n      usePolling: this.config.usePolling,\n      interval: this.config.pollIntervalMs,\n    })\n    let ready = false\n    const readiness = Promise.withResolvers<undefined>()\n    const signal = this.lifecycle.signal\n    const onError = (error: unknown): void => {\n      if (!ready) {\n        readiness.reject(error)\n        return\n      }\n      this.handleWatcherError(state, error)\n    }\n    const handle: WatchHandle = {\n      mode,\n      close: () => {\n        // `close()` drops every listener but leaves a scheduled write-settle\n        // poll; its straggler stats a file this teardown is deleting, which\n        // Windows reports as EPERM, and an 'error' emission with no listener\n        // is rethrown as an uncaught exception. Re-attach across the close.\n        const closing = watcher.close()\n        watcher.on('error', onError)\n        return closing\n      },\n    }\n    if (signal.aborted) {\n      await this.closeWatcher(handle)\n      signal.throwIfAborted()\n    }\n    const onAbort = (): void => { readiness.reject(signal.reason) }\n    signal.addEventListener('abort', onAbort, { once: true })\n    watcher.on('error', onError)\n    watcher.once('ready', () => {\n      ready = true\n      readiness.resolve(undefined)\n    })\n    for (const event of ['add', 'addDir', 'change', 'unlink', 'unlinkDir'] as const) {\n      watcher.on(event, (path) => { this.handleWatchEvent(state, mode, event, path) })\n    }\n    try {\n      await readiness.promise\n    } catch (error) {\n      await this.closeWatcher(handle)\n      throw error\n    } finally {\n      signal.removeEventListener('abort', onAbort)\n    }\n    return handle\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "handleWatchEvent",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "mode",
+                  "type": "Extract<RootWatchMode, { kind: 'root' }>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "event",
+                  "type": "SkillWatchEvent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const target = resolve(path)\n    if (this.closing || !isRelevantWatchEvent({ ...state.root, path: mode.anchor }, event, target)) return\n    this.queueInvalidation()\n    if (target === mode.anchor && event === 'unlinkDir') {\n      state.unhealthy = true\n      this.scheduleRewatch(state)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "handleWatcherError",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "error",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.closing) return\n    this.ctx.logger.warn(`skill-filesystem: watcher for ${state.root.path} failed: ${errorMessage(error)}`)\n    state.unhealthy = true\n    this.queueInvalidation()\n    this.scheduleRewatch(state)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "scheduleRewatch",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "state",
+                  "type": "RootWatchState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const currentOpening = state.opening ?? Promise.resolve()\n    void (async () => {\n      await settleWatcherOpening(currentOpening)\n      try {\n        await this.ensureWatcher(state)\n      } catch {\n        // Watch startup logged the retry failure; the next incomplete discovery retries it again.\n        return\n      }\n      this.queueInvalidation()\n    })()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "queueInvalidation",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.closing || this.invalidationQueued) return\n    this.invalidationQueued = true\n    queueMicrotask(() => {\n      this.invalidationQueued = false\n      /* v8 ignore next -- Effect teardown can win this queued microtask before provider disposal emits. */\n      if (this.closing) return\n      this.invalidate()\n    })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "closeWatcher",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "watcher",
+                  "type": "WatchHandle",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    try {\n      await watcher.close()\n    } catch (error) {\n      this.ctx.logger.warn(`skill-filesystem: failed to close watcher: ${errorMessage(error)}`)\n    }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "settleWatcherOpening",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function settleWatcherOpening(opening: Promise<void> | undefined): Promise<void> {\n  if (opening === undefined) return\n  try {\n    await opening\n  } catch (_watchStartupFailed) {\n    // Watch startup already logged the underlying failure; teardown only contains it.\n  }\n}",
+          "params": [
+            {
+              "name": "opening",
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  if (opening === undefined) return\n  try {\n    await opening\n  } catch (_watchStartupFailed) {\n    // Watch startup already logged the underlying failure; teardown only contains it.\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveWatchConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveWatchConfig(config: Config): ResolvedWatchConfig {\n  const stabilityThresholdMs = config.watchStabilityThresholdMs ?? DEFAULT_WATCH_STABILITY_THRESHOLD_MS\n  const pollIntervalMs = config.watchPollIntervalMs ?? DEFAULT_WATCH_POLL_INTERVAL_MS\n  const maxProjects = config.watchMaxProjects ?? DEFAULT_WATCH_MAX_PROJECTS\n  assertPositiveInteger('watchStabilityThresholdMs', stabilityThresholdMs)\n  assertPositiveInteger('watchPollIntervalMs', pollIntervalMs)\n  assertPositiveInteger('watchMaxProjects', maxProjects)\n  return {\n    enabled: config.watch ?? true,\n    usePolling: config.watchUsePolling ?? false,\n    stabilityThresholdMs,\n    pollIntervalMs,\n    maxProjects,\n    followSymlinks: config.watchFollowSymlinks ?? true,\n  }\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ResolvedWatchConfig",
+          "body": "{\n  const stabilityThresholdMs = config.watchStabilityThresholdMs ?? DEFAULT_WATCH_STABILITY_THRESHOLD_MS\n  const pollIntervalMs = config.watchPollIntervalMs ?? DEFAULT_WATCH_POLL_INTERVAL_MS\n  const maxProjects = config.watchMaxProjects ?? DEFAULT_WATCH_MAX_PROJECTS\n  assertPositiveInteger('watchStabilityThresholdMs', stabilityThresholdMs)\n  assertPositiveInteger('watchPollIntervalMs', pollIntervalMs)\n  assertPositiveInteger('watchMaxProjects', maxProjects)\n  return {\n    enabled: config.watch ?? true,\n    usePolling: config.watchUsePolling ?? false,\n    stabilityThresholdMs,\n    pollIntervalMs,\n    maxProjects,\n    followSymlinks: config.watchFollowSymlinks ?? true,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveRootWatchMode",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function resolveRootWatchMode(root: string, followSymlinks: boolean): Promise<RootWatchMode> {\n  let candidate = root\n  while (true) {\n    try {\n      const info = await stat(candidate)\n      if (info.isDirectory()) {\n        const preserveRootLink = candidate === root\n          && !followSymlinks\n          && (await lstat(candidate)).isSymbolicLink()\n        const anchor = preserveRootLink ? resolve(candidate) : await canonicalizeWatchPath(candidate)\n        if (candidate === root) return { kind: 'root', anchor }\n        const firstSegment = relative(candidate, root).split(sep)[0]\n        /* v8 ignore next -- candidate is a strict ancestor of root. */\n        if (firstSegment === undefined || firstSegment.length === 0) return { kind: 'root', anchor }\n        return { kind: 'ancestor', anchor, nextPath: join(anchor, firstSegment) }\n      }\n    } catch (error) {\n      /* v8 ignore next -- Non-absence stat failures are platform/permission-specific and propagate as incomplete discovery. */\n      if (!isAbsentPathError(error)) throw error\n    }\n    const parent = dirname(candidate)\n    /* v8 ignore next -- Traversal reaches the existing filesystem root before this fallback. */\n    if (parent === candidate) return { kind: 'ancestor', anchor: candidate, nextPath: root }\n    candidate = parent\n  }\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "followSymlinks",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<RootWatchMode>",
+          "body": "{\n  let candidate = root\n  while (true) {\n    try {\n      const info = await stat(candidate)\n      if (info.isDirectory()) {\n        const preserveRootLink = candidate === root\n          && !followSymlinks\n          && (await lstat(candidate)).isSymbolicLink()\n        const anchor = preserveRootLink ? resolve(candidate) : await canonicalizeWatchPath(candidate)\n        if (candidate === root) return { kind: 'root', anchor }\n        const firstSegment = relative(candidate, root).split(sep)[0]\n        /* v8 ignore next -- candidate is a strict ancestor of root. */\n        if (firstSegment === undefined || firstSegment.length === 0) return { kind: 'root', anchor }\n        return { kind: 'ancestor', anchor, nextPath: join(anchor, firstSegment) }\n      }\n    } catch (error) {\n      /* v8 ignore next -- Non-absence stat failures are platform/permission-specific and propagate as incomplete discovery. */\n      if (!isAbsentPathError(error)) throw error\n    }\n    const parent = dirname(candidate)\n    /* v8 ignore next -- Traversal reaches the existing filesystem root before this fallback. */\n    if (parent === candidate) return { kind: 'ancestor', anchor: candidate, nextPath: root }\n    candidate = parent\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameWatchMode",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sameWatchMode(left: RootWatchMode, right: RootWatchMode): boolean {\n  return left.kind === right.kind\n    && left.anchor === right.anchor\n    && (left.kind === 'root' || (right.kind === 'ancestor' && left.nextPath === right.nextPath))\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "RootWatchMode",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "RootWatchMode",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return left.kind === right.kind\n    && left.anchor === right.anchor\n    && (left.kind === 'root' || (right.kind === 'ancestor' && left.nextPath === right.nextPath))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRelevantWatchEvent",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isRelevantWatchEvent(\n  root: SkillRoot,\n  event: SkillWatchEvent,\n  path: string,\n): boolean {\n  const segments = containedSegments(root.path, path)\n  if (segments === undefined) return false\n  if (segments.length === 0) return event === 'addDir' || event === 'unlinkDir'\n  if (root.skipSystem === true && segments[0] === '.system') return false\n  if (segments.length === 1) {\n    if (event === 'addDir' || event === 'unlinkDir') return true\n    return segments[0]?.endsWith('.md') === true\n  }\n  return segments.length === 2\n    && segments[1] === 'SKILL.md'\n    && event !== 'addDir'\n    && event !== 'unlinkDir'\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "SkillRoot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "event",
+              "type": "SkillWatchEvent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const segments = containedSegments(root.path, path)\n  if (segments === undefined) return false\n  if (segments.length === 0) return event === 'addDir' || event === 'unlinkDir'\n  if (root.skipSystem === true && segments[0] === '.system') return false\n  if (segments.length === 1) {\n    if (event === 'addDir' || event === 'unlinkDir') return true\n    return segments[0]?.endsWith('.md') === true\n  }\n  return segments.length === 2\n    && segments[1] === 'SKILL.md'\n    && event !== 'addDir'\n    && event !== 'unlinkDir'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isPotentialSkillPath",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isPotentialSkillPath(root: SkillRoot, path: string): boolean {\n  const segments = containedSegments(root.path, path)\n  if (segments === undefined || segments.length === 0 || segments.length > 2) return false\n  if (root.skipSystem === true && segments[0] === '.system') return false\n  return segments.length === 1\n    ? segments[0]?.endsWith('.md') === true\n    : segments[1] === 'SKILL.md'\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "SkillRoot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const segments = containedSegments(root.path, path)\n  if (segments === undefined || segments.length === 0 || segments.length > 2) return false\n  if (root.skipSystem === true && segments[0] === '.system') return false\n  return segments.length === 1\n    ? segments[0]?.endsWith('.md') === true\n    : segments[1] === 'SKILL.md'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "containedSegments",
+          "exported": false,
+          "modifiers": [],
+          "text": "function containedSegments(root: string, path: string): string[] | undefined {\n  const child = relative(root, path)\n  if (child.length === 0) return []\n  if (child === '..' || child.startsWith(`..${sep}`) || isAbsolute(child)) return undefined\n  return child.split(sep)\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[] | undefined",
+          "body": "{\n  const child = relative(root, path)\n  if (child.length === 0) return []\n  if (child === '..' || child.startsWith(`..${sep}`) || isAbsolute(child)) return undefined\n  return child.split(sep)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "mutationToolName",
+          "exported": false,
+          "modifiers": [],
+          "text": "function mutationToolName(actor: object | undefined): 'edit' | 'write' | undefined {\n  if (actor === undefined || !('name' in actor)) return undefined\n  const value = actor.name\n  return value === 'edit' || value === 'write' ? value : undefined\n}",
+          "params": [
+            {
+              "name": "actor",
+              "type": "object | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "'edit' | 'write' | undefined",
+          "body": "{\n  if (actor === undefined || !('name' in actor)) return undefined\n  const value = actor.name\n  return value === 'edit' || value === 'write' ? value : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertPositiveInteger",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertPositiveInteger(field: string, value: number): void {\n  if (!Number.isInteger(value) || value < 1) {\n    throw new TypeError(`skill-filesystem: ${field} must be a positive integer`)\n  }\n}",
+          "params": [
+            {
+              "name": "field",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!Number.isInteger(value) || value < 1) {\n    throw new TypeError(`skill-filesystem: ${field} must be a positive integer`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isAbsentPathError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isAbsentPathError(error: unknown): boolean {\n  return hasErrorCode(error, 'ENOENT') || hasErrorCode(error, 'ENOTDIR')\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return hasErrorCode(error, 'ENOENT') || hasErrorCode(error, 'ENOTDIR')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isAbsentSkillPathError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isAbsentSkillPathError(error: unknown): boolean {\n  return isAbsentPathError(error)\n    || hasErrorCode(error, 'FS_NOT_FOUND')\n    || hasErrorCode(error, 'FS_NOT_DIRECTORY')\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return isAbsentPathError(error)\n    || hasErrorCode(error, 'FS_NOT_FOUND')\n    || hasErrorCode(error, 'FS_NOT_DIRECTORY')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasErrorCode",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasErrorCode(error: unknown, code: string): boolean {\n  return typeof error === 'object' && error !== null && 'code' in error && error.code === code\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "code",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return typeof error === 'object' && error !== null && 'code' in error && error.code === code\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "discoverRoot",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function discoverRoot(root: SkillRoot, ctx: Context, provider: string): Promise<SkillCandidate[]> {\n  const skills: SkillCandidate[] = []\n  const entries = await listSkillRootEntries(root, ctx)\n  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {\n    if (root.skipSystem && entry.name === '.system') continue\n    const locator = entry.type === 'directory'\n      ? { path: join(entry.path, 'SKILL.md'), directory: entry.path }\n      : entry.type === 'file' && entry.name.endsWith('.md')\n        ? { path: entry.path, directory: root.path }\n        : undefined\n    if (locator === undefined) continue\n    const parsed = await parseSkillFile(locator.path, ctx, undefined, root.trustedHost === true)\n    if (parsed === undefined) continue\n    skills.push({\n      name: parsed.name,\n      description: parsed.description,\n      ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},\n      invocation: parsed.invocation,\n      provider,\n      source: root.source,\n      rank: root.rank,\n      locator,\n      resourceBase: { kind: 'directory', path: locator.directory },\n      path: parsed.path,\n      ...parsed.metadata !== undefined ? { metadata: parsed.metadata } : {},\n    })\n  }\n  return skills\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "SkillRoot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "provider",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<SkillCandidate[]>",
+          "body": "{\n  const skills: SkillCandidate[] = []\n  const entries = await listSkillRootEntries(root, ctx)\n  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {\n    if (root.skipSystem && entry.name === '.system') continue\n    const locator = entry.type === 'directory'\n      ? { path: join(entry.path, 'SKILL.md'), directory: entry.path }\n      : entry.type === 'file' && entry.name.endsWith('.md')\n        ? { path: entry.path, directory: root.path }\n        : undefined\n    if (locator === undefined) continue\n    const parsed = await parseSkillFile(locator.path, ctx, undefined, root.trustedHost === true)\n    if (parsed === undefined) continue\n    skills.push({\n      name: parsed.name,\n      description: parsed.description,\n      ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},\n      invocation: parsed.invocation,\n      provider,\n      source: root.source,\n      rank: root.rank,\n      locator,\n      resourceBase: { kind: 'directory', path: locator.directory },\n      path: parsed.path,\n      ...parsed.metadata !== undefined ? { metadata: parsed.metadata } : {},\n    })\n  }\n  return skills\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "listSkillRootEntries",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function listSkillRootEntries(root: SkillRoot, ctx: Context): Promise<SkillRootEntry[]> {\n  const fs = optionalFileSystem(ctx)\n  if (fs !== undefined && root.trustedHost !== true) return await listSkillRootEntriesFromFileSystem(root, fs)\n  return await listSkillRootEntriesFromNode(root, ctx)\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "SkillRoot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<SkillRootEntry[]>",
+          "body": "{\n  const fs = optionalFileSystem(ctx)\n  if (fs !== undefined && root.trustedHost !== true) return await listSkillRootEntriesFromFileSystem(root, fs)\n  return await listSkillRootEntriesFromNode(root, ctx)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "listSkillRootEntriesFromFileSystem",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function listSkillRootEntriesFromFileSystem(root: SkillRoot, fs: FileSystem): Promise<SkillRootEntry[]> {\n  try {\n    return (await fsListDir(fs, root.path)).map(entryFromFs)\n  } catch (error) {\n    if (isAbsentSkillPathError(error)) return []\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "SkillRoot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fs",
+              "type": "FileSystem",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<SkillRootEntry[]>",
+          "body": "{\n  try {\n    return (await fsListDir(fs, root.path)).map(entryFromFs)\n  } catch (error) {\n    if (isAbsentSkillPathError(error)) return []\n    throw error\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fsListDir",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function fsListDir(fs: FileSystem, path: string): Promise<FsDirEntry[]> {\n  const target = await fs.resolve(path)\n  return await fs.listDir(target)\n}",
+          "params": [
+            {
+              "name": "fs",
+              "type": "FileSystem",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<FsDirEntry[]>",
+          "body": "{\n  const target = await fs.resolve(path)\n  return await fs.listDir(target)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "entryFromFs",
+          "exported": false,
+          "modifiers": [],
+          "text": "function entryFromFs(entry: FsDirEntry): SkillRootEntry {\n  return { name: entry.name, type: entry.type, path: entry.target.displayPath }\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "FsDirEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SkillRootEntry",
+          "body": "{\n  return { name: entry.name, type: entry.type, path: entry.target.displayPath }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "listSkillRootEntriesFromNode",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function listSkillRootEntriesFromNode(root: SkillRoot, ctx: Context): Promise<SkillRootEntry[]> {\n  let entries\n  try {\n    entries = await readdir(root.path, { withFileTypes: true, encoding: 'utf8' })\n  } catch (error) {\n    /* v8 ignore else -- Native non-absence directory failures are provider-dependent; the ctx.fs path pins incomplete discovery. */\n    if (isAbsentSkillPathError(error)) return []\n    /* v8 ignore next -- Same native error branch as above. */\n    throw error\n  }\n\n  const result: SkillRootEntry[] = []\n  for (const entry of entries) {\n    const path = join(root.path, entry.name)\n    const type = await nodeEntryKind(path, entry, ctx)\n    result.push({ name: entry.name, type: type ?? 'other', path })\n  }\n  return result\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "SkillRoot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<SkillRootEntry[]>",
+          "body": "{\n  let entries\n  try {\n    entries = await readdir(root.path, { withFileTypes: true, encoding: 'utf8' })\n  } catch (error) {\n    /* v8 ignore else -- Native non-absence directory failures are provider-dependent; the ctx.fs path pins incomplete discovery. */\n    if (isAbsentSkillPathError(error)) return []\n    /* v8 ignore next -- Same native error branch as above. */\n    throw error\n  }\n\n  const result: SkillRootEntry[] = []\n  for (const entry of entries) {\n    const path = join(root.path, entry.name)\n    const type = await nodeEntryKind(path, entry, ctx)\n    result.push({ name: entry.name, type: type ?? 'other', path })\n  }\n  return result\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseSkillFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function parseSkillFile(path: string, ctx: Context, signal?: AbortSignal, trustedHost = false): Promise<ParsedSkill | undefined> {\n  const raw = await readSkillText(ctx, path, signal, trustedHost)\n  signal?.throwIfAborted()\n  if (raw === undefined) {\n    return undefined\n  }\n  let parsed\n  try {\n    parsed = parseFrontmatter(raw.content)\n  } catch (error) {\n    ctx.logger.warn(`skill file ${path} ignored: invalid YAML frontmatter: ${errorMessage(error)}`)\n    return undefined\n  }\n  if (!parsed) {\n    ctx.logger.warn(`skill file ${path} ignored: missing YAML frontmatter`)\n    return undefined\n  }\n  const name = stringField(parsed.data, 'name')\n  const description = stringField(parsed.data, 'description')\n  if (name === undefined || description === undefined) {\n    ctx.logger.warn(`skill file ${path} ignored: frontmatter requires name and description`)\n    return undefined\n  }\n  if (!isSkillName(name)) {\n    ctx.logger.warn(`skill file ${path} ignored: invalid skill name \"${name}\"`)\n    return undefined\n  }\n  let invocation\n  try {\n    invocation = parseInvocationPolicy(parsed.data)\n  } catch (error) {\n    ctx.logger.warn(`skill file ${path} ignored: invalid invocation frontmatter: ${errorMessage(error)}`)\n    return undefined\n  }\n  return {\n    name,\n    description,\n    ...optionalString(parsed.data, 'whenToUse'),\n    invocation,\n    ...optionalMetadata(parsed.data),\n    path: raw.path,\n    content: parsed.body.trim(),\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "trustedHost",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "Promise<ParsedSkill | undefined>",
+          "body": "{\n  const raw = await readSkillText(ctx, path, signal, trustedHost)\n  signal?.throwIfAborted()\n  if (raw === undefined) {\n    return undefined\n  }\n  let parsed\n  try {\n    parsed = parseFrontmatter(raw.content)\n  } catch (error) {\n    ctx.logger.warn(`skill file ${path} ignored: invalid YAML frontmatter: ${errorMessage(error)}`)\n    return undefined\n  }\n  if (!parsed) {\n    ctx.logger.warn(`skill file ${path} ignored: missing YAML frontmatter`)\n    return undefined\n  }\n  const name = stringField(parsed.data, 'name')\n  const description = stringField(parsed.data, 'description')\n  if (name === undefined || description === undefined) {\n    ctx.logger.warn(`skill file ${path} ignored: frontmatter requires name and description`)\n    return undefined\n  }\n  if (!isSkillName(name)) {\n    ctx.logger.warn(`skill file ${path} ignored: invalid skill name \"${name}\"`)\n    return undefined\n  }\n  let invocation\n  try {\n    invocation = parseInvocationPolicy(parsed.data)\n  } catch (error) {\n    ctx.logger.warn(`skill file ${path} ignored: invalid invocation frontmatter: ${errorMessage(error)}`)\n    return undefined\n  }\n  return {\n    name,\n    description,\n    ...optionalString(parsed.data, 'whenToUse'),\n    invocation,\n    ...optionalMetadata(parsed.data),\n    path: raw.path,\n    content: parsed.body.trim(),\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "optionalFileSystem",
+          "exported": false,
+          "modifiers": [],
+          "text": "function optionalFileSystem(ctx: Context): FileSystem | undefined {\n  return ctx.get('fs')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "FileSystem | undefined",
+          "body": "{\n  return ctx.get('fs')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readSkillText",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function readSkillText(ctx: Context, path: string, signal?: AbortSignal, trustedHost = false): Promise<SkillText | undefined> {\n  signal?.throwIfAborted()\n  const fs = optionalFileSystem(ctx)\n  if (fs !== undefined && !trustedHost) {\n    return await readSkillTextFromFileSystem(ctx, fs, path, signal)\n  }\n  try {\n    const resolvedPath = await realpath(path)\n    return { path: resolvedPath, content: await readFile(resolvedPath, { encoding: 'utf8', signal }) }\n  } catch (error) {\n    signal?.throwIfAborted()\n    if (isAbsentSkillPathError(error)) return undefined\n    throw new SkillError(`failed to read skill file ${path}: ${errorMessage(error)}`, 'SKILL_READ_FAILED', { cause: error })\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "trustedHost",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "Promise<SkillText | undefined>",
+          "body": "{\n  signal?.throwIfAborted()\n  const fs = optionalFileSystem(ctx)\n  if (fs !== undefined && !trustedHost) {\n    return await readSkillTextFromFileSystem(ctx, fs, path, signal)\n  }\n  try {\n    const resolvedPath = await realpath(path)\n    return { path: resolvedPath, content: await readFile(resolvedPath, { encoding: 'utf8', signal }) }\n  } catch (error) {\n    signal?.throwIfAborted()\n    if (isAbsentSkillPathError(error)) return undefined\n    throw new SkillError(`failed to read skill file ${path}: ${errorMessage(error)}`, 'SKILL_READ_FAILED', { cause: error })\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readSkillTextFromFileSystem",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function readSkillTextFromFileSystem(\n  ctx: Context, fs: FileSystem, path: string, signal?: AbortSignal,\n): Promise<SkillText | undefined> {\n  // A missing or temporarily inaccessible skill file is not fatal to discovery.\n  signal?.throwIfAborted()\n  let target\n  try {\n    target = await fs.resolve(path)\n  } catch (error) {\n    if (isAbsentSkillPathError(error)) return undefined\n    throw error\n  }\n  signal?.throwIfAborted()\n  let info\n  try {\n    info = await fs.stat(target, signal)\n  } catch (error) {\n    signal?.throwIfAborted()\n    if (isAbsentSkillPathError(error)) return undefined\n    throw error\n  }\n  if (info === undefined || info.type !== 'file') return undefined\n  try {\n    return { path: fs.processPath(target), content: await fs.readText(target, signal) }\n  } catch (error) {\n    signal?.throwIfAborted()\n    if (isAbsentSkillPathError(error)) return undefined\n    if (!hasErrorCode(error, 'FS_NOT_TEXT')) throw error\n    ctx.logger.warn(`skill file ${path} ignored: ${fsReadErrorMessage(target, error)}`)\n    return undefined\n  }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fs",
+              "type": "FileSystem",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<SkillText | undefined>",
+          "body": "{\n  // A missing or temporarily inaccessible skill file is not fatal to discovery.\n  signal?.throwIfAborted()\n  let target\n  try {\n    target = await fs.resolve(path)\n  } catch (error) {\n    if (isAbsentSkillPathError(error)) return undefined\n    throw error\n  }\n  signal?.throwIfAborted()\n  let info\n  try {\n    info = await fs.stat(target, signal)\n  } catch (error) {\n    signal?.throwIfAborted()\n    if (isAbsentSkillPathError(error)) return undefined\n    throw error\n  }\n  if (info === undefined || info.type !== 'file') return undefined\n  try {\n    return { path: fs.processPath(target), content: await fs.readText(target, signal) }\n  } catch (error) {\n    signal?.throwIfAborted()\n    if (isAbsentSkillPathError(error)) return undefined\n    if (!hasErrorCode(error, 'FS_NOT_TEXT')) throw error\n    ctx.logger.warn(`skill file ${path} ignored: ${fsReadErrorMessage(target, error)}`)\n    return undefined\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "fsReadErrorMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function fsReadErrorMessage(target: FsTarget, error: unknown): string {\n  return `failed to read text file at ${target.displayPath}: ${errorMessage(error)}`\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "FsTarget",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `failed to read text file at ${target.displayPath}: ${errorMessage(error)}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nodeEntryKind",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function nodeEntryKind(fullPath: string, entry: { isDirectory(): boolean; isFile(): boolean; isSymbolicLink(): boolean }, ctx: Context): Promise<'directory' | 'file' | undefined> {\n  if (entry.isDirectory()) return 'directory'\n  if (entry.isFile()) return 'file'\n  /* v8 ignore next -- Non-file directory entries such as FIFOs are platform-specific and intentionally skipped. */\n  if (!entry.isSymbolicLink()) return undefined\n  try {\n    const info = await stat(fullPath)\n    if (info.isDirectory()) return 'directory'\n    /* v8 ignore else -- the special-file symlink branch relies on POSIX /dev/null. */\n    if (info.isFile()) return 'file'\n    /* v8 ignore next -- The special-file symlink fixture relies on POSIX /dev/null. */\n    return undefined\n  } catch (error) {\n    ctx.logger.warn(`skill entry ${fullPath} ignored: failed to follow symbolic link: ${errorMessage(error)}`)\n    return undefined\n  }\n}",
+          "params": [
+            {
+              "name": "fullPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "entry",
+              "type": "{ isDirectory(): boolean; isFile(): boolean; isSymbolicLink(): boolean }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<'directory' | 'file' | undefined>",
+          "body": "{\n  if (entry.isDirectory()) return 'directory'\n  if (entry.isFile()) return 'file'\n  /* v8 ignore next -- Non-file directory entries such as FIFOs are platform-specific and intentionally skipped. */\n  if (!entry.isSymbolicLink()) return undefined\n  try {\n    const info = await stat(fullPath)\n    if (info.isDirectory()) return 'directory'\n    /* v8 ignore else -- the special-file symlink branch relies on POSIX /dev/null. */\n    if (info.isFile()) return 'file'\n    /* v8 ignore next -- The special-file symlink fixture relies on POSIX /dev/null. */\n    return undefined\n  } catch (error) {\n    ctx.logger.warn(`skill entry ${fullPath} ignored: failed to follow symbolic link: ${errorMessage(error)}`)\n    return undefined\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseFrontmatter",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseFrontmatter(raw: string): { data: Record<string, unknown>; body: string } | undefined {\n  const firstLineEnd = raw.indexOf('\\n')\n  if (firstLineEnd < 0) return undefined\n  const firstLine = raw.slice(0, firstLineEnd).replace(/\\r$/, '')\n  if (firstLine !== '---') return undefined\n  const start = firstLineEnd + 1\n  const closing = findClosingFrontmatter(raw, start)\n  if (closing === undefined) return undefined\n  const yaml = raw.slice(start, closing.start)\n  const parsed: unknown = parseYaml(yaml)\n  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return undefined\n  return { data: parsed as Record<string, unknown>, body: raw.slice(closing.bodyStart) }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ data: Record<string, unknown>; body: string } | undefined",
+          "body": "{\n  const firstLineEnd = raw.indexOf('\\n')\n  if (firstLineEnd < 0) return undefined\n  const firstLine = raw.slice(0, firstLineEnd).replace(/\\r$/, '')\n  if (firstLine !== '---') return undefined\n  const start = firstLineEnd + 1\n  const closing = findClosingFrontmatter(raw, start)\n  if (closing === undefined) return undefined\n  const yaml = raw.slice(start, closing.start)\n  const parsed: unknown = parseYaml(yaml)\n  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return undefined\n  return { data: parsed as Record<string, unknown>, body: raw.slice(closing.bodyStart) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "findClosingFrontmatter",
+          "exported": false,
+          "modifiers": [],
+          "text": "function findClosingFrontmatter(raw: string, start: number): { start: number; bodyStart: number } | undefined {\n  let lineStart = start\n  while (lineStart <= raw.length) {\n    const nextNewline = raw.indexOf('\\n', lineStart)\n    const lineEnd = nextNewline < 0 ? raw.length : nextNewline\n    const line = raw.slice(lineStart, lineEnd).replace(/\\r$/, '')\n    if (line === '---') {\n      return { start: lineStart, bodyStart: nextNewline < 0 ? raw.length : nextNewline + 1 }\n    }\n    if (nextNewline < 0) return undefined\n    lineStart = nextNewline + 1\n  }\n}",
+          "params": [
+            {
+              "name": "raw",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "start",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ start: number; bodyStart: number } | undefined",
+          "body": "{\n  let lineStart = start\n  while (lineStart <= raw.length) {\n    const nextNewline = raw.indexOf('\\n', lineStart)\n    const lineEnd = nextNewline < 0 ? raw.length : nextNewline\n    const line = raw.slice(lineStart, lineEnd).replace(/\\r$/, '')\n    if (line === '---') {\n      return { start: lineStart, bodyStart: nextNewline < 0 ? raw.length : nextNewline + 1 }\n    }\n    if (nextNewline < 0) return undefined\n    lineStart = nextNewline + 1\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "findProjectRoot",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function findProjectRoot(cwd: string, fs: FileSystem | undefined): Promise<string> {\n  let current = cwd\n  while (true) {\n    if (await pathExists(join(current, '.git'), fs)) {\n      return current\n    }\n    const parent = dirname(current)\n    if (parent === current) return cwd\n    current = parent\n  }\n}",
+          "params": [
+            {
+              "name": "cwd",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fs",
+              "type": "FileSystem | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  let current = cwd\n  while (true) {\n    if (await pathExists(join(current, '.git'), fs)) {\n      return current\n    }\n    const parent = dirname(current)\n    if (parent === current) return cwd\n    current = parent\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pathExists",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function pathExists(path: string, fs: FileSystem | undefined): Promise<boolean> {\n  if (fs !== undefined) {\n    return await pathExistsInFileSystem(path, fs)\n  }\n  return await pathExistsInNode(path)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fs",
+              "type": "FileSystem | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  if (fs !== undefined) {\n    return await pathExistsInFileSystem(path, fs)\n  }\n  return await pathExistsInNode(path)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pathExistsInFileSystem",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function pathExistsInFileSystem(path: string, fs: FileSystem): Promise<boolean> {\n  let target\n  try {\n    target = await fs.resolve(path)\n  } catch {\n    // A backend may reject or hide this candidate; continue walking upward.\n    return false\n  }\n  try {\n    return await fs.stat(target) !== undefined\n  } catch {\n    // Transient stat failures make only this git-root candidate unusable.\n    return false\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fs",
+              "type": "FileSystem",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  let target\n  try {\n    target = await fs.resolve(path)\n  } catch {\n    // A backend may reject or hide this candidate; continue walking upward.\n    return false\n  }\n  try {\n    return await fs.stat(target) !== undefined\n  } catch {\n    // Transient stat failures make only this git-root candidate unusable.\n    return false\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "pathExistsInNode",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function pathExistsInNode(path: string): Promise<boolean> {\n  try {\n    await access(path)\n    return true\n  } catch {\n    // Missing host paths are expected while walking toward the filesystem root.\n    return false\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  try {\n    await access(path)\n    return true\n  } catch {\n    // Missing host paths are expected while walking toward the filesystem root.\n    return false\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "stringField",
+          "exported": false,
+          "modifiers": [],
+          "text": "function stringField(data: Record<string, unknown>, key: string): string | undefined {\n  const value = data[key]\n  return typeof value === 'string' && value.length > 0 ? value : undefined\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const value = data[key]\n  return typeof value === 'string' && value.length > 0 ? value : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "optionalString",
+          "exported": false,
+          "modifiers": [],
+          "text": "function optionalString(data: Record<string, unknown>, key: string): { [K in typeof key]?: string } {\n  const value = data[key]\n  return typeof value === 'string' && value.length > 0 ? { [key]: value } : {}\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ [K in typeof key]?: string }",
+          "body": "{\n  const value = data[key]\n  return typeof value === 'string' && value.length > 0 ? { [key]: value } : {}\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseInvocationPolicy",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseInvocationPolicy(data: Record<string, unknown>): SkillInvocationPolicy {\n  rejectLegacyInvocationKey(data, 'disableModelInvocation', 'disable-model-invocation')\n  rejectLegacyInvocationKey(data, 'modelInvocable', 'disable-model-invocation')\n  rejectLegacyInvocationKey(data, 'userInvocable', 'user-invocable')\n  const disableModelInvocation = frontmatterBoolean(data, 'disable-model-invocation')\n  const userInvocable = frontmatterBoolean(data, 'user-invocable')\n  return {\n    modelInvocable: disableModelInvocation !== true,\n    userInvocable: userInvocable !== false,\n  }\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SkillInvocationPolicy",
+          "body": "{\n  rejectLegacyInvocationKey(data, 'disableModelInvocation', 'disable-model-invocation')\n  rejectLegacyInvocationKey(data, 'modelInvocable', 'disable-model-invocation')\n  rejectLegacyInvocationKey(data, 'userInvocable', 'user-invocable')\n  const disableModelInvocation = frontmatterBoolean(data, 'disable-model-invocation')\n  const userInvocable = frontmatterBoolean(data, 'user-invocable')\n  return {\n    modelInvocable: disableModelInvocation !== true,\n    userInvocable: userInvocable !== false,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rejectLegacyInvocationKey",
+          "exported": false,
+          "modifiers": [],
+          "text": "function rejectLegacyInvocationKey(data: Record<string, unknown>, legacy: string, canonical: string): void {\n  if (Object.hasOwn(data, legacy)) {\n    throw new Error(`frontmatter field \"${legacy}\" is unsupported; use \"${canonical}\"`)\n  }\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "legacy",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "canonical",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (Object.hasOwn(data, legacy)) {\n    throw new Error(`frontmatter field \"${legacy}\" is unsupported; use \"${canonical}\"`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "frontmatterBoolean",
+          "exported": false,
+          "modifiers": [],
+          "text": "function frontmatterBoolean(data: Record<string, unknown>, key: string): boolean | undefined {\n  if (!Object.hasOwn(data, key)) return undefined\n  const value = data[key]\n  if (typeof value === 'boolean') return value\n  if (value === 1 || value === '1') return true\n  if (value === 0 || value === '0') return false\n  if (typeof value === 'string') {\n    switch (value.toLowerCase()) {\n      case 'true':\n      case 'yes':\n      case 'on':\n        return true\n      case 'false':\n      case 'no':\n      case 'off':\n        return false\n    }\n  }\n  throw new TypeError(`frontmatter field \"${key}\" must be a boolean`)\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean | undefined",
+          "body": "{\n  if (!Object.hasOwn(data, key)) return undefined\n  const value = data[key]\n  if (typeof value === 'boolean') return value\n  if (value === 1 || value === '1') return true\n  if (value === 0 || value === '0') return false\n  if (typeof value === 'string') {\n    switch (value.toLowerCase()) {\n      case 'true':\n      case 'yes':\n      case 'on':\n        return true\n      case 'false':\n      case 'no':\n      case 'off':\n        return false\n    }\n  }\n  throw new TypeError(`frontmatter field \"${key}\" must be a boolean`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "optionalMetadata",
+          "exported": false,
+          "modifiers": [],
+          "text": "function optionalMetadata(data: Record<string, unknown>): { metadata?: Record<string, unknown> } {\n  const value = data.metadata\n  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {\n    return { metadata: value as Record<string, unknown> }\n  }\n  return {}\n}",
+          "params": [
+            {
+              "name": "data",
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ metadata?: Record<string, unknown> }",
+          "body": "{\n  const value = data.metadata\n  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {\n    return { metadata: value as Record<string, unknown> }\n  }\n  return {}\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errorMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function errorMessage(error: unknown): string {\n  return String(error)\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return String(error)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

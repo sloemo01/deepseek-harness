@@ -1,12 +1,23 @@
-//! Shortcut reference and physical-key recording state.
+//! Shortcut reference state, physical-key recording, and native presentation.
 
 use std::collections::BTreeSet;
 
 mod capture;
 mod copy;
+mod feedback;
+mod fixed;
+mod icons;
+mod search;
 mod view;
+
 pub use capture::{Capture, KeyIdentity, KeyResolver, gpui_key_identity};
-pub use view::{Group, ReferenceView, Row, Snapshot, Write, settings_row};
+pub use feedback::{
+    ConfigState, ConfigStatus, ReadError, Runtime, SaveResult, shortcut_failure,
+    shortcut_read_failure,
+};
+pub use fixed::{FixedCommand, fixed_commands};
+pub use icons::{EDIT_PATH, ShortcutIconKind};
+pub use view::{ReferenceView, Write, WriteEvent, settings_row};
 
 pub const MENU_RESERVATIONS: [(&str, &[&str]); 3] = [
     ("fixed.move", &["ArrowUp", "ArrowDown"]),
@@ -37,6 +48,8 @@ const CORE_ACTIONS: &[&str] = &[
     "page.close",
 ];
 
+/// Core reference positions are independent of labels and registration order.
+/// `response.stop` stays after the other fixed input actions.
 pub fn row_sort_key(id: &str) -> (bool, usize, &str) {
     (
         id == "response.stop",
@@ -48,6 +61,7 @@ pub fn row_sort_key(id: &str) -> (bool, usize, &str) {
     )
 }
 
+/// Shortcut reference visibility and search state shared by its entry points.
 #[derive(Default)]
 pub struct Reference {
     pub open: bool,
@@ -56,6 +70,18 @@ pub struct Reference {
 }
 
 impl Reference {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn opened(&self) -> bool {
+        self.open
+    }
+
+    pub fn query(&self) -> &str {
+        &self.query
+    }
+
     pub fn open(&mut self) {
         self.open = true;
         self.focus_request += 1;
@@ -64,6 +90,10 @@ impl Reference {
     pub fn close(&mut self) {
         self.open = false;
         self.query.clear();
+    }
+
+    pub fn search(&mut self, query: impl Into<String>) {
+        self.query = query.into();
     }
 }
 
@@ -74,12 +104,142 @@ pub enum Platform {
     Linux,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Application,
+    Input,
+    Menus,
+    Approval,
+}
+
+impl Group {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Application => "application",
+            Self::Input => "input",
+            Self::Menus => "menus",
+            Self::Approval => "approval",
+        }
+    }
+}
+
+/// One catalog or fixed-action row projected for the reference dialog.
+#[derive(Clone)]
+pub struct Row {
+    pub id: String,
+    pub label: String,
+    pub group: Group,
+    pub keys: Vec<String>,
+    pub aliases: Vec<String>,
+    pub aria: Option<String>,
+    /// Catalog rows are editable; fixed rows are read-only regardless of group.
+    pub editable: bool,
+    pub modified: bool,
+    /// Whether the catalog command currently has a binding. This is distinct
+    /// from `keys.is_empty()` because an invalid stored binding can have no
+    /// presentable keys while still being clearable.
+    pub has_binding: bool,
+}
+
+impl Row {
+    pub fn catalog(
+        id: impl Into<String>,
+        label: impl Into<String>,
+        keys: Vec<String>,
+        aliases: Vec<String>,
+        aria: Option<String>,
+        modified: bool,
+        has_binding: bool,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            group: Group::Application,
+            keys,
+            aliases,
+            aria,
+            editable: true,
+            modified,
+            has_binding,
+        }
+    }
+
+    pub fn fixed(
+        id: impl Into<String>,
+        label: impl Into<String>,
+        group: Group,
+        keys: Vec<String>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            group,
+            keys,
+            aliases: Vec::new(),
+            aria: None,
+            editable: false,
+            modified: false,
+            has_binding: true,
+        }
+    }
+}
+
+/// Configuration and catalog projection consumed by the reference view.
+pub struct Snapshot {
+    pub rows: Vec<Row>,
+    pub revision: u64,
+    pub status: ConfigStatus,
+    pub error: Option<ReadError>,
+    pub using_defaults: bool,
+    /// Count of overrides in the active `runtime:platform` profile, including
+    /// overrides hidden by search or belonging to currently unloaded commands.
+    pub modified_count: usize,
+}
+
+impl Default for Snapshot {
+    fn default() -> Self {
+        Self {
+            rows: Vec::new(),
+            revision: 0,
+            status: ConfigStatus::Loading,
+            error: None,
+            using_defaults: true,
+            modified_count: 0,
+        }
+    }
+}
+
+impl Snapshot {
+    pub fn ready(&self) -> bool {
+        self.status.ready()
+    }
+
+    pub fn config_state(&self) -> ConfigState {
+        ConfigState {
+            status: self.status,
+            error: self.error,
+            using_defaults: self.using_defaults,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Modifier {
     Control,
     Alt,
     Shift,
     Meta,
+}
+
+impl Modifier {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Control => "control",
+            Self::Alt => "alt",
+            Self::Shift => "shift",
+            Self::Meta => "meta",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -109,8 +269,9 @@ pub enum Down {
     Preview(Chord),
 }
 
+/// Physical-key recording state machine ported from `Editor.tsx`.
 pub struct Recorder {
-    desktop: bool,
+    runtime: Runtime,
     platform: Platform,
     pending: Option<Chord>,
     held: BTreeSet<String>,
@@ -120,8 +281,19 @@ pub struct Recorder {
 
 impl Recorder {
     pub fn new(desktop: bool, platform: Platform) -> Self {
+        Self::for_runtime(
+            if desktop {
+                Runtime::Desktop
+            } else {
+                Runtime::Web
+            },
+            platform,
+        )
+    }
+
+    pub fn for_runtime(runtime: Runtime, platform: Platform) -> Self {
         Self {
-            desktop,
+            runtime,
             platform,
             pending: None,
             held: BTreeSet::new(),
@@ -130,8 +302,8 @@ impl Recorder {
         }
     }
 
-    fn desktop_chords(&self) -> bool {
-        self.desktop && self.platform != Platform::Linux
+    pub(crate) fn desktop_chords(&self) -> bool {
+        self.runtime == Runtime::Desktop && self.platform != Platform::Linux
     }
 
     pub fn reset(&mut self) {
@@ -162,7 +334,7 @@ impl Recorder {
                 Down::Close
             };
         }
-        let command_dead_key = !self.desktop
+        let command_dead_key = self.runtime == Runtime::Web
             && self.platform == Platform::Mac
             && focused
             && key.code == "KeyN"
@@ -266,6 +438,8 @@ pub enum Review<Issue> {
     Save { revision: u64 },
 }
 
+/// Validate a candidate in the same order as the TypeScript editor: binding
+/// issues, command conflicts, stale reviewed state, then readiness.
 pub fn review<Issue>(
     id: &str,
     revision: u64,
@@ -327,6 +501,45 @@ mod tests {
             recorder.down(key("Escape", "Escape"), false, false, Some),
             Down::Close
         );
+    }
+
+    #[test]
+    fn web_escape_cancels_even_outside_the_recorder_and_tab_can_navigate() {
+        let mut recorder = Recorder::new(false, Platform::Mac);
+        assert_eq!(
+            recorder.down(key("Escape", "Escape"), true, false, Some),
+            Down::Close
+        );
+        assert_eq!(
+            recorder.down(key("Tab", "Tab"), true, false, Some),
+            Down::Pass
+        );
+    }
+
+    #[test]
+    fn desktop_rejects_a_third_non_modifier_until_all_rejected_keys_release() {
+        let mut recorder = Recorder::new(true, Platform::Windows);
+        for code in ["KeyA", "KeyB"] {
+            assert!(matches!(
+                recorder.down(key(code, "x"), true, false, Some),
+                Down::Preview(_)
+            ));
+        }
+        assert_eq!(
+            recorder.down(key("KeyC", "c"), true, false, Some),
+            Down::TooManyKeys
+        );
+        assert_eq!(
+            recorder.down(key("KeyJ", "j"), true, false, Some),
+            Down::Consume
+        );
+        for code in ["KeyA", "KeyB", "KeyC", "KeyJ"] {
+            assert_eq!(recorder.up(code), None);
+        }
+        assert!(matches!(
+            recorder.down(key("KeyJ", "j"), true, false, Some),
+            Down::Preview(_)
+        ));
     }
 
     #[test]

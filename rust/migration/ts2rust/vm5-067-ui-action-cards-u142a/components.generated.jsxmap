@@ -1,0 +1,227 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-action-cards/src/client/Card.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "id": "{id}",
+        "className": "{css.text}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "expanded || preview === undefined ? text : preview"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "preview !== undefined && <Button variant=\"ghost\" size=\"sm\" className={css.toggle} aria-expanded={expanded} aria-controls={id}\n      onClick={() => { setExpanded(value => !value) }}>{expanded ? collapseLabel : expandLabel}</Button>"
+    }
+  ]
+}
+
+// source: packages/client/ui-action-cards/src/client/Card.tsx
+{
+  "type": "element",
+  "tag": "ActionCard",
+  "props": {
+    "...props": "spread",
+    "proposal": "{proposal}",
+    "decision": "{decisionOf(view, proposal.cardId)}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-action-cards/src/client/Card.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "strong",
+      "props": {
+        "className": "{css.title}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "proposal.title"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "FoldedText",
+      "props": {
+        "text": "{proposal.brief}",
+        "expandLabel": "{t('expandBrief')}",
+        "collapseLabel": "{t('collapseBrief')}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-action-cards/src/client/Card.tsx
+{
+  "type": "element",
+  "tag": "FallbackBody",
+  "props": {
+    "summary": "{summary}",
+    "decision": "{decision}",
+    "act": "{send}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-action-cards/src/client/Card.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.card}",
+    "aria-label": "{proposal.title}",
+    "data-action-card": "{proposal.cardId}",
+    "data-action": "{proposal.action}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "content"
+    }
+  ]
+}
+
+// source: packages/client/ui-action-cards/src/client/Card.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.body}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "summary"
+    },
+    {
+      "type": "expression",
+      "text": "decision?.phase === 'dismissed' && <p role=\"status\" className={css.status}>{t('dismissed')}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "error !== undefined && <p role=\"alert\" className={css.status}>{t(error)}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "decision === undefined && <footer className={css.footer}>\n      <Button variant=\"ghost\" size=\"sm\" disabled={pending} onClick={() => { void dismiss() }}>{t('dismiss')}</Button>\n    </footer>"
+    }
+  ]
+}
+
+// source: packages/client/ui-action-cards/src/client/SettingsRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {},
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('settings.title')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.description}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('settings.description')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{t('settings.details')}",
+                "side": "\"bottom\"",
+                "delayMs": "{300}",
+                "maxWidth": "{300}",
+                "portal": "true",
+                "openOnClick": "true"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"ghost\"",
+                    "size": "\"sm\"",
+                    "className": "{css.infoButton}",
+                    "aria-label": "{t('settings.detailsLabel')}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconInfoOutlineRegular",
+                      "props": {
+                        "size": "{11}",
+                        "aria-hidden": "\"true\""
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "failed && <div role=\"alert\">{t('settings.error')}</div>"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Switch",
+      "props": {
+        "checked": "{settings.value?.enabled === true}",
+        "label": "{t('settings.title')}",
+        "disabled": "{busy || settings.status !== 'ready' || !settings.writable}",
+        "onChange": "{(enabled) => {\n        setFailed(false)\n        setBusy(true)\n        void setEnabled(enabled).then((accepted) => { setFailed(!accepted) }, () => { setFailed(true) })\n          .finally(() => { setBusy(false) })\n      }}"
+      },
+      "children": []
+    }
+  ]
+}

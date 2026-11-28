@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-026-remote-mock-u078a",
+  "file_count": 6,
+  "files": [
+    "packages/test-support/remote-mock/src/index.ts",
+    "packages/test-support/remote-mock/src/log.ts",
+    "packages/test-support/remote-mock/src/remote-mock.ts",
+    "packages/test-support/remote-mock/src/remote-proxy.ts",
+    "packages/test-support/remote-mock/src/streams.ts",
+    "packages/test-support/remote-mock/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

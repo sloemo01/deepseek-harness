@@ -1,0 +1,1069 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:07:41.671Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/image.ts",
+      "bytes": 893,
+      "lines": 24,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-attachment",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ImageAttachmentRef",
+                "local": "ImageAttachmentRef"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PtcJsonValue",
+                "local": "PtcJsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PtcImage"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "PtcImage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PtcImage {\n  readonly [key: string]: PtcJsonValue\n  /** Absolute attachment file path readable in the execution world. */\n  readonly path: string\n  /** Stored image selected when the program inspects this value. */\n  readonly attachment: Readonly<ImageAttachmentRef>\n\n  /**\n   * Describe one immutable image file in the execution world.\n   * @param path - Absolute path to the stored image.\n   * @param attachment - Reference to the immutable stored image.\n   */\n  constructor(path: string, attachment: ImageAttachmentRef) {\n    this.path = path\n    this.attachment = attachment\n    Object.freeze(this)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "IndexSignature",
+              "name": null,
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PtcJsonValue",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "attachment",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<ImageAttachmentRef>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "attachment",
+                  "type": "ImageAttachmentRef",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.path = path\n    this.attachment = attachment\n    Object.freeze(this)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/index.ts",
+      "bytes": 7631,
+      "lines": 168,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PtcProgramFormat",
+                "local": "PtcProgramFormat"
+              },
+              {
+                "imported": "PtcRunRequest",
+                "local": "PtcRunRequest"
+              },
+              {
+                "imported": "PtcRunResult",
+                "local": "PtcRunResult"
+              },
+              {
+                "imported": "PtcRunSpec",
+                "local": "PtcRunSpec"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "PtcRuntimeErrorCode",
+        "PtcRuntimeError",
+        "PtcRuntime"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { PtcImage } from './image.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { PtcInspectableValue } from './inspectable-value.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  PtcBindingErrorClass,\n  PtcBindingFunction,\n  PtcBindingNamespace,\n  PtcJsonValue,\n  PtcProgramFormat,\n  PtcRunFailure,\n  PtcRunRequest,\n  PtcRunResult,\n  PtcOutput,\n  PtcRunSpec,\n  PtcRunSandbox,\n} from './types.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const RESERVED_BINDING_GLOBALS: ReadonlySet<string> = new Set(['console', 'inspect', 'Image'])",
+          "variables": [
+            {
+              "name": "RESERVED_BINDING_GLOBALS",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set(['console', 'inspect', 'Image'])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const RESERVED_ERROR_MEMBERS: ReadonlySet<string> = new Set(['name', 'message', 'stack'])",
+          "variables": [
+            {
+              "name": "RESERVED_ERROR_MEMBERS",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set(['name', 'message', 'stack'])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const RESERVED_BINDING_WORDS: ReadonlySet<string> = new Set([\n  'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do',\n  'else', 'enum', 'export', 'extends', 'false', 'finally', 'for', 'function', 'if', 'import', 'in',\n  'instanceof', 'new', 'null', 'return', 'super', 'switch', 'this', 'throw', 'true', 'try', 'typeof',\n  'var', 'void', 'while', 'with', 'yield', 'let', 'static', 'implements', 'interface', 'package',\n  'private', 'protected', 'public', 'arguments', 'eval',\n])",
+          "variables": [
+            {
+              "name": "RESERVED_BINDING_WORDS",
+              "type": "ReadonlySet<string>",
+              "initializer": "new Set([\n  'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do',\n  'else', 'enum', 'export', 'extends', 'false', 'finally', 'for', 'function', 'if', 'import', 'in',\n  'instanceof', 'new', 'null', 'return', 'super', 'switch', 'this', 'throw', 'true', 'try', 'typeof',\n  'var', 'void', 'while', 'with', 'yield', 'let', 'static', 'implements', 'interface', 'package',\n  'private', 'protected', 'public', 'arguments', 'eval',\n])"
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    ptcRuntime: PtcRuntime\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    ptcRuntime: PtcRuntime\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PTC_RUNTIME_ERROR_CODES = [\n  'PTC_RUNTIME_UNAVAILABLE',\n  'PTC_RUNTIME_CONFLICT',\n  'PTC_RUNTIME_INVALID_ARGUMENT',\n] as const",
+          "variables": [
+            {
+              "name": "PTC_RUNTIME_ERROR_CODES",
+              "type": null,
+              "initializer": "[\n  'PTC_RUNTIME_UNAVAILABLE',\n  'PTC_RUNTIME_CONFLICT',\n  'PTC_RUNTIME_INVALID_ARGUMENT',\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PtcRuntimeErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PtcRuntimeErrorCode = typeof PTC_RUNTIME_ERROR_CODES[number]",
+          "aliasType": "typeof PTC_RUNTIME_ERROR_CODES[number]"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "PtcRuntimeError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PtcRuntimeError extends HarnessError {\n  override readonly code: PtcRuntimeErrorCode\n\n  constructor(message: string, code: PtcRuntimeErrorCode, options?: ErrorOptions) {\n    super(message, code, options)\n    this.name = 'PtcRuntimeError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "PtcRuntimeErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "PtcRuntimeErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code, options)\n    this.name = 'PtcRuntimeError'\n    this.code = code\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "PtcRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "FirstContextualKeyword"
+          ],
+          "text": "export abstract class PtcRuntime extends Service {\n  /**\n   * The source language {@link run} expects `program` to be written in, as a\n   * lowercase identifier. Informational, not gating — a consumer that\n   * generates language-specific presentation (typed SDK stubs, usage\n   * instructions) switches on it and fails loud on a language it cannot\n   * present. The shipped Node backend and `dsh-tool-executor-ptc` support\n   * `'typescript'`. Other languages require their own consumers.\n   */\n  abstract readonly language: string\n\n  /**\n   * The execution substrate, as a lowercase identifier. Informational, not\n   * gating — a descriptor so deployments and diagnostics can tell backends\n   * apart, not a security claim. Well-known values: `'worker-thread'`,\n   * `'process'`, `'container'`.\n   */\n  abstract readonly isolation: string\n\n  /** Source evaluation form, independent of whether the provider retains state for an owner. */\n  get programFormat(): PtcProgramFormat { return 'function-body' }\n\n  /** Whether this provider retains program memory across runs for the same stateOwner. */\n  get retainsState(): boolean { return false }\n\n  /**\n   * Release an owner's retained environment and await its execution resources.\n   * Stateless providers have no retained resources to release.\n   * @param owner - The exact object supplied as the request's state owner.\n   * @returns Completion after all owned execution resources have been released.\n   * @throws When managed resource cleanup fails.\n   */\n  release(owner: object): Promise<void> { void owner; return Promise.resolve() }\n\n  /**\n   * Register source evaluated once when each execution environment is created.\n   * Registration must precede the first run admission; only one initializer may\n   * be registered. Current bindings are installed before initialization. Its\n   * completion is discarded; logs, timeout, cancellation and output bounds share\n   * the first run. Initialization failure discards the environment without\n   * executing the user program or rolling back external effects.\n   * @param program - Initialization source in the provider's language and format.\n   * @returns An idempotent async disposer that stops admission, cancels and drains\n   * admitted runs, and releases environments. Failed cleanup blocks execution\n   * until the disposer succeeds on retry. The caller owns this disposer.\n   * @throws When unsupported, registered twice, registered after admission, or invalid.\n   */\n  registerEnvironmentInitializer(program: string): () => Promise<void> {\n    void program\n    throw new Error('PTC runtime: environment initialization is unsupported')\n  }\n\n  /** Provider-owned program usage guidance for consumers to present alongside the source language. */\n  get executionInstructions(): string { return '' }\n\n  /** Deployment file-policy mode, or undefined for a provider without confinement support. */\n  get sandboxMode(): SandboxMode | undefined { return undefined }\n\n  /** Configured numeric elapsed-time defaults and cap, or undefined when per-call overrides are unsupported. */\n  get timeout(): { defaultMs: number; maxMs: number } | undefined { return undefined }\n\n  constructor(ctx: Context) {\n    super(ctx, 'ptcRuntime')\n  }\n\n  /**\n   * Resolve supported options and provider defaults before execution.\n   * @param request - Program, bindings, cancellation and optional execution choices.\n   * @returns Complete directory, deadline and supported authority for run.\n   * @throws When an explicit choice is invalid or unsupported by this provider; contract misuse throws {@link PtcRuntimeError}.\n   */\n  abstract resolve(request: PtcRunRequest): PtcRunSpec\n\n  /**\n   * Execute resolved inputs; program outcomes resolve as result fields.\n   * @param spec - directory, deadline, program, bindings, cancellation and supported policy.\n   * @returns Captured output and the execution outcome.\n   */\n  abstract run(spec: PtcRunSpec): Promise<PtcRunResult>\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "language",
+              "modifiers": [
+                "FirstContextualKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "isolation",
+              "modifiers": [
+                "FirstContextualKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "programFormat",
+              "modifiers": [],
+              "type": "PtcProgramFormat",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "PtcProgramFormat",
+              "body": "{ return 'function-body' }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "retainsState",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{ return false }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "release",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "owner",
+                  "type": "object",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{ void owner; return Promise.resolve() }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "registerEnvironmentInitializer",
+              "modifiers": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "program",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => Promise<void>",
+              "body": "{\n    void program\n    throw new Error('PTC runtime: environment initialization is unsupported')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "executionInstructions",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{ return '' }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "sandboxMode",
+              "modifiers": [],
+              "type": "SandboxMode | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "SandboxMode | undefined",
+              "body": "{ return undefined }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "timeout",
+              "modifiers": [],
+              "type": "{ defaultMs: number; maxMs: number } | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "{ defaultMs: number; maxMs: number } | undefined",
+              "body": "{ return undefined }",
+              "async": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'ptcRuntime')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "PtcRunSpec",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "PtcRunRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "PtcRunSpec",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "run",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "Promise<PtcRunResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "PtcRunSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<PtcRunResult>",
+              "body": null,
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default PtcRuntime"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/inspectable-value.ts",
+      "bytes": 960,
+      "lines": 23,
+      "imports": [
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PtcJsonValue",
+                "local": "PtcJsonValue"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PtcInspectableValue"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "PtcInspectableValue",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PtcInspectableValue {\n  readonly [key: string]: PtcJsonValue\n  /** The JSON object or array delivered unchanged to the program. */\n  readonly value: PtcJsonValue[] | { [key: string]: PtcJsonValue }\n  /** Text shown by a direct inspection of the unchanged value; empty text emits nothing. */\n  readonly text: string\n\n  /**\n   * Associate an object or array with its host-authored inspection text.\n   * @param value - Lossless JSON data retained for programmatic access.\n   * @param text - Text to display instead of generic object formatting.\n   */\n  constructor(value: PtcJsonValue[] | { [key: string]: PtcJsonValue }, text: string) {\n    this.value = value\n    this.text = text\n    Object.freeze(this)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "IndexSignature",
+              "name": null,
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PtcJsonValue",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "value",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "PtcJsonValue[] | { [key: string]: PtcJsonValue }",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "value",
+                  "type": "PtcJsonValue[] | { [key: string]: PtcJsonValue }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "text",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.value = value\n    this.text = text\n    Object.freeze(this)\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/ptc-runtime/ptc-runtime/src/types.ts",
+      "bytes": 8704,
+      "lines": 180,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-attachment",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ImageAttachmentRef",
+                "local": "ImageAttachmentRef"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxEnforcement",
+                "local": "SandboxEnforcement"
+              },
+              {
+                "imported": "SandboxExecutionPolicy",
+                "local": "SandboxExecutionPolicy"
+              },
+              {
+                "imported": "SandboxMode",
+                "local": "SandboxMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PtcOutput",
+        "PtcProgramFormat",
+        "PtcBindingFunction",
+        "PtcJsonValue",
+        "PtcBindingErrorClass",
+        "PtcBindingNamespace",
+        "PtcRunRequest",
+        "PtcRunSpec",
+        "PtcRunSandbox",
+        "PtcRunFailure",
+        "PtcRunResult"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PtcOutput",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PtcOutput = { type: 'text'; text: string } | { type: 'image'; attachment: ImageAttachmentRef }",
+          "aliasType": "{ type: 'text'; text: string } | { type: 'image'; attachment: ImageAttachmentRef }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PtcProgramFormat",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PtcProgramFormat = 'function-body' | 'repl' | 'script' | 'scoped-repl'",
+          "aliasType": "'function-body' | 'repl' | 'script' | 'scoped-repl'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PtcBindingFunction",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PtcBindingFunction = (args: unknown) => Promise<PtcJsonValue>",
+          "aliasType": "(args: unknown) => Promise<PtcJsonValue>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PtcJsonValue",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PtcJsonValue = null | boolean | number | string | PtcJsonValue[] | { [key: string]: PtcJsonValue }",
+          "aliasType": "null | boolean | number | string | PtcJsonValue[] | { [key: string]: PtcJsonValue }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcBindingErrorClass",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcBindingErrorClass {\n  /** Constructor global and resulting `Error.name`; same identifier rule as {@link PtcBindingNamespace.global}. */\n  name: string\n  /**\n   * Non-empty own property for the member name, excluding `name`, `message`,\n   * and `stack` (`RESERVED_ERROR_MEMBERS`). Other property names are accepted.\n   */\n  memberNameProperty: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "memberNameProperty",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcBindingNamespace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcBindingNamespace {\n  /**\n   * The global identifier the program sees. Must match `[A-Za-z_$][A-Za-z0-9_$]*`\n   * and exclude ECMAScript keywords and strict-mode names (`RESERVED_BINDING_WORDS`).\n   * Runtime output globals (`console`, `inspect`, `Image` in `RESERVED_BINDING_GLOBALS`)\n   * are also refused.\n   */\n  global: string\n  /** The callable members, keyed by the exact name the program calls. */\n  functions: Record<string, PtcBindingFunction>\n  /** Optional program-visible typed rejection contract for this namespace. */\n  errorClass?: PtcBindingErrorClass\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "global",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "functions",
+              "modifiers": [],
+              "type": "Record<string, PtcBindingFunction>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "errorClass",
+              "modifiers": [],
+              "type": "PtcBindingErrorClass",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcRunRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcRunRequest {\n  /**\n   * The program source, in the runtime's {@link ../index.ts | language}. It\n   * follows the provider's programFormat: an async function body supports\n   * top-level `await` and `return`; REPL (`repl`, `scoped-repl`) and Script programs support top-level\n   * declarations, `await`, and a final expression, but not top-level `return`.\n   * The Script provider lowers top-level await; its executionInstructions and\n   * documentation define retained-binding semantics. The completion value\n   * becomes {@link PtcRunResult.value}.\n   */\n  program: string\n  /** Discard the completion without JSON validation when true; omission preserves the completion value. */\n  discardCompletion?: boolean\n  /**\n   * Object-identity owner for optional in-memory state. Omission requests a fresh\n   * environment. Consumers must await runtime.release(owner) when the owner ends.\n   * Stateless providers ignore this field; retained state is never durable.\n   */\n  stateOwner?: object\n  /** Host functions exposed to the program, one global object per namespace. */\n  bindings: PtcBindingNamespace[]\n  /** Working directory in the mounted filesystem and subprocess execution world. */\n  cwd?: string\n  /**\n   * Elapsed execution budget in milliseconds. Omission uses provider defaults;\n   * null requests no deadline. Providers validate and cap numeric budgets or reject unsupported choices.\n   */\n  timeoutMs?: number | null\n  /** Resolved authority for this execution. Providers without confinement reject an explicit policy. */\n  sandboxPolicy?: SandboxExecutionPolicy\n  /**\n   * Abort the run: the runtime stops the program (hard, even mid-loop) and\n   * resolves with a {@link PtcRunFailure} of kind `'abort'`. In-flight\n   * binding calls are the CALLER's to settle — the runtime only stops asking.\n   */\n  signal?: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "program",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "discardCompletion",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stateOwner",
+              "modifiers": [],
+              "type": "object",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "bindings",
+              "modifiers": [],
+              "type": "PtcBindingNamespace[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number | null",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sandboxPolicy",
+              "modifiers": [],
+              "type": "SandboxExecutionPolicy",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcRunSpec",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcRunSpec extends PtcRunRequest {\n  /** Absolute directory in the provider's execution world. */\n  cwd: string\n  /** Positive finite elapsed budget in milliseconds after provider capping, or null for no deadline. */\n  timeoutMs: number | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PtcRunRequest"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "number | null",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcRunSandbox",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcRunSandbox {\n  /** File-effect mode used for this execution. */\n  mode: SandboxMode\n  /** Program failure text matched backend diagnostics; not enforcement proof or an exhaustive denial record. */\n  denied: boolean\n  /** Completeness reported by the selected confining backend; absent for full access. */\n  enforcement?: SandboxEnforcement\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "mode",
+              "modifiers": [],
+              "type": "SandboxMode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "denied",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "enforcement",
+              "modifiers": [],
+              "type": "SandboxEnforcement",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcRunFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcRunFailure {\n  /** The failure class (see the interface doc for each kind's meaning). */\n  kind: 'exception' | 'timeout' | 'abort' | 'worker-exit' | 'invalid-output' | 'output-limit' | 'protocol' | 'sandbox-unavailable'\n  /** Human-readable detail, suitable for feeding back to a model to self-correct. */\n  message: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [],
+              "type": "'exception' | 'timeout' | 'abort' | 'worker-exit' | 'invalid-output' | 'output-limit' | 'protocol' | 'sandbox-unavailable'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "message",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PtcRunResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PtcRunResult {\n  /** Applied file policy and observed denial, when the provider enforces file policy. */\n  sandbox?: PtcRunSandbox\n  /**\n   * The program's completion value (a return or final REPL/Script expression), when it ran to\n   * completion and the value crossed the runtime's lossless-JSON boundary.\n   * Invalid or over-limit completions fail the run instead of substituting a\n   * rendered string; a failed or value-less run leaves this absent.\n   */\n  value?: PtcJsonValue\n  /**\n   * Captured text fragments retain their emitted line breaks. Concatenate adjacent text without separators.\n   * Each source channel preserves emission order; interleaving\n   * across independent channels is backend-dependent. Bounded only as part of\n   * the outer result.\n   */\n  output: PtcOutput[]\n  /** Captured output or diagnostic text was truncated; execution still follows its normal completion, timeout and cancellation rules. */\n  outputTruncated?: boolean\n  /** Present iff the run failed; see {@link PtcRunFailure} for the taxonomy. */\n  error?: PtcRunFailure\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sandbox",
+              "modifiers": [],
+              "type": "PtcRunSandbox",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "value",
+              "modifiers": [],
+              "type": "PtcJsonValue",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "output",
+              "modifiers": [],
+              "type": "PtcOutput[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputTruncated",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [],
+              "type": "PtcRunFailure",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

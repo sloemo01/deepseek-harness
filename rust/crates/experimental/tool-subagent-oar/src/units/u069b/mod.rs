@@ -35,6 +35,20 @@ pub struct Config {
     pub tool_name: Option<String>,
 }
 
+/// Resolve the model-facing tool name: the configured `toolName`, or the
+/// `subagent_oar` default when omitted (`toolName` defaults in the schema).
+pub fn resolve_tool_name(config: &Config) -> &str {
+    config.tool_name.as_deref().unwrap_or(DEFAULT_TOOL_NAME)
+}
+
+/// Message of the `ToolContextUnavailableError` raised when the executor runs
+/// without a calling agent (`exec.agent === undefined` in the source).
+pub const TOOL_CONTEXT_UNAVAILABLE_MESSAGE: &str = "subagent_oar requires a calling agent";
+
+/// The tool is concurrency safe (`isConcurrencySafe: () => true`); parallel
+/// calls start independent activations.
+pub const IS_CONCURRENCY_SAFE: bool = true;
+
 /// Validate deployment config exactly as the plugin's apply does: at least
 /// one runtime alias, none empty.
 pub fn validate_config(config: &Config) -> Result<HashMap<String, String>, String> {
@@ -213,6 +227,25 @@ mod tests {
         [("claude".to_string(), "claude-code-acp".to_string())]
             .into_iter()
             .collect()
+    }
+
+    #[test]
+    fn tool_name_defaults_and_overrides() {
+        let default = Config {
+            providers: providers(),
+            tool_name: None,
+        };
+        assert_eq!(resolve_tool_name(&default), "subagent_oar");
+        let custom = Config {
+            providers: providers(),
+            tool_name: Some("delegate_ext".to_string()),
+        };
+        assert_eq!(resolve_tool_name(&custom), "delegate_ext");
+        assert!(IS_CONCURRENCY_SAFE);
+        assert_eq!(
+            TOOL_CONTEXT_UNAVAILABLE_MESSAGE,
+            "subagent_oar requires a calling agent"
+        );
     }
 
     #[test]

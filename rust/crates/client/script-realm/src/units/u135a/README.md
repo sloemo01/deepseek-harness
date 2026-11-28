@@ -1,5 +1,7 @@
-# Legacy script realm registry
+# Script realm registry
 
-The plugin loader owns admission and script identities; a realm accepts its already-admitted script handle, not an arbitrary URL. Register a provider for its effect lifetime. After lookup, the caller owns and disposes the created instance. Removing a registration prevents new creation but does not revoke existing instances.
+This unit ports the direct-reference script execution contracts and the provider registry from `packages/client/script-realm`. A realm has an owner-assigned branded id, exposes shared values by reference, executes external classic scripts from `ScriptRealmScript.url`, and shares one disposal result across repeated disposal calls. The registry creates instances through exact-name providers, checks cancellation after lookup and before provider invocation, and propagates provider failures unchanged.
 
-An engine adapter owns binding identity, cancellation during initialization and execution, and cleanup. Use the Cordis `JsBridge` for compatibility execution that its Node worker supports. This crate does not start an engine or provide JavaScript to the product UI.
+Registration is effect-owned. The returned registration is idempotently disposable; removing it prevents later creation without revoking factories or instances already handed out. Disposal is generation-checked, so exhausting an old registration cannot remove a later replacement under the same provider name. Dropping the Rust registration is the native equivalent of Cordis plugin teardown. Duplicate registrations fail without replacing the original provider and use the oracle's exact error text; unknown providers fail as `ScriptRealmError` with stage `create` and the oracle's exact message.
+
+Rust represents JavaScript `unknown` bindings as `Rc<dyn Any>` so object references are preserved rather than cloned. Abort signals are monotonic, retain their first reason, and expose asynchronous abort observation for native realm implementations. The crate does not itself implement a JavaScript engine or browser realm; provider packages own that behavior.

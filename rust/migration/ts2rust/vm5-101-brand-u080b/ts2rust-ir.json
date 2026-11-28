@@ -1,0 +1,101 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:13:06.753Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/util/brand/src/index.ts",
+      "bytes": 1520,
+      "lines": 40,
+      "imports": [],
+      "exports": [
+        "Branded",
+        "BrandedNumber",
+        "brandString",
+        "brandNumber"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare const BRAND: unique symbol",
+          "variables": [
+            {
+              "name": "BRAND",
+              "type": "unique symbol",
+              "initializer": null
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Branded",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Branded<B extends string> = string & { readonly [BRAND]: B }",
+          "aliasType": "string & { readonly [BRAND]: B }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BrandedNumber",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type BrandedNumber<B extends string> = number & { readonly [BRAND]: B }",
+          "aliasType": "number & { readonly [BRAND]: B }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "brandString",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function brandString<T extends Branded<string>>(value: string | T): T {\n  return value as T\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T",
+          "body": "{\n  return value as T\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "brandNumber",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function brandNumber<T extends BrandedNumber<string>>(value: number | T): T {\n  return value as T\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T",
+          "body": "{\n  return value as T\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

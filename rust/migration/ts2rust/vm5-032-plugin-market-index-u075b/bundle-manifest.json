@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-032-plugin-market-index-u075b",
+  "file_count": 3,
+  "files": [
+    "packages/util/plugin-market-index/src/index.ts",
+    "packages/util/plugin-market-index/src/source.ts",
+    "packages/util/plugin-market-index/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

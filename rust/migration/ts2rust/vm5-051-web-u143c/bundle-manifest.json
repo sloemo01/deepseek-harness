@@ -1,0 +1,27 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-051-web-u143c",
+  "file_count": 13,
+  "files": [
+    "packages/client/web/src/apply-injections.ts",
+    "packages/client/web/src/boot-client.ts",
+    "packages/client/web/src/boot-page.ts",
+    "packages/client/web/src/boot.ts",
+    "packages/client/web/src/css-modules.d.ts",
+    "packages/client/web/src/index.ts",
+    "packages/client/web/src/loader-status.ts",
+    "packages/client/web/src/mount.ts",
+    "packages/client/web/src/platform.ts",
+    "packages/client/web/src/seed.ts",
+    "packages/client/web/src/window-drag/recall.ts",
+    "packages/client/web/src/window-drag/regions.ts",
+    "packages/client/web/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

@@ -1,0 +1,2169 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:22.119Z",
+  "fileCount": 14,
+  "files": [
+    {
+      "path": "packages/client/ui-plan/src/client/PlanCard.tsx",
+      "bytes": 4435,
+      "lines": 84,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileTypeIcon",
+                "local": "FileTypeIcon"
+              },
+              {
+                "imported": "IconChevronRightOutlineRegular",
+                "local": "IconChevronRightOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./plan.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubmittedPlan",
+                "local": "SubmittedPlan"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./plan-definition.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "PropsStore",
+                "local": "PropsStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolCallId",
+                "local": "ToolCallId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-user-questions/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./review-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPlanReviewStore",
+                "local": "createPlanReviewStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./PlanPreview.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PlanOpenInjected",
+        "PlanCardsInjected",
+        "PlanReviewOpenInjected",
+        "PlanCards",
+        "PlanReviewOpen"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanOpenInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PlanOpenInjected {\n  /** Open or focus the exact submitted plan. */\n  openPlan: (callId: ToolCallId) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openPlan",
+              "modifiers": [],
+              "type": "(callId: ToolCallId) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanCardsInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PlanCardsInjected extends PlanOpenInjected {\n  keyedHooks: {\n    /** Resolve only this Turn's submitted plans, in invocation order. */\n    plans: (turn: string) => ObservableSnapshot<readonly SubmittedPlan[]>\n  }\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PlanOpenInjected"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "keyedHooks",
+              "modifiers": [],
+              "type": "{\n    /** Resolve only this Turn's submitted plans, in invocation order. */\n    plans: (turn: string) => ObservableSnapshot<readonly SubmittedPlan[]>\n  }",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanReviewOpenInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PlanReviewOpenInjected {\n  /** Open the logged plan, or the request's temporary document when no invocation exists. */\n  openReview: (review: PropsRuntime<'conversation.plan-review.actions'>['review'], requestKey: string) => void\n  readonly hooks: {\n    /** The Session on screen, whose right Sidebar the opens land in; `undefined` while none is. */\n    readonly sidebarMounted: HostObservable<SessionId | undefined>\n  }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "openReview",
+              "modifiers": [],
+              "type": "(review: PropsRuntime<'conversation.plan-review.actions'>['review'], requestKey: string) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    /** The Session on screen, whose right Sidebar the opens land in; `undefined` while none is. */\n    readonly sidebarMounted: HostObservable<SessionId | undefined>\n  }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PlanCards",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function PlanCards({ turn, usePlans, openPlan, t }: PropsRuntime<'conversation.chat.turnTail'> & InjectFace<PlanCardsInjected> & PropsLocale<'plan'>) {\n  const plans = usePlans(String(turn.turn))\n  if (plans === undefined || plans.length === 0) return null\n  return (\n    <div className={css.cards} data-plan-artifacts>\n      {plans.map(plan => <button key={plan.callId} type=\"button\" className={css.card} data-plan-card={plan.callId}\n        aria-label={t('preview.openNamed', { title: plan.title })}\n        onClick={() => { openPlan(plan.callId) }}>\n        <span className={css.cardIcon}><FileTypeIcon kind=\"markdown\" size={20} /></span>\n        <span className={css.cardDetails}>\n          <span className={css.cardTitle}>{plan.title}</span>\n          <span className={css.cardDescription}>{t('preview.document')}</span>\n        </span>\n        <span className={css.cardOpen}>{t('preview.action')}</span>\n      </button>)}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{ turn, usePlans, openPlan, t }",
+              "type": "PropsRuntime<'conversation.chat.turnTail'> & InjectFace<PlanCardsInjected> & PropsLocale<'plan'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const plans = usePlans(String(turn.turn))\n  if (plans === undefined || plans.length === 0) return null\n  return (\n    <div className={css.cards} data-plan-artifacts>\n      {plans.map(plan => <button key={plan.callId} type=\"button\" className={css.card} data-plan-card={plan.callId}\n        aria-label={t('preview.openNamed', { title: plan.title })}\n        onClick={() => { openPlan(plan.callId) }}>\n        <span className={css.cardIcon}><FileTypeIcon kind=\"markdown\" size={20} /></span>\n        <span className={css.cardDetails}>\n          <span className={css.cardTitle}>{plan.title}</span>\n          <span className={css.cardDescription}>{t('preview.document')}</span>\n        </span>\n        <span className={css.cardOpen}>{t('preview.action')}</span>\n      </button>)}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PlanReviewOpen",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function PlanReviewOpen({ review, requestKey, openReview, useSidebarMounted, t, useStore, actions }: PropsRuntime<'conversation.plan-review.actions'> & InjectFace<PlanReviewOpenInjected> & PropsLocale<'plan'> & PropsStore<ReturnType<typeof createPlanReviewStore>>) {\n  const identity = review.callId === undefined ? `review:${requestKey}` : `call:${review.callId}`\n  const opened = useStore(state => state.opened[identity] === true)\n  const mounted = useSidebarMounted(session => session !== undefined)\n  useEffect(() => {\n    if (opened || !mounted) return\n    openReview(review, requestKey)\n    actions.markOpened(identity)\n  }, [identity, opened, mounted, openReview, review, requestKey, actions])\n  return <button type=\"button\" className={css.reviewLink} title={t('preview.open')} aria-label={t('preview.open')}\n    onClick={() => { openReview(review, requestKey) }}>{t('preview.full')}<IconChevronRightOutlineRegular size={14} /></button>\n}",
+          "params": [
+            {
+              "name": "{ review, requestKey, openReview, useSidebarMounted, t, useStore, actions }",
+              "type": "PropsRuntime<'conversation.plan-review.actions'> & InjectFace<PlanReviewOpenInjected> & PropsLocale<'plan'> & PropsStore<ReturnType<typeof createPlanReviewStore>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const identity = review.callId === undefined ? `review:${requestKey}` : `call:${review.callId}`\n  const opened = useStore(state => state.opened[identity] === true)\n  const mounted = useSidebarMounted(session => session !== undefined)\n  useEffect(() => {\n    if (opened || !mounted) return\n    openReview(review, requestKey)\n    actions.markOpened(identity)\n  }, [identity, opened, mounted, openReview, review, requestKey, actions])\n  return <button type=\"button\" className={css.reviewLink} title={t('preview.open')} aria-label={t('preview.open')}\n    onClick={() => { openReview(review, requestKey) }}>{t('preview.full')}<IconChevronRightOutlineRegular size={14} /></button>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.cards}",
+            "data-plan-artifacts": "true"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "plans.map(plan => <button key={plan.callId} type=\"button\" className={css.card} data-plan-card={plan.callId}\n        aria-label={t('preview.openNamed', { title: plan.title })}\n        onClick={() => { openPlan(plan.callId) }}>\n        <span className={css.cardIcon}><FileTypeIcon kind=\"markdown\" size={20} /></span>\n        <span className={css.cardDetails}>\n          <span className={css.cardTitle}>{plan.title}</span>\n          <span className={css.cardDescription}>{t('preview.document')}</span>\n        </span>\n        <span className={css.cardOpen}>{t('preview.action')}</span>\n      </button>)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.reviewLink}",
+            "title": "{t('preview.open')}",
+            "aria-label": "{t('preview.open')}",
+            "onClick": "{() => { openReview(review, requestKey) }}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('preview.full')"
+            },
+            {
+              "type": "element",
+              "tag": "IconChevronRightOutlineRegular",
+              "props": {
+                "size": "{14}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/PlanModeControl.tsx",
+      "bytes": 2604,
+      "lines": 71,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconCloseCircleFillRegular",
+                "local": "IconCloseCircleFillRegular"
+              },
+              {
+                "imported": "IconPlanOutlineRegular",
+                "local": "IconPlanOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlanChipInjected",
+                "local": "PlanChipInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./PlanModeControl.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PlanChipProps",
+        "PlanChip"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PlanChipProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PlanChipProps =\n  PropsRuntime<'conversation.input.plan'> & InjectFace<PlanChipInjected> & PropsLocale<'plan'>",
+          "aliasType": "PropsRuntime<'conversation.input.plan'> & InjectFace<PlanChipInjected> & PropsLocale<'plan'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PlanChip",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function PlanChip({ useProjection, locked, exitPlanMode, t }: PlanChipProps) {\n  const plan = useProjection('plan')\n  const [leaving, setLeaving] = useState(false)\n  const [error, setError] = useState<string | null>(null)\n  const aliveRef = useRef(true)\n\n  useEffect(() => {\n    aliveRef.current = true\n    return () => {\n      aliveRef.current = false\n    }\n  }, [])\n\n  if (plan === undefined) return null\n  const target = plan.pending ? !plan.active : plan.active\n  if (!target) return null\n\n  const off = (): void => {\n    // No leaving/locked guard: both disable the button, so no click arrives.\n    setLeaving(true)\n    setError(null)\n    void exitPlanMode().then((failure) => {\n      if (!aliveRef.current) return\n      setLeaving(false)\n      setError(failure)\n    }, (reason: unknown) => {\n      if (!aliveRef.current) return\n      setLeaving(false)\n      setError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n\n  return (\n    <span className={css.wrap}>\n      <button\n        type=\"button\"\n        className={css.chip}\n        aria-label={t('chip.on.aria')}\n        title={t('chip.on.title')}\n        disabled={locked || leaving}\n        onClick={off}\n      >\n        <span className={css.glyph} aria-hidden>\n          <IconPlanOutlineRegular className={css.restGlyph} size={14} />\n          <IconCloseCircleFillRegular className={css.hoverGlyph} size={14} />\n        </span>\n        {t('chip.label')}\n      </button>\n      {error !== null && <span className={css.error} role=\"status\" title={error}>{t('chip.exitFailed')}</span>}\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ useProjection, locked, exitPlanMode, t }",
+              "type": "PlanChipProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const plan = useProjection('plan')\n  const [leaving, setLeaving] = useState(false)\n  const [error, setError] = useState<string | null>(null)\n  const aliveRef = useRef(true)\n\n  useEffect(() => {\n    aliveRef.current = true\n    return () => {\n      aliveRef.current = false\n    }\n  }, [])\n\n  if (plan === undefined) return null\n  const target = plan.pending ? !plan.active : plan.active\n  if (!target) return null\n\n  const off = (): void => {\n    // No leaving/locked guard: both disable the button, so no click arrives.\n    setLeaving(true)\n    setError(null)\n    void exitPlanMode().then((failure) => {\n      if (!aliveRef.current) return\n      setLeaving(false)\n      setError(failure)\n    }, (reason: unknown) => {\n      if (!aliveRef.current) return\n      setLeaving(false)\n      setError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n\n  return (\n    <span className={css.wrap}>\n      <button\n        type=\"button\"\n        className={css.chip}\n        aria-label={t('chip.on.aria')}\n        title={t('chip.on.title')}\n        disabled={locked || leaving}\n        onClick={off}\n      >\n        <span className={css.glyph} aria-hidden>\n          <IconPlanOutlineRegular className={css.restGlyph} size={14} />\n          <IconCloseCircleFillRegular className={css.hoverGlyph} size={14} />\n        </span>\n        {t('chip.label')}\n      </button>\n      {error !== null && <span className={css.error} role=\"status\" title={error}>{t('chip.exitFailed')}</span>}\n    </span>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.wrap}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.chip}",
+                "aria-label": "{t('chip.on.aria')}",
+                "title": "{t('chip.on.title')}",
+                "disabled": "{locked || leaving}",
+                "onClick": "{off}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.glyph}",
+                    "aria-hidden": "true"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconPlanOutlineRegular",
+                      "props": {
+                        "className": "{css.restGlyph}",
+                        "size": "{14}"
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "IconCloseCircleFillRegular",
+                      "props": {
+                        "className": "{css.hoverGlyph}",
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "t('chip.label')"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "error !== null && <span className={css.error} role=\"status\" title={error}>{t('chip.exitFailed')}</span>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/PlanPreview.tsx",
+      "bytes": 2940,
+      "lines": 55,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileTypeIcon",
+                "local": "FileTypeIcon"
+              },
+              {
+                "imported": "MarkdownText",
+                "local": "MarkdownText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-right/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./plan-resource.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./review-preview.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isReviewPreviewAddress",
+                "local": "isReviewPreviewAddress"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./failure-line.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "planFailureLine",
+                "local": "planFailureLine"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PlanPreview.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PlanPreview",
+        "PlanTitle"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PlanPreviewProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type PlanPreviewProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'plan'>",
+          "aliasType": "PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<'plan'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PlanPreview",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function PlanPreview({ useTabInfo, useResource, t }: PlanPreviewProps) {\n  const tab = useTabInfo()\n  const resource = useResource<'plan'>(tab.tab.navigation.address)\n  const temporary = isReviewPreviewAddress(tab.tab.navigation.address)\n  const params = tab.tab.navigation.params\n  const plan = temporary ? (params !== undefined && 'planReview' in params ? params.planReview : undefined) : resource.value\n  const labels = useMemo(() => ({\n    code: { copyLabel: t('copy'), copiedLabel: t('copied'), toolbarLabels: { codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap') } },\n    footnotes: t('markdown.footnotes'),\n  }), [t])\n  if (plan === undefined) return (\n    <div className={css.message} role=\"status\">\n      {temporary ? t('preview.expired') : resource.status === 'none' ? t('preview.unavailable')\n        : resource.status === 'failed' ? t('preview.failed') : t('preview.loading')}\n      {!temporary && resource.failure !== undefined && <p>{planFailureLine(t, resource.failure)}</p>}\n    </div>\n  )\n  return (\n    <section className={css.preview} data-plan-preview={'callId' in plan ? plan.callId : tab.tab.navigation.address} aria-label={plan.title}>\n      <div className={css.document}><MarkdownText text={plan.markdown} labels={labels} /></div>\n    </section>\n  )\n}",
+          "params": [
+            {
+              "name": "{ useTabInfo, useResource, t }",
+              "type": "PlanPreviewProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const tab = useTabInfo()\n  const resource = useResource<'plan'>(tab.tab.navigation.address)\n  const temporary = isReviewPreviewAddress(tab.tab.navigation.address)\n  const params = tab.tab.navigation.params\n  const plan = temporary ? (params !== undefined && 'planReview' in params ? params.planReview : undefined) : resource.value\n  const labels = useMemo(() => ({\n    code: { copyLabel: t('copy'), copiedLabel: t('copied'), toolbarLabels: { codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap') } },\n    footnotes: t('markdown.footnotes'),\n  }), [t])\n  if (plan === undefined) return (\n    <div className={css.message} role=\"status\">\n      {temporary ? t('preview.expired') : resource.status === 'none' ? t('preview.unavailable')\n        : resource.status === 'failed' ? t('preview.failed') : t('preview.loading')}\n      {!temporary && resource.failure !== undefined && <p>{planFailureLine(t, resource.failure)}</p>}\n    </div>\n  )\n  return (\n    <section className={css.preview} data-plan-preview={'callId' in plan ? plan.callId : tab.tab.navigation.address} aria-label={plan.title}>\n      <div className={css.document}><MarkdownText text={plan.markdown} labels={labels} /></div>\n    </section>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PlanTitle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function PlanTitle({ useTabInfo, useResource }: PropsRuntime<'sidebar.right.pane.tab.title'>) {\n  const tab = useTabInfo()\n  const resource = useResource<'plan'>(tab.tab.navigation.address)\n  const params = tab.tab.navigation.params\n  const plan = isReviewPreviewAddress(tab.tab.navigation.address)\n    ? (params !== undefined && 'planReview' in params ? params.planReview : undefined) : resource.value\n  return <><FileTypeIcon kind=\"other\" size={16} className={css.titleIcon} />{plan?.title ?? tab.tab.title}</>\n}",
+          "params": [
+            {
+              "name": "{ useTabInfo, useResource }",
+              "type": "PropsRuntime<'sidebar.right.pane.tab.title'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const tab = useTabInfo()\n  const resource = useResource<'plan'>(tab.tab.navigation.address)\n  const params = tab.tab.navigation.params\n  const plan = isReviewPreviewAddress(tab.tab.navigation.address)\n    ? (params !== undefined && 'planReview' in params ? params.planReview : undefined) : resource.value\n  return <><FileTypeIcon kind=\"other\" size={16} className={css.titleIcon} />{plan?.title ?? tab.tab.title}</>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.message}",
+            "role": "\"status\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "temporary ? t('preview.expired') : resource.status === 'none' ? t('preview.unavailable')\n        : resource.status === 'failed' ? t('preview.failed') : t('preview.loading')"
+            },
+            {
+              "type": "expression",
+              "text": "!temporary && resource.failure !== undefined && <p>{planFailureLine(t, resource.failure)}</p>"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.preview}",
+            "data-plan-preview": "{'callId' in plan ? plan.callId : tab.tab.navigation.address}",
+            "aria-label": "{plan.title}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.document}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "MarkdownText",
+                  "props": {
+                    "text": "{plan.markdown}",
+                    "labels": "{labels}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "FileTypeIcon",
+              "props": {
+                "kind": "\"other\"",
+                "size": "{16}",
+                "className": "{css.titleIcon}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "plan?.title ?? tab.tab.title"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/failure-line.ts",
+      "bytes": 824,
+      "lines": 19,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteFailure",
+                "local": "RemoteFailure"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TranslateNS",
+                "local": "TranslateNS"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "planFailureLine"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "planFailureLine",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function planFailureLine(t: TranslateNS<'plan'>, failure: RemoteFailure): string {\n  switch (failure.code) {\n    case 'plan/invalid-address': return t('preview.invalidAddress')\n    case 'plan/not-found': return t('preview.notFound')\n    // Transport failures, including plan/read-failed, retain the carrier's diagnostic.\n    default: return failure.message\n  }\n}",
+          "params": [
+            {
+              "name": "t",
+              "type": "TranslateNS<'plan'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "failure",
+              "type": "RemoteFailure",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  switch (failure.code) {\n    case 'plan/invalid-address': return t('preview.invalidAddress')\n    case 'plan/not-found': return t('preview.notFound')\n    // Transport failures, including plan/read-failed, retain the carrier's diagnostic.\n    default: return failure.message\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/index.ts",
+      "bytes": 6495,
+      "lines": 130,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-plan-mode/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/remote",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-user-questions/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar-right/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-resources/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "extractMarkdownPlainText",
+                "local": "extractMarkdownPlainText"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-util-crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PlanCard.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlanCards",
+                "local": "PlanCards"
+              },
+              {
+                "imported": "PlanReviewOpen",
+                "local": "PlanReviewOpen"
+              },
+              {
+                "imported": "PlanCardsInjected",
+                "local": "PlanCardsInjected"
+              },
+              {
+                "imported": "PlanOpenInjected",
+                "local": "PlanOpenInjected"
+              },
+              {
+                "imported": "PlanReviewOpenInjected",
+                "local": "PlanReviewOpenInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PlanPreview.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlanPreview",
+                "local": "PlanPreview"
+              },
+              {
+                "imported": "PlanTitle",
+                "local": "PlanTitle"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./plan-definition.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "planDefinition",
+                "local": "planDefinition"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./plan-resource.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "planResourceProvider",
+                "local": "planResourceProvider"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./plan.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "planAddress",
+                "local": "planAddress"
+              },
+              {
+                "imported": "parsePlanAddress",
+                "local": "parsePlanAddress"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./review-preview.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isReviewPreviewAddress",
+                "local": "isReviewPreviewAddress"
+              },
+              {
+                "imported": "reviewPreviewAddress",
+                "local": "reviewPreviewAddress"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./review-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPlanReviewStore",
+                "local": "createPlanReviewStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PlanModeControl.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlanChip",
+                "local": "PlanChip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "PlanKey",
+                "local": "PlanKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PlanChipInjected",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { PlanKey } from './locales.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** The composer plan chip's copy. */\n    plan: PlanKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** The composer plan chip's copy. */\n    plan: PlanKey\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const NS = 'plan'",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'plan'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanChipInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PlanChipInjected {\n  /**\n   * Leave plan mode by executing /plan off.\n   * @returns null on admitted execution; a user-visible failure line otherwise.\n   */\n  exitPlanMode: () => Promise<string | null>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "exitPlanMode",
+              "modifiers": [],
+              "type": "() => Promise<string | null>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['slots', 'remote', 'remote.commands', 'remote.session', 'sessions', 'locale', 'uiConversation', 'resources', 'sidebarRight', 'sidebarRightTabs']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'remote', 'remote.commands', 'remote.session', 'sessions', 'locale', 'uiConversation', 'resources', 'sidebarRight', 'sidebarRightTabs']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-plan: dictionaries')\n\n  const previewId = '@deepseek-ai/dsh-client-ui-plan'\n  const t = ctx.locale.bind(NS)\n  ctx.effect(() => ctx.uiConversation.events.register(planDefinition), 'ui-plan: conversation definition')\n  ctx.effect(() => ctx.resources.register(planResourceProvider(ctx.remote.session)), 'ui-plan: resources')\n  ctx.effect(() => ctx.sidebarRightTabs.register({\n    id: previewId, kind: 'plan', patterns: ['dsh-resource://plan/**', 'dsh-resource://plan-review/**'], priority: 'builtin',\n    canOpen: address => parsePlanAddress(address) !== undefined || isReviewPreviewAddress(address),\n    title: () => t('preview.title'),\n  }), 'ui-plan: sidebar type')\n  const open = (sessionId: SessionId): PlanOpenInjected => ({\n    openPlan: (callId) => {\n      const child = ctx.sessions.subagentAddress(sessionId)\n      const session = child === undefined ? { kind: 'session' as const, sessionId } : { kind: 'subagent' as const, ...child }\n      ctx.sidebarRight.openResource(planAddress({ session, callId }))\n    },\n  })\n  const reviewWindow = randomUUID()\n  const reviewStore = createPlanReviewStore()\n  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({\n    name: 'conversation.chat.turnTail', id: previewId, locale: NS,\n    inject: (sessionId: SessionId): PlanCardsInjected => {\n      const binding = ctx.sessions.binding(sessionId)\n      if (binding === undefined) throw new Error(`ui-plan: unknown session \"${sessionId}\"`)\n      const chat = ctx.uiConversation.binding(binding).target('chat')\n      return {\n        ...open(sessionId),\n        keyedHooks: {\n          plans: (turn) => {\n            const snapshot = chat.getSnapshot()\n            if (snapshot === undefined) throw new Error('ui-plan: Chat target is unavailable')\n            return snapshot.nodes.turnDataSource(Number(turn), 'submitted-plan')\n          },\n        },\n      }\n    },\n  }, PlanCards))\n  ctx.slots.inject('conversation.plan-review.actions', () => ctx.slots.register({\n    name: 'conversation.plan-review.actions', id: previewId, locale: NS, store: reviewStore,\n    inject: (sessionId: SessionId): PlanReviewOpenInjected => ({\n      openReview: (review, requestKey) => {\n        if (review.callId !== undefined) { open(sessionId).openPlan(review.callId); return }\n        ctx.sidebarRight.openResource(reviewPreviewAddress(sessionId, `${reviewWindow}:${requestKey}`), {\n          params: { planReview: { markdown: review.plan, title: extractMarkdownPlainText(review.plan, { mode: 'first-line' }) } },\n        })\n      },\n      hooks: { sidebarMounted: ctx.sidebarRight.mounted },\n    }),\n  }, PlanReviewOpen))\n  ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({\n    name: 'sidebar.right.pane.tab', key: previewId, locale: NS,\n  }, PlanPreview))\n  ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({\n    name: 'sidebar.right.pane.tab.title', key: previewId,\n  }, PlanTitle))\n\n  ctx.slots.inject('conversation.input.plan', () => ctx.slots.register({\n    name: 'conversation.input.plan',\n    locale: NS,\n    inject: (sessionId: SessionId): PlanChipInjected => ({\n      // Failure strings stay English (error-surface policy: not localized).\n      exitPlanMode: async () => {\n        const result = await ctx.remote.commands.execute(sessionId, '/plan off', [])\n        if (!result.ok) return `${result.error.message} (${result.error.code})`\n        if (result.value === undefined) return 'unknown command: /plan off'\n        return null\n      },\n    }),\n  }, PlanChip))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-plan: dictionaries')\n\n  const previewId = '@deepseek-ai/dsh-client-ui-plan'\n  const t = ctx.locale.bind(NS)\n  ctx.effect(() => ctx.uiConversation.events.register(planDefinition), 'ui-plan: conversation definition')\n  ctx.effect(() => ctx.resources.register(planResourceProvider(ctx.remote.session)), 'ui-plan: resources')\n  ctx.effect(() => ctx.sidebarRightTabs.register({\n    id: previewId, kind: 'plan', patterns: ['dsh-resource://plan/**', 'dsh-resource://plan-review/**'], priority: 'builtin',\n    canOpen: address => parsePlanAddress(address) !== undefined || isReviewPreviewAddress(address),\n    title: () => t('preview.title'),\n  }), 'ui-plan: sidebar type')\n  const open = (sessionId: SessionId): PlanOpenInjected => ({\n    openPlan: (callId) => {\n      const child = ctx.sessions.subagentAddress(sessionId)\n      const session = child === undefined ? { kind: 'session' as const, sessionId } : { kind: 'subagent' as const, ...child }\n      ctx.sidebarRight.openResource(planAddress({ session, callId }))\n    },\n  })\n  const reviewWindow = randomUUID()\n  const reviewStore = createPlanReviewStore()\n  ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({\n    name: 'conversation.chat.turnTail', id: previewId, locale: NS,\n    inject: (sessionId: SessionId): PlanCardsInjected => {\n      const binding = ctx.sessions.binding(sessionId)\n      if (binding === undefined) throw new Error(`ui-plan: unknown session \"${sessionId}\"`)\n      const chat = ctx.uiConversation.binding(binding).target('chat')\n      return {\n        ...open(sessionId),\n        keyedHooks: {\n          plans: (turn) => {\n            const snapshot = chat.getSnapshot()\n            if (snapshot === undefined) throw new Error('ui-plan: Chat target is unavailable')\n            return snapshot.nodes.turnDataSource(Number(turn), 'submitted-plan')\n          },\n        },\n      }\n    },\n  }, PlanCards))\n  ctx.slots.inject('conversation.plan-review.actions', () => ctx.slots.register({\n    name: 'conversation.plan-review.actions', id: previewId, locale: NS, store: reviewStore,\n    inject: (sessionId: SessionId): PlanReviewOpenInjected => ({\n      openReview: (review, requestKey) => {\n        if (review.callId !== undefined) { open(sessionId).openPlan(review.callId); return }\n        ctx.sidebarRight.openResource(reviewPreviewAddress(sessionId, `${reviewWindow}:${requestKey}`), {\n          params: { planReview: { markdown: review.plan, title: extractMarkdownPlainText(review.plan, { mode: 'first-line' }) } },\n        })\n      },\n      hooks: { sidebarMounted: ctx.sidebarRight.mounted },\n    }),\n  }, PlanReviewOpen))\n  ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({\n    name: 'sidebar.right.pane.tab', key: previewId, locale: NS,\n  }, PlanPreview))\n  ctx.slots.inject('sidebar.right.pane.tab.title', () => ctx.slots.register({\n    name: 'sidebar.right.pane.tab.title', key: previewId,\n  }, PlanTitle))\n\n  ctx.slots.inject('conversation.input.plan', () => ctx.slots.register({\n    name: 'conversation.input.plan',\n    locale: NS,\n    inject: (sessionId: SessionId): PlanChipInjected => ({\n      // Failure strings stay English (error-surface policy: not localized).\n      exitPlanMode: async () => {\n        const result = await ctx.remote.commands.execute(sessionId, '/plan off', [])\n        if (!result.ok) return `${result.error.message} (${result.error.code})`\n        if (result.value === undefined) return 'unknown command: /plan off'\n        return null\n      },\n    }),\n  }, PlanChip))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/locales.ts",
+      "bytes": 8615,
+      "lines": 165,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "PlanKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  'chip.label': '计划',\n  'preview.title': '计划',\n  'preview.document': '计划 · Markdown',\n  'preview.action': '打开',\n  'preview.open': '在侧边栏打开计划',\n  'preview.full': '查看全文',\n  'preview.openNamed': '打开计划：{title}',\n  'preview.loading': '正在读取计划…',\n  'preview.failed': '无法读取计划',\n  'preview.invalidAddress': '计划地址无效',\n  'preview.notFound': '未找到这份计划',\n  'preview.unavailable': '计划预览不可用',\n  'preview.expired': '临时计划预览已失效，请从仍在等待审批的卡片重新打开。',\n  'chip.on.aria': '计划模式已开启，按下关闭',\n  'chip.on.title': '计划模式已开启 — 点击关闭（/plan off）',\n  'chip.exitFailed': '退出计划模式失败',\n} satisfies Record<string, string>",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'chip.label': '计划',\n  'preview.title': '计划',\n  'preview.document': '计划 · Markdown',\n  'preview.action': '打开',\n  'preview.open': '在侧边栏打开计划',\n  'preview.full': '查看全文',\n  'preview.openNamed': '打开计划：{title}',\n  'preview.loading': '正在读取计划…',\n  'preview.failed': '无法读取计划',\n  'preview.invalidAddress': '计划地址无效',\n  'preview.notFound': '未找到这份计划',\n  'preview.unavailable': '计划预览不可用',\n  'preview.expired': '临时计划预览已失效，请从仍在等待审批的卡片重新打开。',\n  'chip.on.aria': '计划模式已开启，按下关闭',\n  'chip.on.title': '计划模式已开启 — 点击关闭（/plan off）',\n  'chip.exitFailed': '退出计划模式失败',\n} satisfies Record<string, string>"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PlanKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PlanKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en = {\n  'chip.label': 'Plan',\n  'preview.title': 'Plan',\n  'preview.document': 'Plan · Markdown',\n  'preview.action': 'Open',\n  'preview.open': 'Open plan in sidebar',\n  'preview.full': 'View full plan',\n  'preview.openNamed': 'Open plan: {title}',\n  'preview.loading': 'Loading plan…',\n  'preview.failed': 'Could not load plan',\n  'preview.invalidAddress': 'Invalid plan address',\n  'preview.notFound': 'This plan was not found',\n  'preview.unavailable': 'Plan preview is unavailable',\n  'preview.expired': 'This temporary plan preview has expired. Reopen it from the pending review card.',\n  'chip.on.aria': 'Plan mode on, press to turn off',\n  'chip.on.title': 'Plan mode on — click to turn off (/plan off)',\n  'chip.exitFailed': 'Failed to exit plan mode',\n} satisfies Record<PlanKey, string>",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  'chip.label': 'Plan',\n  'preview.title': 'Plan',\n  'preview.document': 'Plan · Markdown',\n  'preview.action': 'Open',\n  'preview.open': 'Open plan in sidebar',\n  'preview.full': 'View full plan',\n  'preview.openNamed': 'Open plan: {title}',\n  'preview.loading': 'Loading plan…',\n  'preview.failed': 'Could not load plan',\n  'preview.invalidAddress': 'Invalid plan address',\n  'preview.notFound': 'This plan was not found',\n  'preview.unavailable': 'Plan preview is unavailable',\n  'preview.expired': 'This temporary plan preview has expired. Reopen it from the pending review card.',\n  'chip.on.aria': 'Plan mode on, press to turn off',\n  'chip.on.title': 'Plan mode on — click to turn off (/plan off)',\n  'chip.exitFailed': 'Failed to exit plan mode',\n} satisfies Record<PlanKey, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja = {\n  'chip.label': '計画',\n  'preview.title': '計画',\n  'preview.document': '計画 · Markdown',\n  'preview.action': '開く',\n  'preview.open': 'サイドバーで計画を開く',\n  'preview.full': '計画全体を表示',\n  'preview.openNamed': '計画を開く: {title}',\n  'preview.loading': '計画を読み込み中…',\n  'preview.failed': '計画を読み込めませんでした',\n  'preview.invalidAddress': '計画のアドレスが無効です',\n  'preview.notFound': 'この計画は見つかりませんでした',\n  'preview.unavailable': '計画のプレビューを利用できません',\n  'preview.expired': 'この一時的な計画プレビューは期限切れです。保留中のレビューカードから再度開いてください。',\n  'chip.on.aria': '計画モードはオンです。押すとオフになります',\n  'chip.on.title': '計画モードはオンです — クリックでオフ (/plan off)',\n  'chip.exitFailed': '計画モードを終了できませんでした',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{\n  'chip.label': '計画',\n  'preview.title': '計画',\n  'preview.document': '計画 · Markdown',\n  'preview.action': '開く',\n  'preview.open': 'サイドバーで計画を開く',\n  'preview.full': '計画全体を表示',\n  'preview.openNamed': '計画を開く: {title}',\n  'preview.loading': '計画を読み込み中…',\n  'preview.failed': '計画を読み込めませんでした',\n  'preview.invalidAddress': '計画のアドレスが無効です',\n  'preview.notFound': 'この計画は見つかりませんでした',\n  'preview.unavailable': '計画のプレビューを利用できません',\n  'preview.expired': 'この一時的な計画プレビューは期限切れです。保留中のレビューカードから再度開いてください。',\n  'chip.on.aria': '計画モードはオンです。押すとオフになります',\n  'chip.on.title': '計画モードはオンです — クリックでオフ (/plan off)',\n  'chip.exitFailed': '計画モードを終了できませんでした',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es = {\n  'chip.label': 'Planificar',\n  'preview.title': 'Planificar',\n  'preview.document': 'Plano · Markdown',\n  'preview.action': 'Abrir',\n  'preview.open': 'Plan abierto en la barra lateral',\n  'preview.full': 'Ver plano completo',\n  'preview.openNamed': 'Plan abierto: {title}',\n  'preview.loading': 'Cargando plan…',\n  'preview.failed': 'No se pudo cargar el plan',\n  'preview.invalidAddress': 'Dirección del plan no válida',\n  'preview.notFound': 'Este plan no fue encontrado.',\n  'preview.unavailable': 'La vista previa del plan no está disponible',\n  'preview.expired': 'Esta vista previa del plan temporal ha caducado. Vuelva a abrirlo desde la tarjeta de revisión pendiente.',\n  'chip.on.aria': 'Modo plan activado, presione para apagar',\n  'chip.on.title': 'Modo de planificación activado: haga clic para desactivar (/plan off)',\n  'chip.exitFailed': 'No se pudo salir del modo de plan',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{\n  'chip.label': 'Planificar',\n  'preview.title': 'Planificar',\n  'preview.document': 'Plano · Markdown',\n  'preview.action': 'Abrir',\n  'preview.open': 'Plan abierto en la barra lateral',\n  'preview.full': 'Ver plano completo',\n  'preview.openNamed': 'Plan abierto: {title}',\n  'preview.loading': 'Cargando plan…',\n  'preview.failed': 'No se pudo cargar el plan',\n  'preview.invalidAddress': 'Dirección del plan no válida',\n  'preview.notFound': 'Este plan no fue encontrado.',\n  'preview.unavailable': 'La vista previa del plan no está disponible',\n  'preview.expired': 'Esta vista previa del plan temporal ha caducado. Vuelva a abrirlo desde la tarjeta de revisión pendiente.',\n  'chip.on.aria': 'Modo plan activado, presione para apagar',\n  'chip.on.title': 'Modo de planificación activado: haga clic para desactivar (/plan off)',\n  'chip.exitFailed': 'No se pudo salir del modo de plan',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr = {\n  'chip.label': 'Planifier',\n  'preview.title': 'Planifier',\n  'preview.document': 'Plan · Markdown',\n  'preview.action': 'Ouvrir',\n  'preview.open': 'Plan ouvert dans la barre latérale',\n  'preview.full': 'Voir le forfait complet',\n  'preview.openNamed': 'Plan ouvert : {title}',\n  'preview.loading': 'Plan de chargement…',\n  'preview.failed': 'Impossible de charger le plan',\n  'preview.invalidAddress': 'Adresse du forfait invalide',\n  'preview.notFound': \"Ce plan n'a pas été trouvé\",\n  'preview.unavailable': \"L'aperçu du plan n'est pas disponible\",\n  'preview.expired': 'Cet aperçu du plan temporaire a expiré. Rouvrez-le à partir de la carte de révision en attente.',\n  'chip.on.aria': 'Mode Plan activé, appuyez pour désactiver',\n  'chip.on.title': 'Mode Plan activé — cliquez pour désactiver (/plan off)',\n  'chip.exitFailed': 'Échec de la sortie du mode Plan',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{\n  'chip.label': 'Planifier',\n  'preview.title': 'Planifier',\n  'preview.document': 'Plan · Markdown',\n  'preview.action': 'Ouvrir',\n  'preview.open': 'Plan ouvert dans la barre latérale',\n  'preview.full': 'Voir le forfait complet',\n  'preview.openNamed': 'Plan ouvert : {title}',\n  'preview.loading': 'Plan de chargement…',\n  'preview.failed': 'Impossible de charger le plan',\n  'preview.invalidAddress': 'Adresse du forfait invalide',\n  'preview.notFound': \"Ce plan n'a pas été trouvé\",\n  'preview.unavailable': \"L'aperçu du plan n'est pas disponible\",\n  'preview.expired': 'Cet aperçu du plan temporaire a expiré. Rouvrez-le à partir de la carte de révision en attente.',\n  'chip.on.aria': 'Mode Plan activé, appuyez pour désactiver',\n  'chip.on.title': 'Mode Plan activé — cliquez pour désactiver (/plan off)',\n  'chip.exitFailed': 'Échec de la sortie du mode Plan',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de = {\n  'chip.label': 'Planen',\n  'preview.title': 'Planen',\n  'preview.document': 'Plan · Markdown',\n  'preview.action': 'Öffnen',\n  'preview.open': 'Plan in der Seitenleiste öffnen',\n  'preview.full': 'Vollständigen Plan anzeigen',\n  'preview.openNamed': 'Offener Grundriss: {title}',\n  'preview.loading': 'Ladeplan…',\n  'preview.failed': 'Plan konnte nicht geladen werden',\n  'preview.invalidAddress': 'Ungültige Planadresse',\n  'preview.notFound': 'Dieser Plan wurde nicht gefunden',\n  'preview.unavailable': 'Die Planvorschau ist nicht verfügbar',\n  'preview.expired': 'Diese temporäre Planvorschau ist abgelaufen. Öffnen Sie es erneut über die ausstehende Überprüfungskarte.',\n  'chip.on.aria': 'Planmodus ein, zum Ausschalten drücken',\n  'chip.on.title': 'Planmodus ein – zum Ausschalten klicken (/plan off)',\n  'chip.exitFailed': 'Der Planmodus konnte nicht beendet werden',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{\n  'chip.label': 'Planen',\n  'preview.title': 'Planen',\n  'preview.document': 'Plan · Markdown',\n  'preview.action': 'Öffnen',\n  'preview.open': 'Plan in der Seitenleiste öffnen',\n  'preview.full': 'Vollständigen Plan anzeigen',\n  'preview.openNamed': 'Offener Grundriss: {title}',\n  'preview.loading': 'Ladeplan…',\n  'preview.failed': 'Plan konnte nicht geladen werden',\n  'preview.invalidAddress': 'Ungültige Planadresse',\n  'preview.notFound': 'Dieser Plan wurde nicht gefunden',\n  'preview.unavailable': 'Die Planvorschau ist nicht verfügbar',\n  'preview.expired': 'Diese temporäre Planvorschau ist abgelaufen. Öffnen Sie es erneut über die ausstehende Überprüfungskarte.',\n  'chip.on.aria': 'Planmodus ein, zum Ausschalten drücken',\n  'chip.on.title': 'Planmodus ein – zum Ausschalten klicken (/plan off)',\n  'chip.exitFailed': 'Der Planmodus konnte nicht beendet werden',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru = {\n  'chip.label': 'План',\n  'preview.title': 'План',\n  'preview.document': 'План · Markdown',\n  'preview.action': 'Открыть',\n  'preview.open': 'Открытая планировка в боковой панели',\n  'preview.full': 'Посмотреть полный план',\n  'preview.openNamed': 'Открытая планировка: {title}',\n  'preview.loading': 'План загрузки…',\n  'preview.failed': 'Не удалось загрузить план',\n  'preview.invalidAddress': 'Неверный адрес плана',\n  'preview.notFound': 'Этот план не найден',\n  'preview.unavailable': 'Предварительный просмотр плана недоступен.',\n  'preview.expired': 'Срок действия этой временной предварительной версии плана истек. Откройте его снова из карточки ожидающего рассмотрения.',\n  'chip.on.aria': 'Режим планирования включен. Нажмите, чтобы выключить.',\n  'chip.on.title': 'Режим планирования включен — нажмите, чтобы выключить (/plan off)',\n  'chip.exitFailed': 'Не удалось выйти из режима планирования.',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{\n  'chip.label': 'План',\n  'preview.title': 'План',\n  'preview.document': 'План · Markdown',\n  'preview.action': 'Открыть',\n  'preview.open': 'Открытая планировка в боковой панели',\n  'preview.full': 'Посмотреть полный план',\n  'preview.openNamed': 'Открытая планировка: {title}',\n  'preview.loading': 'План загрузки…',\n  'preview.failed': 'Не удалось загрузить план',\n  'preview.invalidAddress': 'Неверный адрес плана',\n  'preview.notFound': 'Этот план не найден',\n  'preview.unavailable': 'Предварительный просмотр плана недоступен.',\n  'preview.expired': 'Срок действия этой временной предварительной версии плана истек. Откройте его снова из карточки ожидающего рассмотрения.',\n  'chip.on.aria': 'Режим планирования включен. Нажмите, чтобы выключить.',\n  'chip.on.title': 'Режим планирования включен — нажмите, чтобы выключить (/plan off)',\n  'chip.exitFailed': 'Не удалось выйти из режима планирования.',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt = {\n  'chip.label': 'Plano',\n  'preview.title': 'Plano',\n  'preview.document': 'Plano · Markdown',\n  'preview.action': 'Abrir',\n  'preview.open': 'Abrir plano na barra lateral',\n  'preview.full': 'Ver plano completo',\n  'preview.openNamed': 'Plano aberto: {title}',\n  'preview.loading': 'Carregando plano…',\n  'preview.failed': 'Não foi possível carregar o plano',\n  'preview.invalidAddress': 'Endereço do plano inválido',\n  'preview.notFound': 'Este plano não foi encontrado',\n  'preview.unavailable': 'A visualização do plano não está disponível',\n  'preview.expired': 'Esta visualização temporária do plano expirou. Reabra-o no cartão de revisão pendente.',\n  'chip.on.aria': 'Modo de planejamento ativado, pressione para desligar',\n  'chip.on.title': 'Modo de planejamento ativado – clique para desligar (/plan off)',\n  'chip.exitFailed': 'Falha ao sair do modo de plano',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{\n  'chip.label': 'Plano',\n  'preview.title': 'Plano',\n  'preview.document': 'Plano · Markdown',\n  'preview.action': 'Abrir',\n  'preview.open': 'Abrir plano na barra lateral',\n  'preview.full': 'Ver plano completo',\n  'preview.openNamed': 'Plano aberto: {title}',\n  'preview.loading': 'Carregando plano…',\n  'preview.failed': 'Não foi possível carregar o plano',\n  'preview.invalidAddress': 'Endereço do plano inválido',\n  'preview.notFound': 'Este plano não foi encontrado',\n  'preview.unavailable': 'A visualização do plano não está disponível',\n  'preview.expired': 'Esta visualização temporária do plano expirou. Reabra-o no cartão de revisão pendente.',\n  'chip.on.aria': 'Modo de planejamento ativado, pressione para desligar',\n  'chip.on.title': 'Modo de planejamento ativado – clique para desligar (/plan off)',\n  'chip.exitFailed': 'Falha ao sair do modo de plano',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/plan-definition.ts",
+      "bytes": 1607,
+      "lines": 35,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-tool-executor-ptc/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatNode",
+                "local": "ChatNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConversationNodeDefinition",
+                "local": "ConversationNodeDefinition"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./plan.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "submittedPlan",
+                "local": "submittedPlan"
+              },
+              {
+                "imported": "SubmittedPlan",
+                "local": "SubmittedPlan"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-chat/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-chat/client' {\n  interface ChatNodeDataMap {\n    /** Complete plan submitted through exit_plan_mode, including rejected or dismissed reviews. */\n    'submitted-plan': SubmittedPlan\n  }\n}",
+          "moduleBody": "{\n  interface ChatNodeDataMap {\n    /** Complete plan submitted through exit_plan_mode, including rejected or dismissed reviews. */\n    'submitted-plan': SubmittedPlan\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const planDefinition: ConversationNodeDefinition<SubmittedPlan> = {\n  kind: 'submitted-plan',\n  target: 'chat',\n  match: (event) => {\n    const plan = submittedPlan(event)\n    return plan === undefined ? null : { id: plan.callId, role: event.type === 'tool/ptc-dispatch' ? 'update' : 'start' }\n  },\n  start: (_context, match) => submittedPlan(match.event) as SubmittedPlan,\n  update: context => context.state,\n  buildViewNode: (context) => {\n    const start = context.start ?? context.matches[0]\n    const data = context.state ?? (start === undefined ? undefined : submittedPlan(start.event))\n    if (data === undefined || start === undefined) return null\n    return {\n      key: context.key, kind: 'submitted-plan', id: context.id, target: 'chat',\n      anchorSeq: start.event.seq, location: start.location,\n      visibility: 'hidden', data,\n    } satisfies ChatNode<'submitted-plan'>\n  },\n}",
+          "variables": [
+            {
+              "name": "planDefinition",
+              "type": "ConversationNodeDefinition<SubmittedPlan>",
+              "initializer": "{\n  kind: 'submitted-plan',\n  target: 'chat',\n  match: (event) => {\n    const plan = submittedPlan(event)\n    return plan === undefined ? null : { id: plan.callId, role: event.type === 'tool/ptc-dispatch' ? 'update' : 'start' }\n  },\n  start: (_context, match) => submittedPlan(match.event) as SubmittedPlan,\n  update: context => context.state,\n  buildViewNode: (context) => {\n    const start = context.start ?? context.matches[0]\n    const data = context.state ?? (start === undefined ? undefined : submittedPlan(start.event))\n    if (data === undefined || start === undefined) return null\n    return {\n      key: context.key, kind: 'submitted-plan', id: context.id, target: 'chat',\n      anchorSeq: start.event.seq, location: start.location,\n      visibility: 'hidden', data,\n    } satisfies ChatNode<'submitted-plan'>\n  },\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/plan-resource.ts",
+      "bytes": 3435,
+      "lines": 78,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-resources/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ResourceProvider",
+                "local": "ResourceProvider"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteError",
+                "local": "RemoteError"
+              },
+              {
+                "imported": "remoteErrorOf",
+                "local": "remoteErrorOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./plan.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parsePlanAddress",
+                "local": "parsePlanAddress"
+              },
+              {
+                "imported": "submittedPlan",
+                "local": "submittedPlan"
+              },
+              {
+                "imported": "SubmittedPlan",
+                "local": "SubmittedPlan"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "planResourceProvider"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-typert-protocol'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-typert-protocol' {\n  interface RemoteErrorDetailsMap {\n    /** The resource URL does not identify a plan invocation. */\n    'plan/invalid-address': Record<string, never>\n    /** The Session has no readable plan for this invocation. */\n    'plan/not-found': Record<string, never>\n    /** The Session history read failed. */\n    'plan/read-failed': Record<string, never>\n  }\n}",
+          "moduleBody": "{\n  interface RemoteErrorDetailsMap {\n    /** The resource URL does not identify a plan invocation. */\n    'plan/invalid-address': Record<string, never>\n    /** The Session has no readable plan for this invocation. */\n    'plan/not-found': Record<string, never>\n    /** The Session history read failed. */\n    'plan/read-failed': Record<string, never>\n  }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface ResourceProtocolMap {\n    /** Immutable Markdown from a logged exit_plan_mode invocation. */\n    plan: SubmittedPlan\n  }\n}",
+          "moduleBody": "{\n  interface ResourceProtocolMap {\n    /** Immutable Markdown from a logged exit_plan_mode invocation. */\n    plan: SubmittedPlan\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "planResourceProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function planResourceProvider(remote: Pick<Context['remote']['session'], 'events' | 'page'>): ResourceProvider<'plan'> {\n  return {\n    protocol: 'plan',\n    async *open(address, { signal }): AsyncIterable<RemoteResult<SubmittedPlan>> {\n      const aborted = (): boolean => signal.aborted\n      if (aborted()) return\n      const target = parsePlanAddress(address)\n      if (target === undefined) {\n        yield { ok: false, error: new RemoteError('plan/invalid-address', 'Invalid plan resource address.', {}) }\n        return\n      }\n      const sessionAddress = target.session\n      try {\n        // One page fixes the cut the later pages page back from.\n        const first = await remote.events({ address: sessionAddress }, signal)\n        if (aborted()) return\n        if (!first.ok) { yield { ok: false, error: first.error }; return }\n        const throughSeq = first.value.cursor\n        let page = { records: first.value.records, hasMore: first.value.hasMore }\n        while (true) {\n          for (const entry of page.records) {\n            const plan = submittedPlan(entry.event)\n            if (plan?.callId === target.callId) {\n              yield { ok: true, value: plan }\n              return\n            }\n          }\n          const beforeSeq = page.records[0]?.event.seq\n          if (!page.hasMore || beforeSeq === undefined) break\n          const next = await remote.page({ address: sessionAddress, throughSeq, beforeSeq }, signal)\n          if (aborted()) return\n          if (!next.ok) { yield next; return }\n          page = next.value\n        }\n        yield { ok: false, error: new RemoteError('plan/not-found', 'The submitted plan was not found in this Session.', {}) }\n      } catch (error) {\n        if (!aborted()) yield {\n          ok: false,\n          error: remoteErrorOf(error) ?? new RemoteError('plan/read-failed', error instanceof Error ? error.message : String(error), {}),\n        }\n      }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "remote",
+              "type": "Pick<Context['remote']['session'], 'events' | 'page'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ResourceProvider<'plan'>",
+          "body": "{\n  return {\n    protocol: 'plan',\n    async *open(address, { signal }): AsyncIterable<RemoteResult<SubmittedPlan>> {\n      const aborted = (): boolean => signal.aborted\n      if (aborted()) return\n      const target = parsePlanAddress(address)\n      if (target === undefined) {\n        yield { ok: false, error: new RemoteError('plan/invalid-address', 'Invalid plan resource address.', {}) }\n        return\n      }\n      const sessionAddress = target.session\n      try {\n        // One page fixes the cut the later pages page back from.\n        const first = await remote.events({ address: sessionAddress }, signal)\n        if (aborted()) return\n        if (!first.ok) { yield { ok: false, error: first.error }; return }\n        const throughSeq = first.value.cursor\n        let page = { records: first.value.records, hasMore: first.value.hasMore }\n        while (true) {\n          for (const entry of page.records) {\n            const plan = submittedPlan(entry.event)\n            if (plan?.callId === target.callId) {\n              yield { ok: true, value: plan }\n              return\n            }\n          }\n          const beforeSeq = page.records[0]?.event.seq\n          if (!page.hasMore || beforeSeq === undefined) break\n          const next = await remote.page({ address: sessionAddress, throughSeq, beforeSeq }, signal)\n          if (aborted()) return\n          if (!next.ok) { yield next; return }\n          page = next.value\n        }\n        yield { ok: false, error: new RemoteError('plan/not-found', 'The submitted plan was not found in this Session.', {}) }\n      } catch (error) {\n        if (!aborted()) yield {\n          ok: false,\n          error: remoteErrorOf(error) ?? new RemoteError('plan/read-failed', error instanceof Error ? error.message : String(error), {}),\n        }\n      }\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/plan.ts",
+      "bytes": 3919,
+      "lines": 88,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-tool-executor-ptc/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolCallId",
+                "local": "ToolCallId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionAddress",
+                "local": "SessionAddress"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PlanDocument",
+        "SubmittedPlan",
+        "PlanAddress",
+        "submittedPlan",
+        "planAddress",
+        "parsePlanAddress"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanDocument",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PlanDocument {\n  readonly markdown: string\n  readonly title: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "markdown",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SubmittedPlan",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SubmittedPlan extends PlanDocument {\n  readonly callId: ToolCallId\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends PlanDocument"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "callId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ToolCallId",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PlanAddress {\n  readonly session: SessionAddress\n  readonly callId: ToolCallId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionAddress",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "callId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ToolCallId",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "record",
+          "exported": false,
+          "modifiers": [],
+          "text": "function record(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is Record<string, unknown>",
+          "body": "{\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "submittedPlan",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function submittedPlan(event: { readonly type: string; readonly data: unknown }): SubmittedPlan | undefined {\n  if (event.type !== 'tool/call' && event.type !== 'tool/ptc-dispatch-start' && event.type !== 'tool/ptc-dispatch') return undefined\n  const data = event.data\n  if (!record(data) || data.name !== 'exit_plan_mode') return undefined\n  const callId = event.type === 'tool/call' ? data.callId : data.subCallId\n  if (typeof callId !== 'string' || callId === '') return undefined\n  let args: unknown = data.arguments\n  if (event.type === 'tool/call') {\n    if (typeof args !== 'string') return undefined\n    try { args = JSON.parse(args) as unknown }\n    catch (_error) { return undefined /* Malformed model JSON remains in the generic tool row. */ }\n  }\n  if (!record(args) || typeof args.plan !== 'string') return undefined\n  const markdown = args.plan\n  const title = /^#\\s+(\\S[^\\r\\n]*)/.exec(markdown.trim())?.[1]\n  return title === undefined ? undefined : { callId: callId as ToolCallId, markdown, title }\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "{ readonly type: string; readonly data: unknown }",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SubmittedPlan | undefined",
+          "body": "{\n  if (event.type !== 'tool/call' && event.type !== 'tool/ptc-dispatch-start' && event.type !== 'tool/ptc-dispatch') return undefined\n  const data = event.data\n  if (!record(data) || data.name !== 'exit_plan_mode') return undefined\n  const callId = event.type === 'tool/call' ? data.callId : data.subCallId\n  if (typeof callId !== 'string' || callId === '') return undefined\n  let args: unknown = data.arguments\n  if (event.type === 'tool/call') {\n    if (typeof args !== 'string') return undefined\n    try { args = JSON.parse(args) as unknown }\n    catch (_error) { return undefined /* Malformed model JSON remains in the generic tool row. */ }\n  }\n  if (!record(args) || typeof args.plan !== 'string') return undefined\n  const markdown = args.plan\n  const title = /^#\\s+(\\S[^\\r\\n]*)/.exec(markdown.trim())?.[1]\n  return title === undefined ? undefined : { callId: callId as ToolCallId, markdown, title }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "planAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function planAddress(target: PlanAddress): string {\n  const { session, callId } = target\n  const parts = session.kind === 'session'\n    ? [session.sessionId, callId]\n    : ['subagent', session.parentSessionId, session.childSessionId, session.mode, callId]\n  return `dsh-resource://plan/${parts.map(encodeURIComponent).join('/')}`\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "PlanAddress",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const { session, callId } = target\n  const parts = session.kind === 'session'\n    ? [session.sessionId, callId]\n    : ['subagent', session.parentSessionId, session.childSessionId, session.mode, callId]\n  return `dsh-resource://plan/${parts.map(encodeURIComponent).join('/')}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parsePlanAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parsePlanAddress(address: string): PlanAddress | undefined {\n  const match = /^dsh-resource:\\/\\/plan\\/([^?#]+)$/.exec(address)\n  if (match === null) return undefined\n  try {\n    const parts = (match[1] as string).split('/').map(decodeURIComponent)\n    if (parts.some(part => part === '')) return undefined\n    if (parts.length === 2) return {\n      session: { kind: 'session', sessionId: parts[0] as SessionId }, callId: parts[1] as ToolCallId,\n    }\n    if (parts.length === 5 && parts[0] === 'subagent' && (parts[3] === 'one-shot' || parts[3] === 'continuable' || parts[3] === 'unknown')) return {\n      session: { kind: 'subagent', parentSessionId: parts[1] as SessionId, childSessionId: parts[2] as SessionId, mode: parts[3] },\n      callId: parts[4] as ToolCallId,\n    }\n    return undefined\n  } catch (_error) {\n    // Invalid saved percent encoding cannot identify a Session or invocation.\n    return undefined\n  }\n}",
+          "params": [
+            {
+              "name": "address",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PlanAddress | undefined",
+          "body": "{\n  const match = /^dsh-resource:\\/\\/plan\\/([^?#]+)$/.exec(address)\n  if (match === null) return undefined\n  try {\n    const parts = (match[1] as string).split('/').map(decodeURIComponent)\n    if (parts.some(part => part === '')) return undefined\n    if (parts.length === 2) return {\n      session: { kind: 'session', sessionId: parts[0] as SessionId }, callId: parts[1] as ToolCallId,\n    }\n    if (parts.length === 5 && parts[0] === 'subagent' && (parts[3] === 'one-shot' || parts[3] === 'continuable' || parts[3] === 'unknown')) return {\n      session: { kind: 'subagent', parentSessionId: parts[1] as SessionId, childSessionId: parts[2] as SessionId, mode: parts[3] },\n      callId: parts[4] as ToolCallId,\n    }\n    return undefined\n  } catch (_error) {\n    // Invalid saved percent encoding cannot identify a Session or invocation.\n    return undefined\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/review-preview.ts",
+      "bytes": 1269,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./plan.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlanDocument",
+                "local": "PlanDocument"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "reviewPreviewAddress",
+        "isReviewPreviewAddress"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-sidebar-right/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-sidebar-right/client' {\n  interface SidebarRightResourceParamsMap {\n    /** Review text without a logged invocation; never persisted in sidebar layout. */\n    'plan-review': { planReview: PlanDocument }\n  }\n}",
+          "moduleBody": "{\n  interface SidebarRightResourceParamsMap {\n    /** Review text without a logged invocation; never persisted in sidebar layout. */\n    'plan-review': { planReview: PlanDocument }\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "reviewPreviewAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function reviewPreviewAddress(sessionId: SessionId, requestKey: string): string {\n  return `dsh-resource://plan-review/${encodeURIComponent(sessionId)}/${encodeURIComponent(requestKey)}`\n}",
+          "params": [
+            {
+              "name": "sessionId",
+              "type": "SessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "requestKey",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `dsh-resource://plan-review/${encodeURIComponent(sessionId)}/${encodeURIComponent(requestKey)}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isReviewPreviewAddress",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isReviewPreviewAddress(address: string): boolean {\n  return /^dsh-resource:\\/\\/plan-review\\/[^/?#]+\\/[^/?#]+$/.test(address)\n}",
+          "params": [
+            {
+              "name": "address",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return /^dsh-resource:\\/\\/plan-review\\/[^/?#]+\\/[^/?#]+$/.test(address)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/client/review-store.ts",
+      "bytes": 765,
+      "lines": 24,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineStore",
+                "local": "defineStore"
+              },
+              {
+                "imported": "EngineStoreHandle",
+                "local": "EngineStoreHandle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "createPlanReviewStore"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PlanReviewState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface PlanReviewState {\n  opened: Partial<Record<string, true>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "opened",
+              "modifiers": [],
+              "type": "Partial<Record<string, true>>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PlanReviewActions",
+          "exported": false,
+          "modifiers": [],
+          "text": "type PlanReviewActions = {\n  markOpened: (draft: PlanReviewState, reviewKey: string) => void\n}",
+          "aliasType": "{\n  markOpened: (draft: PlanReviewState, reviewKey: string) => void\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createPlanReviewStore",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createPlanReviewStore(): EngineStoreHandle<PlanReviewState, PlanReviewActions> {\n  return defineStore({\n    init: (): PlanReviewState => ({ opened: {} }),\n    actions: {\n      markOpened: (draft, reviewKey) => { draft.opened[reviewKey] = true },\n    },\n  })\n}",
+          "params": [],
+          "returnType": "EngineStoreHandle<PlanReviewState, PlanReviewActions>",
+          "body": "{\n  return defineStore({\n    init: (): PlanReviewState => ({ opened: {} }),\n    actions: {\n      markOpened: (draft, reviewKey) => { draft.opened[reviewKey] = true },\n    },\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/css-modules.d.ts",
+      "bytes": 99,
+      "lines": 5,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/src/index.ts",
+      "bytes": 541,
+      "lines": 12,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-plan/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

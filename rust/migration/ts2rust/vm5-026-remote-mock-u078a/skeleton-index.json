@@ -1,0 +1,71 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/remote-mock/src/index.ts",
+      "lines": 18,
+      "bytes": 1030
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/log.ts",
+      "lines": 132,
+      "bytes": 4453
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/remote-mock.ts",
+      "lines": 414,
+      "bytes": 17618
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/remote-proxy.ts",
+      "lines": 30,
+      "bytes": 1535
+    },
+    {
+      "path": "packages/test-support/remote-mock/src/streams.ts",
+      "lines": 340,
+      "bytes": 12298
+    },
+    {
+      "path": "packages/test-support/remote-mock/tsdown.config.ts",
+      "lines": 7,
+      "bytes": 144
+    }
+  ],
+  "interfaces": [
+    "LoggedCall",
+    "LoggedStream",
+    "LoggedMiss",
+    "MockLog",
+    "CallRecord",
+    "StreamRecord",
+    "RemoteTable",
+    "RemoteMockOptions",
+    "OpenStreams",
+    "OpenWaiter",
+    "StreamHandle"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "UnaryRuleFn",
+    "StreamFilter",
+    "MockedRemote",
+    "StreamItem",
+    "StreamScript",
+    "Settled"
+  ],
+  "functions": [
+    "ok",
+    "isRuleFn",
+    "answerOf",
+    "argsOf",
+    "settleOrAbort",
+    "createRemoteProxy",
+    "streamHandle",
+    "streamMethod",
+    "frames",
+    "openStream",
+    "toError"
+  ],
+  "jsxRoots": 0
+}

@@ -24,61 +24,12 @@ struct Copy {
 }
 
 fn copy(locale: Locale) -> Copy {
-    let (title, failure, close, retry) = match locale {
-        Locale::Zh => (
-            "无法打开文件",
-            "无法打开“{path}”，请重试或关闭此提示",
-            "关闭",
-            "重试",
-        ),
-        Locale::En => (
-            "Couldn’t open file",
-            "Couldn’t open “{path}”. Try again or close this message.",
-            "Close",
-            "Retry",
-        ),
-        Locale::Ja => (
-            "ファイルを開けませんでした",
-            "「{path}」を開けませんでした。再試行するか、このメッセージを閉じてください。",
-            "閉じる",
-            "再試行",
-        ),
-        Locale::Es => (
-            "No se pudo abrir el archivo",
-            "No se pudo abrir \"{path}\". Inténtalo de nuevo o cierra este mensaje.",
-            "Cerrar",
-            "Reintentar",
-        ),
-        Locale::Fr => (
-            "Impossible d'ouvrir le fichier",
-            "Impossible d'ouvrir \"{path}\". Réessayez ou fermez ce message.",
-            "Fermer",
-            "Réessayer",
-        ),
-        Locale::De => (
-            "Datei konnte nicht geöffnet werden",
-            "„{path}“ konnte nicht geöffnet werden. Versuchen Sie es erneut oder schließen Sie diese Nachricht.",
-            "Schließen",
-            "Erneut versuchen",
-        ),
-        Locale::Ru => (
-            "Не удалось открыть файл",
-            "Не удалось открыть «{path}». Попробуйте еще раз или закройте это сообщение.",
-            "Закрыть",
-            "Повторить",
-        ),
-        Locale::Pt => (
-            "Não foi possível abrir o arquivo",
-            "Não foi possível abrir “{path}”. Tente novamente ou feche esta mensagem.",
-            "Fechar",
-            "Tentar novamente",
-        ),
-    };
+    // The fileOpen copy lives in the shared reference dictionaries.
     Copy {
-        title,
-        failure,
-        close,
-        retry,
+        title: super::dict::lookup(locale, super::dict::Key::FileOpenTitle),
+        failure: super::dict::lookup(locale, super::dict::Key::FileOpenFailed),
+        close: super::dict::lookup(locale, super::dict::Key::FileOpenClose),
+        retry: super::dict::lookup(locale, super::dict::Key::FileOpenRetry),
     }
 }
 

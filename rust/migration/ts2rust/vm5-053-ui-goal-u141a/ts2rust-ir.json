@@ -1,0 +1,2138 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:50.166Z",
+  "fileCount": 12,
+  "files": [
+    {
+      "path": "packages/client/ui-goal/src/client/GoalBar.tsx",
+      "bytes": 8733,
+      "lines": 206,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalActivation",
+                "local": "GoalActivation"
+              },
+              {
+                "imported": "GoalSnapshot",
+                "local": "GoalSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconCheckOutlineRegular",
+                "local": "IconCheckOutlineRegular"
+              },
+              {
+                "imported": "IconCloseOutlineRegular",
+                "local": "IconCloseOutlineRegular"
+              },
+              {
+                "imported": "IconEditOutlineRegular",
+                "local": "IconEditOutlineRegular"
+              },
+              {
+                "imported": "IconGoalOutlineRegular",
+                "local": "IconGoalOutlineRegular"
+              },
+              {
+                "imported": "IconPauseOutlineRegular",
+                "local": "IconPauseOutlineRegular"
+              },
+              {
+                "imported": "IconPlayOutlineRegular",
+                "local": "IconPlayOutlineRegular"
+              },
+              {
+                "imported": "IconTrashOutlineRegular",
+                "local": "IconTrashOutlineRegular"
+              },
+              {
+                "imported": "InlineEditor",
+                "local": "InlineEditor"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "TranslateNS",
+                "local": "TranslateNS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalActionResult",
+                "local": "GoalActionResult"
+              },
+              {
+                "imported": "GoalBarActions",
+                "local": "GoalBarActions"
+              },
+              {
+                "imported": "GoalBarInjected",
+                "local": "GoalBarInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalKey",
+                "local": "GoalKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./GoalBar.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "GoalBarProps",
+        "GoalBar",
+        "GoalDockProps",
+        "GoalDock"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalBarProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalBarProps extends GoalBarActions {\n  /** Current goal snapshot; undefined = capability absent or loading, null = no goal set. */\n  goal: GoalSnapshot | null | undefined\n  /** Process-local continuation activation; absent while the live read is pending. */\n  activation?: GoalActivation\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends GoalBarActions"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "goal",
+              "modifiers": [],
+              "type": "GoalSnapshot | null | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "activation",
+              "modifiers": [],
+              "type": "GoalActivation",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PHASE_LABELS = {\n  active: 'phase.active',\n  paused: 'phase.paused',\n  blocked: 'phase.blocked',\n} as const satisfies Record<string, GoalKey>",
+          "variables": [
+            {
+              "name": "PHASE_LABELS",
+              "type": null,
+              "initializer": "{\n  active: 'phase.active',\n  paused: 'phase.paused',\n  blocked: 'phase.blocked',\n} as const satisfies Record<string, GoalKey>"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "activeLabel",
+          "exported": false,
+          "modifiers": [],
+          "text": "function activeLabel(activation: GoalActivation | undefined, t: TranslateNS<'goal'>): string {\n  if (activation === 'disarmed') return t('phase.active.disarmed')\n  return t(PHASE_LABELS.active)\n}",
+          "params": [
+            {
+              "name": "activation",
+              "type": "GoalActivation | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "TranslateNS<'goal'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (activation === 'disarmed') return t('phase.active.disarmed')\n  return t(PHASE_LABELS.active)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "GoalBar",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function GoalBar({ goal, activation, onEdit, onPause, onResume, onClear, t }: GoalBarProps & PropsLocale<'goal'>) {\n  const [editing, setEditing] = useState(false)\n  const [draft, setDraft] = useState('')\n  const [pending, setPending] = useState(false)\n  const [actionError, setActionError] = useState<string | null>(null)\n  const [clearedGoalId, setClearedGoalId] = useState<GoalSnapshot['id'] | null>(null)\n  const pendingRef = useRef(false)\n\n  // A new goal identity (cleared/completed/replaced externally) invalidates the local edit\n  // state: without the reset a surviving draft's Enter would write over the NEW goal.\n  const goalId = goal?.id\n  useEffect(() => {\n    setEditing(false)\n    setActionError(null)\n    setClearedGoalId(null)\n  }, [goalId])\n\n  // React state disables the controls on the next render; the ref closes the\n  // same-render window so rapid clicks cannot submit the same CAS twice.\n  const runAction = useCallback(async (action: () => Promise<GoalActionResult>): Promise<GoalActionResult | undefined> => {\n    if (pendingRef.current) return undefined\n    pendingRef.current = true\n    setPending(true)\n    setActionError(null)\n    const result = await action()\n    pendingRef.current = false\n    setPending(false)\n    if (!result.ok) setActionError(`${result.error.message} (${result.error.code})`)\n    return result\n  }, [])\n\n  const handleEdit = useCallback(async () => {\n    const trimmed = draft.trim()\n    if (trimmed === '') return\n    const result = await runAction(() => onEdit(trimmed))\n    if (result?.ok) setEditing(false)\n  }, [draft, onEdit, runAction])\n\n  const handleClear = useCallback(async (clearedId: GoalSnapshot['id']) => {\n    const result = await runAction(onClear)\n    if (result?.ok) setClearedGoalId(clearedId)\n  }, [onClear, runAction])\n\n  // Loading, absent, and complete goals have no strip at all.\n  if (goal === undefined || goal === null || goal.phase === 'complete' || goal.id === clearedGoalId) return null\n\n  if (editing) {\n    return (\n      <div className={css.dock} data-goal-bar>\n        <div className={`${css.bar} ${css.editBar}`}>\n          <InlineEditor\n            value={draft}\n            label={t('objective.aria')}\n            onChange={setDraft}\n            onSave={() => { void handleEdit() }}\n            onCancel={() => { setEditing(false) }}\n          />\n          {actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>}\n          <div className={css.actions}>\n            <Tooltip portal label={t('action.save')} side=\"bottom\" delayMs={500}>\n              <button\n                type=\"button\"\n                className={css.iconBtn}\n                onClick={() => { void handleEdit() }}\n                disabled={pending || draft.trim() === ''}\n                aria-label={t('action.save')}\n              >\n                <IconCheckOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n            <Tooltip portal label={t('action.cancel')} side=\"bottom\" delayMs={500}>\n              <button\n                type=\"button\"\n                className={css.iconBtn}\n                onClick={() => { setEditing(false) }}\n                disabled={pending}\n                aria-label={t('action.cancel')}\n              >\n                <IconCloseOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n          </div>\n        </div>\n      </div>\n    )\n  }\n\n  const title = goal.phase === 'blocked' ? goal.blockedReason?.message : undefined\n  const label = goal.phase === 'active' ? activeLabel(activation, t) : t(PHASE_LABELS[goal.phase])\n  const resume = goal.phase !== 'active' || activation === 'disarmed'\n  const toggleLabel = t(resume ? 'action.resume' : 'action.pause')\n  return (\n    <div className={css.dock} data-goal-bar>\n      <div className={css.bar} title={title}>\n        <span className={css.goalGlyph}><IconGoalOutlineRegular size={14} /></span>\n        <span className={css.label}>{label}</span>\n        <span className={css.objective}>{goal.objective}</span>\n        {actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>}\n        <div className={css.actions}>\n          <Tooltip portal label={t('action.edit')} side=\"bottom\" delayMs={500}>\n            <button\n              type=\"button\"\n              className={css.iconBtn}\n              disabled={pending}\n              onClick={() => { setDraft(goal.objective); setEditing(true) }}\n              aria-label={t('action.edit')}\n            >\n              <IconEditOutlineRegular size={14} />\n            </button>\n          </Tooltip>\n          <Tooltip portal label={t('action.clear')} side=\"bottom\" delayMs={500}>\n            <button type=\"button\" className={css.iconBtn} disabled={pending} onClick={() => { void handleClear(goal.id) }} aria-label={t('action.clear')}>\n              <IconTrashOutlineRegular size={14} />\n            </button>\n          </Tooltip>\n          {/* Until activation arrives, an active goal keeps a disabled pause so edit and clear stay in place. */}\n          <Tooltip portal label={toggleLabel} side=\"bottom\" delayMs={500}>\n            <button\n              type=\"button\"\n              className={css.iconBtn}\n              disabled={pending || (!resume && activation === undefined)}\n              onClick={() => { void runAction(resume ? onResume : onPause) }}\n              aria-label={toggleLabel}\n            >\n              {resume ? <IconPlayOutlineRegular size={14} /> : <IconPauseOutlineRegular size={14} />}\n            </button>\n          </Tooltip>\n        </div>\n      </div>\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{ goal, activation, onEdit, onPause, onResume, onClear, t }",
+              "type": "GoalBarProps & PropsLocale<'goal'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const [editing, setEditing] = useState(false)\n  const [draft, setDraft] = useState('')\n  const [pending, setPending] = useState(false)\n  const [actionError, setActionError] = useState<string | null>(null)\n  const [clearedGoalId, setClearedGoalId] = useState<GoalSnapshot['id'] | null>(null)\n  const pendingRef = useRef(false)\n\n  // A new goal identity (cleared/completed/replaced externally) invalidates the local edit\n  // state: without the reset a surviving draft's Enter would write over the NEW goal.\n  const goalId = goal?.id\n  useEffect(() => {\n    setEditing(false)\n    setActionError(null)\n    setClearedGoalId(null)\n  }, [goalId])\n\n  // React state disables the controls on the next render; the ref closes the\n  // same-render window so rapid clicks cannot submit the same CAS twice.\n  const runAction = useCallback(async (action: () => Promise<GoalActionResult>): Promise<GoalActionResult | undefined> => {\n    if (pendingRef.current) return undefined\n    pendingRef.current = true\n    setPending(true)\n    setActionError(null)\n    const result = await action()\n    pendingRef.current = false\n    setPending(false)\n    if (!result.ok) setActionError(`${result.error.message} (${result.error.code})`)\n    return result\n  }, [])\n\n  const handleEdit = useCallback(async () => {\n    const trimmed = draft.trim()\n    if (trimmed === '') return\n    const result = await runAction(() => onEdit(trimmed))\n    if (result?.ok) setEditing(false)\n  }, [draft, onEdit, runAction])\n\n  const handleClear = useCallback(async (clearedId: GoalSnapshot['id']) => {\n    const result = await runAction(onClear)\n    if (result?.ok) setClearedGoalId(clearedId)\n  }, [onClear, runAction])\n\n  // Loading, absent, and complete goals have no strip at all.\n  if (goal === undefined || goal === null || goal.phase === 'complete' || goal.id === clearedGoalId) return null\n\n  if (editing) {\n    return (\n      <div className={css.dock} data-goal-bar>\n        <div className={`${css.bar} ${css.editBar}`}>\n          <InlineEditor\n            value={draft}\n            label={t('objective.aria')}\n            onChange={setDraft}\n            onSave={() => { void handleEdit() }}\n            onCancel={() => { setEditing(false) }}\n          />\n          {actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>}\n          <div className={css.actions}>\n            <Tooltip portal label={t('action.save')} side=\"bottom\" delayMs={500}>\n              <button\n                type=\"button\"\n                className={css.iconBtn}\n                onClick={() => { void handleEdit() }}\n                disabled={pending || draft.trim() === ''}\n                aria-label={t('action.save')}\n              >\n                <IconCheckOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n            <Tooltip portal label={t('action.cancel')} side=\"bottom\" delayMs={500}>\n              <button\n                type=\"button\"\n                className={css.iconBtn}\n                onClick={() => { setEditing(false) }}\n                disabled={pending}\n                aria-label={t('action.cancel')}\n              >\n                <IconCloseOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n          </div>\n        </div>\n      </div>\n    )\n  }\n\n  const title = goal.phase === 'blocked' ? goal.blockedReason?.message : undefined\n  const label = goal.phase === 'active' ? activeLabel(activation, t) : t(PHASE_LABELS[goal.phase])\n  const resume = goal.phase !== 'active' || activation === 'disarmed'\n  const toggleLabel = t(resume ? 'action.resume' : 'action.pause')\n  return (\n    <div className={css.dock} data-goal-bar>\n      <div className={css.bar} title={title}>\n        <span className={css.goalGlyph}><IconGoalOutlineRegular size={14} /></span>\n        <span className={css.label}>{label}</span>\n        <span className={css.objective}>{goal.objective}</span>\n        {actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>}\n        <div className={css.actions}>\n          <Tooltip portal label={t('action.edit')} side=\"bottom\" delayMs={500}>\n            <button\n              type=\"button\"\n              className={css.iconBtn}\n              disabled={pending}\n              onClick={() => { setDraft(goal.objective); setEditing(true) }}\n              aria-label={t('action.edit')}\n            >\n              <IconEditOutlineRegular size={14} />\n            </button>\n          </Tooltip>\n          <Tooltip portal label={t('action.clear')} side=\"bottom\" delayMs={500}>\n            <button type=\"button\" className={css.iconBtn} disabled={pending} onClick={() => { void handleClear(goal.id) }} aria-label={t('action.clear')}>\n              <IconTrashOutlineRegular size={14} />\n            </button>\n          </Tooltip>\n          {/* Until activation arrives, an active goal keeps a disabled pause so edit and clear stay in place. */}\n          <Tooltip portal label={toggleLabel} side=\"bottom\" delayMs={500}>\n            <button\n              type=\"button\"\n              className={css.iconBtn}\n              disabled={pending || (!resume && activation === undefined)}\n              onClick={() => { void runAction(resume ? onResume : onPause) }}\n              aria-label={toggleLabel}\n            >\n              {resume ? <IconPlayOutlineRegular size={14} /> : <IconPauseOutlineRegular size={14} />}\n            </button>\n          </Tooltip>\n        </div>\n      </div>\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalDockProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GoalDockProps =\n  import('@deepseek-ai/dsh-client-ui-slots').PropsRuntime<'conversation.input.dock'>\n  & InjectFace<GoalBarInjected>\n  & PropsLocale<'goal'>",
+          "aliasType": "import('@deepseek-ai/dsh-client-ui-slots').PropsRuntime<'conversation.input.dock'>\n  & InjectFace<GoalBarInjected>\n  & PropsLocale<'goal'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "GoalDock",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function GoalDock({\n  useProjection, useGoalActivation, onEdit, onPause, onResume, onClear, t,\n}: GoalDockProps) {\n  const projection = useProjection('goal')\n  const goal = projection === undefined || projection === null ? projection : projection.goal\n  const goalId = goal?.id\n  const revision = goal?.revision\n  const activation = useGoalActivation(next => (\n    next.id === goalId && next.revision === revision ? next.activation : undefined\n  ))\n\n  return (\n    <GoalBar\n      goal={goal}\n      {...activation === undefined ? {} : { activation }}\n      onEdit={onEdit}\n      onPause={onPause}\n      onResume={onResume}\n      onClear={onClear}\n      t={t}\n    />\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  useProjection, useGoalActivation, onEdit, onPause, onResume, onClear, t,\n}",
+              "type": "GoalDockProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const projection = useProjection('goal')\n  const goal = projection === undefined || projection === null ? projection : projection.goal\n  const goalId = goal?.id\n  const revision = goal?.revision\n  const activation = useGoalActivation(next => (\n    next.id === goalId && next.revision === revision ? next.activation : undefined\n  ))\n\n  return (\n    <GoalBar\n      goal={goal}\n      {...activation === undefined ? {} : { activation }}\n      onEdit={onEdit}\n      onPause={onPause}\n      onResume={onResume}\n      onClear={onClear}\n      t={t}\n    />\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.dock}",
+            "data-goal-bar": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{`${css.bar} ${css.editBar}`}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "InlineEditor",
+                  "props": {
+                    "value": "{draft}",
+                    "label": "{t('objective.aria')}",
+                    "onChange": "{setDraft}",
+                    "onSave": "{() => { void handleEdit() }}",
+                    "onCancel": "{() => { setEditing(false) }}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>"
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.actions}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "portal": "true",
+                        "label": "{t('action.save')}",
+                        "side": "\"bottom\"",
+                        "delayMs": "{500}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.iconBtn}",
+                            "onClick": "{() => { void handleEdit() }}",
+                            "disabled": "{pending || draft.trim() === ''}",
+                            "aria-label": "{t('action.save')}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconCheckOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "portal": "true",
+                        "label": "{t('action.cancel')}",
+                        "side": "\"bottom\"",
+                        "delayMs": "{500}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.iconBtn}",
+                            "onClick": "{() => { setEditing(false) }}",
+                            "disabled": "{pending}",
+                            "aria-label": "{t('action.cancel')}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconCloseOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.dock}",
+            "data-goal-bar": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.bar}",
+                "title": "{title}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.goalGlyph}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconGoalOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.label}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "label"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.objective}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "goal.objective"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "actionError !== null && <span className={css.error} role=\"alert\">{actionError}</span>"
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.actions}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "portal": "true",
+                        "label": "{t('action.edit')}",
+                        "side": "\"bottom\"",
+                        "delayMs": "{500}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.iconBtn}",
+                            "disabled": "{pending}",
+                            "onClick": "{() => { setDraft(goal.objective); setEditing(true) }}",
+                            "aria-label": "{t('action.edit')}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconEditOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "portal": "true",
+                        "label": "{t('action.clear')}",
+                        "side": "\"bottom\"",
+                        "delayMs": "{500}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.iconBtn}",
+                            "disabled": "{pending}",
+                            "onClick": "{() => { void handleClear(goal.id) }}",
+                            "aria-label": "{t('action.clear')}"
+                          },
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "IconTrashOutlineRegular",
+                              "props": {
+                                "size": "{14}"
+                              },
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "text": ""
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Tooltip",
+                      "props": {
+                        "portal": "true",
+                        "label": "{toggleLabel}",
+                        "side": "\"bottom\"",
+                        "delayMs": "{500}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "button",
+                          "props": {
+                            "type": "\"button\"",
+                            "className": "{css.iconBtn}",
+                            "disabled": "{pending || (!resume && activation === undefined)}",
+                            "onClick": "{() => { void runAction(resume ? onResume : onPause) }}",
+                            "aria-label": "{toggleLabel}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "resume ? <IconPlayOutlineRegular size={14} /> : <IconPauseOutlineRegular size={14} />"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "GoalBar",
+          "props": {
+            "goal": "{goal}",
+            "...activation === undefined ? {} : { activation }": "spread",
+            "onEdit": "{onEdit}",
+            "onPause": "{onPause}",
+            "onResume": "{onResume}",
+            "onClear": "{onClear}",
+            "t": "{t}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/GoalCommandInputView.tsx",
+      "bytes": 1429,
+      "lines": 42,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRenderFactories",
+                "local": "PropsRenderFactories"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./goal-command-input.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GOAL_COMMAND",
+                "local": "GOAL_COMMAND"
+              },
+              {
+                "imported": "GoalCommandInputData",
+                "local": "GoalCommandInputData"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GoalCommandInputView.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GOAL_COMMANDS = [{ start: 0, end: GOAL_COMMAND.length + 1, name: GOAL_COMMAND }] as const",
+          "variables": [
+            {
+              "name": "GOAL_COMMANDS",
+              "type": null,
+              "initializer": "[{ start: 0, end: GOAL_COMMAND.length + 1, name: GOAL_COMMAND }] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalCommandInputViewProps",
+          "exported": false,
+          "modifiers": [],
+          "text": "type GoalCommandInputViewProps =\n  PropsRuntime<'conversation.chat.node', 'command-input'>\n  & PropsLocale<'goal'>\n  & PropsRenderFactories",
+          "aliasType": "PropsRuntime<'conversation.chat.node', 'command-input'>\n  & PropsLocale<'goal'>\n  & PropsRenderFactories"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const GoalCommandInputView = memo(function GoalCommandInputView({\n  node, t, renderFactorySlot,\n}: GoalCommandInputViewProps) {\n  const data: GoalCommandInputData = node.data\n  return (\n    <div\n      className={css.row}\n      data-command-input=\"\"\n      role=\"group\"\n      aria-label={t('commandInput.aria')}\n    >\n      <div className={css.stack}>\n        <div className={css.bubble}>\n          {renderFactorySlot('conversation.user.text', {\n            text: data.text,\n            facts: { commands: GOAL_COMMANDS },\n            interactive: false,\n          })}\n        </div>\n      </div>\n    </div>\n  )\n})",
+          "variables": [
+            {
+              "name": "GoalCommandInputView",
+              "type": null,
+              "initializer": "memo(function GoalCommandInputView({\n  node, t, renderFactorySlot,\n}: GoalCommandInputViewProps) {\n  const data: GoalCommandInputData = node.data\n  return (\n    <div\n      className={css.row}\n      data-command-input=\"\"\n      role=\"group\"\n      aria-label={t('commandInput.aria')}\n    >\n      <div className={css.stack}>\n        <div className={css.bubble}>\n          {renderFactorySlot('conversation.user.text', {\n            text: data.text,\n            facts: { commands: GOAL_COMMANDS },\n            interactive: false,\n          })}\n        </div>\n      </div>\n    </div>\n  )\n})"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.row}",
+            "data-command-input": "\"\"",
+            "role": "\"group\"",
+            "aria-label": "{t('commandInput.aria')}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.stack}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.bubble}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "renderFactorySlot('conversation.user.text', {\n            text: data.text,\n            facts: { commands: GOAL_COMMANDS },\n            interactive: false,\n          })"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/GoalCommandReference.tsx",
+      "bytes": 631,
+      "lines": 13,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextNodeProps",
+                "local": "UserTextNodeProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ReferenceChip",
+                "local": "ReferenceChip"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "GoalCommandReference"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "GoalCommandReference",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function GoalCommandReference({ node, raw }: UserTextNodeProps<'command'>) {\n  return <ReferenceChip appearance=\"command\" label={`/${node.data.name}`} title={raw} />\n}",
+          "params": [
+            {
+              "name": "{ node, raw }",
+              "type": "UserTextNodeProps<'command'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  return <ReferenceChip appearance=\"command\" label={`/${node.data.name}`} title={raw} />\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "ReferenceChip",
+          "props": {
+            "appearance": "\"command\"",
+            "label": "{`/${node.data.name}`}",
+            "title": "{raw}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/activation-source.ts",
+      "bytes": 5351,
+      "lines": 143,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalActivationChanged",
+                "local": "GoalActivationChanged"
+              },
+              {
+                "imported": "GoalProjection",
+                "local": "GoalProjection"
+              },
+              {
+                "imported": "GoalRef",
+                "local": "GoalRef"
+              },
+              {
+                "imported": "GoalView",
+                "local": "GoalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalActivationSnapshot",
+                "local": "GoalActivationSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "GoalActivationDeps",
+        "createGoalActivationSource"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalActivationDeps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalActivationDeps {\n  /** Durable projection used to derive the current active goal ref. */\n  readonly projection: HostObservable<GoalProjection | null | undefined>\n  /** Session snapshot; running flips trigger a fresh authoritative read. */\n  readonly session: HostObservable<{ readonly running: boolean }>\n  /** Read live activation after initial history; rejected reads leave the current snapshot unchanged. */\n  readonly getGoal: () => Promise<RemoteResult<GoalView | undefined>>\n  /** Subscribe to activation edges after the transport delivers them. */\n  readonly subscribeActivation: (listener: (goal: GoalActivationChanged['goal']) => void) => () => void\n  /** Refresh after a connection-generation reset. */\n  readonly subscribeReset: (listener: () => void) => () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "projection",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "HostObservable<GoalProjection | null | undefined>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "HostObservable<{ readonly running: boolean }>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "getGoal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "() => Promise<RemoteResult<GoalView | undefined>>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subscribeActivation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(listener: (goal: GoalActivationChanged['goal']) => void) => () => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subscribeReset",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "(listener: () => void) => () => void",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameSnapshot",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sameSnapshot(left: GoalActivationSnapshot, right: GoalActivationSnapshot): boolean {\n  return left.id === right.id && left.revision === right.revision && left.activation === right.activation\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "GoalActivationSnapshot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "GoalActivationSnapshot",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return left.id === right.id && left.revision === right.revision && left.activation === right.activation\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "activeRef",
+          "exported": false,
+          "modifiers": [],
+          "text": "function activeRef(projection: GoalProjection | null | undefined): GoalRef | undefined {\n  return projection?.goal.phase === 'active' ? projection.goal : undefined\n}",
+          "params": [
+            {
+              "name": "projection",
+              "type": "GoalProjection | null | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalRef | undefined",
+          "body": "{\n  return projection?.goal.phase === 'active' ? projection.goal : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createGoalActivationSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createGoalActivationSource(deps: GoalActivationDeps): HostObservable<GoalActivationSnapshot> {\n  let snapshot: GoalActivationSnapshot = {}\n  let subscriptions = 0\n  let disposers: readonly (() => void)[] = []\n  let running = deps.session.getSnapshot().running\n  let eventEpoch = 0\n  let projectionEpoch = 0\n  let readEpoch = 0\n  const listeners = new Set<() => void>()\n\n  const publish = (next: GoalActivationSnapshot): void => {\n    if (sameSnapshot(snapshot, next)) return\n    snapshot = next\n    for (const listener of listeners) listener()\n  }\n\n  const startRead = (ref: GoalRef | undefined): void => {\n    if (ref === undefined) return\n    const read = ++readEpoch\n    const startedAtEvent = eventEpoch\n    const startedAtProjection = projectionEpoch\n    void deps.getGoal().then((result) => {\n      if (read !== readEpoch || startedAtEvent !== eventEpoch || startedAtProjection !== projectionEpoch) return\n      if (!result.ok) return\n      const goal = result.value\n      /* v8 ignore next 4 -- projection drive is the authoritative clear edge; an active projection with no live goal is transient. */\n      if (goal === undefined) {\n        if (activeRef(deps.projection.getSnapshot()) === undefined) publish({})\n        return\n      }\n      publish({ id: goal.id, revision: goal.revision, activation: goal.activation })\n    }, (error: unknown) => {\n      console.warn('[ui-goal] goal activation read failed:', error)\n    })\n  }\n\n  const refreshProjection = (): void => {\n    projectionEpoch++\n    const ref = activeRef(deps.projection.getSnapshot())\n    if (ref === undefined) {\n      /* v8 ignore next -- clearing an already-empty activation snapshot is idempotent. */\n      if (snapshot.id !== undefined) publish({})\n      return\n    }\n    if (snapshot.id !== ref.id || snapshot.revision !== ref.revision) {\n      publish({ id: ref.id, revision: ref.revision })\n    }\n    startRead(ref)\n  }\n\n  const onActivation = (goal: GoalActivationChanged['goal']): void => {\n    eventEpoch++\n    readEpoch++\n    publish(goal === undefined\n      ? {}\n      : { id: goal.id, revision: goal.revision, activation: goal.activation })\n  }\n\n  const onRunning = (): void => {\n    const next = deps.session.getSnapshot().running\n    if (next === running) return\n    running = next\n    startRead(activeRef(deps.projection.getSnapshot()))\n  }\n\n  const onReset = (): void => {\n    eventEpoch++\n    projectionEpoch++\n    startRead(activeRef(deps.projection.getSnapshot()))\n  }\n\n  const start = (): void => {\n    disposers = [\n      deps.projection.subscribe(refreshProjection),\n      deps.session.subscribe(onRunning),\n      deps.subscribeActivation(onActivation),\n      deps.subscribeReset(onReset),\n    ]\n    running = deps.session.getSnapshot().running\n    refreshProjection()\n  }\n\n  const stop = (): void => {\n    for (const dispose of disposers) dispose()\n    disposers = []\n    readEpoch++\n  }\n\n  return {\n    getSnapshot: () => snapshot,\n    subscribe(listener) {\n      listeners.add(listener)\n      if (subscriptions === 0) start()\n      subscriptions++\n      return () => {\n        listeners.delete(listener)\n        subscriptions--\n        if (subscriptions === 0) stop()\n      }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "deps",
+              "type": "GoalActivationDeps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "HostObservable<GoalActivationSnapshot>",
+          "body": "{\n  let snapshot: GoalActivationSnapshot = {}\n  let subscriptions = 0\n  let disposers: readonly (() => void)[] = []\n  let running = deps.session.getSnapshot().running\n  let eventEpoch = 0\n  let projectionEpoch = 0\n  let readEpoch = 0\n  const listeners = new Set<() => void>()\n\n  const publish = (next: GoalActivationSnapshot): void => {\n    if (sameSnapshot(snapshot, next)) return\n    snapshot = next\n    for (const listener of listeners) listener()\n  }\n\n  const startRead = (ref: GoalRef | undefined): void => {\n    if (ref === undefined) return\n    const read = ++readEpoch\n    const startedAtEvent = eventEpoch\n    const startedAtProjection = projectionEpoch\n    void deps.getGoal().then((result) => {\n      if (read !== readEpoch || startedAtEvent !== eventEpoch || startedAtProjection !== projectionEpoch) return\n      if (!result.ok) return\n      const goal = result.value\n      /* v8 ignore next 4 -- projection drive is the authoritative clear edge; an active projection with no live goal is transient. */\n      if (goal === undefined) {\n        if (activeRef(deps.projection.getSnapshot()) === undefined) publish({})\n        return\n      }\n      publish({ id: goal.id, revision: goal.revision, activation: goal.activation })\n    }, (error: unknown) => {\n      console.warn('[ui-goal] goal activation read failed:', error)\n    })\n  }\n\n  const refreshProjection = (): void => {\n    projectionEpoch++\n    const ref = activeRef(deps.projection.getSnapshot())\n    if (ref === undefined) {\n      /* v8 ignore next -- clearing an already-empty activation snapshot is idempotent. */\n      if (snapshot.id !== undefined) publish({})\n      return\n    }\n    if (snapshot.id !== ref.id || snapshot.revision !== ref.revision) {\n      publish({ id: ref.id, revision: ref.revision })\n    }\n    startRead(ref)\n  }\n\n  const onActivation = (goal: GoalActivationChanged['goal']): void => {\n    eventEpoch++\n    readEpoch++\n    publish(goal === undefined\n      ? {}\n      : { id: goal.id, revision: goal.revision, activation: goal.activation })\n  }\n\n  const onRunning = (): void => {\n    const next = deps.session.getSnapshot().running\n    if (next === running) return\n    running = next\n    startRead(activeRef(deps.projection.getSnapshot()))\n  }\n\n  const onReset = (): void => {\n    eventEpoch++\n    projectionEpoch++\n    startRead(activeRef(deps.projection.getSnapshot()))\n  }\n\n  const start = (): void => {\n    disposers = [\n      deps.projection.subscribe(refreshProjection),\n      deps.session.subscribe(onRunning),\n      deps.subscribeActivation(onActivation),\n      deps.subscribeReset(onReset),\n    ]\n    running = deps.session.getSnapshot().running\n    refreshProjection()\n  }\n\n  const stop = (): void => {\n    for (const dispose of disposers) dispose()\n    disposers = []\n    readEpoch++\n  }\n\n  return {\n    getSnapshot: () => snapshot,\n    subscribe(listener) {\n      listeners.add(listener)\n      if (subscriptions === 0) start()\n      subscriptions++\n      return () => {\n        listeners.delete(listener)\n        subscriptions--\n        if (subscriptions === 0) stop()\n      }\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/goal-command-input.ts",
+      "bytes": 2365,
+      "lines": 74,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-commands/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandId",
+                "local": "CommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConversationNodeDefinition",
+                "local": "ConversationNodeDefinition"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "GoalCommandInputData",
+        "goalCommandText",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const GOAL_COMMAND = 'goal'",
+          "variables": [
+            {
+              "name": "GOAL_COMMAND",
+              "type": null,
+              "initializer": "'goal'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalCommandInputData",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalCommandInputData {\n  readonly commandId: CommandId\n  readonly text: string\n  readonly time: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "commandId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "CommandId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "time",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-chat/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-chat/client' {\n  interface ChatNodeDataMap {\n    /** Human-entered `/goal` command input. */\n    'command-input': GoalCommandInputData\n  }\n}",
+          "moduleBody": "{\n  interface ChatNodeDataMap {\n    /** Human-entered `/goal` command input. */\n    'command-input': GoalCommandInputData\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalCommandInputState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface GoalCommandInputState extends GoalCommandInputData {\n  readonly seq: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends GoalCommandInputData"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "goalCommandText",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function goalCommandText(event: SessionEvent<'command/run'>): string {\n  return `/${event.data.name}${(event.data.args ?? '').trimEnd()}`\n}",
+          "params": [
+            {
+              "name": "event",
+              "type": "SessionEvent<'command/run'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return `/${event.data.name}${(event.data.args ?? '').trimEnd()}`\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const goalCommandInputDefinition: ConversationNodeDefinition<GoalCommandInputState> = {\n  kind: 'goal-command-input',\n  target: 'chat',\n  match: event => event.type === 'command/run' && event.data.name === GOAL_COMMAND\n    ? { id: String(event.data.commandId), role: 'start' }\n    : null,\n  start: (_context, match) => {\n    if (match.event.type !== 'command/run') {\n      throw new Error('goal-command-input start requires command/run')\n    }\n    return {\n      commandId: match.event.data.commandId,\n      seq: match.event.seq,\n      time: match.event.time,\n      text: goalCommandText(match.event),\n    }\n  },\n  update: context => context.state,\n  buildViewNode: (context) => {\n    if (context.state === undefined) return null\n    return {\n      key: context.key,\n      kind: 'command-input',\n      id: context.id,\n      target: 'chat',\n      anchorSeq: context.state.seq - 0.1,\n      location: context.start?.location ?? { kind: 'unresolved' },\n      visibility: 'visible',\n      data: {\n        commandId: context.state.commandId,\n        text: context.state.text,\n        time: context.state.time,\n      },\n    }\n  },\n}",
+          "variables": [
+            {
+              "name": "goalCommandInputDefinition",
+              "type": "ConversationNodeDefinition<GoalCommandInputState>",
+              "initializer": "{\n  kind: 'goal-command-input',\n  target: 'chat',\n  match: event => event.type === 'command/run' && event.data.name === GOAL_COMMAND\n    ? { id: String(event.data.commandId), role: 'start' }\n    : null,\n  start: (_context, match) => {\n    if (match.event.type !== 'command/run') {\n      throw new Error('goal-command-input start requires command/run')\n    }\n    return {\n      commandId: match.event.data.commandId,\n      seq: match.event.seq,\n      time: match.event.time,\n      text: goalCommandText(match.event),\n    }\n  },\n  update: context => context.state,\n  buildViewNode: (context) => {\n    if (context.state === undefined) return null\n    return {\n      key: context.key,\n      kind: 'command-input',\n      id: context.id,\n      target: 'chat',\n      anchorSeq: context.state.seq - 0.1,\n      location: context.start?.location ?? { kind: 'unresolved' },\n      visibility: 'visible',\n      data: {\n        commandId: context.state.commandId,\n        text: context.state.text,\n        time: context.state.time,\n      },\n    }\n  },\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/index.ts",
+      "bytes": 6958,
+      "lines": 156,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalProjection",
+                "local": "GoalProjection"
+              },
+              {
+                "imported": "GoalRef",
+                "local": "GoalRef"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalActionResult",
+                "local": "GoalActionResult"
+              },
+              {
+                "imported": "GoalBarInjected",
+                "local": "GoalBarInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./activation-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createGoalActivationSource",
+                "local": "createGoalActivationSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GoalBar.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalDock",
+                "local": "GoalDock"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GoalCommandInputView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalCommandInputView",
+                "local": "GoalCommandInputView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GoalCommandReference.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalCommandReference",
+                "local": "GoalCommandReference"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./goal-command-input.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "goalCommandInputDefinition",
+                "local": "goalCommandInputDefinition"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./user-text-rules.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "goalCommandReferenceRule",
+                "local": "goalCommandReferenceRule"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "GoalKey",
+                "local": "GoalKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {} from './user-text-rules.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { GoalBar, GoalDock } from './GoalBar.tsx'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  GoalActionResult, GoalBarActions,\n} from './slots.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { GoalKey } from './locales.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-api-session-controller/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-api-session-controller/client' {\n  interface SessionReferenceSourceMap {\n    /** A live goal read waiting for initial history and its RPC result. */\n    goalActivation: unknown\n  }\n}",
+          "moduleBody": "{\n  interface SessionReferenceSourceMap {\n    /** A live goal read waiting for initial history and its RPC result. */\n    goalActivation: unknown\n  }\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** The goal strip's copy. */\n    goal: GoalKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** The goal strip's copy. */\n    goal: GoalKey\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const NS = 'goal'",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'goal'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['slots', 'sessions', 'remote', 'remote.goals', 'locale', 'uiConversation']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'sessions', 'remote', 'remote.goals', 'locale', 'uiConversation']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.uiConversation.events.register(goalCommandInputDefinition)\n  ctx.uiConversation.userText.register(goalCommandReferenceRule)\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-goal: dictionaries')\n\n  ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({\n    name: 'conversation.user.text.node',\n    key: 'command',\n    priority: 100,\n  }, GoalCommandReference))\n\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'command-input',\n    locale: NS,\n  }, GoalCommandInputView))\n\n  const sessions = ctx.sessions\n\n  /** The session's current projected CAS ref, read at verb call time (no staleness fence: the RPC's CAS is the guard). */\n  const refOf = (sessionId: SessionId): GoalRef | undefined => {\n    const face = sessions.binding(sessionId)?.session.projections.faceOf('goal')\n    const projection = face?.getSnapshot() as GoalProjection | null | undefined\n    if (projection == null) return undefined\n    return { id: projection.goal.id, revision: projection.goal.revision }\n  }\n\n  const noCurrentGoal: GoalActionResult = {\n    ok: false,\n    error: { code: 'no-current-goal', message: 'no current goal to mutate' },\n  }\n\n  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({\n    name: 'conversation.input.dock',\n    id: 'goal',\n    order: 10,\n    locale: NS,\n    inject: (sessionId): GoalBarInjected => {\n      const binding = sessions.binding(sessionId)\n      if (binding === undefined) throw new Error(`ui-goal: session \"${sessionId}\" is unavailable`)\n      const goalActivation = createGoalActivationSource({\n        projection: binding.session.projections.faceOf('goal') as HostObservable<GoalProjection | null | undefined>,\n        session: binding.session,\n        getGoal: async () => {\n          if (sessions.binding(sessionId) !== binding) {\n            throw new Error(`ui-goal: session \"${sessionId}\" is unavailable`)\n          }\n          return sessions.using(sessionId, { source: 'goalActivation' }, async (reference) => {\n            const state = reference.binding.session.getSnapshot()\n            if (state.openState !== 'open') {\n              throw state.openError ?? new Error(`session \"${sessionId}\" is not open`)\n            }\n            return ctx.remote.goals.get(sessionId)\n          })\n        },\n        subscribeActivation: listener => ctx.remote.$on('goal/activation-changed', (event) => {\n          if (event.sessionId === sessionId) listener(event.goal)\n        }),\n        subscribeReset: listener => ctx.on('connection/reset', listener),\n      })\n      return {\n        hooks: { goalActivation },\n        onEdit: async (objective) => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.edit(sessionId, ref, { objective })\n        },\n        onPause: async () => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.pause(sessionId, ref)\n        },\n        onResume: async () => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.resume(sessionId, ref)\n        },\n        onClear: async () => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.clear(sessionId, ref)\n        },\n      }\n    },\n  }, GoalDock))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.uiConversation.events.register(goalCommandInputDefinition)\n  ctx.uiConversation.userText.register(goalCommandReferenceRule)\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-goal: dictionaries')\n\n  ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({\n    name: 'conversation.user.text.node',\n    key: 'command',\n    priority: 100,\n  }, GoalCommandReference))\n\n  ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({\n    name: 'conversation.chat.node',\n    key: 'command-input',\n    locale: NS,\n  }, GoalCommandInputView))\n\n  const sessions = ctx.sessions\n\n  /** The session's current projected CAS ref, read at verb call time (no staleness fence: the RPC's CAS is the guard). */\n  const refOf = (sessionId: SessionId): GoalRef | undefined => {\n    const face = sessions.binding(sessionId)?.session.projections.faceOf('goal')\n    const projection = face?.getSnapshot() as GoalProjection | null | undefined\n    if (projection == null) return undefined\n    return { id: projection.goal.id, revision: projection.goal.revision }\n  }\n\n  const noCurrentGoal: GoalActionResult = {\n    ok: false,\n    error: { code: 'no-current-goal', message: 'no current goal to mutate' },\n  }\n\n  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({\n    name: 'conversation.input.dock',\n    id: 'goal',\n    order: 10,\n    locale: NS,\n    inject: (sessionId): GoalBarInjected => {\n      const binding = sessions.binding(sessionId)\n      if (binding === undefined) throw new Error(`ui-goal: session \"${sessionId}\" is unavailable`)\n      const goalActivation = createGoalActivationSource({\n        projection: binding.session.projections.faceOf('goal') as HostObservable<GoalProjection | null | undefined>,\n        session: binding.session,\n        getGoal: async () => {\n          if (sessions.binding(sessionId) !== binding) {\n            throw new Error(`ui-goal: session \"${sessionId}\" is unavailable`)\n          }\n          return sessions.using(sessionId, { source: 'goalActivation' }, async (reference) => {\n            const state = reference.binding.session.getSnapshot()\n            if (state.openState !== 'open') {\n              throw state.openError ?? new Error(`session \"${sessionId}\" is not open`)\n            }\n            return ctx.remote.goals.get(sessionId)\n          })\n        },\n        subscribeActivation: listener => ctx.remote.$on('goal/activation-changed', (event) => {\n          if (event.sessionId === sessionId) listener(event.goal)\n        }),\n        subscribeReset: listener => ctx.on('connection/reset', listener),\n      })\n      return {\n        hooks: { goalActivation },\n        onEdit: async (objective) => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.edit(sessionId, ref, { objective })\n        },\n        onPause: async () => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.pause(sessionId, ref)\n        },\n        onResume: async () => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.resume(sessionId, ref)\n        },\n        onClear: async () => {\n          const ref = refOf(sessionId)\n          if (ref === undefined) return noCurrentGoal\n          return await ctx.remote.goals.clear(sessionId, ref)\n        },\n      }\n    },\n  }, GoalDock))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/locales.ts",
+      "bytes": 4990,
+      "lines": 133,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "GoalKey",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const zh = {\n  'phase.active': '进行中的目标',\n  'phase.active.disarmed': '待继续的目标',\n  'phase.paused': '已暂停的目标',\n  'phase.blocked': '受阻的目标',\n  'objective.aria': '目标内容',\n  'commandInput.aria': '指令输入',\n  'action.save': '保存目标',\n  'action.cancel': '取消编辑',\n  'action.pause': '暂停目标',\n  'action.resume': '恢复目标',\n  'action.edit': '编辑目标',\n  'action.clear': '清除目标',\n} satisfies Record<string, string>",
+          "variables": [
+            {
+              "name": "zh",
+              "type": null,
+              "initializer": "{\n  'phase.active': '进行中的目标',\n  'phase.active.disarmed': '待继续的目标',\n  'phase.paused': '已暂停的目标',\n  'phase.blocked': '受阻的目标',\n  'objective.aria': '目标内容',\n  'commandInput.aria': '指令输入',\n  'action.save': '保存目标',\n  'action.cancel': '取消编辑',\n  'action.pause': '暂停目标',\n  'action.resume': '恢复目标',\n  'action.edit': '编辑目标',\n  'action.clear': '清除目标',\n} satisfies Record<string, string>"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalKey",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GoalKey = keyof typeof zh",
+          "aliasType": "keyof typeof zh"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const en = {\n  'phase.active': 'Ongoing Goal',\n  'phase.active.disarmed': 'Inactive Goal',\n  'phase.paused': 'Paused Goal',\n  'phase.blocked': 'Blocked Goal',\n  'objective.aria': 'Goal objective',\n  'commandInput.aria': 'Command input',\n  'action.save': 'Save goal',\n  'action.cancel': 'Cancel edit',\n  'action.pause': 'Pause goal',\n  'action.resume': 'Resume goal',\n  'action.edit': 'Edit goal',\n  'action.clear': 'Clear goal',\n} satisfies Record<GoalKey, string>",
+          "variables": [
+            {
+              "name": "en",
+              "type": null,
+              "initializer": "{\n  'phase.active': 'Ongoing Goal',\n  'phase.active.disarmed': 'Inactive Goal',\n  'phase.paused': 'Paused Goal',\n  'phase.blocked': 'Blocked Goal',\n  'objective.aria': 'Goal objective',\n  'commandInput.aria': 'Command input',\n  'action.save': 'Save goal',\n  'action.cancel': 'Cancel edit',\n  'action.pause': 'Pause goal',\n  'action.resume': 'Resume goal',\n  'action.edit': 'Edit goal',\n  'action.clear': 'Clear goal',\n} satisfies Record<GoalKey, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ja = {\n  'phase.active': '進行中の目標',\n  'phase.active.disarmed': '非アクティブな目標',\n  'phase.paused': '一時停止中の目標',\n  'phase.blocked': 'ブロックされた目標',\n  'objective.aria': '目標の目的',\n  'commandInput.aria': 'コマンド入力',\n  'action.save': '目標を保存',\n  'action.cancel': '編集をキャンセル',\n  'action.pause': '目標を一時停止',\n  'action.resume': '目標を再開',\n  'action.edit': '目標を編集',\n  'action.clear': '目標をクリア',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ja",
+              "type": null,
+              "initializer": "{\n  'phase.active': '進行中の目標',\n  'phase.active.disarmed': '非アクティブな目標',\n  'phase.paused': '一時停止中の目標',\n  'phase.blocked': 'ブロックされた目標',\n  'objective.aria': '目標の目的',\n  'commandInput.aria': 'コマンド入力',\n  'action.save': '目標を保存',\n  'action.cancel': '編集をキャンセル',\n  'action.pause': '目標を一時停止',\n  'action.resume': '目標を再開',\n  'action.edit': '目標を編集',\n  'action.clear': '目標をクリア',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const es = {\n  'phase.active': 'Meta en curso',\n  'phase.active.disarmed': 'Meta inactiva',\n  'phase.paused': 'Objetivo en pausa',\n  'phase.blocked': 'Meta bloqueada',\n  'objective.aria': 'Objetivo de meta',\n  'commandInput.aria': 'Entrada de comando',\n  'action.save': 'Guardar gol',\n  'action.cancel': 'Cancelar edición',\n  'action.pause': 'Pausar objetivo',\n  'action.resume': 'Reanudar objetivo',\n  'action.edit': 'Editar objetivo',\n  'action.clear': 'Objetivo claro',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "es",
+              "type": null,
+              "initializer": "{\n  'phase.active': 'Meta en curso',\n  'phase.active.disarmed': 'Meta inactiva',\n  'phase.paused': 'Objetivo en pausa',\n  'phase.blocked': 'Meta bloqueada',\n  'objective.aria': 'Objetivo de meta',\n  'commandInput.aria': 'Entrada de comando',\n  'action.save': 'Guardar gol',\n  'action.cancel': 'Cancelar edición',\n  'action.pause': 'Pausar objetivo',\n  'action.resume': 'Reanudar objetivo',\n  'action.edit': 'Editar objetivo',\n  'action.clear': 'Objetivo claro',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const fr = {\n  'phase.active': 'Objectif continu',\n  'phase.active.disarmed': 'Objectif inactif',\n  'phase.paused': 'Objectif suspendu',\n  'phase.blocked': 'Objectif bloqué',\n  'objective.aria': 'Objectif du but',\n  'commandInput.aria': 'Entrée de commande',\n  'action.save': \"Sauvegarder l'objectif\",\n  'action.cancel': 'Annuler la modification',\n  'action.pause': \"Suspendre l'objectif\",\n  'action.resume': \"Reprendre l'objectif\",\n  'action.edit': \"Modifier l'objectif\",\n  'action.clear': 'Objectif clair',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "fr",
+              "type": null,
+              "initializer": "{\n  'phase.active': 'Objectif continu',\n  'phase.active.disarmed': 'Objectif inactif',\n  'phase.paused': 'Objectif suspendu',\n  'phase.blocked': 'Objectif bloqué',\n  'objective.aria': 'Objectif du but',\n  'commandInput.aria': 'Entrée de commande',\n  'action.save': \"Sauvegarder l'objectif\",\n  'action.cancel': 'Annuler la modification',\n  'action.pause': \"Suspendre l'objectif\",\n  'action.resume': \"Reprendre l'objectif\",\n  'action.edit': \"Modifier l'objectif\",\n  'action.clear': 'Objectif clair',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const de = {\n  'phase.active': 'Fortlaufendes Ziel',\n  'phase.active.disarmed': 'Inaktives Ziel',\n  'phase.paused': 'Pausiertes Ziel',\n  'phase.blocked': 'Blockiertes Ziel',\n  'objective.aria': 'Zielziel',\n  'commandInput.aria': 'Befehlseingabe',\n  'action.save': 'Ziel speichern',\n  'action.cancel': 'Bearbeitung abbrechen',\n  'action.pause': 'Ziel pausieren',\n  'action.resume': 'Ziel fortsetzen',\n  'action.edit': 'Ziel bearbeiten',\n  'action.clear': 'Klares Ziel',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "de",
+              "type": null,
+              "initializer": "{\n  'phase.active': 'Fortlaufendes Ziel',\n  'phase.active.disarmed': 'Inaktives Ziel',\n  'phase.paused': 'Pausiertes Ziel',\n  'phase.blocked': 'Blockiertes Ziel',\n  'objective.aria': 'Zielziel',\n  'commandInput.aria': 'Befehlseingabe',\n  'action.save': 'Ziel speichern',\n  'action.cancel': 'Bearbeitung abbrechen',\n  'action.pause': 'Ziel pausieren',\n  'action.resume': 'Ziel fortsetzen',\n  'action.edit': 'Ziel bearbeiten',\n  'action.clear': 'Klares Ziel',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ru = {\n  'phase.active': 'Текущая цель',\n  'phase.active.disarmed': 'Неактивная цель',\n  'phase.paused': 'Приостановленная цель',\n  'phase.blocked': 'Заблокированная цель',\n  'objective.aria': 'Цель Цель',\n  'commandInput.aria': 'Ввод команды',\n  'action.save': 'Сохранить цель',\n  'action.cancel': 'Отменить редактирование',\n  'action.pause': 'Приостановить цель',\n  'action.resume': 'Возобновить цель',\n  'action.edit': 'Изменить цель',\n  'action.clear': 'Четкая цель',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "ru",
+              "type": null,
+              "initializer": "{\n  'phase.active': 'Текущая цель',\n  'phase.active.disarmed': 'Неактивная цель',\n  'phase.paused': 'Приостановленная цель',\n  'phase.blocked': 'Заблокированная цель',\n  'objective.aria': 'Цель Цель',\n  'commandInput.aria': 'Ввод команды',\n  'action.save': 'Сохранить цель',\n  'action.cancel': 'Отменить редактирование',\n  'action.pause': 'Приостановить цель',\n  'action.resume': 'Возобновить цель',\n  'action.edit': 'Изменить цель',\n  'action.clear': 'Четкая цель',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const pt = {\n  'phase.active': 'Meta contínua',\n  'phase.active.disarmed': 'Meta inativa',\n  'phase.paused': 'Meta pausada',\n  'phase.blocked': 'Meta bloqueada',\n  'objective.aria': 'Objetivo da meta',\n  'commandInput.aria': 'Entrada de comando',\n  'action.save': 'Salvar meta',\n  'action.cancel': 'Cancelar edição',\n  'action.pause': 'Pausar meta',\n  'action.resume': 'Retomar meta',\n  'action.edit': 'Editar meta',\n  'action.clear': 'Objetivo claro',\n} satisfies Record<keyof typeof en, string>",
+          "variables": [
+            {
+              "name": "pt",
+              "type": null,
+              "initializer": "{\n  'phase.active': 'Meta contínua',\n  'phase.active.disarmed': 'Meta inativa',\n  'phase.paused': 'Meta pausada',\n  'phase.blocked': 'Meta bloqueada',\n  'objective.aria': 'Objetivo da meta',\n  'commandInput.aria': 'Entrada de comando',\n  'action.save': 'Salvar meta',\n  'action.cancel': 'Cancelar edição',\n  'action.pause': 'Pausar meta',\n  'action.resume': 'Retomar meta',\n  'action.edit': 'Editar meta',\n  'action.clear': 'Objetivo claro',\n} satisfies Record<keyof typeof en, string>"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/slots.ts",
+      "bytes": 2555,
+      "lines": 64,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalActivation",
+                "local": "GoalActivation"
+              },
+              {
+                "imported": "GoalId",
+                "local": "GoalId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "GoalLocalFailure",
+        "GoalActionResult",
+        "GoalActivationSnapshot",
+        "GoalActivationInjected",
+        "GoalBarActions",
+        "GoalBarInjected"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalLocalFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalLocalFailure {\n  readonly ok: false\n  readonly error: { readonly code: 'no-current-goal'; readonly message: string }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "ok",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "false",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly code: 'no-current-goal'; readonly message: string }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalActionResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GoalActionResult = RemoteResult<unknown> | GoalLocalFailure",
+          "aliasType": "RemoteResult<unknown> | GoalLocalFailure"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalActivationSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalActivationSnapshot {\n  /** Exact current goal id, absent before create or after clear. */\n  readonly id?: GoalId\n  /** Exact current revision for the activation edge. */\n  readonly revision?: number\n  /** Process-local continuation state; absent while no matching edge is known. */\n  readonly activation?: GoalActivation\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "GoalId",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "revision",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "activation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "GoalActivation",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalActivationInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalActivationInjected {\n  readonly hooks: {\n    readonly goalActivation: HostObservable<GoalActivationSnapshot>\n  }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{\n    readonly goalActivation: HostObservable<GoalActivationSnapshot>\n  }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalBarActions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalBarActions {\n  /**\n   * Replace the current goal's objective (CAS on the projected ref).\n   * @param objective - replacement objective text.\n   */\n  onEdit: (objective: string) => Promise<GoalActionResult>\n  /** Pause an active goal. */\n  onPause: () => Promise<GoalActionResult>\n  /** Resume a paused goal. */\n  onResume: () => Promise<GoalActionResult>\n  /** Clear the current goal (tombstone). */\n  onClear: () => Promise<GoalActionResult>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "onEdit",
+              "modifiers": [],
+              "type": "(objective: string) => Promise<GoalActionResult>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onPause",
+              "modifiers": [],
+              "type": "() => Promise<GoalActionResult>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onResume",
+              "modifiers": [],
+              "type": "() => Promise<GoalActionResult>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onClear",
+              "modifiers": [],
+              "type": "() => Promise<GoalActionResult>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalBarInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GoalBarInjected = GoalBarActions & GoalActivationInjected",
+          "aliasType": "GoalBarActions & GoalActivationInjected"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/client/user-text-rules.ts",
+      "bytes": 1539,
+      "lines": 37,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UserTextRule",
+                "local": "UserTextRule"
+              },
+              {
+                "imported": "UserTextNode",
+                "local": "UserTextNode"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-conversation/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-conversation/client' {\n  interface UserTextDataMap {\n    /** The executed command name, without the leading slash. */\n    command: { readonly name: string }\n  }\n\n  interface UserTextFacts {\n    /** Confirmed command ranges; repeated command spelling outside them stays plain text. */\n    readonly commands: readonly { readonly start: number; readonly end: number; readonly name: string }[]\n  }\n}",
+          "moduleBody": "{\n  interface UserTextDataMap {\n    /** The executed command name, without the leading slash. */\n    command: { readonly name: string }\n  }\n\n  interface UserTextFacts {\n    /** Confirmed command ranges; repeated command spelling outside them stays plain text. */\n    readonly commands: readonly { readonly start: number; readonly end: number; readonly name: string }[]\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const goalCommandReferenceRule: UserTextRule<'command'> = {\n  id: 'command',\n  order: 20,\n  match(text, from, context) {\n    const slash = /(?<!\\S)\\//gu\n    slash.lastIndex = from\n    if (!slash.test(text)) return undefined\n    const commands = context.read('commands')\n    let best: UserTextNode<'command'> | undefined\n    for (const { start, end, name } of commands ?? []) {\n      if (start < from || end > text.length || text.slice(start, end) !== `/${name}`\n        || (start !== 0 && !/\\s/u.test(text.slice(start - 1, start)))\n        || (end !== text.length && !/\\s/u.test(text.slice(end, end + 1)))) continue\n      if (best === undefined || start < best.start || (start === best.start && end > best.end)) {\n        best = { id: 'command', start, end, data: { name } }\n      }\n    }\n    return best\n  },\n}",
+          "variables": [
+            {
+              "name": "goalCommandReferenceRule",
+              "type": "UserTextRule<'command'>",
+              "initializer": "{\n  id: 'command',\n  order: 20,\n  match(text, from, context) {\n    const slash = /(?<!\\S)\\//gu\n    slash.lastIndex = from\n    if (!slash.test(text)) return undefined\n    const commands = context.read('commands')\n    let best: UserTextNode<'command'> | undefined\n    for (const { start, end, name } of commands ?? []) {\n      if (start < from || end > text.length || text.slice(start, end) !== `/${name}`\n        || (start !== 0 && !/\\s/u.test(text.slice(start - 1, start)))\n        || (end !== text.length && !/\\s/u.test(text.slice(end, end + 1)))) continue\n      if (best === undefined || start < best.start || (start === best.start && end > best.end)) {\n        best = { id: 'command', start, end, data: { name } }\n      }\n    }\n    return best\n  },\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/css-modules.d.ts",
+      "bytes": 123,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/src/index.ts",
+      "bytes": 363,
+      "lines": 10,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-goal/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

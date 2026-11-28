@@ -1,0 +1,222 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:16:17.592Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/browser-use/browser-use/src/brand.ts",
+      "bytes": 604,
+      "lines": 16,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "BrowserUseProviderName",
+        "BrowserUseProviderName"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BrowserUseProviderName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type BrowserUseProviderName = Branded<'BrowserUseProviderName'>",
+          "aliasType": "Branded<'BrowserUseProviderName'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "BrowserUseProviderName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function BrowserUseProviderName(name: string): BrowserUseProviderName {\n  return name as BrowserUseProviderName\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "BrowserUseProviderName",
+          "body": "{\n  return name as BrowserUseProviderName\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/browser-use/browser-use/src/index.ts",
+      "bytes": 1559,
+      "lines": 49,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BrowserUseProviderName",
+                "local": "BrowserUseProviderName"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "BrowserUseRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    browserUse: BrowserUseRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    browserUse: BrowserUseRegistry\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "BrowserUseRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class BrowserUseRegistry extends Service {\n  private registration: BrowserUseProviderName | undefined\n\n  constructor(ctx: Context) {\n    super(ctx, 'browserUse')\n  }\n\n  /** Name of the registered provider, including while its resources are closing. */\n  get providerName(): BrowserUseProviderName | undefined {\n    return this.registration\n  }\n\n  /**\n   * Reserve the sole provider slot until the contribution is disposed.\n   * A second registration fails even when it repeats the current name. Providers\n   * must stop their tools and await owned work before releasing this registration.\n   * @param name - provider-owned name used in registration diagnostics.\n   * @returns the effect disposer for this exact registration.\n   */\n  register(name: BrowserUseProviderName): () => Promise<void> {\n    if (this.registration !== undefined) {\n      throw new Error(`browser use provider \"${this.registration}\" is already registered`)\n    }\n    return this.ctx.effect(() => {\n      this.registration = name\n      return () => {\n        this.registration = undefined\n      }\n    }, 'browserUse.register()')\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "registration",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "BrowserUseProviderName | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'browserUse')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "providerName",
+              "modifiers": [],
+              "type": "BrowserUseProviderName | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "BrowserUseProviderName | undefined",
+              "body": "{\n    return this.registration\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "BrowserUseProviderName",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => Promise<void>",
+              "body": "{\n    if (this.registration !== undefined) {\n      throw new Error(`browser use provider \"${this.registration}\" is already registered`)\n    }\n    return this.ctx.effect(() => {\n      this.registration = name\n      return () => {\n        this.registration = undefined\n      }\n    }, 'browserUse.register()')\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default BrowserUseRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/browser-use/browser-use/src/types.ts",
+      "bytes": 115,
+      "lines": 3,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { BrowserUseProviderName } from './brand.ts'"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

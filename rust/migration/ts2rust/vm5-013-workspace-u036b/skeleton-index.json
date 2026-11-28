@@ -1,0 +1,55 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/workspace/workspace/src/entity.ts",
+      "lines": 236,
+      "bytes": 8998
+    },
+    {
+      "path": "packages/workspace/workspace/src/index.ts",
+      "lines": 941,
+      "bytes": 38880
+    },
+    {
+      "path": "packages/workspace/workspace/src/paths.ts",
+      "lines": 58,
+      "bytes": 2286
+    },
+    {
+      "path": "packages/workspace/workspace/src/spec.ts",
+      "lines": 85,
+      "bytes": 3627
+    },
+    {
+      "path": "packages/workspace/workspace/src/types.ts",
+      "lines": 160,
+      "bytes": 6768
+    }
+  ],
+  "interfaces": [
+    "WorkspaceEntityHost",
+    "SessionActivityRequest",
+    "ArchiveSessionOptions",
+    "BootstrapGroup",
+    "SessionActivityKindMap",
+    "SessionActivityItem",
+    "SessionActivity",
+    "Workspace"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkspaceId",
+    "WorkspaceRecord",
+    "WorkspaceDomainState",
+    "WorkspaceId",
+    "SessionActivityKind"
+  ],
+  "functions": [
+    "WorkspaceId",
+    "fullyQualifiedWorkspacePath",
+    "defaultWorkspaceTitle",
+    "realpathNormalize"
+  ],
+  "jsxRoots": 0
+}

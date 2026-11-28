@@ -1,0 +1,213 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:16:57.381Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/bundle/sdk-app/src/index.ts",
+      "bytes": 2151,
+      "lines": 63,
+      "imports": [
+        {
+          "module": "commander",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Command",
+                "local": "Command"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-cmdline",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "exitOnStdinEnd",
+                "local": "exitOnStdinEnd"
+              },
+              {
+                "imported": "parseCmdline",
+                "local": "parseCmdline"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'sdk-app-startup'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'sdk-app-startup'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['cmdlineArgs']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['cmdlineArgs']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const SDK_APP_STARTUP_SERVICE = 'sdkAppStartup'",
+          "variables": [
+            {
+              "name": "SDK_APP_STARTUP_SERVICE",
+              "type": null,
+              "initializer": "'sdkAppStartup'"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Profile name rendered in help and diagnostics (default `sdk`). */\n  profile?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "profile",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  profile: z.string().default('sdk'),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  profile: z.string().default('sdk'),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sdkCommand",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sdkCommand(profile: string): Command {\n  return new Command()\n    .name(`dsh --profile ${profile}`)\n    .description('Serve DeepSeek Harness SDK clients over stdio JSON-RPC.')\n    .helpOption('-h, --help', 'show this help')\n    .addHelpText('after', `\nExample:\n  dsh --profile ${profile}     serve one SDK runtime until its client disconnects\n`)\n}",
+          "params": [
+            {
+              "name": "profile",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Command",
+          "body": "{\n  return new Command()\n    .name(`dsh --profile ${profile}`)\n    .description('Serve DeepSeek Harness SDK clients over stdio JSON-RPC.')\n    .helpOption('-h, --help', 'show this help')\n    .addHelpText('after', `\nExample:\n  dsh --profile ${profile}     serve one SDK runtime until its client disconnects\n`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config = {}): void {\n  const program = sdkCommand(config.profile ?? 'sdk')\n  program.action(() => {\n    exitOnStdinEnd(ctx, 'sdk-app.stdin')\n    ctx.provide(SDK_APP_STARTUP_SERVICE, { accepted: true })\n  })\n  parseCmdline(ctx, program)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const program = sdkCommand(config.profile ?? 'sdk')\n  program.action(() => {\n    exitOnStdinEnd(ctx, 'sdk-app.stdin')\n    ctx.provide(SDK_APP_STARTUP_SERVICE, { accepted: true })\n  })\n  parseCmdline(ctx, program)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

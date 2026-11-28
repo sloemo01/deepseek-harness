@@ -1,0 +1,954 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-tool/src/client/tool/ToolCallTree.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.callRow}",
+    "data-chat-anchor-key": "{`call:${callId}`}",
+    "data-chat-call-id": "{callId}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "autoReviewDenied\n        ? renderFallback(owner)\n        : renderSlot('tool.call.toolview', owner, {\n          entryKey: toolName,\n          fallback: renderFallback(owner),\n        })"
+    },
+    {
+      "type": "expression",
+      "text": "children"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/ToolCallTree.tsx
+{
+  "type": "element",
+  "tag": "ToolCall",
+  "props": {
+    "renderSlot": "{renderSlot}",
+    "callId": "{call.block.callId}",
+    "toolName": "{callName(call)}",
+    "call": "{call}",
+    "openFile": "{openFile}",
+    "renderFallback": "{renderFallback}",
+    "cwd": "{cwd}",
+    "home": "{home}",
+    "inspectCall": "{inspectCall}",
+    "useDisclosure": "{useDisclosure}",
+    "loadImage": "{loadImage}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "call.phase !== 'preparing' && call.block.subCalls.length > 0 ? (\n        <div className={css.subCalls} data-subcalls>\n          {call.block.subCalls.map(child => (\n            <ToolCallBranch\n              key={child.callId}\n              renderSlot={renderSlot}\n              block={child}\n              cwd={cwd}\n              home={home}\n              openFile={openFile}\n              renderFallback={renderFallback}\n              inspectCall={inspectCall}\n              useDisclosure={useDisclosure}\n              loadImage={loadImage}\n            />\n          ))}\n        </div>\n      ) : null"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/ToolCallTree.tsx
+{
+  "type": "element",
+  "tag": "GenericToolCard",
+  "props": {
+    "...owner": "spread",
+    "t": "{t}",
+    "getFileTriggerProps": "{getFileTriggerProps}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/ToolCallTree.tsx
+{
+  "type": "element",
+  "tag": "ToolCallBranch",
+  "props": {
+    "renderSlot": "{renderSlot}",
+    "block": "{node.data.root}",
+    "cwd": "{cwd}",
+    "home": "{home}",
+    "openFile": "{openFile}",
+    "renderFallback": "{renderFallback}",
+    "inspectCall": "{inspectCall}",
+    "useDisclosure": "{useDisclosure}",
+    "loadImage": "{loadImage}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/AskQuestionCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.card}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.verdict}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "card.verdict"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "ul",
+      "props": {
+        "className": "{css.questionList}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "card.questions.map(question => (\n            <li className={css.unansweredQuestion} key={question.id}>{question.question}</li>\n          ))"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/AskQuestionCard.tsx
+{
+  "type": "element",
+  "tag": "dl",
+  "props": {
+    "className": "{css.card}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "card.questions.map(question => (\n        <div className={css.item} key={question.id}>\n          <dt className={css.question}>{question.question}</dt>\n          <dd className={css.answer}>\n            {question.answers.length === 0\n              ? <span className={css.skipped}>{card.skippedLabel}</span>\n              : question.answers.map((answer, index) => (\n                <span className={css.answerLine} key={`${question.id}-${String(index)}`}>{answer}</span>\n              ))}\n          </dd>\n        </div>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ExitCodeBadge.tsx
+{
+  "type": "element",
+  "tag": "Tag",
+  "props": {
+    "tone": "\"neutral\"",
+    "className": "{css.badge}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.dot}",
+        "aria-hidden": "true"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "label"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/QuestionToolRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-variant": "\"others\"",
+    "data-tool": "\"ask_user_question\"",
+    "data-state": "{state}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "state === 'running' && <span className={css.visuallyHidden}>{t('row.running')}</span>"
+    },
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "rowClassName": "{css.row}",
+        "leadingClassName": "{css.leading}",
+        "titleClassName": "{css.title}",
+        "chevronClassName": "{css.chevron}",
+        "icon": "{<IconQuestionOutlineRegular />}",
+        "title": "{t('ask.rowTitle')}",
+        "running": "{state === 'running'}",
+        "open": "{open}",
+        "expandable": "{expandable}",
+        "keepContentWhenOpen": "true",
+        "onToggle": "{toggle}",
+        "collapsedContent": "{<>\n          {summary !== '' && <>\n            <span className={css.sep} aria-hidden />\n            <span className={css.summary}><TextShimmer active={state === 'running'}>{summary}</TextShimmer></span>\n          </>}\n          <button type=\"button\" className={questionCss.panelButton}\n            onClick={(event) => { event.stopPropagation(); if (!openPanel()) toggle() }}\n            onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') event.stopPropagation() }}>\n            <IconQuestionOutlineRegular />{panelLabel}\n          </button>\n        </>}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "open && <div className={css.bodyWrap}>\n          {askQuestion != null ? <AskQuestionCard card={askQuestion} /> : <div className={css.ioCard}>\n            {bodyRaw != null && <div className={css.ioSection}>\n              <span className={css.ioLabel}>{t('row.input')}</span>\n              <span className={css.ioText}>{formatToolBody('others', bodyRaw)}</span>\n            </div>}\n            {bodyRaw != null && output != null && <span className={css.ioDivider} aria-hidden />}\n            {output != null && <div className={css.ioSection}>\n              <span className={css.ioLabel}>{t('row.output')}</span><span className={css.ioText}>{output}</span>\n            </div>}\n          </div>}\n          {inspect !== undefined && <button type=\"button\" className={css.inspectButton} onClick={inspect}>\n            <IconInspectOutlineRegular />{t('row.inspect')}\n          </button>}\n        </div>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ToolDetails.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{css.item}",
+    "data-change": "{item.change?.value}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "item.title !== undefined && (\n        <div className={css.heading} data-has-status={status !== undefined || undefined}>\n          {status !== undefined && (\n            <span className={css.status} role=\"img\" aria-label={item.change?.label ?? status.label}>\n              {item.change?.value === 'added' ? '+'\n                : item.change?.value === 'removed' ? '−'\n                  : status.value === 'completed' ? <IconCheckOutlineRegular size={14} />\n                    : status.value === 'in_progress' ? <IconPlayOutlineRegular size={14} />\n                      : <span className={css.pending} />}\n            </span>\n          )}\n          {item.location !== undefined && onOpenFile !== undefined ? (\n            <button className={css.path} type=\"button\" onClick={() => {\n              const location = item.location\n              if (location !== undefined) onOpenFile(location.path, location.line === undefined ? undefined : { line: location.line })\n            }}>{item.title}</button>\n          ) : <span className={css.text}>{item.title}</span>}\n          {item.badge !== undefined && <span className={css.badge} data-tone={item.badge.tone}>{item.badge.label}</span>}\n          {status !== undefined && (\n            <span className={css.statusText}>\n              {item.previousStatus !== undefined && (\n                <><span className={css.previous}>{item.previousStatus}</span><span> → </span></>\n              )}\n              <span>{status.label}</span>\n              {item.change?.value === 'updated' && item.previousStatus === undefined && <span> · {item.change.label}</span>}\n            </span>\n          )}\n        </div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "item.subtitle !== undefined && <div className={css.subtitle}>{item.subtitle}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "item.description !== undefined && <p className={css.description}>{item.description}</p>"
+    },
+    {
+      "type": "expression",
+      "text": "item.fields.length > 0 && (\n        <dl className={css.fields}>\n          {item.fields.map(field => (\n            <div key={field.label} className={css.field}>\n              <dt>{field.label}</dt>\n              <dd>{field.value}</dd>\n            </div>\n          ))}\n        </dl>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "item.lines !== undefined && <ul className={css.lines}>{item.lines.map((line, index) => <li key={index}>{line}</li>)}</ul>"
+    },
+    {
+      "type": "expression",
+      "text": "item.markdown !== undefined && <div className={css.prose}><MarkdownText text={item.markdown} labels={markdownLabels(t)} /></div>"
+    },
+    {
+      "type": "expression",
+      "text": "item.code !== undefined && (\n        <CodeBlock\n          toolbarLabels={codeToolbarLabels(t)}\n          className={css.code} code={item.code.text} lang={item.code.language}\n          copyLabel={t('copy')} copiedLabel={t('copied')}\n        />\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "item.groups?.map((group, index) => (\n        <details key={index} className={css.group}>\n          <summary><IconChevronRightOutlineRegular /><span>{group.label}</span></summary>\n          <ul className={css.list}>\n            {group.items.map((child, childIndex) => <DetailItem key={childIndex} item={child} t={t} onOpenFile={onOpenFile} />)}\n          </ul>\n        </details>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ToolDetails.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-compact": "{model.compact || undefined}",
+    "data-inspect": "{hasInspect || undefined}",
+    "data-caption": "{model.caption !== undefined || undefined}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "model.caption !== undefined && <div className={css.caption}>{model.caption}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "model.items.length === 0 ? <p className={css.empty}>{model.empty}</p> : (\n        <ul className={css.list}>\n          {model.items.map((item, index) => <DetailItem key={index} item={item} t={t} onOpenFile={onOpenFile} />)}\n        </ul>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "model.unchanged !== undefined && (\n        <details className={css.unchanged}>\n          <summary><IconChevronRightOutlineRegular />{model.unchanged.label}</summary>\n          <ul className={css.list}>\n            {model.unchanged.items.map((item, index) => <DetailItem key={index} item={item} t={t} onOpenFile={onOpenFile} />)}\n          </ul>\n        </details>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ToolRow.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{css.fileTargetLink}",
+    "...contextMenuProps": "spread",
+    "onClick": "{(event) => {\n        event.stopPropagation()\n        onOpenFile(path)\n      }}",
+    "onKeyDown": "{(event) => {\n        onLinkKeyDown(event)\n        contextMenuProps?.onKeyDown?.(event)\n      }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "label"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ToolRow.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.sep}",
+        "data-shimmer-decoration": "true",
+        "aria-hidden": "true"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "exitLabel === null && fileTargets !== undefined && openTarget !== undefined ? (\n        <span className={css.fileLinks}>\n          {fileTargets.map((target, index) => (\n            <Fragment key={target.id}>\n              {index > 0 && FILE_TARGET_SEPARATOR}\n              {target.from !== undefined && `${target.from}${FILE_TARGET_MOVE}`}\n              {target.filePath === undefined ? target.label : (\n                <FileTargetLink\n                  label={target.label}\n                  path={target.filePath}\n                  onOpenFile={openTarget}\n                  contextMenuProps={fileTargetContextMenuProps?.(target.filePath)}\n                  onLinkKeyDown={summaryLinkKeyDown}\n                />\n              )}\n            </Fragment>\n          ))}\n        </span>\n      ) : exitLabel === null && openFile !== undefined ? (\n        <button\n          type=\"button\"\n          className={css.fileLink}\n          {...fileContextMenuProps}\n          onClick={openFile}\n          onKeyDown={(event) => {\n            summaryLinkKeyDown(event)\n            fileContextMenuProps?.onKeyDown?.(event)\n          }}\n        >\n          <TextShimmer>{summaryText}</TextShimmer>\n        </button>\n      ) : exitLabel === null && linkHref !== undefined ? (\n        <a\n          className={css.fileLink}\n          href={linkHref}\n          {...urlContextMenuProps}\n          target=\"_blank\"\n          rel=\"noopener noreferrer\"\n          onClick={stopLinkClick}\n          onKeyDown={(event) => {\n            summaryLinkKeyDown(event)\n            urlContextMenuProps?.onKeyDown?.(event)\n          }}\n        >\n          <TextShimmer>{summaryText}</TextShimmer>\n        </a>\n      ) : (\n        <span\n          className={clsx(\n            css.summary,\n            exitLabel === null && state === 'error' && css.errorSummary,\n            exitLabel === null && state === 'stopped' && css.stoppedSummary,\n          )}\n        >\n          <TextShimmer>{summaryText}</TextShimmer>\n        </span>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "exitLabel !== null && <ExitCodeBadge label={exitLabel} />"
+    },
+    {
+      "type": "expression",
+      "text": "suffix !== null && (\n        <TextShimmer className={css.summarySuffix}>{suffix}</TextShimmer>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "totals !== null && (\n        <TextShimmer className={clsx(css.summarySuffix, css.diffStat)}>\n          <span className={css.diffAdded}>{`+${totals.added}`}</span>{' '}<span className={css.diffRemoved}>{`-${totals.removed}`}</span>\n        </TextShimmer>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ToolRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.bodyWrap, detailsBody !== null && css.detailsBodyWrap)}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "askQuestionBody !== null\n        ? <AskQuestionCard card={askQuestionBody} />\n        : terminalBody !== null\n          ? (\n            <TerminalBlock\n              {...terminalBody.card}\n              maxLines={Infinity}\n              labels={terminalLabels}\n              className={css.terminalBody}\n            />\n          )\n          : diffBody !== null\n            ? (\n              <>\n                <DiffBlock {...diffBody.card} labels={diffLabels} maxLines={CHAT_DIFF_MAX_LINES} className={css.diffBody} />\n                {state === 'error' && outputText !== null && (\n                  <div className={css.ioCard}>\n                    <div className={css.ioSection}>\n                      <span className={css.ioLabel}>{t('row.output')}</span>\n                      <span className={css.ioText} data-error>{outputText}</span>\n                    </div>\n                  </div>\n                )}\n              </>\n            )\n            : readBody !== null\n              ? <ReadBlock {...readBody} labels={readLabels} maxLines={CHAT_READ_MAX_LINES} className={css.readBody} />\n              : imageBody !== null\n                ? (\n                  /* Gallery, then the full path and each attached image's size.\n                     These come from the image card model, never from the row's\n                     flattened output, which JSON.stringifies the image block. They\n                     stay visible when the attachment slot renders nothing. */\n                  <div className={css.imageBody}>\n                    {renderSlot !== undefined && loadImage !== undefined && renderSlot('tool.call.images', {\n                      images: imageBody.images,\n                      loadImage,\n                      align: 'start',\n                    })}\n                    <div className={css.imageMeta}>\n                      <div>{imageBody.path}</div>\n                      {imageBody.images.map(({ attachment }, index) => (\n                        <div key={index}>\n                          {attachment.originalDimensions === undefined\n                            ? t('row.imageSize', { width: attachment.width, height: attachment.height, bytes: attachment.bytes })\n                            : t('row.imageSizeDownscaled', {\n                              width: attachment.width,\n                              height: attachment.height,\n                              originalWidth: attachment.originalDimensions.width,\n                              originalHeight: attachment.originalDimensions.height,\n                              bytes: attachment.bytes,\n                            })}\n                        </div>\n                      ))}\n                    </div>\n                    {imageBody.extraText !== null && <div className={css.imageExtra}>{imageBody.extraText}</div>}\n                  </div>\n                )\n                : searchBody !== null\n                  ? (\n                    <>\n                      <SearchBlock\n                        {...searchBody.card}\n                        labels={searchLabels}\n                        maxLines={CHAT_SEARCH_MAX_LINES}\n                        className={css.searchBody}\n                      />\n                      {/* A capped search's recovery locator lives only in the result\n                      text; show it below the card so the dropped rows survive. */}\n                      {searchBody.recovery !== undefined && (\n                        <div className={css.searchRecovery}>{searchBody.recovery}</div>\n                      )}\n                    </>\n                  )\n                  : webBody !== null\n                    ? <WebBlock {...webBody} labels={webLabels} className={css.webBody} />\n                    : detailsBody !== null\n                      ? <ToolDetails model={detailsBody} hasInspect={inspect !== undefined} t={t} onOpenFile={onOpenFile} />\n                      : (\n                        <>\n                          {variant === 'code' && bodyText !== null && (\n                            <div className={css.bodyScroll}>\n                              <CodeBlock code={bodyText} lang=\"typescript\" copyLabel={t('copy')} copiedLabel={t('copied')}\n                                toolbarLabels={codeToolbarLabels(t)} className={css.codeBody} />\n                            </div>\n                          )}\n                          {(cardBody !== null || outputText !== null) && (\n                            <div className={css.ioCard}>\n                              {cardBody !== null && (\n                                <div className={css.ioSection}>\n                                  <span className={css.ioLabel}>{t('row.input')}</span>\n                                  <span className={css.ioText}>{cardBody}</span>\n                                </div>\n                              )}\n                              {cardBody !== null && outputText !== null && (\n                                <span className={css.ioDivider} aria-hidden />\n                              )}\n                              {outputText !== null && (\n                                <div className={css.ioSection}>\n                                  <span className={css.ioLabel}>{t('row.output')}</span>\n                                  <span className={css.ioText} data-error={state === 'error' || undefined}>\n                                    {outputText}\n                                  </span>\n                                </div>\n                              )}\n                            </div>\n                          )}\n                        </>\n                      )"
+    },
+    {
+      "type": "expression",
+      "text": "inspect !== undefined && (\n        <button\n          type=\"button\"\n          className={css.inspectButton}\n          onClick={inspect}\n        >\n          <IconInspectOutlineRegular />\n          {t('row.inspect')}\n        </button>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/components/ToolRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-variant": "{variant}",
+    "data-tool": "{toolName}",
+    "data-state": "{state}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "status !== null && <span className={css.visuallyHidden}>{status}</span>"
+    },
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "rowClassName": "{css.row}",
+        "leadingClassName": "{css.leading}",
+        "titleClassName": "{css.title}",
+        "icon": "{icon}",
+        "title": "{title}",
+        "running": "{running}",
+        "open": "{open}",
+        "expandable": "{expandable}",
+        "expandOnRowClick": "true",
+        "keepContentWhenOpen": "true",
+        "onToggle": "{toggleExpand}",
+        "collapsedContent": "{collapsedContent}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "expandedContent"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconSearchOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconBrowseOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconApiOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconEditOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconEditOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconCodeOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "IconSparkleRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "fileContextMenuProps": "{model.filePath === undefined ? undefined : getFileTriggerProps(model.filePath)}",
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{VARIANT_ICONS[model.variant]}",
+    "title": "{t(model.titleKey)}",
+    "summary": "{model.summary}",
+    "bodyRaw": "{singleFile || autoReview !== null ? null : model.bodyRaw}",
+    "output": "{autoReview?.output ?? model.output}",
+    "errorSummary": "{autoReview?.summary ?? model.errorSummary}",
+    "terminal": "{terminal}",
+    "diff": "{diff}",
+    "read": "{read}",
+    "search": "{search}",
+    "web": "{web}",
+    "state": "{state}",
+    "filePath": "{model.filePath}",
+    "onOpenFile": "{singleFile ? openFile : undefined}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/ask-question-row.tsx
+{
+  "type": "element",
+  "tag": "QuestionToolRow",
+  "props": {
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "summary": "{summary}",
+    "bodyRaw": "{transcript === null ? model.bodyRaw : null}",
+    "output": "{transcript === null ? model.output : null}",
+    "askQuestion": "{transcript}",
+    "state": "{state}",
+    "inspect": "{inspect}",
+    "openPanel": "{rowAction}",
+    "panelLabel": "{rowActionLabel}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/ask-question-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{<IconQuestionOutlineRegular />}",
+    "title": "{t(model.titleKey)}",
+    "summary": "{summary}",
+    "bodyRaw": "{transcript === null ? model.bodyRaw : null}",
+    "output": "{transcript === null ? model.output : null}",
+    "askQuestion": "{transcript}",
+    "state": "{state}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx
+{
+  "type": "element",
+  "tag": "IconApiOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx
+{
+  "type": "element",
+  "tag": "IconChevronUpOutlineRegular",
+  "props": {
+    "className": "{css.chevron}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.iconIdle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "BASH_ICON"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "IconChevronDownOutlineRegular",
+      "props": {
+        "className": "{clsx(css.chevron, css.chevronHover)}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.card}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.root}",
+        "data-sample": "\"bash\"",
+        "data-variant": "\"bash\"",
+        "data-state": "{state}",
+        "data-expandable": "{expandable || undefined}",
+        "role": "{expandable ? 'button' : undefined}",
+        "tabIndex": "{expandable ? 0 : undefined}",
+        "aria-expanded": "{expandable ? open : undefined}",
+        "onClick": "{expandable ? toggleExpand : undefined}",
+        "onKeyDown": "{expandable ? toggleFromKeyboard : undefined}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.leading}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "leading"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "status !== null && <span className={css.visuallyHidden}>{status}</span>"
+        },
+        {
+          "type": "element",
+          "tag": "TextShimmer",
+          "props": {
+            "active": "{running}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "TextShimmer",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t(model.titleKey)"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.sep}",
+                "data-shimmer-decoration": "true",
+                "aria-hidden": "true"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{clsx(\n            css.summary,\n            exitLabel === null && state === 'error' && css.errorSummary,\n            exitLabel === null && state === 'stopped' && css.stoppedSummary,\n          )}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "TextShimmer",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "settlementLine ?? normalSummary"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "exitLabel !== null && <ExitCodeBadge label={exitLabel} />"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && (\n        <div className={css.bodyWrap}>\n          {terminal !== null\n            ? (\n              <TerminalBlock\n                {...terminal.card}\n                maxLines={Infinity}\n                labels={labels}\n                className={css.terminal}\n              />\n            )\n            : (\n              <div className={css.ioCard}>\n                {body !== null && (\n                  <div className={css.ioSection}>\n                    <span className={css.ioLabel}>{t('row.input')}</span>\n                    {background\n                      ? <CommandText className={css.commandInput} text={body} label={t('row.commandArguments')} />\n                      : <span className={css.ioText}>{body}</span>}\n                  </div>\n                )}\n                {body !== null && model.output !== null && (\n                  <span className={css.ioDivider} aria-hidden />\n                )}\n                {model.output !== null && (\n                  <div className={css.ioSection}>\n                    <span className={css.ioLabel}>{t('row.output')}</span>\n                    <span className={css.ioText} data-error={state === 'error' || undefined}>\n                      {model.output}\n                    </span>\n                  </div>\n                )}\n              </div>\n            )}\n          {inspect !== undefined && (\n            <button type=\"button\" className={css.inspectButton} onClick={inspect}>\n              <IconInspectOutlineRegular />\n              {t('row.inspect')}\n            </button>\n          )}\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconUsersOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconClockOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconGoalOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconCordisPluginOutlineRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconCodeOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconSearchOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconChecklistOutlineRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconBranchOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "IconAgentPresetOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{detailIcon(toolName)}",
+    "title": "{isWait ? details?.summary ?? t(titleKey) : t(titleKey)}",
+    "summary": "{isWait ? '' : taskSummary ?? details?.summary ?? details?.items[0]?.title ?? details?.empty ?? model.summary}",
+    "details": "{details}",
+    "bodyRaw": "{model.bodyRaw}",
+    "output": "{model.output}",
+    "errorSummary": "{model.errorSummary}",
+    "state": "{model.state}",
+    "inspect": "{inspect}",
+    "onOpenFile": "{openFile}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/file-mutation-row.tsx
+{
+  "type": "element",
+  "tag": "IconEditOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/file-mutation-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "fileContextMenuProps": "{getTriggerProps(path === undefined ? undefined : () => ({\n        kind: 'file', value: { sessionId, path: resolveFilePath(path) },\n      }))}",
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{FILE_MUTATION_ICON}",
+    "title": "{t(model.titleKey)}",
+    "summary": "{model.summary}",
+    "summarySuffix": "{size !== null && model.summary !== '' ? size : undefined}",
+    "output": "{model.output}",
+    "errorSummary": "{model.errorSummary}",
+    "diff": "{diff}",
+    "state": "{model.state}",
+    "filePath": "{model.filePath}",
+    "fileTargets": "{model.fileTargets}",
+    "fileTargetContextMenuProps": "{target => getTriggerProps(() => ({\n        kind: 'file', value: { sessionId, path: resolveFilePath(target) },\n      }))}",
+    "onOpenFile": "{openFile}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/office-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "fileContextMenuProps": "{getTriggerProps(path === undefined ? undefined : () => ({\n        kind: 'file', value: { sessionId, path: resolveFilePath(path) },\n      }))}",
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "\"read\"",
+    "toolName": "{toolName}",
+    "icon": "{<IconBrowseOutlineRegular size={14} />}",
+    "title": "{t(office.titleKey)}",
+    "summary": "{office.summary}",
+    "bodyRaw": "{null}",
+    "output": "{output}",
+    "errorSummary": "{row.errorSummary}",
+    "state": "{row.state}",
+    "filePath": "{path}",
+    "onOpenFile": "{openFile}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/read-family-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "fileContextMenuProps": "{getTriggerProps(path === undefined ? undefined : () => ({\n        kind: 'file', value: { sessionId, path: resolveFilePath(path),\n          ...(card.filePathLine === undefined ? {} : { line: card.filePathLine }) },\n      }))}",
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{<IconBrowseOutlineRegular size={14} />}",
+    "title": "{t(model.titleKey)}",
+    "summary": "{model.summary}",
+    "bodyRaw": "{null}",
+    "output": "{model.output}",
+    "errorSummary": "{model.errorSummary}",
+    "...card": "spread",
+    "state": "{model.state}",
+    "filePath": "{model.filePath}",
+    "onOpenFile": "{openFile}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{<IconSearchOutlineRegular size={14} />}",
+    "title": "{t(toolName === 'grep'\n        ? SEARCH_TITLE_KEYS.grep\n        : toolName === 'glob' ? SEARCH_TITLE_KEYS.glob : model.titleKey)}",
+    "summary": "{model.summary}",
+    "output": "{model.output}",
+    "errorSummary": "{model.errorSummary}",
+    "search": "{search}",
+    "state": "{model.state}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/todo-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{<IconChecklistOutlineRegular />}",
+    "title": "{t(model.titleKey)}",
+    "summary": "{summary.text}",
+    "summarySuffix": "{[diff?.summary, summary.extra > 0 ? `+${summary.extra}` : null]\n        .filter((part): part is string => part !== null && part !== undefined).join(' · ') || null}",
+    "bodyRaw": "{model.bodyRaw}",
+    "output": "{model.output}",
+    "details": "{diff?.details}",
+    "errorSummary": "{model.errorSummary}",
+    "state": "{model.state}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/web-row.tsx
+{
+  "type": "element",
+  "tag": "IconBrowseOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/web-row.tsx
+{
+  "type": "element",
+  "tag": "IconGlobeOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-tool/src/client/tool/toolviews/web-row.tsx
+{
+  "type": "element",
+  "tag": "ToolRow",
+  "props": {
+    "urlContextMenuProps": "{getTriggerProps(href === undefined ? undefined : { kind: 'url', value: { sessionId, url: href } })}",
+    "useDisclosure": "{useDisclosure}",
+    "t": "{t}",
+    "variant": "{model.variant}",
+    "toolName": "{toolName}",
+    "icon": "{icon}",
+    "title": "{t(toolName === 'web_search'\n        ? WEB_TITLE_KEYS.web_search\n        : toolName === 'web_fetch' ? WEB_TITLE_KEYS.web_fetch : model.titleKey)}",
+    "summary": "{model.summary}",
+    "output": "{model.output}",
+    "errorSummary": "{failureKey === undefined ? model.errorSummary : t(failureKey)}",
+    "web": "{web}",
+    "href": "{href}",
+    "state": "{model.state}",
+    "inspect": "{inspect}"
+  },
+  "children": []
+}

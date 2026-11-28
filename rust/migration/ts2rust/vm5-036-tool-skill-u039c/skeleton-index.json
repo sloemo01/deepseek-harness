@@ -1,0 +1,32 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/skill/tool-skill/src/index.ts",
+      "lines": 461,
+      "bytes": 20627
+    }
+  ],
+  "interfaces": [
+    "SkillCatalogSource",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "catalogSourceEntries",
+    "apply",
+    "renderCatalogMessage",
+    "renderCatalogUpdate",
+    "incompleteCatalogNotice",
+    "renderCatalogEntries",
+    "digestCatalogEntries",
+    "readCatalogEntries",
+    "catalogHistory",
+    "catalogMessage",
+    "catalogDescription",
+    "assertPositiveInteger",
+    "invokedSkillNames"
+  ],
+  "jsxRoots": 0
+}

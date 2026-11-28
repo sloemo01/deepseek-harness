@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/util/crypto/src/index.ts",
+      "lines": 42,
+      "bytes": 1683
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "Uuid"
+  ],
+  "functions": [
+    "bytesToBase64",
+    "randomUUID"
+  ],
+  "jsxRoots": 0
+}

@@ -7,3 +7,16 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-core = { path = "../../core" }
+dsh-cordis = { path = "../../cordis" }
+dsh-llm-llm = { path = "../../llm/llm" }
+async-stream = "0.3"
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+regex = "1"
+sha2 = "0.10"
+tokio-util = "0.7"
+
+[dev-dependencies]
+tokio = { workspace = true }

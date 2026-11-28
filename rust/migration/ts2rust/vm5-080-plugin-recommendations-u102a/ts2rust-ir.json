@@ -1,0 +1,887 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:07:55.152Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/extensions/plugin-recommendations/src/index.ts",
+      "bytes": 8903,
+      "lines": 164,
+      "imports": [
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-typert-protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Remote",
+                "local": "Remote"
+              },
+              {
+                "imported": "TypertRemoteService",
+                "local": "TypertRemoteService"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-action-cards",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isPluginStopping",
+                "local": "isPluginStopping"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-action-cards",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ActionCardDecision",
+                "local": "ActionCardDecision"
+              },
+              {
+                "imported": "ActionCardId",
+                "local": "ActionCardId"
+              },
+              {
+                "imported": "ActionCardProposalOf",
+                "local": "ActionCardProposalOf"
+              },
+              {
+                "imported": "ActionCardResult",
+                "local": "ActionCardResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-plugin-manager",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-plugin-manager/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChangeResult",
+                "local": "ChangeResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-skill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./skill.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "eligible",
+                "local": "eligible"
+              },
+              {
+                "imported": "registerOfficialPluginsSkill",
+                "local": "registerOfficialPluginsSkill"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PluginData",
+                "local": "PluginData"
+              },
+              {
+                "imported": "PluginDetails",
+                "local": "PluginDetails"
+              },
+              {
+                "imported": "PluginPhase",
+                "local": "PluginPhase"
+              },
+              {
+                "imported": "RecommendationDetails",
+                "local": "RecommendationDetails"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "PluginRecommendations",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type * from './types.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'plugin-recommendations'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'plugin-recommendations'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['pluginManager', 'agents', 'skills', 'actionCards']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['pluginManager', 'agents', 'skills', 'actionCards']"
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context { pluginRecommendations: PluginRecommendations }\n}",
+          "moduleBody": "{\n  interface Context { pluginRecommendations: PluginRecommendations }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const ACTION = 'enable_official_plugin'",
+          "variables": [
+            {
+              "name": "ACTION",
+              "type": null,
+              "initializer": "'enable_official_plugin'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const detailsSchema = z.object({ name: z.string().trim().min(1) }) satisfies z.ZodType<PluginDetails>",
+          "variables": [
+            {
+              "name": "detailsSchema",
+              "type": null,
+              "initializer": "z.object({ name: z.string().trim().min(1) }) satisfies z.ZodType<PluginDetails>"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PluginProposal",
+          "exported": false,
+          "modifiers": [],
+          "text": "type PluginProposal = ActionCardProposalOf<PluginDetails>",
+          "aliasType": "ActionCardProposalOf<PluginDetails>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ownEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "function ownEntry<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {\n  return Object.hasOwn(record, key) ? record[key] : undefined\n}",
+          "params": [
+            {
+              "name": "record",
+              "type": "Readonly<Record<string, T>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "T | undefined",
+          "body": "{\n  return Object.hasOwn(record, key) ? record[key] : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "settled",
+          "exported": false,
+          "modifiers": [],
+          "text": "function settled(decision: ActionCardDecision): ActionCardResult {\n  return { status: 'settled', decision }\n}",
+          "params": [
+            {
+              "name": "decision",
+              "type": "ActionCardDecision",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ActionCardResult",
+          "body": "{\n  return { status: 'settled', decision }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "refused",
+          "exported": false,
+          "modifiers": [],
+          "text": "function refused(reason: string): ActionCardResult {\n  return { status: 'refused', reason }\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ActionCardResult",
+          "body": "{\n  return { status: 'refused', reason }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "PluginRecommendations",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PluginRecommendations extends TypertRemoteService {\n  static inject = inject\n  /** Card reconciliations and enabling in flight; unloading waits for them. */\n  private readonly operations = new Set<Promise<unknown>>()\n  private readonly stopped = Promise.withResolvers<undefined>()\n  private closing = false\n  private readonly owner: Context['fiber']\n\n  constructor(ctx: Context) {\n    super(ctx, 'pluginRecommendations')\n    this.owner = ctx.fiber\n  }\n\n  protected [Service.init](): void {\n    registerOfficialPluginsSkill(this.ctx)\n    this.ctx.actionCards.register({\n      action: ACTION, details: detailsSchema,\n      verbs: { enable: { global: true } },\n      openPhases: ['failed', 'unconfirmed'],\n      statusGuidance: 'Plugin cards: enabled means the plugin is on now, or after a DSH restart when application is restart-required; '\n        + 'already-enabled means it was on before; failed, or unconfirmed when a reload cut enabling off, can be retried from the card; '\n        + 'dismissed means the user declined it, so do not offer it again in this conversation; enabling authorizes nothing beyond that plugin.',\n      // Every action, including Not now, first learns whether an interrupted enable has since landed.\n      reconcile: (agent, proposal) => this.tracked(this.confirm(agent, proposal)),\n      act: (agent, proposal) => this.tracked(this.enable(agent, proposal)),\n    })\n    this.ctx.effect(() => async () => {\n      this.closing = true\n      this.stopped.resolve(undefined)\n      await Promise.allSettled([...this.operations])\n    }, 'plugin-recommendations: drain enabling')\n  }\n\n  /**\n   * Read the current catalog text for a logged card.\n   * @param agent - Exact live root resolved by the Gateway from the Session id.\n   * @param cardId - The card's id, never a package supplied by the browser.\n   * @returns the plugin's title, description and selection, or a refusal when the card names no available official plugin.\n   */\n  @Remote\n  async describe(agent: Agent, cardId: ActionCardId): Promise<RecommendationDetails> {\n    if (this.isStopping()) return { status: 'refused', reason: 'closing' }\n    if (this.ctx.agents.get(agent.id) !== agent || agent.session.header.origin === 'subagent') return { status: 'refused', reason: 'not-live-root' }\n    const proposal = ownEntry(this.ctx.actionCards.view(agent.session).proposals, cardId)\n    const details = proposal?.action === ACTION ? detailsSchema.safeParse(proposal.details) : undefined\n    if (details?.success !== true) return { status: 'refused', reason: 'unknown' }\n    const bundle = (await this.ctx.pluginManager.listBundles()).find(item => item.name === details.data.name)\n    if (bundle === undefined || !eligible(bundle)) return { status: 'refused', reason: 'unavailable' }\n    return { status: 'available', title: bundle.meta?.title ?? bundle.name,\n      description: bundle.meta?.description ?? bundle.description ?? '', enabled: bundle.enabled }\n  }\n\n  private isStopping(): boolean {\n    return isPluginStopping(this.owner, this.closing)\n  }\n\n  /** Track an operation until it settles, so unloading waits for it. */\n  private tracked<T>(operation: Promise<T>): Promise<T> {\n    this.operations.add(operation)\n    return operation.finally(() => { this.operations.delete(operation) })\n  }\n\n  /** Record `enabled` on an unconfirmed card whose interrupted enable has since turned its plugin on. */\n  private async confirm(agent: Agent, proposal: PluginProposal): Promise<void> {\n    // Held from the start, like enabling: an unload while the catalog is read still records the outcome.\n    const cards = this.ctx.actionCards\n    if (ownEntry(cards.view(agent.session).decisions, proposal.cardId)?.phase !== 'unconfirmed') return\n    const bundle = (await this.ctx.pluginManager.listBundles()).find(item => item.name === proposal.details.name)\n    if (bundle?.enabled === true) cards.record(agent, { cardId: proposal.cardId, action: ACTION, phase: 'enabled' })\n  }\n\n  /** Enable the card's plugin once; an enabled card settles unchanged, and a failed or unconfirmed one can be retried. */\n  private async enable(agent: Agent, proposal: PluginProposal): Promise<ActionCardResult> {\n    // Held from the start: an unload during the profile change still records where this card stands.\n    const cards = this.ctx.actionCards\n    const record = (phase: PluginPhase, data: PluginData = {}): ActionCardResult => {\n      const fields = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))\n      const decision: ActionCardDecision = {\n        cardId: proposal.cardId, action: ACTION, phase, ...Object.keys(fields).length === 0 ? {} : { data: fields },\n      }\n      cards.record(agent, decision)\n      return settled(decision)\n    }\n    const previous = ownEntry(cards.view(agent.session).decisions, proposal.cardId)\n    if (previous !== undefined && previous.phase !== 'failed' && previous.phase !== 'unconfirmed') return settled(previous)\n    const bundle = (await this.ctx.pluginManager.listBundles()).find(item => item.name === proposal.details.name)\n    if (bundle === undefined || !eligible(bundle)) return refused('unavailable')\n    if (this.isStopping()) return refused('closing')\n    if (this.ctx.agents.get(agent.id) !== agent || agent.session.header.origin === 'subagent') return refused('not-live-root')\n    // An unconfirmed card's plugin that reconciliation still found off and is on now was turned on by its own enable.\n    if (bundle.enabled) return record(previous?.phase === 'unconfirmed' ? 'enabled' : 'already-enabled')\n    let result: ChangeResult | undefined\n    try {\n      // PluginManager owns the accepted profile mutation. HMR may unload this\n      // consumer before it finishes, so only our wait for its result is cancelled.\n      result = await Promise.race([this.ctx.pluginManager.setBundleEnabled(bundle.name, true), this.stopped.promise])\n    } catch (error) {\n      // A rejected change reports no management code; the card offers a retry instead of failing the click.\n      this.ctx.logger.warn('Enabling %s was rejected: %s', bundle.name, String(error))\n      return record('failed', { errorCode: 'operation-error' })\n    }\n    if (result === undefined) {\n      record('unconfirmed')\n      return { status: 'unconfirmed', reason: 'closing' }\n    }\n    return record(result.application === 'failed' ? 'failed' : 'enabled', {\n      application: result.application === 'restart-required' ? 'restart-required' : undefined, errorCode: result.error?.code,\n    })\n  }\n}",
+          "heritage": [
+            "extends TypertRemoteService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "inject"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "operations",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<Promise<unknown>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stopped",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "Promise.withResolvers<undefined>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closing",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "owner",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "Context['fiber']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'pluginRecommendations')\n    this.owner = ctx.fiber\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Service.init]",
+              "modifiers": [
+                "ProtectedKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    registerOfficialPluginsSkill(this.ctx)\n    this.ctx.actionCards.register({\n      action: ACTION, details: detailsSchema,\n      verbs: { enable: { global: true } },\n      openPhases: ['failed', 'unconfirmed'],\n      statusGuidance: 'Plugin cards: enabled means the plugin is on now, or after a DSH restart when application is restart-required; '\n        + 'already-enabled means it was on before; failed, or unconfirmed when a reload cut enabling off, can be retried from the card; '\n        + 'dismissed means the user declined it, so do not offer it again in this conversation; enabling authorizes nothing beyond that plugin.',\n      // Every action, including Not now, first learns whether an interrupted enable has since landed.\n      reconcile: (agent, proposal) => this.tracked(this.confirm(agent, proposal)),\n      act: (agent, proposal) => this.tracked(this.enable(agent, proposal)),\n    })\n    this.ctx.effect(() => async () => {\n      this.closing = true\n      this.stopped.resolve(undefined)\n      await Promise.allSettled([...this.operations])\n    }, 'plugin-recommendations: drain enabling')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "describe",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<RecommendationDetails>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "agent",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cardId",
+                  "type": "ActionCardId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<RecommendationDetails>",
+              "body": "{\n    if (this.isStopping()) return { status: 'refused', reason: 'closing' }\n    if (this.ctx.agents.get(agent.id) !== agent || agent.session.header.origin === 'subagent') return { status: 'refused', reason: 'not-live-root' }\n    const proposal = ownEntry(this.ctx.actionCards.view(agent.session).proposals, cardId)\n    const details = proposal?.action === ACTION ? detailsSchema.safeParse(proposal.details) : undefined\n    if (details?.success !== true) return { status: 'refused', reason: 'unknown' }\n    const bundle = (await this.ctx.pluginManager.listBundles()).find(item => item.name === details.data.name)\n    if (bundle === undefined || !eligible(bundle)) return { status: 'refused', reason: 'unavailable' }\n    return { status: 'available', title: bundle.meta?.title ?? bundle.name,\n      description: bundle.meta?.description ?? bundle.description ?? '', enabled: bundle.enabled }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "isStopping",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    return isPluginStopping(this.owner, this.closing)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "tracked",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<T>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "operation",
+                  "type": "Promise<T>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<T>",
+              "body": "{\n    this.operations.add(operation)\n    return operation.finally(() => { this.operations.delete(operation) })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "confirm",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "agent",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "proposal",
+                  "type": "PluginProposal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    // Held from the start, like enabling: an unload while the catalog is read still records the outcome.\n    const cards = this.ctx.actionCards\n    if (ownEntry(cards.view(agent.session).decisions, proposal.cardId)?.phase !== 'unconfirmed') return\n    const bundle = (await this.ctx.pluginManager.listBundles()).find(item => item.name === proposal.details.name)\n    if (bundle?.enabled === true) cards.record(agent, { cardId: proposal.cardId, action: ACTION, phase: 'enabled' })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "enable",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ActionCardResult>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "agent",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "proposal",
+                  "type": "PluginProposal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ActionCardResult>",
+              "body": "{\n    // Held from the start: an unload during the profile change still records where this card stands.\n    const cards = this.ctx.actionCards\n    const record = (phase: PluginPhase, data: PluginData = {}): ActionCardResult => {\n      const fields = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))\n      const decision: ActionCardDecision = {\n        cardId: proposal.cardId, action: ACTION, phase, ...Object.keys(fields).length === 0 ? {} : { data: fields },\n      }\n      cards.record(agent, decision)\n      return settled(decision)\n    }\n    const previous = ownEntry(cards.view(agent.session).decisions, proposal.cardId)\n    if (previous !== undefined && previous.phase !== 'failed' && previous.phase !== 'unconfirmed') return settled(previous)\n    const bundle = (await this.ctx.pluginManager.listBundles()).find(item => item.name === proposal.details.name)\n    if (bundle === undefined || !eligible(bundle)) return refused('unavailable')\n    if (this.isStopping()) return refused('closing')\n    if (this.ctx.agents.get(agent.id) !== agent || agent.session.header.origin === 'subagent') return refused('not-live-root')\n    // An unconfirmed card's plugin that reconciliation still found off and is on now was turned on by its own enable.\n    if (bundle.enabled) return record(previous?.phase === 'unconfirmed' ? 'enabled' : 'already-enabled')\n    let result: ChangeResult | undefined\n    try {\n      // PluginManager owns the accepted profile mutation. HMR may unload this\n      // consumer before it finishes, so only our wait for its result is cancelled.\n      result = await Promise.race([this.ctx.pluginManager.setBundleEnabled(bundle.name, true), this.stopped.promise])\n    } catch (error) {\n      // A rejected change reports no management code; the card offers a retry instead of failing the click.\n      this.ctx.logger.warn('Enabling %s was rejected: %s', bundle.name, String(error))\n      return record('failed', { errorCode: 'operation-error' })\n    }\n    if (result === undefined) {\n      record('unconfirmed')\n      return { status: 'unconfirmed', reason: 'closing' }\n    }\n    return record(result.application === 'failed' ? 'failed' : 'enabled', {\n      application: result.application === 'restart-required' ? 'restart-required' : undefined, errorCode: result.error?.code,\n    })\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function apply(ctx: Context): Promise<void> {\n  await ctx.plugin(PluginRecommendations)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  await ctx.plugin(PluginRecommendations)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/extensions/plugin-recommendations/src/skill.ts",
+      "bytes": 2367,
+      "lines": 35,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-plugin-manager/catalog",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "bundleCatalogEntry",
+                "local": "bundleCatalogEntry"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-skill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BUNDLED_SKILL_RANK",
+                "local": "BUNDLED_SKILL_RANK"
+              },
+              {
+                "imported": "SkillCandidate",
+                "local": "SkillCandidate"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-plugin-manager/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BundleInfo",
+                "local": "BundleInfo"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "eligible",
+        "registerOfficialPluginsSkill"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "eligible",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function eligible(bundle: BundleInfo): boolean {\n  return bundle.official && bundle.optional && bundle.availability !== 'missing'\n    && bundle.readOnlyReason === undefined && bundle.error === undefined\n}",
+          "params": [
+            {
+              "name": "bundle",
+              "type": "BundleInfo",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return bundle.official && bundle.optional && bundle.availability !== 'missing'\n    && bundle.readOnlyReason === undefined && bundle.error === undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerOfficialPluginsSkill",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerOfficialPluginsSkill(ctx: Context): void {\n  const candidate: SkillCandidate = {\n    name: 'official-plugins',\n    description: 'Check DSH’s optional plugins when the user asks how to do or use something in this app, whether it can, or says a capability is missing or should change: tools, input, thinking or title display, session search, terminals, worktrees, agent teams, desktop control, automation, access, approvals, badges or signatures, plugins or plugin sources. Not a request to develop DSH, even in its own repository: load before reading files or source. Not for ordinary tasks, quoted wishes or declined offers.',\n    invocation: { modelInvocable: true, userInvocable: false },\n    provider: 'dsh-official-plugins', source: 'bundled', rank: BUNDLED_SKILL_RANK, locator: null,\n  }\n  ctx.skills.registerProvider(ctx.actionCards.skillProvider(candidate, async (_candidate, { signal }) => {\n    const policy = await readFile(new URL('../skills/official-plugins.md', import.meta.url), { encoding: 'utf8', signal })\n    const catalog = JSON.stringify((await ctx.pluginManager.listBundles()).filter(eligible).map(bundleCatalogEntry))\n    signal?.throwIfAborted()\n    const { rank: _rank, locator: _locator, ...entry } = candidate\n    return { ...entry, content: `${policy}\\n## Official plugins\\n\\n${catalog}` }\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const candidate: SkillCandidate = {\n    name: 'official-plugins',\n    description: 'Check DSH’s optional plugins when the user asks how to do or use something in this app, whether it can, or says a capability is missing or should change: tools, input, thinking or title display, session search, terminals, worktrees, agent teams, desktop control, automation, access, approvals, badges or signatures, plugins or plugin sources. Not a request to develop DSH, even in its own repository: load before reading files or source. Not for ordinary tasks, quoted wishes or declined offers.',\n    invocation: { modelInvocable: true, userInvocable: false },\n    provider: 'dsh-official-plugins', source: 'bundled', rank: BUNDLED_SKILL_RANK, locator: null,\n  }\n  ctx.skills.registerProvider(ctx.actionCards.skillProvider(candidate, async (_candidate, { signal }) => {\n    const policy = await readFile(new URL('../skills/official-plugins.md', import.meta.url), { encoding: 'utf8', signal })\n    const catalog = JSON.stringify((await ctx.pluginManager.listBundles()).filter(eligible).map(bundleCatalogEntry))\n    signal?.throwIfAborted()\n    const { rank: _rank, locator: _locator, ...entry } = candidate\n    return { ...entry, content: `${policy}\\n## Official plugins\\n\\n${catalog}` }\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/extensions/plugin-recommendations/src/types.ts",
+      "bytes": 1649,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-plugin-manager/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ManagementError",
+                "local": "ManagementError"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LocalizedText",
+                "local": "LocalizedText"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "PluginDetails",
+        "PluginPhase",
+        "PluginData",
+        "RecommendationDetails"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PluginDetails",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PluginDetails {\n  /** Package name as written in the catalog; enabling checks it against the current catalog. */\n  readonly name: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PluginPhase",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PluginPhase = 'enabled' | 'already-enabled' | 'failed' | 'unconfirmed'",
+          "aliasType": "'enabled' | 'already-enabled' | 'failed' | 'unconfirmed'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PluginData",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PluginData {\n  /** `restart-required` when the saved selection applies only after DSH restarts. */\n  readonly application?: 'restart-required' | undefined\n  /** Plugin manager error code of a failed change, or `operation-error` when the change was rejected; no diagnostic text is recorded. */\n  readonly errorCode?: ManagementError['code'] | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "application",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'restart-required' | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "errorCode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ManagementError['code'] | undefined",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RecommendationDetails",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RecommendationDetails =\n  | { readonly status: 'available'; readonly title: LocalizedText; readonly description: LocalizedText; readonly enabled: boolean }\n  | { readonly status: 'refused'; readonly reason: 'unknown' | 'unavailable' | 'not-live-root' | 'closing' }",
+          "aliasType": "| { readonly status: 'available'; readonly title: LocalizedText; readonly description: LocalizedText; readonly enabled: boolean }\n  | { readonly status: 'refused'; readonly reason: 'unknown' | 'unavailable' | 'not-live-root' | 'closing' }"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/extensions/plugin-recommendations/tsdown.config.ts",
+      "bytes": 319,
+      "lines": 16,
+      "imports": [
+        {
+          "module": "tsdown",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineConfig",
+                "local": "defineConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default defineConfig([\n  {\n    entry: ['lib/types/index.js'],\n    outDir: 'lib',\n    format: ['esm'],\n    platform: 'node',\n    target: 'es2024',\n    fixedExtension: false,\n    dts: false,\n    clean: false,\n  },\n])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

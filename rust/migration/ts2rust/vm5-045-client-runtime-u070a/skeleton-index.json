@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/client-runtime/tsdown.config.ts",
+      "lines": 7,
+      "bytes": 144
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [],
+  "jsxRoots": 0
+}

@@ -1,0 +1,205 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:17:42.067Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/util/file-drag/src/index.ts",
+      "bytes": 3930,
+      "lines": 77,
+      "imports": [
+        {
+          "module": "mime",
+          "clause": {
+            "default": "mime",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FileDragHandle",
+        "FileDragRequestId",
+        "DragFileName",
+        "DesktopFileSource",
+        "DesktopFileDrag",
+        "resolveDragFileName"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const FILE_DRAG_TOKEN_TYPE = 'application/x-dsh-file'",
+          "variables": [
+            {
+              "name": "FILE_DRAG_TOKEN_TYPE",
+              "type": null,
+              "initializer": "'application/x-dsh-file'"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FileDragHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type FileDragHandle = Branded<'FileDragHandle'>",
+          "aliasType": "Branded<'FileDragHandle'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "FileDragRequestId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type FileDragRequestId = Branded<'FileDragRequestId'>",
+          "aliasType": "Branded<'FileDragRequestId'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DragFileName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DragFileName {\n  readonly name?: string | undefined\n  readonly mediaType: string\n  readonly outputExtension?: string | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "mediaType",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputExtension",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DesktopFileSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DesktopFileSource = DragFileName & (\n  | { readonly kind: 'bytes'; readonly bytes: Uint8Array }\n  | { readonly kind: 'resource'; readonly address: string; readonly sha256?: string; readonly size?: number }\n)",
+          "aliasType": "DragFileName & (\n  | { readonly kind: 'bytes'; readonly bytes: Uint8Array }\n  | { readonly kind: 'resource'; readonly address: string; readonly sha256?: string; readonly size?: number }\n)"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopFileDrag",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DesktopFileDrag {\n  /**\n   * @param source - bytes or a verifiable resource.\n   * @param requestId - cancellation identity.\n   * @returns a handle, or undefined if the resource needs a byte copy.\n   */\n  prepare(this: void, source: DesktopFileSource, requestId: FileDragRequestId): Promise<FileDragHandle | undefined>\n  /** Cancel unfinished preparation and release its unused resources. @param requestId - preparation identity. */\n  cancel(this: void, requestId: FileDragRequestId): void\n  /** @param handle - prepared file. @returns whether the OS accepted the drag. */\n  start(this: void, handle: FileDragHandle): Promise<boolean>\n  /** Release unused preparation; OS-delivered temporary files receive a bounded read grace period. @param handle - prepared file. */\n  release(this: void, handle: FileDragHandle): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "prepare",
+              "modifiers": [],
+              "type": "Promise<FileDragHandle | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "start",
+              "modifiers": [],
+              "type": "Promise<boolean>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "release",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveDragFileName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveDragFileName(request: DragFileName): string {\n  const { name = 'file', mediaType, outputExtension } = request\n  let clean = name.replace(/[<>:\"/\\\\|?*\\x00-\\x1f]/gu, '_').replace(/^[. ]+|[. ]+$/gu, '') || 'file'\n  const dot = clean.lastIndexOf('.')\n  const suffix = dot < 0 ? '' : clean.slice(dot + 1)\n  const declared = mediaType.replace(/;.*$/su, '').trim().toLowerCase()\n  const preferred = mime.getExtension(declared)\n  const explicit = outputExtension?.replace(/^\\./u, '').replace(/[^a-z\\d_-]/giu, '')\n  const compatible = mime.getAllExtensions(declared)?.has(suffix.toLowerCase()) === true\n  const extension = explicit || (suffix === '' || (preferred !== null && !compatible) ? preferred : suffix)\n  if (extension) clean = `${dot < 0 ? clean : clean.slice(0, dot)}.${extension}`\n  if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\\.|$)/iu.test(clean)) clean = `_${clean}`\n  const finalDot = clean.lastIndexOf('.')\n  const tail = finalDot < 0 ? '' : clean.slice(finalDot)\n  const encoder = new TextEncoder()\n  const truncate = (value: string, bytes: number): string => {\n    let result = ''\n    for (const character of value) {\n      const length = encoder.encode(character).length\n      if (length > bytes) break\n      result += character\n      bytes -= length\n    }\n    return result\n  }\n  const extensionTail = truncate(tail, 32)\n  return `${truncate(finalDot < 0 ? clean : clean.slice(0, finalDot), 255 - encoder.encode(extensionTail).length)}${extensionTail}`\n}",
+          "params": [
+            {
+              "name": "request",
+              "type": "DragFileName",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const { name = 'file', mediaType, outputExtension } = request\n  let clean = name.replace(/[<>:\"/\\\\|?*\\x00-\\x1f]/gu, '_').replace(/^[. ]+|[. ]+$/gu, '') || 'file'\n  const dot = clean.lastIndexOf('.')\n  const suffix = dot < 0 ? '' : clean.slice(dot + 1)\n  const declared = mediaType.replace(/;.*$/su, '').trim().toLowerCase()\n  const preferred = mime.getExtension(declared)\n  const explicit = outputExtension?.replace(/^\\./u, '').replace(/[^a-z\\d_-]/giu, '')\n  const compatible = mime.getAllExtensions(declared)?.has(suffix.toLowerCase()) === true\n  const extension = explicit || (suffix === '' || (preferred !== null && !compatible) ? preferred : suffix)\n  if (extension) clean = `${dot < 0 ? clean : clean.slice(0, dot)}.${extension}`\n  if (/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\\.|$)/iu.test(clean)) clean = `_${clean}`\n  const finalDot = clean.lastIndexOf('.')\n  const tail = finalDot < 0 ? '' : clean.slice(finalDot)\n  const encoder = new TextEncoder()\n  const truncate = (value: string, bytes: number): string => {\n    let result = ''\n    for (const character of value) {\n      const length = encoder.encode(character).length\n      if (length > bytes) break\n      result += character\n      bytes -= length\n    }\n    return result\n  }\n  const extensionTail = truncate(tail, 32)\n  return `${truncate(finalDot < 0 ? clean : clean.slice(0, finalDot), 255 - encoder.encode(extensionTail).length)}${extensionTail}`\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

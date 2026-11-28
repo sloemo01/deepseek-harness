@@ -1,0 +1,28 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-057-ui-plan-u146b",
+  "file_count": 14,
+  "files": [
+    "packages/client/ui-plan/src/client/PlanCard.tsx",
+    "packages/client/ui-plan/src/client/PlanModeControl.tsx",
+    "packages/client/ui-plan/src/client/PlanPreview.tsx",
+    "packages/client/ui-plan/src/client/failure-line.ts",
+    "packages/client/ui-plan/src/client/index.ts",
+    "packages/client/ui-plan/src/client/locales.ts",
+    "packages/client/ui-plan/src/client/plan-definition.ts",
+    "packages/client/ui-plan/src/client/plan-resource.ts",
+    "packages/client/ui-plan/src/client/plan.ts",
+    "packages/client/ui-plan/src/client/review-preview.ts",
+    "packages/client/ui-plan/src/client/review-store.ts",
+    "packages/client/ui-plan/src/css-modules.d.ts",
+    "packages/client/ui-plan/src/index.ts",
+    "packages/client/ui-plan/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

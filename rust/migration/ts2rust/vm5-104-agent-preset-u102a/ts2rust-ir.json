@@ -1,0 +1,226 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:15:27.225Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/client.js",
+      "bytes": 686,
+      "lines": 23,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "window.__ModuleLoader__.load({\n  id: '@local/my-decoration',\n  factory(require) {\n    const React = require('react');\n    const h = React.createElement;\n    function Decoration() {\n      return h('svg', {\n        viewBox: '0 0 64 64', width: 48, height: 48,\n        'aria-hidden': true,\n        style: { display: 'block', pointerEvents: 'none' },\n      }, h('circle', { cx: 32, cy: 32, r: 24, fill: '#247bbf' }));\n    }\n    return {\n      inject: ['slots'],\n      apply(ctx) {\n        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({\n          name: 'conversation.composer.dock', id: 'my-decoration', order: 5,\n        }, Decoration));\n      },\n    };\n  },\n});"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/preset/agent-preset/skills/dsh-doc/templates/decoration/index.js",
+      "bytes": 108,
+      "lines": 3,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply() {}",
+          "params": [],
+          "returnType": null,
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/preset/agent-preset/src/index.ts",
+      "bytes": 1197,
+      "lines": 31,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "EntryGroup",
+                "local": "EntryGroup"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent-preset-registry",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PresetDefinition",
+                "local": "PresetDefinition"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent-preset-registry",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "Config",
+        "AgentPreset"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type Config = PresetDefinition",
+          "aliasType": "PresetDefinition"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "AgentPreset",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "DefaultKeyword"
+          ],
+          "text": "export default class AgentPreset {\n  static inject = ['agentPresets']\n  /** Preserve child expressions until their own plugins activate. */\n  static readonly [EntryGroup.key] = true\n  static Config: z<Config> = z.object({\n    id: z.string().required(),\n    name: z.string(),\n    description: z.string(),\n    order: z.number(),\n    // Cordis owns individual plugin schemas; the registry validates entry structure.\n    plugins: z.array(z.any()).required(),\n  }) as z<Config>\n\n  constructor(private readonly ctx: Context, private readonly config: Config) {}\n\n  async* [Service.init]() {\n    yield await this.ctx.agentPresets.register(this.config)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['agentPresets']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "[EntryGroup.key]",
+              "modifiers": [
+                "StaticKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "true"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "z<Config>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    id: z.string().required(),\n    name: z.string(),\n    description: z.string(),\n    order: z.number(),\n    // Cordis owns individual plugin schemas; the registry validates entry structure.\n    plugins: z.array(z.any()).required(),\n  }) as z<Config>"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "[Service.init]",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": null,
+              "body": "{\n    yield await this.ctx.agentPresets.register(this.config)\n  }",
+              "async": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

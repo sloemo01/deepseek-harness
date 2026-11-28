@@ -1,72 +1,47 @@
-//! File-system independent implementation of the `Group` plugin facade.
+//! Rust port of `vendor/group` (`@deepseek-ai/cordis-plugin-group`).
 //!
-//! In upstream Cordis the default export is `Group` from the loader package. The
-//! Rust split keeps the same narrow contract here: a group receives nested entry
-//! options, reconciles them below its parent entry, and unmounts entries that are
-//! removed from the desired list.
+//! The source package is a thin re-export of the loader's `Group` plugin:
+//!
+//! ```ts
+//! import { Group } from '@deepseek-ai/cordis-plugin-loader'
+//! export default Group
+//! ```
+//!
+//! `Group` is the plugin that mounts a nested loader entry group; its base
+//! class `EntryGroup` is the runtime owner for a list of child loader
+//! entries. This unit ports both from `vendor/loader/src/config/group.ts`:
+//!
+//! - [`EntryGroup::create`] validates options (rejecting with
+//!   [`EntryValidationError`] and disposing any entry registered under the
+//!   same id), generates tree-local ids, and activates entries through the
+//!   [`EntryDriver`] seam.
+//! - [`EntryGroup::update`] reconciles the group's `data` against a new
+//!   config list with the exact keying, ordering, and truthiness semantics of
+//!   the JavaScript object maps in the source.
+//! - [`EntryGroup::remove`] unregisters entries before disposal so observers
+//!   can distinguish removal from self-disposal, and reports the
+//!   `loader/partial-dispose` observation through the group hook.
+//! - [`Group`] is the mountable plugin: it registers its stop disposer
+//!   before running the initial reconciliation, mirroring the source's
+//!   `Service.init` generator ordering.
+//!
+//! Integration boundaries documented in the module docs of [`driver`]:
+//! module resolution/fiber internals belong to the loader runtime and sit
+//! behind the [`EntryDriver`] trait; the canonical Rust context has no event
+//! bus yet, so `loader/partial-dispose` is reported through a hook and
+//! `internal/update` is exposed as [`Group::update`] for integration wiring.
 
-use dsh_vendor_loader::units::u101b::{ConfigEdit, ConfigTree, EntryOptions, EntryOptionsError};
-use std::sync::{Arc, RwLock};
+pub mod driver;
+pub mod error;
+pub mod group;
+pub mod options;
 
-/// Reconciling group runtime used by loader integration. It intentionally does
-/// not activate plugins; activation belongs to the host/plugin registry. This
-/// type is the exact mount/unmount decision engine that those integrations use.
-pub struct Group {
-    tree: Arc<RwLock<ConfigTree>>,
-    parent: Option<String>,
-}
-
-impl Group {
-    pub fn new(tree: Arc<RwLock<ConfigTree>>, parent: Option<String>) -> Self {
-        Self { tree, parent }
-    }
-
-    /// Mount or update nested entries, then unmount entries absent from `entries`.
-    pub async fn apply(
-        &self,
-        entries: Vec<EntryOptions>,
-    ) -> Result<Vec<ConfigEdit>, EntryOptionsError> {
-        self.tree
-            .write()
-            .expect("group config poisoned")
-            .reconcile_children(self.parent.as_deref(), entries)
-    }
-
-    /// Stop the group by removing every direct child. Nested descendants are
-    /// detached recursively by `ConfigTree`.
-    pub async fn stop(&self) -> Result<Vec<ConfigEdit>, EntryOptionsError> {
-        self.apply(Vec::new()).await
-    }
-
-    pub fn parent(&self) -> Option<&str> {
-        self.parent.as_deref()
-    }
-}
-
-impl Default for Group {
-    fn default() -> Self {
-        Self::new(Arc::new(RwLock::new(ConfigTree::default())), None)
-    }
-}
+pub use driver::{EntryDriver, EntryFiber, PluginResolver, RuntimeDriver, resolve_static_disabled};
+pub use error::{
+    EntryValidationError, SourceLocation, format_issue, format_issues, format_location,
+};
+pub use group::{ENTRY_TREE_SEP, Entry, EntryGroup, Group, PartialDispose, TreeState};
+pub use options::{ReconEntry, ReconKey, ensure_id, generate_id, merge_options, sort_keys};
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn entry(name: &str) -> EntryOptions {
-        EntryOptions {
-            name: Some(name.into()),
-            ..Default::default()
-        }
-    }
-
-    #[tokio::test]
-    async fn group_mounts_and_unmounts_children() {
-        let group = Group::default();
-        let edits = group.apply(vec![entry("a"), entry("b")]).await.unwrap();
-        assert_eq!(edits.len(), 2);
-        assert_eq!(group.tree.read().unwrap().entries().count(), 2);
-        group.stop().await.unwrap();
-        assert_eq!(group.tree.read().unwrap().entries().count(), 0);
-    }
-}
+mod tests;

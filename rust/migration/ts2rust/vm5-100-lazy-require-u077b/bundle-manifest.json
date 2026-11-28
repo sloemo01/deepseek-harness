@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-100-lazy-require-u077b",
+  "file_count": 1,
+  "files": [
+    "packages/util/lazy-require/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

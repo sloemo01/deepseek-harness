@@ -1,0 +1,993 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:28.631Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/goal/tool-goal/src/authority.ts",
+      "bytes": 5068,
+      "lines": 118,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalView",
+                "local": "GoalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              },
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolRunContext",
+                "local": "ToolRunContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "GoalToolExecution",
+        "GoalToolAuthority",
+        "goalToolExecution",
+        "requireDirectHuman",
+        "completionAuthority"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "GoalToolExecution",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface GoalToolExecution {\n  readonly agent: Agent\n  readonly events: readonly SessionEvent[]\n  readonly openTurnStartSeq: SessionSeq\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "agent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Agent",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "events",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly SessionEvent[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openTurnStartSeq",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalToolAuthority",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type GoalToolAuthority =\n  | { readonly kind: 'direct-human' }\n  | { readonly kind: 'goal-round'; readonly goal: GoalView }",
+          "aliasType": "| { readonly kind: 'direct-human' }\n  | { readonly kind: 'goal-round'; readonly goal: GoalView }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "reject",
+          "exported": false,
+          "modifiers": [],
+          "text": "function reject(message: string, code = 'GOAL_TOOL_AUTHORITY_REQUIRED'): never {\n  throw new HarnessError(message, code)\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "code",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "'GOAL_TOOL_AUTHORITY_REQUIRED'"
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  throw new HarnessError(message, code)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openTurnEvents",
+          "exported": false,
+          "modifiers": [],
+          "text": "function openTurnEvents(\n  ctx: Context,\n  agent: Agent,\n): Pick<GoalToolExecution, 'events' | 'openTurnStartSeq'> {\n  // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n  const events = agent.session.snapshotEvents()\n  const boundary = ctx.agents.turnBoundaryOf(agent.session)\n  if (boundary.openTurnStartSeq === null) {\n    reject('goal tools require an open model turn', 'GOAL_TOOL_DRIVER_REQUIRED')\n  }\n  return { events, openTurnStartSeq: boundary.openTurnStartSeq }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "agent",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Pick<GoalToolExecution, 'events' | 'openTurnStartSeq'>",
+          "body": "{\n  // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n  const events = agent.session.snapshotEvents()\n  const boundary = ctx.agents.turnBoundaryOf(agent.session)\n  if (boundary.openTurnStartSeq === null) {\n    reject('goal tools require an open model turn', 'GOAL_TOOL_DRIVER_REQUIRED')\n  }\n  return { events, openTurnStartSeq: boundary.openTurnStartSeq }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "goalToolExecution",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function goalToolExecution(ctx: Context, exec: ToolRunContext): GoalToolExecution {\n  const agent = exec.agent\n  if (agent === undefined) {\n    return reject('goal tools require a calling agent', 'GOAL_TOOL_AGENT_REQUIRED')\n  }\n  if (ctx.agents.get(agent.id) !== agent || agent.status !== 'running'\n    || ctx.agents.currentInitiator() !== agent) {\n    return reject(\n      'goal tools require the exact live calling agent inside its active driver',\n      'GOAL_TOOL_DRIVER_REQUIRED',\n    )\n  }\n  return { agent, ...openTurnEvents(ctx, agent) }\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "exec",
+              "type": "ToolRunContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalToolExecution",
+          "body": "{\n  const agent = exec.agent\n  if (agent === undefined) {\n    return reject('goal tools require a calling agent', 'GOAL_TOOL_AGENT_REQUIRED')\n  }\n  if (ctx.agents.get(agent.id) !== agent || agent.status !== 'running'\n    || ctx.agents.currentInitiator() !== agent) {\n    return reject(\n      'goal tools require the exact live calling agent inside its active driver',\n      'GOAL_TOOL_DRIVER_REQUIRED',\n    )\n  }\n  return { agent, ...openTurnEvents(ctx, agent) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "someOpenTurnEvent",
+          "exported": false,
+          "modifiers": [],
+          "text": "function someOpenTurnEvent(\n  execution: GoalToolExecution,\n  predicate: (event: SessionEvent) => boolean,\n): boolean {\n  for (let seq = execution.openTurnStartSeq + 1; seq < execution.events.length; seq += 1) {\n    const event = execution.events[seq]\n    if (event !== undefined && predicate(event)) return true\n  }\n  return false\n}",
+          "params": [
+            {
+              "name": "execution",
+              "type": "GoalToolExecution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "predicate",
+              "type": "(event: SessionEvent) => boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  for (let seq = execution.openTurnStartSeq + 1; seq < execution.events.length; seq += 1) {\n    const event = execution.events[seq]\n    if (event !== undefined && predicate(event)) return true\n  }\n  return false\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasDirectHumanInput",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasDirectHumanInput(ctx: Context, execution: GoalToolExecution): boolean {\n  if (ctx.agents.get(execution.agent.id) !== execution.agent || execution.agent.session.header.origin === 'subagent') return false\n  return someOpenTurnEvent(execution, event =>\n    event.type === 'user/message' && event.data.source.kind === 'user')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "execution",
+              "type": "GoalToolExecution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (ctx.agents.get(execution.agent.id) !== execution.agent || execution.agent.session.header.origin === 'subagent') return false\n  return someOpenTurnEvent(execution, event =>\n    event.type === 'user/message' && event.data.source.kind === 'user')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isMatchingGoalRound",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isMatchingGoalRound(execution: GoalToolExecution, goal: GoalView): boolean {\n  return someOpenTurnEvent(execution, event => event.type === 'user/message'\n    && event.data.source.kind === 'goal'\n    && event.data.source.goalId === goal.id\n    && event.data.source.revision === goal.revision\n    && event.data.source.round === goal.roundsStarted)\n}",
+          "params": [
+            {
+              "name": "execution",
+              "type": "GoalToolExecution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "goal",
+              "type": "GoalView",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return someOpenTurnEvent(execution, event => event.type === 'user/message'\n    && event.data.source.kind === 'goal'\n    && event.data.source.goalId === goal.id\n    && event.data.source.revision === goal.revision\n    && event.data.source.round === goal.roundsStarted)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "requireDirectHuman",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function requireDirectHuman(ctx: Context, execution: GoalToolExecution): void {\n  if (hasDirectHumanInput(ctx, execution)) return\n  reject('this goal operation requires a direct human turn on a top-level agent')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "execution",
+              "type": "GoalToolExecution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (hasDirectHumanInput(ctx, execution)) return\n  reject('this goal operation requires a direct human turn on a top-level agent')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "completionAuthority",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function completionAuthority(ctx: Context, execution: GoalToolExecution): GoalToolAuthority {\n  if (hasDirectHumanInput(ctx, execution)) return { kind: 'direct-human' }\n  const goal = ctx.goals.get(execution.agent)\n  if (goal !== undefined && isMatchingGoalRound(execution, goal)) {\n    return { kind: 'goal-round', goal }\n  }\n  return reject('complete and blocked require a direct human turn or the current goal round')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "execution",
+              "type": "GoalToolExecution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalToolAuthority",
+          "body": "{\n  if (hasDirectHumanInput(ctx, execution)) return { kind: 'direct-human' }\n  const goal = ctx.goals.get(execution.agent)\n  if (goal !== undefined && isMatchingGoalRound(execution, goal)) {\n    return { kind: 'goal-round', goal }\n  }\n  return reject('complete and blocked require a direct human turn or the current goal round')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/goal/tool-goal/src/index.ts",
+      "bytes": 12846,
+      "lines": 326,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-goal/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GoalId",
+                "local": "GoalId"
+              },
+              {
+                "imported": "GoalRef",
+                "local": "GoalRef"
+              },
+              {
+                "imported": "GoalView",
+                "local": "GoalView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "boundContextSummary",
+                "local": "boundContextSummary"
+              },
+              {
+                "imported": "createUserMessage",
+                "local": "createUserMessage"
+              },
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextFormed",
+                "local": "ContextFormed"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GenericCallView",
+                "local": "GenericCallView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./authority.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "completionAuthority",
+                "local": "completionAuthority"
+              },
+              {
+                "imported": "goalToolExecution",
+                "local": "goalToolExecution"
+              },
+              {
+                "imported": "requireDirectHuman",
+                "local": "requireDirectHuman"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./wrapup.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "renderWrapupContext",
+                "local": "renderWrapupContext"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-llm'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-llm' {\n  interface MessageSourceMap {\n    'tool-goal': { kind: 'tool-goal' } & ContextFormed\n  }\n}",
+          "moduleBody": "{\n  interface MessageSourceMap {\n    'tool-goal': { kind: 'tool-goal' } & ContextFormed\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tool-goal'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tool-goal'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['agents', 'goals', 'tools', 'systemPrompt']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['agents', 'goals', 'tools', 'systemPrompt']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Minimum admitted goal rounds before the model may self-report `blocked`. */\n  blockedAfterConsecutiveRounds?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "blockedAfterConsecutiveRounds",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  blockedAfterConsecutiveRounds: z.number().step(1).min(1).default(3),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  blockedAfterConsecutiveRounds: z.number().step(1).min(1).default(3),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolvedConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ResolvedConfig {\n  readonly blockedAfterConsecutiveRounds: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "blockedAfterConsecutiveRounds",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "UpdateAction",
+          "exported": false,
+          "modifiers": [],
+          "text": "type UpdateAction = 'edit' | 'pause' | 'resume' | 'complete' | 'blocked'",
+          "aliasType": "'edit' | 'pause' | 'resume' | 'complete' | 'blocked'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const UPDATE_ACTIONS: UpdateAction[] = ['edit', 'pause', 'resume', 'complete', 'blocked']",
+          "variables": [
+            {
+              "name": "UPDATE_ACTIONS",
+              "type": "UpdateAction[]",
+              "initializer": "['edit', 'pause', 'resume', 'complete', 'blocked']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CREATE_DESCRIPTION =\n  'Create a persisted goal that keeps this session working across automatic continuation rounds. '\n  + 'Use it when the direct human request is a long-running objective, even if the user did not say \"goal\"; '\n  + 'not for single-turn work.'",
+          "variables": [
+            {
+              "name": "CREATE_DESCRIPTION",
+              "type": null,
+              "initializer": "'Create a persisted goal that keeps this session working across automatic continuation rounds. '\n  + 'Use it when the direct human request is a long-running objective, even if the user did not say \"goal\"; '\n  + 'not for single-turn work.'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GET_DESCRIPTION = 'Read the current session goal, including the id and revision that update_goal requires.'",
+          "variables": [
+            {
+              "name": "GET_DESCRIPTION",
+              "type": null,
+              "initializer": "'Read the current session goal, including the id and revision that update_goal requires.'"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "GoalToolValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "type GoalToolValue =\n  | { goal: null }\n  | {\n    goal: {\n      id: string\n      revision: number\n      objective: string\n      phase: GoalView['phase']\n      roundsStarted: number\n      maxGoalRounds: number\n      blockedReason?: { code: string; message: string }\n    }\n    activation: GoalView['activation']\n  }",
+          "aliasType": "| { goal: null }\n  | {\n    goal: {\n      id: string\n      revision: number\n      objective: string\n      phase: GoalView['phase']\n      roundsStarted: number\n      maxGoalRounds: number\n      blockedReason?: { code: string; message: string }\n    }\n    activation: GoalView['activation']\n  }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GOAL_VALUE_SCHEMA = {\n  oneOf: [\n    {\n      type: 'object',\n      additionalProperties: false,\n      properties: {\n        goal: { type: 'null', required: true },\n      },\n    },\n    {\n      type: 'object',\n      additionalProperties: false,\n      properties: {\n        goal: {\n          type: 'object',\n          additionalProperties: false,\n          required: true,\n          properties: {\n            id: { type: 'string', required: true },\n            revision: { type: 'integer', required: true },\n            objective: { type: 'string', required: true },\n            phase: { type: 'string', required: true, enum: ['active', 'paused', 'blocked', 'complete'] },\n            roundsStarted: { type: 'integer', required: true },\n            maxGoalRounds: { type: 'integer', required: true },\n            blockedReason: {\n              type: 'object',\n              additionalProperties: false,\n              properties: {\n                code: { type: 'string', required: true },\n                message: { type: 'string', required: true },\n              },\n            },\n          },\n        },\n        activation: { type: 'string', required: true, enum: ['armed', 'disarmed'] },\n      },\n    },\n  ],\n} as const",
+          "variables": [
+            {
+              "name": "GOAL_VALUE_SCHEMA",
+              "type": null,
+              "initializer": "{\n  oneOf: [\n    {\n      type: 'object',\n      additionalProperties: false,\n      properties: {\n        goal: { type: 'null', required: true },\n      },\n    },\n    {\n      type: 'object',\n      additionalProperties: false,\n      properties: {\n        goal: {\n          type: 'object',\n          additionalProperties: false,\n          required: true,\n          properties: {\n            id: { type: 'string', required: true },\n            revision: { type: 'integer', required: true },\n            objective: { type: 'string', required: true },\n            phase: { type: 'string', required: true, enum: ['active', 'paused', 'blocked', 'complete'] },\n            roundsStarted: { type: 'integer', required: true },\n            maxGoalRounds: { type: 'integer', required: true },\n            blockedReason: {\n              type: 'object',\n              additionalProperties: false,\n              properties: {\n                code: { type: 'string', required: true },\n                message: { type: 'string', required: true },\n              },\n            },\n          },\n        },\n        activation: { type: 'string', required: true, enum: ['armed', 'disarmed'] },\n      },\n    },\n  ],\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "guidance",
+          "exported": false,
+          "modifiers": [],
+          "text": "function guidance(blockedAfter: number): string {\n  return 'create_goal may infer goal intent from a direct human request in any language. '\n    + 'After session resume or fork, an active goal is disarmed: when '\n    + 'a human asks to continue or resume in any wording or language, use update_goal action '\n    + 'resume to rearm it. Mark complete only when the objective is actually achieved. Mark '\n    + `blocked only after the same blocking condition persists for at least ${blockedAfter} `\n    + 'consecutive goal rounds, and report that concrete condition in blocked_reason; difficulty, uncertainty, '\n    + 'or useful remaining work is not blocked.'\n}",
+          "params": [
+            {
+              "name": "blockedAfter",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return 'create_goal may infer goal intent from a direct human request in any language. '\n    + 'After session resume or fork, an active goal is disarmed: when '\n    + 'a human asks to continue or resume in any wording or language, use update_goal action '\n    + 'resume to rearm it. Mark complete only when the objective is actually achieved. Mark '\n    + `blocked only after the same blocking condition persists for at least ${blockedAfter} `\n    + 'consecutive goal rounds, and report that concrete condition in blocked_reason; difficulty, uncertainty, '\n    + 'or useful remaining work is not blocked.'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "function resolveConfig(config: Config): ResolvedConfig {\n  const blockedAfter = config.blockedAfterConsecutiveRounds ?? 3\n  if (!Number.isSafeInteger(blockedAfter) || blockedAfter < 1) {\n    throw new TypeError('blockedAfterConsecutiveRounds must be a positive safe integer')\n  }\n  return { blockedAfterConsecutiveRounds: blockedAfter }\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ResolvedConfig",
+          "body": "{\n  const blockedAfter = config.blockedAfterConsecutiveRounds ?? 3\n  if (!Number.isSafeInteger(blockedAfter) || blockedAfter < 1) {\n    throw new TypeError('blockedAfterConsecutiveRounds must be a positive safe integer')\n  }\n  return { blockedAfterConsecutiveRounds: blockedAfter }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasText(value: string | undefined): value is string {\n  return value !== undefined && value !== ''\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is string",
+          "body": "{\n  return value !== undefined && value !== ''\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "hasRoundCap",
+          "exported": false,
+          "modifiers": [],
+          "text": "function hasRoundCap(value: number | undefined): value is number {\n  return value !== undefined && value !== 0\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is number",
+          "body": "{\n  return value !== undefined && value !== 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "goalRef",
+          "exported": false,
+          "modifiers": [],
+          "text": "function goalRef(goalId: string, revision: number): GoalRef {\n  if (goalId.length === 0 || goalId !== goalId.trim()\n    || !Number.isSafeInteger(revision) || revision < 1) {\n    throw new HarnessError(\n      'goal_id must be non-empty and revision must be a positive safe integer',\n      'GOAL_TOOL_INVALID_UPDATE',\n    )\n  }\n  return { id: brandString<GoalId>(goalId), revision }\n}",
+          "params": [
+            {
+              "name": "goalId",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "revision",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalRef",
+          "body": "{\n  if (goalId.length === 0 || goalId !== goalId.trim()\n    || !Number.isSafeInteger(revision) || revision < 1) {\n    throw new HarnessError(\n      'goal_id must be non-empty and revision must be a positive safe integer',\n      'GOAL_TOOL_INVALID_UPDATE',\n    )\n  }\n  return { id: brandString<GoalId>(goalId), revision }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "goalValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "function goalValue(goal: GoalView | undefined): GoalToolValue {\n  if (goal === undefined) return { goal: null }\n  return {\n    goal: {\n      id: goal.id,\n      revision: goal.revision,\n      objective: goal.objective,\n      phase: goal.phase,\n      roundsStarted: goal.roundsStarted,\n      maxGoalRounds: goal.maxGoalRounds,\n      ...goal.blockedReason === undefined ? {} : {\n        blockedReason: { code: goal.blockedReason.code, message: goal.blockedReason.message },\n      },\n    },\n    activation: goal.activation,\n  }\n}",
+          "params": [
+            {
+              "name": "goal",
+              "type": "GoalView | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GoalToolValue",
+          "body": "{\n  if (goal === undefined) return { goal: null }\n  return {\n    goal: {\n      id: goal.id,\n      revision: goal.revision,\n      objective: goal.objective,\n      phase: goal.phase,\n      roundsStarted: goal.roundsStarted,\n      maxGoalRounds: goal.maxGoalRounds,\n      ...goal.blockedReason === undefined ? {} : {\n        blockedReason: { code: goal.blockedReason.code, message: goal.blockedReason.message },\n      },\n    },\n    activation: goal.activation,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GOAL_OUTPUT = {\n  schema: GOAL_VALUE_SCHEMA,\n  render: (_args: unknown, value: GoalToolValue) => [{ type: 'text' as const, text: JSON.stringify(value) }],\n}",
+          "variables": [
+            {
+              "name": "GOAL_OUTPUT",
+              "type": null,
+              "initializer": "{\n  schema: GOAL_VALUE_SCHEMA,\n  render: (_args: unknown, value: GoalToolValue) => [{ type: 'text' as const, text: JSON.stringify(value) }],\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "present",
+          "exported": false,
+          "modifiers": [],
+          "text": "function present(title: string, kind: 'read' | 'other', rawInput?: unknown): GenericCallView {\n  return { card: 'generic', title, kind, ...rawInput === undefined ? {} : { rawInput } }\n}",
+          "params": [
+            {
+              "name": "title",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "kind",
+              "type": "'read' | 'other'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "rawInput",
+              "type": "unknown",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "GenericCallView",
+          "body": "{\n  return { card: 'generic', title, kind, ...rawInput === undefined ? {} : { rawInput } }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  const resolved = resolveConfig(config)\n  ctx.systemPrompt.section({\n    name: 'tool:goal',\n    order: ctx.systemPrompt.getSectionOrder('TOOL_GOAL'),\n    text: guidance(resolved.blockedAfterConsecutiveRounds),\n    retirement: 'The goal-management tools are no longer available. Their guidance no longer applies.',\n  })\n\n  ctx.tools.register(defineTool({\n    name: 'get_goal',\n    description: GET_DESCRIPTION,\n    parameters: {},\n    output: GOAL_OUTPUT,\n    execute(_args, exec) {\n      const execution = goalToolExecution(ctx, exec)\n      return Promise.resolve(goalValue(ctx.goals.get(execution.agent)))\n    },\n    presentCall: () => present('Read current goal', 'read'),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'create_goal',\n    description: CREATE_DESCRIPTION,\n    parameters: {\n      objective: {\n        type: 'string',\n        required: true,\n        description: 'The concrete completion objective inferred from the direct human request.',\n      },\n      max_goal_rounds: {\n        type: 'number',\n        description: 'Optional positive safe-integer limit on automatic continuation rounds.',\n      },\n    },\n    output: GOAL_OUTPUT,\n    execute(args, exec) {\n      const execution = goalToolExecution(ctx, exec)\n      requireDirectHuman(ctx, execution)\n      const goal = ctx.goals.create(execution.agent, {\n        objective: args.objective,\n        ...args.max_goal_rounds === undefined ? {} : { maxGoalRounds: args.max_goal_rounds },\n      })\n      return Promise.resolve(goalValue(goal))\n    },\n    presentCall: args => present('Create goal', 'other', args.objective),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'update_goal',\n    description: 'Update the current goal.',\n    parameters: {\n      goal_id: { type: 'string', required: true, description: 'Exact id returned by get_goal.' },\n      revision: { type: 'number', required: true, description: 'Exact positive revision returned by get_goal.' },\n      action: {\n        type: 'string',\n        required: true,\n        enum: UPDATE_ACTIONS,\n        description: 'edit, pause, and resume require a direct top-level human request. complete and blocked are also allowed '\n          + 'during an automatic continuation of this goal; blocked is rejected before the configured minimum round count.',\n      },\n      objective: { type: 'string', description: 'Replacement objective; valid only with action edit.' },\n      max_goal_rounds: { type: 'number', description: 'Replacement cap; valid only with action edit.' },\n      blocked_reason: {\n        type: 'string',\n        description: 'Required only with action blocked: the concrete condition that persisted across rounds and blocks progress.',\n      },\n    },\n    output: GOAL_OUTPUT,\n    execute(args, exec) {\n      const execution = goalToolExecution(ctx, exec)\n      const ref = goalRef(args.goal_id, args.revision)\n      if (args.action === 'edit') {\n        requireDirectHuman(ctx, execution)\n        const goal = ctx.goals.edit(execution.agent, ref, {\n          ...hasText(args.objective) ? { objective: args.objective } : {},\n          ...hasRoundCap(args.max_goal_rounds) ? { maxGoalRounds: args.max_goal_rounds } : {},\n        })\n        return Promise.resolve(goalValue(goal))\n      }\n      if (args.action === 'pause' || args.action === 'resume') {\n        requireDirectHuman(ctx, execution)\n        const current = ctx.goals.get(execution.agent)\n        if (args.action === 'resume' && current?.id === ref.id && current.revision === ref.revision\n          && current.phase === 'paused') {\n          throw new HarnessError(\n            'the model cannot resume a paused goal; the user must resume it',\n            'GOAL_TOOL_RESUME_PAUSED',\n          )\n        }\n        const goal = args.action === 'pause'\n          ? ctx.goals.pause(execution.agent, ref)\n          : ctx.goals.resume(execution.agent, ref)\n        return Promise.resolve(goalValue(goal))\n      }\n      const authority = completionAuthority(ctx, execution)\n      if (args.action === 'blocked'\n        && (args.blocked_reason === undefined || args.blocked_reason.trim().length === 0)) {\n        throw new HarnessError('blocked_reason is required with action blocked', 'GOAL_TOOL_INVALID_UPDATE')\n      }\n      if (args.action === 'blocked' && authority.kind === 'goal-round'\n        && authority.goal.roundsStarted < resolved.blockedAfterConsecutiveRounds) {\n        throw new HarnessError(\n          `blocked requires at least ${resolved.blockedAfterConsecutiveRounds} consecutive goal rounds; `\n          + `current round is ${authority.goal.roundsStarted}`,\n          'GOAL_TOOL_BLOCK_THRESHOLD',\n        )\n      }\n      const goal = args.action === 'complete'\n        ? ctx.goals.complete(execution.agent, ref)\n        : ctx.goals.block(execution.agent, ref, {\n          code: 'model-reported',\n          message: args.blocked_reason as string,\n        })\n      if (authority.kind === 'goal-round') {\n        exec.deferContext(createUserMessage({\n          content: args.action === 'complete'\n            ? renderWrapupContext(goal.objective)\n            : renderWrapupContext(goal.objective, args.blocked_reason as string),\n          source: {\n            kind: 'tool-goal',\n            form: 'notice',\n            summary: boundContextSummary(`${args.action as string}: ${goal.objective}`),\n          },\n        }))\n      }\n      return Promise.resolve(goalValue(goal))\n    },\n    presentCall: args => present(\n      `${args.action === 'blocked' ? 'Mark' : args.action.charAt(0).toUpperCase() + args.action.slice(1)} goal`,\n      'other',\n      args.action === 'blocked' && hasText(args.blocked_reason)\n        ? args.blocked_reason\n        : args.action === 'edit' && hasText(args.objective)\n          ? args.objective\n          : args.action === 'edit' && hasRoundCap(args.max_goal_rounds) ? args.max_goal_rounds : args.goal_id,\n    ),\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const resolved = resolveConfig(config)\n  ctx.systemPrompt.section({\n    name: 'tool:goal',\n    order: ctx.systemPrompt.getSectionOrder('TOOL_GOAL'),\n    text: guidance(resolved.blockedAfterConsecutiveRounds),\n    retirement: 'The goal-management tools are no longer available. Their guidance no longer applies.',\n  })\n\n  ctx.tools.register(defineTool({\n    name: 'get_goal',\n    description: GET_DESCRIPTION,\n    parameters: {},\n    output: GOAL_OUTPUT,\n    execute(_args, exec) {\n      const execution = goalToolExecution(ctx, exec)\n      return Promise.resolve(goalValue(ctx.goals.get(execution.agent)))\n    },\n    presentCall: () => present('Read current goal', 'read'),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'create_goal',\n    description: CREATE_DESCRIPTION,\n    parameters: {\n      objective: {\n        type: 'string',\n        required: true,\n        description: 'The concrete completion objective inferred from the direct human request.',\n      },\n      max_goal_rounds: {\n        type: 'number',\n        description: 'Optional positive safe-integer limit on automatic continuation rounds.',\n      },\n    },\n    output: GOAL_OUTPUT,\n    execute(args, exec) {\n      const execution = goalToolExecution(ctx, exec)\n      requireDirectHuman(ctx, execution)\n      const goal = ctx.goals.create(execution.agent, {\n        objective: args.objective,\n        ...args.max_goal_rounds === undefined ? {} : { maxGoalRounds: args.max_goal_rounds },\n      })\n      return Promise.resolve(goalValue(goal))\n    },\n    presentCall: args => present('Create goal', 'other', args.objective),\n  }))\n\n  ctx.tools.register(defineTool({\n    name: 'update_goal',\n    description: 'Update the current goal.',\n    parameters: {\n      goal_id: { type: 'string', required: true, description: 'Exact id returned by get_goal.' },\n      revision: { type: 'number', required: true, description: 'Exact positive revision returned by get_goal.' },\n      action: {\n        type: 'string',\n        required: true,\n        enum: UPDATE_ACTIONS,\n        description: 'edit, pause, and resume require a direct top-level human request. complete and blocked are also allowed '\n          + 'during an automatic continuation of this goal; blocked is rejected before the configured minimum round count.',\n      },\n      objective: { type: 'string', description: 'Replacement objective; valid only with action edit.' },\n      max_goal_rounds: { type: 'number', description: 'Replacement cap; valid only with action edit.' },\n      blocked_reason: {\n        type: 'string',\n        description: 'Required only with action blocked: the concrete condition that persisted across rounds and blocks progress.',\n      },\n    },\n    output: GOAL_OUTPUT,\n    execute(args, exec) {\n      const execution = goalToolExecution(ctx, exec)\n      const ref = goalRef(args.goal_id, args.revision)\n      if (args.action === 'edit') {\n        requireDirectHuman(ctx, execution)\n        const goal = ctx.goals.edit(execution.agent, ref, {\n          ...hasText(args.objective) ? { objective: args.objective } : {},\n          ...hasRoundCap(args.max_goal_rounds) ? { maxGoalRounds: args.max_goal_rounds } : {},\n        })\n        return Promise.resolve(goalValue(goal))\n      }\n      if (args.action === 'pause' || args.action === 'resume') {\n        requireDirectHuman(ctx, execution)\n        const current = ctx.goals.get(execution.agent)\n        if (args.action === 'resume' && current?.id === ref.id && current.revision === ref.revision\n          && current.phase === 'paused') {\n          throw new HarnessError(\n            'the model cannot resume a paused goal; the user must resume it',\n            'GOAL_TOOL_RESUME_PAUSED',\n          )\n        }\n        const goal = args.action === 'pause'\n          ? ctx.goals.pause(execution.agent, ref)\n          : ctx.goals.resume(execution.agent, ref)\n        return Promise.resolve(goalValue(goal))\n      }\n      const authority = completionAuthority(ctx, execution)\n      if (args.action === 'blocked'\n        && (args.blocked_reason === undefined || args.blocked_reason.trim().length === 0)) {\n        throw new HarnessError('blocked_reason is required with action blocked', 'GOAL_TOOL_INVALID_UPDATE')\n      }\n      if (args.action === 'blocked' && authority.kind === 'goal-round'\n        && authority.goal.roundsStarted < resolved.blockedAfterConsecutiveRounds) {\n        throw new HarnessError(\n          `blocked requires at least ${resolved.blockedAfterConsecutiveRounds} consecutive goal rounds; `\n          + `current round is ${authority.goal.roundsStarted}`,\n          'GOAL_TOOL_BLOCK_THRESHOLD',\n        )\n      }\n      const goal = args.action === 'complete'\n        ? ctx.goals.complete(execution.agent, ref)\n        : ctx.goals.block(execution.agent, ref, {\n          code: 'model-reported',\n          message: args.blocked_reason as string,\n        })\n      if (authority.kind === 'goal-round') {\n        exec.deferContext(createUserMessage({\n          content: args.action === 'complete'\n            ? renderWrapupContext(goal.objective)\n            : renderWrapupContext(goal.objective, args.blocked_reason as string),\n          source: {\n            kind: 'tool-goal',\n            form: 'notice',\n            summary: boundContextSummary(`${args.action as string}: ${goal.objective}`),\n          },\n        }))\n      }\n      return Promise.resolve(goalValue(goal))\n    },\n    presentCall: args => present(\n      `${args.action === 'blocked' ? 'Mark' : args.action.charAt(0).toUpperCase() + args.action.slice(1)} goal`,\n      'other',\n      args.action === 'blocked' && hasText(args.blocked_reason)\n        ? args.blocked_reason\n        : args.action === 'edit' && hasText(args.objective)\n          ? args.objective\n          : args.action === 'edit' && hasRoundCap(args.max_goal_rounds) ? args.max_goal_rounds : args.goal_id,\n    ),\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/goal/tool-goal/src/wrapup.ts",
+      "bytes": 2171,
+      "lines": 42,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "renderWrapupContext"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const GROUNDING =\n  'Report only what earlier rounds and tool results in this session actually establish; '\n  + 'when a detail is not in the session, say so instead of inventing it. '",
+          "variables": [
+            {
+              "name": "GROUNDING",
+              "type": null,
+              "initializer": "'Report only what earlier rounds and tool results in this session actually establish; '\n  + 'when a detail is not in the session, say so instead of inventing it. '"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderWrapupContext",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function renderWrapupContext(objective: string, blockedReason?: string): ContentBlock[] {\n  const heading = `Objective: ${JSON.stringify(objective)}\\n`\n  const text = blockedReason === undefined\n    ? '<goal_complete>\\n'\n      + heading\n      + 'The goal is marked complete and this autonomous run is ending. Write the closing '\n      + 'message to the user now: state the outcome, summarize what was done and how it was '\n      + 'verified, and point to the concrete results (files, commits, or other artifacts). '\n      + GROUNDING\n      + 'Note anything the user should review or do next. Address the user directly. Do not '\n      + \"call any more tools in this run; further work waits for the user's next instruction.\\n\"\n      + '</goal_complete>'\n    : '<goal_blocked>\\n'\n      + heading\n      + `Blocked: ${JSON.stringify(blockedReason)}\\n`\n      + 'The goal is marked blocked and this autonomous run is ending. Write the closing '\n      + 'message to the user now: state what has been completed so far, describe the concrete '\n      + 'blocking condition and what you tried, and say exactly what you need from the user to '\n      + 'continue. '\n      + GROUNDING\n      + 'Address the user directly. Do not call any more tools in this run; further work '\n      + \"waits for the user's next instruction.\\n\"\n      + '</goal_blocked>'\n  return [{ type: 'text', text }]\n}",
+          "params": [
+            {
+              "name": "objective",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "blockedReason",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ContentBlock[]",
+          "body": "{\n  const heading = `Objective: ${JSON.stringify(objective)}\\n`\n  const text = blockedReason === undefined\n    ? '<goal_complete>\\n'\n      + heading\n      + 'The goal is marked complete and this autonomous run is ending. Write the closing '\n      + 'message to the user now: state the outcome, summarize what was done and how it was '\n      + 'verified, and point to the concrete results (files, commits, or other artifacts). '\n      + GROUNDING\n      + 'Note anything the user should review or do next. Address the user directly. Do not '\n      + \"call any more tools in this run; further work waits for the user's next instruction.\\n\"\n      + '</goal_complete>'\n    : '<goal_blocked>\\n'\n      + heading\n      + `Blocked: ${JSON.stringify(blockedReason)}\\n`\n      + 'The goal is marked blocked and this autonomous run is ending. Write the closing '\n      + 'message to the user now: state what has been completed so far, describe the concrete '\n      + 'blocking condition and what you tried, and say exactly what you need from the user to '\n      + 'continue. '\n      + GROUNDING\n      + 'Address the user directly. Do not call any more tools in this run; further work '\n      + \"waits for the user's next instruction.\\n\"\n      + '</goal_blocked>'\n  return [{ type: 'text', text }]\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

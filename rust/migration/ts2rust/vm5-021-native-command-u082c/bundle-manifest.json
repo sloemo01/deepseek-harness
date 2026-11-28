@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-021-native-command-u082c",
+  "file_count": 9,
+  "files": [
+    "packages/util/native-command/src/desktop-entry.ts",
+    "packages/util/native-command/src/file-applications-linux.ts",
+    "packages/util/native-command/src/file-applications-windows.ts",
+    "packages/util/native-command/src/file-applications.ts",
+    "packages/util/native-command/src/host-environment.ts",
+    "packages/util/native-command/src/index.ts",
+    "packages/util/native-command/src/path-opener.ts",
+    "packages/util/native-command/src/runner.ts",
+    "packages/util/native-command/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

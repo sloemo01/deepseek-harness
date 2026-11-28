@@ -1,0 +1,43 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/jobs/jobs-local/src/events.ts",
+      "lines": 103,
+      "bytes": 4223
+    },
+    {
+      "path": "packages/jobs/jobs-local/src/index.ts",
+      "lines": 735,
+      "bytes": 31240
+    },
+    {
+      "path": "packages/jobs/jobs-local/src/pump.ts",
+      "lines": 107,
+      "bytes": 4252
+    },
+    {
+      "path": "packages/jobs/jobs-local/src/ring.ts",
+      "lines": 114,
+      "bytes": 4234
+    }
+  ],
+  "interfaces": [
+    "Subscription",
+    "Config",
+    "ProducerState",
+    "TrackedJob",
+    "PumpHandle",
+    "PumpSink",
+    "RingChunk"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "waitAborted",
+    "isTerminal",
+    "startPump",
+    "utf8Tail"
+  ],
+  "jsxRoots": 0
+}

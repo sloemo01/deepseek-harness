@@ -31,7 +31,7 @@ use dsh_host_open_in_app::units::u007b::{
     OpenInAppInternals, OpenInAppLaunch, OpenInAppLaunchOutcome, OpenInAppResolvedLaunch,
     open_in_app_catalog, open_resolved_in_app, resolve_locator,
 };
-use dsh_workspace_workspace::units::u036b::canonicalize_workspace_path;
+use dsh_workspace_workspace::units::u036b::fully_qualified_workspace_path_on_host;
 
 const SCAN_LISTING_CAP: usize = 4_096;
 const SEARCH_LISTING_CAP: usize = 20_000;
@@ -73,7 +73,13 @@ impl WorkspaceBackend {
                 .join(raw)
         };
         let spelling = raw.to_string_lossy().into_owned();
-        let canonical = canonicalize_workspace_path(&spelling)?;
+        if !fully_qualified_workspace_path_on_host(&spelling) {
+            return Err(format!(
+                "Workspace path is not fully qualified: '{spelling}'"
+            ));
+        }
+        let canonical = fs::canonicalize(&spelling)
+            .map_err(|error| format!("Workspace path '{spelling}' does not resolve: {error}"))?;
         let root = PathBuf::from(canonical);
         let fs = LocalFileSystem::new(&root, 256 * 1024)
             .map_err(|error| format!("workspace filesystem unavailable: {error}"))?;

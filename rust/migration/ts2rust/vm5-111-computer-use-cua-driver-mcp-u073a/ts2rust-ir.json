@@ -1,0 +1,220 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:16:55.698Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/experimental/computer-use-cua-driver-mcp/src/index.ts",
+      "bytes": 2988,
+      "lines": 73,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Fiber",
+                "local": "Fiber"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "brandString",
+                "local": "brandString"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-computer-use/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ComputerUseProviderName",
+                "local": "ComputerUseProviderName"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-mcp-client",
+          "clause": {
+            "default": null,
+            "namespace": "McpClient",
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-computer-use",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'experimental-computer-use-cua-driver-mcp'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'experimental-computer-use-cua-driver-mcp'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['computerUse', 'tools']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['computerUse', 'tools']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Executable path or PATH command; defaults to `cua-driver`. */\n  command: string\n  /** Arguments passed without a shell; defaults to `['mcp']`. */\n  args: string[]\n  /** Per-call timeout in milliseconds; omission uses the MCP client's default. */\n  toolCallTimeoutMs?: number\n  /** Reconnection overrides; defaults to the MCP client's policy. */\n  reconnect: McpClient.ReconnectConfig\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "command",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolCallTimeoutMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "reconnect",
+              "modifiers": [],
+              "type": "McpClient.ReconnectConfig",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Partial<Config>, Config> = z.object({\n  command: z.string().pattern(/[^\\s]/u).default('cua-driver'),\n  args: z.array(String).default(['mcp']),\n  toolCallTimeoutMs: z.number().min(1),\n  reconnect: z.object({\n    enabled: z.boolean(),\n    initialDelayMs: z.number().min(1),\n    maxDelayMs: z.number().min(1),\n    maxAttempts: z.number().min(1).step(1),\n  }),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Partial<Config>, Config>",
+              "initializer": "z.object({\n  command: z.string().pattern(/[^\\s]/u).default('cua-driver'),\n  args: z.array(String).default(['mcp']),\n  toolCallTimeoutMs: z.number().min(1),\n  reconnect: z.object({\n    enabled: z.boolean(),\n    initialDelayMs: z.number().min(1),\n    maxDelayMs: z.number().min(1),\n    maxAttempts: z.number().min(1).step(1),\n  }),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function apply(ctx: Context, config: Config): Promise<void> {\n  const connection = McpClient.Config({\n    command: config.command,\n    args: config.args,\n    ...config.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: config.toolCallTimeoutMs },\n    reconnect: config.reconnect,\n    transport: 'stdio',\n    serverName: 'cua-driver-mcp',\n    failOnStartupError: true,\n  })\n  // One effect orders child shutdown before release; separate fiber effects\n  // unload concurrently and could otherwise admit another live driver.\n  let child!: Fiber\n  ctx.effect(function* () {\n    yield ctx.computerUse.register(brandString<ComputerUseProviderName>('cua-driver-mcp'))\n    child = ctx.plugin(McpClient, connection)\n    yield child.dispose\n  }, 'computer-use-cua-driver-mcp.connection')\n  await child.await()\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const connection = McpClient.Config({\n    command: config.command,\n    args: config.args,\n    ...config.toolCallTimeoutMs === undefined ? {} : { toolCallTimeoutMs: config.toolCallTimeoutMs },\n    reconnect: config.reconnect,\n    transport: 'stdio',\n    serverName: 'cua-driver-mcp',\n    failOnStartupError: true,\n  })\n  // One effect orders child shutdown before release; separate fiber effects\n  // unload concurrently and could otherwise admit another live driver.\n  let child!: Fiber\n  ctx.effect(function* () {\n    yield ctx.computerUse.register(brandString<ComputerUseProviderName>('cua-driver-mcp'))\n    child = ctx.plugin(McpClient, connection)\n    yield child.dispose\n  }, 'computer-use-cua-driver-mcp.connection')\n  await child.await()\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

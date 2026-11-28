@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-012-time-u078b",
+  "file_count": 6,
+  "files": [
+    "packages/util/time/src/cron.ts",
+    "packages/util/time/src/duration.ts",
+    "packages/util/time/src/index.ts",
+    "packages/util/time/src/instant.ts",
+    "packages/util/time/src/recurrence.ts",
+    "packages/util/time/src/rrule.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

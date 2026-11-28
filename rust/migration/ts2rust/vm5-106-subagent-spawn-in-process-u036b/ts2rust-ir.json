@@ -1,0 +1,233 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:16:00.178Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/subagent/subagent-spawn-in-process/src/index.ts",
+      "bytes": 2175,
+      "lines": 60,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContinuableCreateSpec",
+                "local": "ContinuableCreateSpec"
+              },
+              {
+                "imported": "SubagentCapabilities",
+                "local": "SubagentCapabilities"
+              },
+              {
+                "imported": "SubagentProvider",
+                "local": "SubagentProvider"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'subagent-spawn-in-process'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'subagent-spawn-in-process'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['subagents']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['subagents']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Provider name on `ctx.subagents` (default `spawn`). */\n  providerName: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "providerName",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  providerName: z.string().default('spawn'),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  providerName: z.string().default('spawn'),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SpawnInProcessProvider",
+          "exported": false,
+          "modifiers": [],
+          "text": "class SpawnInProcessProvider implements SubagentProvider {\n  readonly capabilities: SubagentCapabilities = {\n    agentOptions: true,\n    agentPreset: true,\n    outputSchema: true,\n    depthLimit: true,\n  }\n  // Context contract: a spawned child starts fresh — it never sees the parent conversation.\n  readonly inheritsParentContext = false\n\n  constructor(readonly name: string) {}\n\n  prepareContinuable(): Promise<ContinuableCreateSpec> {\n    // A spawned child starts fresh, so it contributes no seed; the continuation\n    // manager owns every later operation on it.\n    return Promise.resolve({})\n  }\n}",
+          "heritage": [
+            "implements SubagentProvider"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "capabilities",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SubagentCapabilities",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    agentOptions: true,\n    agentPreset: true,\n    outputSchema: true,\n    depthLimit: true,\n  }"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inheritsParentContext",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prepareContinuable",
+              "modifiers": [],
+              "type": "Promise<ContinuableCreateSpec>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<ContinuableCreateSpec>",
+              "body": "{\n    // A spawned child starts fresh, so it contributes no seed; the continuation\n    // manager owns every later operation on it.\n    return Promise.resolve({})\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  ctx.subagents.registerProvider(new SpawnInProcessProvider(config.providerName))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.subagents.registerProvider(new SpawnInProcessProvider(config.providerName))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

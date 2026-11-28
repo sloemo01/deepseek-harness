@@ -1,0 +1,331 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.column}",
+    "role": "\"list\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "visible.map((entry) => {\n        const selected = entry.path === selectedPath\n        return (\n          // The wrapper carries the list semantics; the row keeps its NATIVE\n          // button role so assistive technology exposes an actionable control.\n          <span key={entry.path} role=\"listitem\" className={css.rowSeat}>\n            <button\n              type=\"button\"\n              aria-current={selected || undefined}\n              className={clsx(css.row, selected && css.rowSelected)}\n              disabled={busy}\n              // While the path editor is open, keep focus in it: a focus\n              // steal on mousedown would blur the editor and (in engines\n              // where the blur lands before our guards) drop this click.\n              // Outside editing, rows keep native focus behavior.\n              onMouseDown={pathEditing ? (event) => { event.preventDefault() } : undefined}\n              // Editing-time focus parking happens after commit (the\n              // DirectoryBrowser refocus effect): a right-pane pick replaces\n              // this very column, so focusing the clicked node here would\n              // still fall to body.\n              onClick={() => { onPick(entry) }}\n            >\n              {selected\n                ? <IconFolderOpenRegular size={16} className={css.rowIconSelected} />\n                : <IconFolderCloseRegular size={16} className={css.rowIcon} />}\n              <span className={css.rowName}>{entry.name}</span>\n              <IconChevronRightOutlineRegular size={12} className={css.rowChevron} />\n            </button>\n          </span>\n        )\n      })"
+    }
+  ]
+}
+
+// source: packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "{open}",
+    "onClose": "{() => { if (folderDraft === null && !busy) onClose() }}",
+    "title": "{t('browser.title')}",
+    "className": "{clsx(css.dialog)}",
+    "headless": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.editorScope}",
+        "onKeyDown": "{(event) => {\n          if (event.key !== 'Escape' || pathDraft === null) return\n          // stopPropagation keeps the card-scope Escape from the Modal's\n          // document listener.\n          event.stopPropagation()\n          // Escape while the input holds focus is about to unmount it; with\n          // focus already parked on a row, that row survives the cancel and\n          // keeps focus naturally. Assignment (not a conditional set) also\n          // retires a stale flag a failed or still-upgrading Enter left.\n          refocusEditZone.current = document.activeElement === pathInputRef.current\n          cancelPathEdit()\n        }}",
+        "onBlur": "{(event) => {\n          if (pathDraft === null) return\n          if (!document.hasFocus()) return\n          const card = event.currentTarget.closest('[role=\"dialog\"]')\n          /* v8 ignore next -- narrowing guard: this scope always renders inside the Modal card. */\n          if (card === null) return\n          if (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)) return\n          // The user moved focus out of the card themselves: cancel without\n          // re-parking (a lingering Enter-failure flag must not yank focus\n          // back either).\n          refocusEditZone.current = false\n          cancelPathEdit()\n        }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.header}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h2",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.title')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.crumbBar}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "pathDraft === null\n              ? (\n                <>\n                  <span className={css.crumbTrail} role=\"navigation\" ref={crumbTrailRef}>\n                    {crumbs.map((crumb, index) => (\n                      <span key={crumb.path} className={css.crumbSeat}>\n                        {index > 0 && <IconChevronRightOutlineRegular size={12} className={css.crumbChevron} />}\n                        <button\n                          type=\"button\"\n                          className={css.crumb}\n                          disabled={parentInert}\n                          onClick={() => { navigate(crumb.path) }}\n                        >\n                          {crumb.name}\n                        </button>\n                      </span>\n                    ))}\n                  </span>\n                  {/* The empty zone right of the crumbs is the path-edit\n                    * affordance: the whole remainder of the bar clicks into\n                    * the editor, and the pencil glyph parked at its right\n                    * edge (with the same tooltip) is what says so — an\n                    * invisible target the operator must guess at is the one\n                    * way into typing a path. */}\n                  <button\n                    type=\"button\"\n                    className={css.crumbEditZone}\n                    aria-label={t('browser.editPath')}\n                    title={t('browser.editPath')}\n                    // Stays available with no listed level: when the home\n                    // listing itself fails, typing an absolute path is the one\n                    // remaining way forward.\n                    disabled={parentInert}\n                    ref={editZoneRef}\n                    onClick={() => {\n                    // Opening the editor supersedes any pending listing: a\n                    // settlement landing before the first keystroke would\n                    // otherwise close the editor via navigate's draft reset.\n                      supersede()\n                      setLoading(false)\n                      previewSuspended.current = false\n                      // Seed with a trailing separator so typing immediately\n                      // continues into child names (and prefix-filters below).\n                      // No listed level means nothing to seed from (the editor\n                      // is the recovery path for a failed home listing).\n                      if (parent === null) {\n                        setPathDraft('')\n                        return\n                      }\n                      const base = selected?.path ?? parent.path\n                      const sep = separatorOf(parent)\n                      setPathDraft(base.endsWith(sep) ? base : `${base}${sep}`)\n                    }}\n                  >\n                    <IconEditOutlineRegular size={14} className={css.crumbEditGlyph} />\n                  </button>\n                </>\n              )\n              : (\n                <input\n                  className={css.pathInput}\n                  value={pathDraft}\n                  aria-label={t('browser.editPath')}\n                  autoFocus\n                  ref={pathInputRef}\n                  disabled={parentInert}\n                  onChange={(event) => {\n                  // Editing the draft supersedes any in-flight navigation:\n                  // its completion must neither clear the newer text nor\n                  // repopulate the view with the older path.\n                    supersede()\n                    setLoading(false)\n                    // A fresh edit releases the submission hold: the panes\n                    // may follow the new text wherever it points.\n                    previewSuspended.current = false\n                    setPathDraft(event.target.value)\n                  }}\n                  {...compositionGuard}\n                  // Escape and focus-leave cancellation live on the card-scope\n                  // wrapper above (they must work after focus Tabs onto the\n                  // rows); this handler owns only submission.\n                  onKeyDown={(event) => {\n                    if (event.key === 'Enter' && !composingRef.current) {\n                      event.preventDefault()\n                      // Trim only detects a blank draft; the Host gets the\n                      // original text — a real directory name may end in\n                      // whitespace, and trimming would list its sibling.\n                      if (pathDraft.trim() !== '') {\n                        // Success will unmount the still-focused input; park\n                        // focus on the returning crumb edit zone (a failure\n                        // keeps the editor, so the flag waits until close).\n                        refocusEditZone.current = true\n                        // The submitted path owns the view now: a debounce\n                        // timer still pending from these keystrokes would\n                        // otherwise supersede this navigation and land the\n                        // draft's parent directory instead.\n                        previewSuspended.current = true\n                        navigate(pathDraft)\n                      }\n                    }\n                  }}\n                />\n              )"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.content}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.millerRow}",
+                "ref": "{millerRowRef}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "parent !== null && (\n              <LevelColumn\n                entries={parent.entries}\n                selectedPath={selected?.path ?? null}\n                busy={parentInert}\n                onPick={select}\n                showHidden={showHidden}\n                filterPrefix={child === null ? typedPrefix : null}\n                pathEditing={draftPending}\n              />\n            )"
+                },
+                {
+                  "type": "expression",
+                  "text": "twoPane && <span className={css.divider} />"
+                },
+                {
+                  "type": "expression",
+                  "text": "twoPane && child !== null && (\n              <LevelColumn\n                entries={child.entries}\n                selectedPath={null}\n                busy={parentInert}\n                onPick={advance}\n                showHidden={showHidden}\n                filterPrefix={typedPrefix}\n                pathEditing={draftPending}\n              />\n            )"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "loading && slowScan\n          && <div className={clsx(css.status, css.loadingFloat)} role=\"status\">{t('browser.loading')}</div>"
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "expression",
+              "text": "(parent?.truncated === true || child?.truncated === true)\n          && <div className={css.status} role=\"status\">{t('browser.truncated')}</div>"
+            },
+            {
+              "type": "expression",
+              "text": "error !== null && <div className={css.error} role=\"alert\">{error}</div>"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.footerBar}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "Button",
+              "props": {
+                "variant": "\"outline\"",
+                "icon": "{<IconPlusOutlineRegular size={14} />}",
+                "disabled": "{parent === null || loading || parentInert || draftPending}",
+                "onClick": "{() => {\n              setFolderDraft('')\n              setCreateError(null)\n            }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.newFolder')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{clsx(css.showHiddenToggle, showHidden && css.showHiddenToggleActive)}",
+                "aria-pressed": "{showHidden}",
+                "disabled": "{parentInert}",
+                "onMouseDown": "{draftPending ? (event) => { event.preventDefault() } : undefined}",
+                "onClick": "{() => { setShowHidden(prev => !prev) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.showHidden')"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "expression",
+                  "text": "showHidden && <IconCheckOutlineRegular size={14} />"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.footerGap}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "Button",
+              "props": {
+                "variant": "\"outline\"",
+                "className": "{clsx(css.footerAction)}",
+                "disabled": "{parentInert}",
+                "onClick": "{onClose}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.cancel')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Button",
+              "props": {
+                "variant": "\"primary\"",
+                "className": "{clsx(css.footerAction)}",
+                "disabled": "{targetPath === null || loading || parentInert || draftPending}",
+                "onClick": "{() => { if (targetPath !== null) onOpen(targetPath) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.open')"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "Modal",
+      "props": {
+        "open": "{folderDraft !== null}",
+        "onClose": "{() => { if (!creatingFolder) setFolderDraft(null) }}",
+        "title": "{t('browser.newFolder')}",
+        "className": "{clsx(css.createDialog)}",
+        "headless": "true"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.createBody}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h3",
+              "props": {
+                "className": "{css.createTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.newFolder')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {
+                "className": "{css.createIn}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('browser.createIn', { name: targetName })"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "input",
+              "props": {
+                "className": "{css.createInput}",
+                "value": "{folderDraft ?? ''}",
+                "aria-label": "{t('browser.folderName')}",
+                "placeholder": "{t('browser.untitledFolder')}",
+                "data-modal-autofocus": "true",
+                "disabled": "{creatingFolder}",
+                "onChange": "{(event) => { setFolderDraft(event.target.value) }}",
+                "...compositionGuard": "spread",
+                "onKeyDown": "{(event) => {\n              if (event.key === 'Enter' && !composingRef.current) {\n                event.preventDefault()\n                confirmCreate()\n              }\n              if (event.key === 'Escape') {\n                event.stopPropagation()\n                if (!creatingFolder) setFolderDraft(null)\n              }\n            }}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "createError !== null && <div className={css.error} role=\"alert\">{createError}</div>"
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.createActions}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"outline\"",
+                    "disabled": "{creatingFolder}",
+                    "onClick": "{() => { setFolderDraft(null) }}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('browser.cancel')"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"primary\"",
+                    "disabled": "{creatingFolder || folderDraft === null || folderDraft.trim() === ''}",
+                    "onClick": "{confirmCreate}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('browser.create')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

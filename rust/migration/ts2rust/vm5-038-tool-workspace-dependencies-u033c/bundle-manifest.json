@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-038-tool-workspace-dependencies-u033c",
+  "file_count": 2,
+  "files": [
+    "packages/skill/tool-workspace-dependencies/src/error.ts",
+    "packages/skill/tool-workspace-dependencies/src/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

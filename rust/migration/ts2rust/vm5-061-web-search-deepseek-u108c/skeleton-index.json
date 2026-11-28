@@ -1,0 +1,56 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/web/web-search-deepseek/src/index.ts",
+      "lines": 202,
+      "bytes": 9664
+    },
+    {
+      "path": "packages/web/web-search-deepseek/src/provider.ts",
+      "lines": 489,
+      "bytes": 22302
+    },
+    {
+      "path": "packages/web/web-search-deepseek/src/types.ts",
+      "lines": 52,
+      "bytes": 1717
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "DeepSeekSearchLlmRequest",
+    "DeepSeekSearchProviderOptions",
+    "WebSearchResultItem",
+    "WebSearchToolResultBlock",
+    "CitationLocation",
+    "TextBlock",
+    "AnthropicResponse",
+    "AnthropicError"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SearchOptions",
+    "SearchAuth",
+    "ContentBlock"
+  ],
+  "functions": [
+    "resolveOptions",
+    "searchConfigured",
+    "apply",
+    "citationSnippets",
+    "mapAnthropicResponse",
+    "resolveCredential",
+    "requestSignal",
+    "accountSignedOutError",
+    "accountRejectedError",
+    "searchEndpointError",
+    "abortable",
+    "throwIfSearchAborted",
+    "searchAborted",
+    "isAbortError",
+    "dispatchable",
+    "isPositiveInteger"
+  ],
+  "jsxRoots": 0
+}

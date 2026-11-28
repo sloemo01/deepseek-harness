@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/team/tool-agent-team/src/index.ts",
+      "lines": 237,
+      "bytes": 12370
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "Config",
+    "NamedTaskView"
+  ],
+  "functions": [
+    "jsonOutput",
+    "callingAgent",
+    "apply"
+  ],
+  "jsxRoots": 0
+}

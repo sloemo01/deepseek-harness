@@ -1,0 +1,811 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:53:51.422Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/shell/pwsh-local/src/index.ts",
+      "bytes": 20303,
+      "lines": 450,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-shell",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShellExecutor",
+                "local": "ShellExecutor"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-shell",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CollectedOutput",
+                "local": "CollectedOutput"
+              },
+              {
+                "imported": "ShellExecRequest",
+                "local": "ShellExecRequest"
+              },
+              {
+                "imported": "ShellExecSpec",
+                "local": "ShellExecSpec"
+              },
+              {
+                "imported": "ShellExecution",
+                "local": "ShellExecution"
+              },
+              {
+                "imported": "ShellProcess",
+                "local": "ShellProcess"
+              },
+              {
+                "imported": "ShellProcessRead",
+                "local": "ShellProcessRead"
+              },
+              {
+                "imported": "ShellRunResult",
+                "local": "ShellRunResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subprocess",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubprocessCollect",
+                "local": "SubprocessCollect"
+              },
+              {
+                "imported": "SubprocessHandle",
+                "local": "SubprocessHandle"
+              },
+              {
+                "imported": "SubprocessOutputReader",
+                "local": "SubprocessOutputReader"
+              },
+              {
+                "imported": "SubprocessSpawnSpec",
+                "local": "SubprocessSpawnSpec"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-timeout",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clampTimeout",
+                "local": "clampTimeout"
+              },
+              {
+                "imported": "deadline",
+                "local": "deadline"
+              },
+              {
+                "imported": "MAX_TIMER_DELAY_MS",
+                "local": "MAX_TIMER_DELAY_MS"
+              },
+              {
+                "imported": "timeoutOf",
+                "local": "timeoutOf"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./resolve.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolvePwshPath",
+                "local": "resolvePwshPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "assertServiceablePwshConfig",
+        "PwshLocalExecutor"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ENV_OVERRIDES = {\n  NO_COLOR: '1',\n  PAGER: 'cat',\n  GIT_PAGER: 'cat',\n} as const",
+          "variables": [
+            {
+              "name": "ENV_OVERRIDES",
+              "type": null,
+              "initializer": "{\n  NO_COLOR: '1',\n  PAGER: 'cat',\n  GIT_PAGER: 'cat',\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const ENCODING_PREAMBLE =\n  '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [System.Text.UTF8Encoding]::new($false); '",
+          "variables": [
+            {
+              "name": "ENCODING_PREAMBLE",
+              "type": null,
+              "initializer": "'[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); $OutputEncoding = [System.Text.UTF8Encoding]::new($false); '"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_GRACE_MS = 3_000",
+          "variables": [
+            {
+              "name": "DEFAULT_GRACE_MS",
+              "type": null,
+              "initializer": "3_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_MAX_SPILL_BYTES = 64 * 1024 * 1024",
+          "variables": [
+            {
+              "name": "DEFAULT_MAX_SPILL_BYTES",
+              "type": null,
+              "initializer": "64 * 1024 * 1024"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Default working directory for commands (default: process.cwd()). */\n  cwd: Volatile<string | undefined>\n  /** Default foreground timeout in milliseconds. */\n  timeoutMs: Volatile<number>\n  /** Upper bound for per-call timeout overrides. */\n  maxTimeoutMs: Volatile<number>\n  /** Per-stream in-memory output cap; overflow spills to a temp file. */\n  maxOutputBytes: Volatile<number>\n  /** Per-stream spill-file cap; larger streams retain only their in-memory tail. */\n  maxSpillBytes: Volatile<number>\n  /** Grace period for kill escalation and inherited pipes; at most `MAX_TIMER_DELAY_MS`. */\n  graceMs: Volatile<number>\n  /**\n   * Explicit pwsh executable. When omitted, well-known Windows install\n   * locations and PATH entries are probed in order (PowerShell 7 install,\n   * PATH entries such as the Microsoft Store install, then Windows\n   * PowerShell 5.1), falling back to a bare `pwsh` resolved through PATH.\n   */\n  pwshPath: Volatile<string | undefined>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cwd",
+              "modifiers": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "timeoutMs",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxTimeoutMs",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxOutputBytes",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxSpillBytes",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "graceMs",
+              "modifiers": [],
+              "type": "Volatile<number>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pwshPath",
+              "modifiers": [],
+              "type": "Volatile<string | undefined>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { candidatePwshPaths, resolvePwshPath } from './resolve.ts'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "finalOutput",
+          "exported": false,
+          "modifiers": [],
+          "text": "function finalOutput(reader: SubprocessOutputReader): CollectedOutput {\n  const read = reader.readFrom(0)\n  return {\n    text: read.text,\n    truncated: read.lossy,\n    ...read.spillPath !== undefined ? { spillPath: read.spillPath } : {},\n  }\n}",
+          "params": [
+            {
+              "name": "reader",
+              "type": "SubprocessOutputReader",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CollectedOutput",
+          "body": "{\n  const read = reader.readFrom(0)\n  return {\n    text: read.text,\n    truncated: read.lossy,\n    ...read.spillPath !== undefined ? { spillPath: read.spillPath } : {},\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertPositiveFinite",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertPositiveFinite(name: string, value: number): void {\n  if (!Number.isFinite(value) || value <= 0) {\n    throw new Error(`pwsh-local: ${name} must be a positive finite number`)\n  }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!Number.isFinite(value) || value <= 0) {\n    throw new Error(`pwsh-local: ${name} must be a positive finite number`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertServiceablePwshConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function assertServiceablePwshConfig(config: Config): void {\n  assertPositiveFinite('timeoutMs', config.timeoutMs.get())\n  assertPositiveFinite('maxTimeoutMs', config.maxTimeoutMs.get())\n  assertPositiveFinite('maxOutputBytes', config.maxOutputBytes.get())\n  assertPositiveFinite('maxSpillBytes', config.maxSpillBytes.get())\n  assertPositiveFinite('graceMs', config.graceMs.get())\n  if (config.graceMs.get() > MAX_TIMER_DELAY_MS) {\n    throw new Error(`pwsh-local: graceMs must be no greater than ${MAX_TIMER_DELAY_MS}`)\n  }\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  assertPositiveFinite('timeoutMs', config.timeoutMs.get())\n  assertPositiveFinite('maxTimeoutMs', config.maxTimeoutMs.get())\n  assertPositiveFinite('maxOutputBytes', config.maxOutputBytes.get())\n  assertPositiveFinite('maxSpillBytes', config.maxSpillBytes.get())\n  assertPositiveFinite('graceMs', config.graceMs.get())\n  if (config.graceMs.get() > MAX_TIMER_DELAY_MS) {\n    throw new Error(`pwsh-local: graceMs must be no greater than ${MAX_TIMER_DELAY_MS}`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "PwshLocalExecutor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PwshLocalExecutor extends ShellExecutor {\n  static inject = ['subprocess']\n\n  static Config = z.object({\n    cwd: z.string().volatile(),\n    timeoutMs: z.number().default(120_000).volatile(),\n    maxTimeoutMs: z.number().default(600_000).volatile(),\n    maxOutputBytes: z.number().default(64_000).volatile(),\n    maxSpillBytes: z.number().default(DEFAULT_MAX_SPILL_BYTES).volatile(),\n    graceMs: z.number().default(DEFAULT_GRACE_MS).volatile(),\n    pwshPath: z.string().volatile(),\n  })\n\n  /** The declared executable the current {@link pwshPath} was resolved from. */\n  private declaredPwshPath: string | undefined\n\n  /** The pwsh executable resolved from the current config. */\n  private resolvedPwshPath: string\n\n  /** The pwsh executable every command runs through; a changed declared path is probed again on the next read. */\n  get pwshPath(): string {\n    const declared = this.config.pwshPath.get()\n    if (declared !== this.declaredPwshPath) {\n      this.resolvedPwshPath = resolvePwshPath(declared)\n      this.declaredPwshPath = declared\n    }\n    return this.resolvedPwshPath\n  }\n\n  constructor(ctx: Context, readonly config: Config) {\n    super(ctx)\n    this.declaredPwshPath = config.pwshPath.get()\n    this.resolvedPwshPath = resolvePwshPath(this.declaredPwshPath)\n  }\n\n  /**\n   * Resolve a request into a fully-specified spec: fill `workdir` from\n   * `config.cwd` (else `process.cwd()`), and `timeoutMs` from\n   * `config.timeoutMs`, capped at `config.maxTimeoutMs`.\n   */\n  resolve(request: ShellExecRequest): ShellExecSpec {\n    assertServiceablePwshConfig(this.config)\n    const timeoutMs = clampTimeout(\n      request.timeoutMs,\n      this.config.timeoutMs.get(),\n      this.config.maxTimeoutMs.get(),\n      'pwsh-local: request.timeoutMs',\n    )\n    const stdoutMaxBytes = request.stdoutMaxBytes ?? this.config.maxOutputBytes.get()\n    assertPositiveFinite('request.stdoutMaxBytes', stdoutMaxBytes)\n    return {\n      command: request.command,\n      workdir: request.workdir ?? this.config.cwd.get() ?? process.cwd(),\n      timeoutMs,\n      onExpiry: request.onExpiry ?? 'kill',\n      stdoutMaxBytes,\n      ...request.signal ? { signal: request.signal } : {},\n      ...request.stdin !== undefined ? { stdin: request.stdin } : {},\n      ...request.env !== undefined ? { env: request.env } : {},\n      ...request.dshEnv !== undefined ? { dshEnv: request.dshEnv } : {},\n      sandboxPolicy: request.sandboxPolicy,\n    }\n  }\n\n  /**\n   * The pwsh invocation argv for one resolved spec — the argv-level seam a\n   * confining subclass wraps through `ctx.sandbox.confine` (the pwsh twin of\n   * `dsh-bash-local`'s `executeArgv` hook; see\n   * `@deepseek-ai/dsh-pwsh-sandbox`).\n   */\n  protected argv(spec: ShellExecSpec): string[] {\n    return [this.pwshPath, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', `${ENCODING_PREAMBLE}${spec.command}`]\n  }\n\n  /** Map one resolved spec plus its argv onto a fully-specified subprocess spawn. */\n  private spawnSpec(\n    spec: ShellExecSpec,\n    stdoutMaxBytes: number,\n    signal: AbortSignal | undefined,\n    argv: readonly string[],\n  ): SubprocessSpawnSpec {\n    const collect = (maxBytes: number): SubprocessCollect =>\n      ({ maxBytes, spill: { maxBytes: this.config.maxSpillBytes.get() } })\n    return {\n      argv: [...argv],\n      cwd: spec.workdir,\n      stdio: {\n        stdin: spec.stdin !== undefined ? { data: spec.stdin } : 'ignore',\n        stdout: collect(stdoutMaxBytes),\n        stderr: collect(this.config.maxOutputBytes.get()),\n      },\n      graceMs: this.config.graceMs.get(),\n      signal,\n      env: { ...ENV_OVERRIDES, ...spec.env, ...spec.dshEnv },\n    }\n  }\n\n  /** The collect-mode readers the executor itself requested (present by construction). */\n  private static collected(handle: SubprocessHandle): { stdout: SubprocessOutputReader; stderr: SubprocessOutputReader } {\n    const { stdout, stderr } = handle.collected\n    /* v8 ignore start -- collect dispositions expose both readers by the seam contract; defensive. */\n    if (stdout === undefined || stderr === undefined) {\n      throw new Error('pwsh-local: subprocess implementation dropped a requested collect stream')\n    }\n    /* v8 ignore stop */\n    return { stdout, stderr }\n  }\n\n  async execute(spec: ShellExecSpec): Promise<ShellExecution> {\n    return this.executeArgv(spec, this.argv(spec))\n  }\n\n  /**\n   * Execute an explicit argv with the lifecycle, environment, output,\n   * deadline, and cancellation semantics of this executor. Subclasses use this\n   * after replacing the public command's shell argv at an execution boundary.\n   * @param spec - resolved execution settings and caller-owned command metadata.\n   * @param argvOrPrepare - exact argv, or preparation using the execution cancellation signal.\n   * @param onStarted - installs provider facts synchronously before the handle can settle.\n   * @returns the live execution handle; spawn rejection settles the handle as\n   *   killed while `result()` carries the same failure as its rejection.\n   */\n  protected async executeArgv(\n    spec: ShellExecSpec,\n    argvOrPrepare: readonly string[] | ((signal: AbortSignal) => Promise<readonly string[]>),\n    onStarted?: (process: ShellExecution) => void,\n  ): Promise<ShellExecution> {\n    // Deadline wiring by expiry policy. Each arm supplies the spawn signal,\n    // the result projection's first-cause classification, and the disarm the\n    // settlement continuation runs. `ShellExpiryPolicy` has exactly these two\n    // members, so the `else` arm is `'none'`.\n    let spawnSignal: AbortSignal | undefined\n    let classify: () => { timedOut: boolean; aborted: boolean }\n    let disarm = (): void => {}\n    if (spec.onExpiry === 'kill') {\n      // One fused deadline combines timeout and upstream cancellation; only\n      // this executor's timeout reason counts as timedOut, outer deadlines as aborts.\n      const d = deadline(spec.signal, spec.timeoutMs, 'BASH_TIMEOUT')\n      spawnSignal = d.signal\n      classify = () => {\n        const timedOut = timeoutOf(d.signal, 'BASH_TIMEOUT') !== undefined\n        return { timedOut, aborted: d.signal.aborted && !timedOut }\n      }\n      disarm = () => { d[Symbol.dispose]() }\n    } else {\n      // No deadline: callers stop the process through kill() or spec.signal.\n      spawnSignal = spec.signal\n      classify = () => ({ timedOut: false, aborted: spec.signal?.aborted === true })\n    }\n\n    let argv: readonly string[] = []\n    let preparationTimedOut = false\n    if (typeof argvOrPrepare === 'function') {\n      const signal = spawnSignal ?? new AbortController().signal\n      const cancelled = Promise.withResolvers<never>()\n      const abort = (): void => { cancelled.reject(signal.reason) }\n      signal.addEventListener('abort', abort, { once: true })\n      try {\n        argv = await Promise.race([\n          Promise.resolve().then(() => { signal.throwIfAborted(); return argvOrPrepare(signal) }),\n          cancelled.promise,\n        ])\n        signal.throwIfAborted()\n      } catch (error) {\n        if (!classify().timedOut) {\n          disarm()\n          throw error\n        }\n        preparationTimedOut = true\n      } finally { signal.removeEventListener('abort', abort) }\n    } else { argv = argvOrPrepare }\n\n    // A synchronous spawn throw (pre-aborted signal, alternative subprocess\n    // implementations) is contained into the same settled-killed shape as an\n    // asynchronous spawn rejection, so execute() itself never throws for a\n    // spawn problem and result() carries the failure uniformly.\n    let running: SubprocessHandle | undefined\n    let syncSpawnError: { error: unknown } | undefined\n    try {\n      if (!preparationTimedOut) {\n        running = this.ctx.subprocess.spawn(this.spawnSpec(spec, spec.stdoutMaxBytes, spawnSignal, argv))\n      }\n    } catch (error) {\n      syncSpawnError = { error }\n    }\n    const emptyReader: SubprocessOutputReader = {\n      readFrom: () => ({ text: '', lossy: false, nextOffset: 0 }),\n    }\n    const collected = running !== undefined\n      ? PwshLocalExecutor.collected(running)\n      : { stdout: emptyReader, stderr: emptyReader }\n    const spawnThrow = (): unknown => (syncSpawnError as { error: unknown }).error\n    const spawned = preparationTimedOut\n      ? Promise.resolve({ exitCode: null, signal: null })\n      : running !== undefined ? running.done\n      // The original throw is preserved for callers even when it was not an Error.\n      // eslint-disable-next-line prefer-promise-reject-errors\n        : Promise.reject(spawnThrow())\n\n    // A provider rejection produces no process output, so the subprocess\n    // service has nothing to buffer: once the provider rejected, its\n    // stage-neutral note is the whole stderr stream for every reader. The\n    // observed reader serves it at offset 0, the consuming read folds it in\n    // exactly once, and the retained error is the result() projection's\n    // rejection.\n    let providerFailure: { error: unknown; note: string } | undefined\n    let providerFailureReported = false\n    const consumeProviderFailure = (): string => {\n      if (providerFailure === undefined || providerFailureReported) return ''\n      providerFailureReported = true\n      return providerFailure.note\n    }\n    const observedStderr: SubprocessOutputReader = {\n      readFrom: (fromByte) => {\n        if (providerFailure === undefined) return collected.stderr.readFrom(fromByte)\n        const note = Buffer.from(providerFailure.note, 'utf8')\n        return { text: note.subarray(Math.min(fromByte, note.length)).toString('utf8'), nextOffset: note.length, lossy: false }\n      },\n    }\n\n    let stdoutOffset = 0\n    let stderrOffset = 0\n    let resultPromise: Promise<ShellRunResult> | undefined\n    const proc: ShellExecution = {\n      status: 'running',\n      exitCode: null,\n      signal: null,\n      observed: { stdout: collected.stdout, stderr: observedStderr },\n      done: spawned.then((outcome) => {\n        // Any signal termination is killed, including a command signaling itself.\n        if (proc.status === 'running') {\n          proc.status = spawnSignal?.aborted === true || outcome.signal !== null ? 'killed' : 'completed'\n        }\n        proc.exitCode = outcome.exitCode\n        proc.signal = outcome.signal\n        this.onProcessDone(proc, collected.stderr.readFrom(0).text, false)\n        disarm()\n      }, (error: unknown) => {\n        // A live handle whose rejection follows this execution's own\n        // termination — kill() or the spawn signal's abort — reports its\n        // terminal outcome: a provider that terminated the range before the\n        // target started has no exit to report and rejects with the\n        // cancellation reason instead. The result projection classifies it\n        // from the deadline wiring; nothing is a provider failure. A\n        // synchronous spawn throw never produced a handle and stays a failure.\n        if (running !== undefined && (proc.status === 'killed' || spawnSignal?.aborted === true)) {\n          proc.status = 'killed'\n          this.onProcessDone(proc, collected.stderr.readFrom(0).text, false)\n          disarm()\n          return\n        }\n        // Provider failures settle the handle as killed and surface on stderr for every reader.\n        proc.status = 'killed'\n        let detail = 'unprintable provider failure'\n        try {\n          detail = String(error)\n        } catch (_unprintableRejection) {\n          // A rejection value whose coercion throws keeps the fallback detail, so ShellProcess.done still settles.\n        }\n        providerFailure = { error, note: `subprocess failed before reporting an outcome: ${detail}` }\n        this.onProcessDone(proc, providerFailure.note, true, error)\n        disarm()\n      }),\n      readOutput: (): ShellProcessRead => {\n        const out = collected.stdout.readFrom(stdoutOffset)\n        const err = collected.stderr.readFrom(stderrOffset)\n        stdoutOffset = out.nextOffset\n        stderrOffset = err.nextOffset\n\n        const providerFailure = consumeProviderFailure()\n        const failureSeparator = err.text.length > 0 && !err.text.endsWith('\\n') ? '\\n' : ''\n        const errText = err.text\n          + (providerFailure.length > 0 ? `${failureSeparator}${providerFailure}` : '')\n        // Single newline between sections: stdout chunks usually end with one\n        // already; add it only when missing.\n        const separator = out.text.length > 0 && !out.text.endsWith('\\n') ? '\\n' : ''\n        const delta = out.text\n          + (errText.length > 0 ? `${separator}[stderr]\\n${errText}` : '')\n        return {\n          delta,\n          lossy: out.lossy || err.lossy,\n          ...out.spillPath !== undefined ? { stdoutSpillPath: out.spillPath } : {},\n          ...err.spillPath !== undefined ? { stderrSpillPath: err.spillPath } : {},\n        }\n      },\n      kill: (): boolean => {\n        if (proc.status !== 'running') return false\n        proc.status = 'killed'\n        running?.terminate()\n        return true\n      },\n      result: (): Promise<ShellRunResult> => {\n        resultPromise ??= proc.done.then(() => {\n          // Infrastructure-failure parity with the historical foreground path:\n          // a spawn that never produced a process rejects the projection.\n          if (providerFailure !== undefined) throw providerFailure.error\n          return {\n            exitCode: proc.exitCode,\n            signal: proc.signal,\n            ...classify(),\n            timeoutMs: spec.timeoutMs,\n            stdout: finalOutput(collected.stdout),\n            stderr: finalOutput(collected.stderr),\n          }\n        })\n        return resultPromise\n      },\n    }\n    if (!preparationTimedOut) onStarted?.(proc)\n    return proc\n  }\n\n  /**\n   * Settlement hook for subclasses that attach execution facts to a process.\n   * The base implementation is intentionally empty. Mirrored from\n   * `dsh-bash-local` (whose sandboxing subclass consumes the same hook); the\n   * pwsh-confining consumer is `@deepseek-ai/dsh-pwsh-sandbox`.\n   * @param _proc - the settled process handle.\n   * @param _stderr - the process's retained stderr tail used by subclasses for settlement classification.\n   * @param _providerRejected - whether the subprocess promise rejected without a direct outcome.\n   * @param _providerError - the provider rejection reason, which may itself be undefined.\n   */\n  protected onProcessDone(_proc: ShellProcess, _stderr: string, _providerRejected: boolean, _providerError?: unknown): void {}\n}",
+          "heritage": [
+            "extends ShellExecutor"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['subprocess']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    cwd: z.string().volatile(),\n    timeoutMs: z.number().default(120_000).volatile(),\n    maxTimeoutMs: z.number().default(600_000).volatile(),\n    maxOutputBytes: z.number().default(64_000).volatile(),\n    maxSpillBytes: z.number().default(DEFAULT_MAX_SPILL_BYTES).volatile(),\n    graceMs: z.number().default(DEFAULT_GRACE_MS).volatile(),\n    pwshPath: z.string().volatile(),\n  })"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "declaredPwshPath",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "resolvedPwshPath",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "pwshPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{\n    const declared = this.config.pwshPath.get()\n    if (declared !== this.declaredPwshPath) {\n      this.resolvedPwshPath = resolvePwshPath(declared)\n      this.declaredPwshPath = declared\n    }\n    return this.resolvedPwshPath\n  }",
+              "async": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx)\n    this.declaredPwshPath = config.pwshPath.get()\n    this.resolvedPwshPath = resolvePwshPath(this.declaredPwshPath)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "ShellExecSpec",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "ShellExecRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ShellExecSpec",
+              "body": "{\n    assertServiceablePwshConfig(this.config)\n    const timeoutMs = clampTimeout(\n      request.timeoutMs,\n      this.config.timeoutMs.get(),\n      this.config.maxTimeoutMs.get(),\n      'pwsh-local: request.timeoutMs',\n    )\n    const stdoutMaxBytes = request.stdoutMaxBytes ?? this.config.maxOutputBytes.get()\n    assertPositiveFinite('request.stdoutMaxBytes', stdoutMaxBytes)\n    return {\n      command: request.command,\n      workdir: request.workdir ?? this.config.cwd.get() ?? process.cwd(),\n      timeoutMs,\n      onExpiry: request.onExpiry ?? 'kill',\n      stdoutMaxBytes,\n      ...request.signal ? { signal: request.signal } : {},\n      ...request.stdin !== undefined ? { stdin: request.stdin } : {},\n      ...request.env !== undefined ? { env: request.env } : {},\n      ...request.dshEnv !== undefined ? { dshEnv: request.dshEnv } : {},\n      sandboxPolicy: request.sandboxPolicy,\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "argv",
+              "modifiers": [
+                "ProtectedKeyword"
+              ],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "ShellExecSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string[]",
+              "body": "{\n    return [this.pwshPath, '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', `${ENCODING_PREAMBLE}${spec.command}`]\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "spawnSpec",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SubprocessSpawnSpec",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "ShellExecSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "stdoutMaxBytes",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "argv",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "SubprocessSpawnSpec",
+              "body": "{\n    const collect = (maxBytes: number): SubprocessCollect =>\n      ({ maxBytes, spill: { maxBytes: this.config.maxSpillBytes.get() } })\n    return {\n      argv: [...argv],\n      cwd: spec.workdir,\n      stdio: {\n        stdin: spec.stdin !== undefined ? { data: spec.stdin } : 'ignore',\n        stdout: collect(stdoutMaxBytes),\n        stderr: collect(this.config.maxOutputBytes.get()),\n      },\n      graceMs: this.config.graceMs.get(),\n      signal,\n      env: { ...ENV_OVERRIDES, ...spec.env, ...spec.dshEnv },\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "collected",
+              "modifiers": [
+                "PrivateKeyword",
+                "StaticKeyword"
+              ],
+              "type": "{ stdout: SubprocessOutputReader; stderr: SubprocessOutputReader }",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "handle",
+                  "type": "SubprocessHandle",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "{ stdout: SubprocessOutputReader; stderr: SubprocessOutputReader }",
+              "body": "{\n    const { stdout, stderr } = handle.collected\n    /* v8 ignore start -- collect dispositions expose both readers by the seam contract; defensive. */\n    if (stdout === undefined || stderr === undefined) {\n      throw new Error('pwsh-local: subprocess implementation dropped a requested collect stream')\n    }\n    /* v8 ignore stop */\n    return { stdout, stderr }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "execute",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ShellExecution>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "ShellExecSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ShellExecution>",
+              "body": "{\n    return this.executeArgv(spec, this.argv(spec))\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "executeArgv",
+              "modifiers": [
+                "ProtectedKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ShellExecution>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "ShellExecSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "argvOrPrepare",
+                  "type": "readonly string[] | ((signal: AbortSignal) => Promise<readonly string[]>)",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "onStarted",
+                  "type": "(process: ShellExecution) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ShellExecution>",
+              "body": "{\n    // Deadline wiring by expiry policy. Each arm supplies the spawn signal,\n    // the result projection's first-cause classification, and the disarm the\n    // settlement continuation runs. `ShellExpiryPolicy` has exactly these two\n    // members, so the `else` arm is `'none'`.\n    let spawnSignal: AbortSignal | undefined\n    let classify: () => { timedOut: boolean; aborted: boolean }\n    let disarm = (): void => {}\n    if (spec.onExpiry === 'kill') {\n      // One fused deadline combines timeout and upstream cancellation; only\n      // this executor's timeout reason counts as timedOut, outer deadlines as aborts.\n      const d = deadline(spec.signal, spec.timeoutMs, 'BASH_TIMEOUT')\n      spawnSignal = d.signal\n      classify = () => {\n        const timedOut = timeoutOf(d.signal, 'BASH_TIMEOUT') !== undefined\n        return { timedOut, aborted: d.signal.aborted && !timedOut }\n      }\n      disarm = () => { d[Symbol.dispose]() }\n    } else {\n      // No deadline: callers stop the process through kill() or spec.signal.\n      spawnSignal = spec.signal\n      classify = () => ({ timedOut: false, aborted: spec.signal?.aborted === true })\n    }\n\n    let argv: readonly string[] = []\n    let preparationTimedOut = false\n    if (typeof argvOrPrepare === 'function') {\n      const signal = spawnSignal ?? new AbortController().signal\n      const cancelled = Promise.withResolvers<never>()\n      const abort = (): void => { cancelled.reject(signal.reason) }\n      signal.addEventListener('abort', abort, { once: true })\n      try {\n        argv = await Promise.race([\n          Promise.resolve().then(() => { signal.throwIfAborted(); return argvOrPrepare(signal) }),\n          cancelled.promise,\n        ])\n        signal.throwIfAborted()\n      } catch (error) {\n        if (!classify().timedOut) {\n          disarm()\n          throw error\n        }\n        preparationTimedOut = true\n      } finally { signal.removeEventListener('abort', abort) }\n    } else { argv = argvOrPrepare }\n\n    // A synchronous spawn throw (pre-aborted signal, alternative subprocess\n    // implementations) is contained into the same settled-killed shape as an\n    // asynchronous spawn rejection, so execute() itself never throws for a\n    // spawn problem and result() carries the failure uniformly.\n    let running: SubprocessHandle | undefined\n    let syncSpawnError: { error: unknown } | undefined\n    try {\n      if (!preparationTimedOut) {\n        running = this.ctx.subprocess.spawn(this.spawnSpec(spec, spec.stdoutMaxBytes, spawnSignal, argv))\n      }\n    } catch (error) {\n      syncSpawnError = { error }\n    }\n    const emptyReader: SubprocessOutputReader = {\n      readFrom: () => ({ text: '', lossy: false, nextOffset: 0 }),\n    }\n    const collected = running !== undefined\n      ? PwshLocalExecutor.collected(running)\n      : { stdout: emptyReader, stderr: emptyReader }\n    const spawnThrow = (): unknown => (syncSpawnError as { error: unknown }).error\n    const spawned = preparationTimedOut\n      ? Promise.resolve({ exitCode: null, signal: null })\n      : running !== undefined ? running.done\n      // The original throw is preserved for callers even when it was not an Error.\n      // eslint-disable-next-line prefer-promise-reject-errors\n        : Promise.reject(spawnThrow())\n\n    // A provider rejection produces no process output, so the subprocess\n    // service has nothing to buffer: once the provider rejected, its\n    // stage-neutral note is the whole stderr stream for every reader. The\n    // observed reader serves it at offset 0, the consuming read folds it in\n    // exactly once, and the retained error is the result() projection's\n    // rejection.\n    let providerFailure: { error: unknown; note: string } | undefined\n    let providerFailureReported = false\n    const consumeProviderFailure = (): string => {\n      if (providerFailure === undefined || providerFailureReported) return ''\n      providerFailureReported = true\n      return providerFailure.note\n    }\n    const observedStderr: SubprocessOutputReader = {\n      readFrom: (fromByte) => {\n        if (providerFailure === undefined) return collected.stderr.readFrom(fromByte)\n        const note = Buffer.from(providerFailure.note, 'utf8')\n        return { text: note.subarray(Math.min(fromByte, note.length)).toString('utf8'), nextOffset: note.length, lossy: false }\n      },\n    }\n\n    let stdoutOffset = 0\n    let stderrOffset = 0\n    let resultPromise: Promise<ShellRunResult> | undefined\n    const proc: ShellExecution = {\n      status: 'running',\n      exitCode: null,\n      signal: null,\n      observed: { stdout: collected.stdout, stderr: observedStderr },\n      done: spawned.then((outcome) => {\n        // Any signal termination is killed, including a command signaling itself.\n        if (proc.status === 'running') {\n          proc.status = spawnSignal?.aborted === true || outcome.signal !== null ? 'killed' : 'completed'\n        }\n        proc.exitCode = outcome.exitCode\n        proc.signal = outcome.signal\n        this.onProcessDone(proc, collected.stderr.readFrom(0).text, false)\n        disarm()\n      }, (error: unknown) => {\n        // A live handle whose rejection follows this execution's own\n        // termination — kill() or the spawn signal's abort — reports its\n        // terminal outcome: a provider that terminated the range before the\n        // target started has no exit to report and rejects with the\n        // cancellation reason instead. The result projection classifies it\n        // from the deadline wiring; nothing is a provider failure. A\n        // synchronous spawn throw never produced a handle and stays a failure.\n        if (running !== undefined && (proc.status === 'killed' || spawnSignal?.aborted === true)) {\n          proc.status = 'killed'\n          this.onProcessDone(proc, collected.stderr.readFrom(0).text, false)\n          disarm()\n          return\n        }\n        // Provider failures settle the handle as killed and surface on stderr for every reader.\n        proc.status = 'killed'\n        let detail = 'unprintable provider failure'\n        try {\n          detail = String(error)\n        } catch (_unprintableRejection) {\n          // A rejection value whose coercion throws keeps the fallback detail, so ShellProcess.done still settles.\n        }\n        providerFailure = { error, note: `subprocess failed before reporting an outcome: ${detail}` }\n        this.onProcessDone(proc, providerFailure.note, true, error)\n        disarm()\n      }),\n      readOutput: (): ShellProcessRead => {\n        const out = collected.stdout.readFrom(stdoutOffset)\n        const err = collected.stderr.readFrom(stderrOffset)\n        stdoutOffset = out.nextOffset\n        stderrOffset = err.nextOffset\n\n        const providerFailure = consumeProviderFailure()\n        const failureSeparator = err.text.length > 0 && !err.text.endsWith('\\n') ? '\\n' : ''\n        const errText = err.text\n          + (providerFailure.length > 0 ? `${failureSeparator}${providerFailure}` : '')\n        // Single newline between sections: stdout chunks usually end with one\n        // already; add it only when missing.\n        const separator = out.text.length > 0 && !out.text.endsWith('\\n') ? '\\n' : ''\n        const delta = out.text\n          + (errText.length > 0 ? `${separator}[stderr]\\n${errText}` : '')\n        return {\n          delta,\n          lossy: out.lossy || err.lossy,\n          ...out.spillPath !== undefined ? { stdoutSpillPath: out.spillPath } : {},\n          ...err.spillPath !== undefined ? { stderrSpillPath: err.spillPath } : {},\n        }\n      },\n      kill: (): boolean => {\n        if (proc.status !== 'running') return false\n        proc.status = 'killed'\n        running?.terminate()\n        return true\n      },\n      result: (): Promise<ShellRunResult> => {\n        resultPromise ??= proc.done.then(() => {\n          // Infrastructure-failure parity with the historical foreground path:\n          // a spawn that never produced a process rejects the projection.\n          if (providerFailure !== undefined) throw providerFailure.error\n          return {\n            exitCode: proc.exitCode,\n            signal: proc.signal,\n            ...classify(),\n            timeoutMs: spec.timeoutMs,\n            stdout: finalOutput(collected.stdout),\n            stderr: finalOutput(collected.stderr),\n          }\n        })\n        return resultPromise\n      },\n    }\n    if (!preparationTimedOut) onStarted?.(proc)\n    return proc\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "onProcessDone",
+              "modifiers": [
+                "ProtectedKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "_proc",
+                  "type": "ShellProcess",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "_stderr",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "_providerRejected",
+                  "type": "boolean",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "_providerError",
+                  "type": "unknown",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{}",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default PwshLocalExecutor"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/shell/pwsh-local/src/resolve.ts",
+      "bytes": 3300,
+      "lines": 80,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "lstatSync",
+                "local": "lstatSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "candidatePwshPaths",
+        "resolvePwshPath"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "candidatePwshPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function candidatePwshPaths(env: NodeJS.ProcessEnv = process.env): string[] {\n  const programFiles = env.ProgramFiles ?? 'C:\\\\Program Files'\n  const systemRoot = env.SystemRoot ?? 'C:\\\\Windows'\n  const candidates = [\n    join(programFiles, 'PowerShell', '7', 'pwsh.exe'),\n  ]\n  // Microsoft Store installs (and any user-added location) live on PATH;\n  // entries may carry surrounding quotes from `setx`-style definitions.\n  for (const entry of (env.PATH ?? '').split(';')) {\n    const trimmed = entry.trim().replace(/^\"|\"$/g, '')\n    if (trimmed.length === 0) continue\n    candidates.push(join(trimmed, 'pwsh.exe'))\n  }\n  // Windows PowerShell 5.1 remains the last-resort fallback on legacy hosts.\n  candidates.push(join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'))\n  return candidates\n}",
+          "params": [
+            {
+              "name": "env",
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "variadic": false,
+              "default": "process.env"
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const programFiles = env.ProgramFiles ?? 'C:\\\\Program Files'\n  const systemRoot = env.SystemRoot ?? 'C:\\\\Windows'\n  const candidates = [\n    join(programFiles, 'PowerShell', '7', 'pwsh.exe'),\n  ]\n  // Microsoft Store installs (and any user-added location) live on PATH;\n  // entries may carry surrounding quotes from `setx`-style definitions.\n  for (const entry of (env.PATH ?? '').split(';')) {\n    const trimmed = entry.trim().replace(/^\"|\"$/g, '')\n    if (trimmed.length === 0) continue\n    candidates.push(join(trimmed, 'pwsh.exe'))\n  }\n  // Windows PowerShell 5.1 remains the last-resort fallback on legacy hosts.\n  candidates.push(join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'))\n  return candidates\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "candidateExists",
+          "exported": false,
+          "modifiers": [],
+          "text": "function candidateExists(candidate: string): boolean {\n  try {\n    const stat = lstatSync(candidate)\n    return stat.isFile() || stat.isSymbolicLink()\n  } catch {\n    // ENOENT (the candidate vanished between listing and probing) is the only\n    // expected failure; any other error names an unspawnable path, so false\n    // is the safe answer for it too.\n    return false\n  }\n}",
+          "params": [
+            {
+              "name": "candidate",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  try {\n    const stat = lstatSync(candidate)\n    return stat.isFile() || stat.isSymbolicLink()\n  } catch {\n    // ENOENT (the candidate vanished between listing and probing) is the only\n    // expected failure; any other error names an unspawnable path, so false\n    // is the safe answer for it too.\n    return false\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolvePwshPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolvePwshPath(\n  configured?: string,\n  env: NodeJS.ProcessEnv = process.env,\n  platform: NodeJS.Platform = process.platform,\n): string {\n  if (configured !== undefined && configured.length > 0) return configured\n  if (platform === 'win32') {\n    for (const candidate of candidatePwshPaths(env)) {\n      if (candidateExists(candidate)) return candidate\n    }\n  }\n  return 'pwsh'\n}",
+          "params": [
+            {
+              "name": "configured",
+              "type": "string",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "env",
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "variadic": false,
+              "default": "process.env"
+            },
+            {
+              "name": "platform",
+              "type": "NodeJS.Platform",
+              "optional": false,
+              "variadic": false,
+              "default": "process.platform"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (configured !== undefined && configured.length > 0) return configured\n  if (platform === 'win32') {\n    for (const candidate of candidatePwshPaths(env)) {\n      if (candidateExists(candidate)) return candidate\n    }\n  }\n  return 'pwsh'\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

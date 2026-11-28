@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/subagent/subagent-fork-in-process/src/index.ts",
+      "lines": 84,
+      "bytes": 3584
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "completedTurnPrefix",
+    "apply"
+  ],
+  "jsxRoots": 0
+}

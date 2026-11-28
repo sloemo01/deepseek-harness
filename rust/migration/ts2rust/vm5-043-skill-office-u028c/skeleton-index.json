@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/skill/skill-office/src/index.ts",
+      "lines": 140,
+      "bytes": 7474
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "ResolvedConfig"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PythonEnvironment",
+    "SkillRead"
+  ],
+  "functions": [
+    "parseSkill",
+    "persistentReadFailure",
+    "apply"
+  ],
+  "jsxRoots": 0
+}

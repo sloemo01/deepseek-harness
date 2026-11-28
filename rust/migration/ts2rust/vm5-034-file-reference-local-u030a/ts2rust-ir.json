@@ -1,0 +1,1147 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:36.211Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/context/file-reference-local/src/index.ts",
+      "bytes": 5491,
+      "lines": 138,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-working-directory",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference",
+          "clause": {
+            "default": "FileReferenceService",
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FILE_REFERENCE_PROMPT",
+                "local": "FILE_REFERENCE_PROMPT"
+              },
+              {
+                "imported": "FileReferenceCandidate",
+                "local": "FileReferenceCandidate"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./search.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES",
+                "local": "DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES"
+              },
+              {
+                "imported": "DEFAULT_FILE_SEARCH_MAX_ENTRIES",
+                "local": "DEFAULT_FILE_SEARCH_MAX_ENTRIES"
+              },
+              {
+                "imported": "DEFAULT_FILE_SEARCH_MAX_RESULTS",
+                "local": "DEFAULT_FILE_SEARCH_MAX_RESULTS"
+              },
+              {
+                "imported": "WorkspaceFileSearch",
+                "local": "WorkspaceFileSearch"
+              },
+              {
+                "imported": "FileSearchConfig",
+                "local": "FileSearchConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Config",
+        "LocalFileReferenceService"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { FileSearchConfig } from './search.ts'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Maximum ranked candidates returned for one query. */\n  maxResults?: number\n  /** Maximum indexed files and directories per agent workspace. */\n  maxEntries?: number\n  /** Directory basenames never traversed or offered. */\n  excludedDirectories?: string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "maxResults",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxEntries",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "excludedDirectories",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "LocalFileReferenceService",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class LocalFileReferenceService extends FileReferenceService {\n  static inject = ['agents', 'workingDirectory']\n  static Config: z<Config> = z.object({\n    maxResults: z.number().step(1).min(1).default(DEFAULT_FILE_SEARCH_MAX_RESULTS),\n    maxEntries: z.number().step(1).min(1).default(DEFAULT_FILE_SEARCH_MAX_ENTRIES),\n    excludedDirectories: z.array(z.string()).default([...DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES]),\n  })\n\n  private readonly config: FileSearchConfig\n  private readonly searches = new Map<Agent, { cwd: string; search: WorkspaceFileSearch }>()\n  private readonly promptFibers = new Map<Agent, ReturnType<Context['inject']>>()\n  private readonly promptDisposals = new Set<Promise<void>>()\n\n  constructor(ctx: Context, config: Config = {}) {\n    super(ctx)\n    this.config = {\n      maxResults: config.maxResults ?? DEFAULT_FILE_SEARCH_MAX_RESULTS,\n      maxEntries: config.maxEntries ?? DEFAULT_FILE_SEARCH_MAX_ENTRIES,\n      excludedDirectories: config.excludedDirectories ?? DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES,\n    }\n    validateConfig(this.config)\n\n    const installPrompt = (agent: Agent): ReturnType<Context['inject']> => {\n      const existing = this.promptFibers.get(agent)\n      if (existing !== undefined) return existing\n      const fiber = agent.ctx.inject(['systemPrompt', 'tools'], (scope) => {\n        scope.systemPrompt.section({\n          name: 'context:file-reference',\n          order: scope.systemPrompt.getSectionOrder('FILE_REFERENCE'),\n          text: () => agent.ctx.tools.get('read', agent) === undefined ? '' : FILE_REFERENCE_PROMPT,\n          retirement: 'The instructions for context:file-reference no longer apply.',\n        })\n      })\n      this.promptFibers.set(agent, fiber)\n      return fiber\n    }\n    const disposePrompt = (agent: Agent): void => {\n      const fiber = this.promptFibers.get(agent)\n      if (fiber === undefined) return\n      this.promptFibers.delete(agent)\n      const task = fiber.dispose().catch((error: unknown) => {\n        ctx.logger.warn(`file-reference-local: prompt cleanup failed: ${error instanceof Error ? error.message : String(error)}`)\n      })\n      this.promptDisposals.add(task)\n      void task.finally(() => {\n        this.promptDisposals.delete(task)\n      })\n    }\n    for (const agent of ctx.agents.list()) installPrompt(agent)\n    ctx.on('agent/created', async ({ agent }) => { await installPrompt(agent) })\n    ctx.on('agent/disposed', ({ agent }) => {\n      this.searches.get(agent)?.search.dispose()\n      this.searches.delete(agent)\n      disposePrompt(agent)\n    })\n    ctx.on('session/event', (session, event) => {\n      if (event.type !== 'tool/result') return\n      const agent = ctx.agents.get(session.id)\n      if (agent !== undefined) this.searches.get(agent)?.search.invalidate()\n    })\n    ctx.effect(() => async () => {\n      for (const { search } of this.searches.values()) search.dispose()\n      this.searches.clear()\n      const promptFibers = [...this.promptFibers.values()]\n      this.promptFibers.clear()\n      await Promise.all([\n        ...promptFibers.map(fiber => fiber.dispose()),\n        ...this.promptDisposals,\n      ])\n    }, 'file-reference-local: search cache')\n  }\n\n  override async list(\n    agent: Agent,\n    query: string,\n    signal: AbortSignal,\n  ): Promise<FileReferenceCandidate[]> {\n    const cwd = await this.ctx.workingDirectory.ensure(agent, signal)\n    let cached = this.searches.get(agent)\n    if (cached?.cwd !== cwd) {\n      cached?.search.dispose()\n      cached = { cwd, search: new WorkspaceFileSearch(cwd, this.config) }\n      this.searches.set(agent, cached)\n    }\n    return cached.search.list(query, signal)\n  }\n}",
+          "heritage": [
+            "extends FileReferenceService"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['agents', 'workingDirectory']"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "Config",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": "z<Config>",
+              "optional": false,
+              "readonly": false,
+              "initializer": "z.object({\n    maxResults: z.number().step(1).min(1).default(DEFAULT_FILE_SEARCH_MAX_RESULTS),\n    maxEntries: z.number().step(1).min(1).default(DEFAULT_FILE_SEARCH_MAX_ENTRIES),\n    excludedDirectories: z.array(z.string()).default([...DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES]),\n  })"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "config",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "FileSearchConfig",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "searches",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<Agent, { cwd: string; search: WorkspaceFileSearch }>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "promptFibers",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<Agent, ReturnType<Context['inject']>>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "promptDisposals",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<Promise<void>>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx)\n    this.config = {\n      maxResults: config.maxResults ?? DEFAULT_FILE_SEARCH_MAX_RESULTS,\n      maxEntries: config.maxEntries ?? DEFAULT_FILE_SEARCH_MAX_ENTRIES,\n      excludedDirectories: config.excludedDirectories ?? DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES,\n    }\n    validateConfig(this.config)\n\n    const installPrompt = (agent: Agent): ReturnType<Context['inject']> => {\n      const existing = this.promptFibers.get(agent)\n      if (existing !== undefined) return existing\n      const fiber = agent.ctx.inject(['systemPrompt', 'tools'], (scope) => {\n        scope.systemPrompt.section({\n          name: 'context:file-reference',\n          order: scope.systemPrompt.getSectionOrder('FILE_REFERENCE'),\n          text: () => agent.ctx.tools.get('read', agent) === undefined ? '' : FILE_REFERENCE_PROMPT,\n          retirement: 'The instructions for context:file-reference no longer apply.',\n        })\n      })\n      this.promptFibers.set(agent, fiber)\n      return fiber\n    }\n    const disposePrompt = (agent: Agent): void => {\n      const fiber = this.promptFibers.get(agent)\n      if (fiber === undefined) return\n      this.promptFibers.delete(agent)\n      const task = fiber.dispose().catch((error: unknown) => {\n        ctx.logger.warn(`file-reference-local: prompt cleanup failed: ${error instanceof Error ? error.message : String(error)}`)\n      })\n      this.promptDisposals.add(task)\n      void task.finally(() => {\n        this.promptDisposals.delete(task)\n      })\n    }\n    for (const agent of ctx.agents.list()) installPrompt(agent)\n    ctx.on('agent/created', async ({ agent }) => { await installPrompt(agent) })\n    ctx.on('agent/disposed', ({ agent }) => {\n      this.searches.get(agent)?.search.dispose()\n      this.searches.delete(agent)\n      disposePrompt(agent)\n    })\n    ctx.on('session/event', (session, event) => {\n      if (event.type !== 'tool/result') return\n      const agent = ctx.agents.get(session.id)\n      if (agent !== undefined) this.searches.get(agent)?.search.invalidate()\n    })\n    ctx.effect(() => async () => {\n      for (const { search } of this.searches.values()) search.dispose()\n      this.searches.clear()\n      const promptFibers = [...this.promptFibers.values()]\n      this.promptFibers.clear()\n      await Promise.all([\n        ...promptFibers.map(fiber => fiber.dispose()),\n        ...this.promptDisposals,\n      ])\n    }, 'file-reference-local: search cache')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FileReferenceCandidate[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "agent",
+                  "type": "Agent",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "query",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FileReferenceCandidate[]>",
+              "body": "{\n    const cwd = await this.ctx.workingDirectory.ensure(agent, signal)\n    let cached = this.searches.get(agent)\n    if (cached?.cwd !== cwd) {\n      cached?.search.dispose()\n      cached = { cwd, search: new WorkspaceFileSearch(cwd, this.config) }\n      this.searches.set(agent, cached)\n    }\n    return cached.search.list(query, signal)\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validateConfig",
+          "exported": false,
+          "modifiers": [],
+          "text": "function validateConfig(config: FileSearchConfig): void {\n  if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {\n    throw new Error('file-reference-local: maxResults must be a positive safe integer')\n  }\n  if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {\n    throw new Error('file-reference-local: maxEntries must be a positive safe integer')\n  }\n  if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\\\'))) {\n    throw new Error('file-reference-local: excludedDirectories entries must be non-empty directory basenames')\n  }\n}",
+          "params": [
+            {
+              "name": "config",
+              "type": "FileSearchConfig",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {\n    throw new Error('file-reference-local: maxResults must be a positive safe integer')\n  }\n  if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {\n    throw new Error('file-reference-local: maxEntries must be a positive safe integer')\n  }\n  if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\\\'))) {\n    throw new Error('file-reference-local: excludedDirectories entries must be non-empty directory basenames')\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default LocalFileReferenceService"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/context/file-reference-local/src/search.ts",
+      "bytes": 15365,
+      "lines": 388,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "lstat",
+                "local": "lstat"
+              },
+              {
+                "imported": "readdir",
+                "local": "readdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-file-reference",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FileReferenceCandidate",
+                "local": "FileReferenceCandidate"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "FirstStatement",
+        "FileSearchConfig",
+        "WorkspaceFileSearch"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { activeAtToken, formatFileMention } from '@deepseek-ai/dsh-file-reference/grammar'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEFAULT_FILE_SEARCH_MAX_RESULTS = 20",
+          "variables": [
+            {
+              "name": "DEFAULT_FILE_SEARCH_MAX_RESULTS",
+              "type": null,
+              "initializer": "20"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEFAULT_FILE_SEARCH_MAX_ENTRIES = 50_000",
+          "variables": [
+            {
+              "name": "DEFAULT_FILE_SEARCH_MAX_ENTRIES",
+              "type": null,
+              "initializer": "50_000"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES = [\n  '.git',\n  'node_modules',\n  'dist',\n  'build',\n  'out',\n  'coverage',\n  'target',\n  '.next',\n  '.nuxt',\n  '.turbo',\n  '.venv',\n  '__pycache__',\n  '.pytest_cache',\n  '.mypy_cache',\n  '.gradle',\n] as const",
+          "variables": [
+            {
+              "name": "DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES",
+              "type": null,
+              "initializer": "[\n  '.git',\n  'node_modules',\n  'dist',\n  'build',\n  'out',\n  'coverage',\n  'target',\n  '.next',\n  '.nuxt',\n  '.turbo',\n  '.venv',\n  '__pycache__',\n  '.pytest_cache',\n  '.mypy_cache',\n  '.gradle',\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "FileSearchConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface FileSearchConfig {\n  /** Maximum ranked candidates returned for one query. */\n  maxResults: number\n  /** Maximum indexed files and directories. */\n  maxEntries: number\n  /** Directory basenames never traversed or offered. */\n  excludedDirectories: readonly string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "maxResults",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxEntries",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "excludedDirectories",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "IndexedPath",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface IndexedPath extends FileReferenceCandidate {}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends FileReferenceCandidate"
+          ],
+          "members": []
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RankedPath",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface RankedPath {\n  candidate: FileReferenceCandidate\n  score: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "candidate",
+              "modifiers": [],
+              "type": "FileReferenceCandidate",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "score",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "IndexGeneration",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface IndexGeneration {\n  controller: AbortController\n  promise: Promise<IndexedPath[]>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "controller",
+              "modifiers": [],
+              "type": "AbortController",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "promise",
+              "modifiers": [],
+              "type": "Promise<IndexedPath[]>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SettledIndex",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface SettledIndex {\n  entries: IndexedPath[]\n  startedAt: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "entries",
+              "modifiers": [],
+              "type": "IndexedPath[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startedAt",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceFileSearch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceFileSearch {\n  private readonly excludedDirectories: ReadonlySet<string>\n  private settled: SettledIndex | undefined\n  private generation: IndexGeneration | undefined\n  /** Monotonic invalidation counter; a settled index below it is stale. */\n  private invalidations = 0\n  private disposed = false\n\n  constructor(\n    private readonly root: string,\n    private readonly config: FileSearchConfig,\n  ) {\n    if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {\n      throw new Error('file search maxResults must be a positive safe integer')\n    }\n    if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {\n      throw new Error('file search maxEntries must be a positive safe integer')\n    }\n    if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\\\'))) {\n      throw new Error('file search excludedDirectories entries must be non-empty directory basenames')\n    }\n    this.excludedDirectories = new Set(config.excludedDirectories)\n  }\n\n  /**\n   * Return ranked path candidates for the current token.\n   * @param rawQuery - path text following `@` or `@\"`.\n   * @param signal - cancels this caller's wait without killing an index shared by a newer query.\n   * @returns at most `maxResults` deterministic candidates.\n   */\n  async list(rawQuery: string, signal: AbortSignal): Promise<FileReferenceCandidate[]> {\n    signal.throwIfAborted()\n    if (this.disposed) return []\n    const query = rawQuery.replaceAll('\\\\', '/')\n    const slash = query.lastIndexOf('/')\n    if (query === '' || slash >= 0) {\n      const directory = slash < 0 ? '' : query.slice(0, slash + 1)\n      const fragment = slash < 0 ? '' : query.slice(slash + 1)\n      return this.listDirectory(directory, fragment, signal)\n    }\n    const indexed = await this.indexFor(signal)\n    return rankCandidates(\n      indexed.filter(candidate => visibleForGlobalQuery(candidate.path, query)),\n      query,\n      this.config.maxResults,\n    )\n  }\n\n  /**\n   * Mark the index stale so a later bare query observes a fresh tree.\n   *\n   * The stale entries are kept and keep answering: a rebuild costs one\n   * traversal of the whole workspace, and putting that in front of the caret\n   * is what a caller invalidating on every tool result would otherwise pay.\n   */\n  invalidate(): void {\n    this.invalidations += 1\n  }\n\n  /** Abort traversal and make later queries return no candidates. */\n  dispose(): void {\n    if (this.disposed) return\n    this.disposed = true\n    this.generation?.controller.abort(new Error('file search index disposed'))\n    this.generation = undefined\n    this.settled = undefined\n  }\n\n  /**\n   * The entries a bare fuzzy query ranks. Only the first query of a workspace\n   * waits for a traversal; afterwards a stale index answers immediately and\n   * its replacement builds in the background.\n   * @param signal - cancels this caller's wait without killing a shared traversal.\n   * @returns indexed paths, at most one invalidation behind the tree.\n   */\n  private async indexFor(signal: AbortSignal): Promise<readonly IndexedPath[]> {\n    const settled = this.settled\n    if (settled === undefined) return waitForPromise(this.ensureIndex(), signal)\n    if (settled.startedAt < this.invalidations) {\n      void this.ensureIndex().catch(() => {\n        // A background refresh failure is not this caller's error: the stale\n        // entries still answer and `settled.startedAt` stays behind, so the\n        // next bare query starts a fresh attempt.\n      })\n    }\n    return settled.entries\n  }\n\n  private ensureIndex(): Promise<IndexedPath[]> {\n    if (this.generation !== undefined) return this.generation.promise\n    const controller = new AbortController()\n    const startedAt = this.invalidations\n    const generation = {\n      controller,\n      promise: Promise.resolve([] as IndexedPath[]),\n    } satisfies IndexGeneration\n    generation.promise = this.scanWorkspace(controller.signal).then(\n      (entries) => {\n        /* v8 ignore next -- disposal aborts this traversal, so it reaches the\n         * rejection handler instead; the guard only covers a scan that finished\n         * its last directory in the instant before the abort landed, and must\n         * not hand a disposed index its entries back. */\n        if (this.disposed) return entries\n        this.generation = undefined\n        this.settled = { entries, startedAt }\n        return entries\n      },\n      (error: unknown) => {\n        /* v8 ignore next -- dispose clears `generation` synchronously; this only protects an unexpected scan failure */\n        if (this.generation === generation) this.generation = undefined\n        throw error\n      },\n    )\n    this.generation = generation\n    return generation.promise\n  }\n\n  private async scanWorkspace(signal: AbortSignal): Promise<IndexedPath[]> {\n    const indexed: IndexedPath[] = []\n    const directories: { absolute: string; relative: string }[] = [{ absolute: this.root, relative: '' }]\n    for (let cursor = 0; cursor < directories.length && indexed.length < this.config.maxEntries; cursor += 1) {\n      signal.throwIfAborted()\n      const directory = directories[cursor]\n      /* v8 ignore next 3 -- cursor is bounded by this exact queue's length. */\n      if (directory === undefined) {\n        throw new Error('file search selected a missing directory')\n      }\n      // The root is not a subtree: an unreadable branch costs its own\n      // candidates, but an unreadable root means the traversal learned\n      // nothing. Letting that settle would publish an empty index over\n      // entries that are still good and leave no invalidation to retry from.\n      const entries = cursor === 0\n        ? await readWorkspaceRoot(directory.absolute, signal)\n        : await readDirectory(directory.absolute, signal)\n      for (const entry of entries) {\n        signal.throwIfAborted()\n        const path = directory.relative === '' ? entry.name : `${directory.relative}/${entry.name}`\n        if (entry.isDirectory()) {\n          if (this.excludedDirectories.has(entry.name)) continue\n          indexed.push({ path, kind: 'directory' })\n          directories.push({ absolute: join(directory.absolute, entry.name), relative: path })\n        } else if (entry.isFile()) {\n          indexed.push({ path, kind: 'file' })\n        }\n        if (indexed.length >= this.config.maxEntries) break\n      }\n    }\n    return indexed\n  }\n\n  private async listDirectory(\n    displayDirectory: string,\n    fragment: string,\n    signal: AbortSignal,\n  ): Promise<FileReferenceCandidate[]> {\n    if (displayDirectory.split('/').some(segment => this.excludedDirectories.has(segment))) return []\n    const absolute = await resolveDisplayDirectory(this.root, displayDirectory, signal)\n    if (absolute === undefined) return []\n    const entries = await readDirectory(absolute, signal)\n    const candidates: FileReferenceCandidate[] = []\n    for (const entry of entries) {\n      if (entry.name.startsWith('.') && !fragment.startsWith('.')) continue\n      if (entry.isDirectory()) {\n        if (this.excludedDirectories.has(entry.name)) continue\n        candidates.push({ path: `${displayDirectory}${entry.name}`, kind: 'directory' })\n      } else if (entry.isFile()) {\n        candidates.push({ path: `${displayDirectory}${entry.name}`, kind: 'file' })\n      }\n    }\n    return rankCandidates(candidates, fragment, this.config.maxResults)\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "excludedDirectories",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "ReadonlySet<string>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "settled",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "SettledIndex | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "generation",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "IndexGeneration | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "invalidations",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "0"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "root",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "FileSearchConfig",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {\n      throw new Error('file search maxResults must be a positive safe integer')\n    }\n    if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {\n      throw new Error('file search maxEntries must be a positive safe integer')\n    }\n    if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\\\'))) {\n      throw new Error('file search excludedDirectories entries must be non-empty directory basenames')\n    }\n    this.excludedDirectories = new Set(config.excludedDirectories)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FileReferenceCandidate[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "rawQuery",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FileReferenceCandidate[]>",
+              "body": "{\n    signal.throwIfAborted()\n    if (this.disposed) return []\n    const query = rawQuery.replaceAll('\\\\', '/')\n    const slash = query.lastIndexOf('/')\n    if (query === '' || slash >= 0) {\n      const directory = slash < 0 ? '' : query.slice(0, slash + 1)\n      const fragment = slash < 0 ? '' : query.slice(slash + 1)\n      return this.listDirectory(directory, fragment, signal)\n    }\n    const indexed = await this.indexFor(signal)\n    return rankCandidates(\n      indexed.filter(candidate => visibleForGlobalQuery(candidate.path, query)),\n      query,\n      this.config.maxResults,\n    )\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "invalidate",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    this.invalidations += 1\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.disposed) return\n    this.disposed = true\n    this.generation?.controller.abort(new Error('file search index disposed'))\n    this.generation = undefined\n    this.settled = undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "indexFor",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<readonly IndexedPath[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<readonly IndexedPath[]>",
+              "body": "{\n    const settled = this.settled\n    if (settled === undefined) return waitForPromise(this.ensureIndex(), signal)\n    if (settled.startedAt < this.invalidations) {\n      void this.ensureIndex().catch(() => {\n        // A background refresh failure is not this caller's error: the stale\n        // entries still answer and `settled.startedAt` stays behind, so the\n        // next bare query starts a fresh attempt.\n      })\n    }\n    return settled.entries\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "ensureIndex",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<IndexedPath[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<IndexedPath[]>",
+              "body": "{\n    if (this.generation !== undefined) return this.generation.promise\n    const controller = new AbortController()\n    const startedAt = this.invalidations\n    const generation = {\n      controller,\n      promise: Promise.resolve([] as IndexedPath[]),\n    } satisfies IndexGeneration\n    generation.promise = this.scanWorkspace(controller.signal).then(\n      (entries) => {\n        /* v8 ignore next -- disposal aborts this traversal, so it reaches the\n         * rejection handler instead; the guard only covers a scan that finished\n         * its last directory in the instant before the abort landed, and must\n         * not hand a disposed index its entries back. */\n        if (this.disposed) return entries\n        this.generation = undefined\n        this.settled = { entries, startedAt }\n        return entries\n      },\n      (error: unknown) => {\n        /* v8 ignore next -- dispose clears `generation` synchronously; this only protects an unexpected scan failure */\n        if (this.generation === generation) this.generation = undefined\n        throw error\n      },\n    )\n    this.generation = generation\n    return generation.promise\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "scanWorkspace",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<IndexedPath[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<IndexedPath[]>",
+              "body": "{\n    const indexed: IndexedPath[] = []\n    const directories: { absolute: string; relative: string }[] = [{ absolute: this.root, relative: '' }]\n    for (let cursor = 0; cursor < directories.length && indexed.length < this.config.maxEntries; cursor += 1) {\n      signal.throwIfAborted()\n      const directory = directories[cursor]\n      /* v8 ignore next 3 -- cursor is bounded by this exact queue's length. */\n      if (directory === undefined) {\n        throw new Error('file search selected a missing directory')\n      }\n      // The root is not a subtree: an unreadable branch costs its own\n      // candidates, but an unreadable root means the traversal learned\n      // nothing. Letting that settle would publish an empty index over\n      // entries that are still good and leave no invalidation to retry from.\n      const entries = cursor === 0\n        ? await readWorkspaceRoot(directory.absolute, signal)\n        : await readDirectory(directory.absolute, signal)\n      for (const entry of entries) {\n        signal.throwIfAborted()\n        const path = directory.relative === '' ? entry.name : `${directory.relative}/${entry.name}`\n        if (entry.isDirectory()) {\n          if (this.excludedDirectories.has(entry.name)) continue\n          indexed.push({ path, kind: 'directory' })\n          directories.push({ absolute: join(directory.absolute, entry.name), relative: path })\n        } else if (entry.isFile()) {\n          indexed.push({ path, kind: 'file' })\n        }\n        if (indexed.length >= this.config.maxEntries) break\n      }\n    }\n    return indexed\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listDirectory",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<FileReferenceCandidate[]>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "displayDirectory",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "fragment",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<FileReferenceCandidate[]>",
+              "body": "{\n    if (displayDirectory.split('/').some(segment => this.excludedDirectories.has(segment))) return []\n    const absolute = await resolveDisplayDirectory(this.root, displayDirectory, signal)\n    if (absolute === undefined) return []\n    const entries = await readDirectory(absolute, signal)\n    const candidates: FileReferenceCandidate[] = []\n    for (const entry of entries) {\n      if (entry.name.startsWith('.') && !fragment.startsWith('.')) continue\n      if (entry.isDirectory()) {\n        if (this.excludedDirectories.has(entry.name)) continue\n        candidates.push({ path: `${displayDirectory}${entry.name}`, kind: 'directory' })\n      } else if (entry.isFile()) {\n        candidates.push({ path: `${displayDirectory}${entry.name}`, kind: 'file' })\n      }\n    }\n    return rankCandidates(candidates, fragment, this.config.maxResults)\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveDisplayDirectory",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function resolveDisplayDirectory(\n  root: string,\n  displayDirectory: string,\n  signal: AbortSignal,\n): Promise<string | undefined> {\n  const resolvedRoot = resolve(root)\n  const absolute = resolve(resolvedRoot, displayDirectory === '' ? '.' : displayDirectory)\n  const fromRoot = relative(resolvedRoot, absolute)\n  if (fromRoot === '..' || fromRoot.startsWith(`..${sep}`)) return undefined\n  /* v8 ignore next -- only Windows can produce a cross-volume absolute relative path */\n  if (isAbsolute(fromRoot)) return undefined\n  let current = resolvedRoot\n  for (const segment of fromRoot.split(sep).filter(Boolean)) {\n    signal.throwIfAborted()\n    current = join(current, segment)\n    try {\n      const status = await lstat(current)\n      signal.throwIfAborted()\n      if (status.isSymbolicLink() || !status.isDirectory()) return undefined\n    } catch (_error: unknown) {\n      signal.throwIfAborted()\n      return undefined\n    }\n  }\n  return absolute\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "displayDirectory",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string | undefined>",
+          "body": "{\n  const resolvedRoot = resolve(root)\n  const absolute = resolve(resolvedRoot, displayDirectory === '' ? '.' : displayDirectory)\n  const fromRoot = relative(resolvedRoot, absolute)\n  if (fromRoot === '..' || fromRoot.startsWith(`..${sep}`)) return undefined\n  /* v8 ignore next -- only Windows can produce a cross-volume absolute relative path */\n  if (isAbsolute(fromRoot)) return undefined\n  let current = resolvedRoot\n  for (const segment of fromRoot.split(sep).filter(Boolean)) {\n    signal.throwIfAborted()\n    current = join(current, segment)\n    try {\n      const status = await lstat(current)\n      signal.throwIfAborted()\n      if (status.isSymbolicLink() || !status.isDirectory()) return undefined\n    } catch (_error: unknown) {\n      signal.throwIfAborted()\n      return undefined\n    }\n  }\n  return absolute\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readWorkspaceRoot",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function readWorkspaceRoot(absolute: string, signal: AbortSignal) {\n  signal.throwIfAborted()\n  const entries = await readdir(absolute, { withFileTypes: true })\n  signal.throwIfAborted()\n  return entries.sort((left, right) => compareText(left.name, right.name))\n}",
+          "params": [
+            {
+              "name": "absolute",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  signal.throwIfAborted()\n  const entries = await readdir(absolute, { withFileTypes: true })\n  signal.throwIfAborted()\n  return entries.sort((left, right) => compareText(left.name, right.name))\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readDirectory",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function readDirectory(absolute: string, signal: AbortSignal) {\n  signal.throwIfAborted()\n  try {\n    const entries = await readdir(absolute, { withFileTypes: true })\n    signal.throwIfAborted()\n    return entries.sort((left, right) => compareText(left.name, right.name))\n  } catch (_error: unknown) {\n    /* v8 ignore start -- Windows chmod cannot make the unreadable-directory fixture fail readdir; POSIX behavior covers this fallback. */\n    signal.throwIfAborted()\n    // An unreadable/missing subtree contributes no candidates; other readable\n    // branches remain useful and autocomplete is advisory.\n    return []\n    /* v8 ignore stop */\n  }\n}",
+          "params": [
+            {
+              "name": "absolute",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  signal.throwIfAborted()\n  try {\n    const entries = await readdir(absolute, { withFileTypes: true })\n    signal.throwIfAborted()\n    return entries.sort((left, right) => compareText(left.name, right.name))\n  } catch (_error: unknown) {\n    /* v8 ignore start -- Windows chmod cannot make the unreadable-directory fixture fail readdir; POSIX behavior covers this fallback. */\n    signal.throwIfAborted()\n    // An unreadable/missing subtree contributes no candidates; other readable\n    // branches remain useful and autocomplete is advisory.\n    return []\n    /* v8 ignore stop */\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "visibleForGlobalQuery",
+          "exported": false,
+          "modifiers": [],
+          "text": "function visibleForGlobalQuery(path: string, query: string): boolean {\n  if (query.startsWith('.') || query.includes('/.')) return true\n  return !path.split('/').some(segment => segment.startsWith('.'))\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (query.startsWith('.') || query.includes('/.')) return true\n  return !path.split('/').some(segment => segment.startsWith('.'))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "rankCandidates",
+          "exported": false,
+          "modifiers": [],
+          "text": "function rankCandidates(\n  candidates: readonly FileReferenceCandidate[],\n  query: string,\n  limit: number,\n): FileReferenceCandidate[] {\n  const ranked: RankedPath[] = []\n  for (const candidate of candidates) {\n    const score = scoreCandidate(candidate, query)\n    if (score !== undefined) ranked.push({ candidate, score })\n  }\n  ranked.sort((left, right) =>\n    right.score - left.score\n    || kindRank(left.candidate.kind) - kindRank(right.candidate.kind)\n    || (query === '' ? 0 : left.candidate.path.length - right.candidate.path.length)\n    || compareText(left.candidate.path, right.candidate.path))\n  return ranked.slice(0, limit).map(entry => entry.candidate)\n}",
+          "params": [
+            {
+              "name": "candidates",
+              "type": "readonly FileReferenceCandidate[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "limit",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "FileReferenceCandidate[]",
+          "body": "{\n  const ranked: RankedPath[] = []\n  for (const candidate of candidates) {\n    const score = scoreCandidate(candidate, query)\n    if (score !== undefined) ranked.push({ candidate, score })\n  }\n  ranked.sort((left, right) =>\n    right.score - left.score\n    || kindRank(left.candidate.kind) - kindRank(right.candidate.kind)\n    || (query === '' ? 0 : left.candidate.path.length - right.candidate.path.length)\n    || compareText(left.candidate.path, right.candidate.path))\n  return ranked.slice(0, limit).map(entry => entry.candidate)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "scoreCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function scoreCandidate(candidate: FileReferenceCandidate, query: string): number | undefined {\n  if (query === '') return 0\n  const path = candidate.path.toLowerCase()\n  const name = path.slice(path.lastIndexOf('/') + 1)\n  const needle = query.toLowerCase()\n  const directoryBonus = candidate.kind === 'directory' ? 25 : 0\n  if (name === needle) return 1_000 + directoryBonus\n  if (name.startsWith(needle)) return 900 + directoryBonus\n  if (name.includes(needle)) return 700 + directoryBonus\n  if (path.includes(needle)) return 500 + directoryBonus\n  const subsequence = subsequenceScore(path, needle)\n  return subsequence === undefined ? undefined : 300 + subsequence + directoryBonus\n}",
+          "params": [
+            {
+              "name": "candidate",
+              "type": "FileReferenceCandidate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  if (query === '') return 0\n  const path = candidate.path.toLowerCase()\n  const name = path.slice(path.lastIndexOf('/') + 1)\n  const needle = query.toLowerCase()\n  const directoryBonus = candidate.kind === 'directory' ? 25 : 0\n  if (name === needle) return 1_000 + directoryBonus\n  if (name.startsWith(needle)) return 900 + directoryBonus\n  if (name.includes(needle)) return 700 + directoryBonus\n  if (path.includes(needle)) return 500 + directoryBonus\n  const subsequence = subsequenceScore(path, needle)\n  return subsequence === undefined ? undefined : 300 + subsequence + directoryBonus\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "subsequenceScore",
+          "exported": false,
+          "modifiers": [],
+          "text": "function subsequenceScore(target: string, query: string): number | undefined {\n  let targetIndex = 0\n  let gap = 0\n  for (const character of query) {\n    const found = target.indexOf(character, targetIndex)\n    if (found < 0) return undefined\n    gap += found - targetIndex\n    targetIndex = found + 1\n  }\n  return Math.max(0, 100 - gap)\n}",
+          "params": [
+            {
+              "name": "target",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number | undefined",
+          "body": "{\n  let targetIndex = 0\n  let gap = 0\n  for (const character of query) {\n    const found = target.indexOf(character, targetIndex)\n    if (found < 0) return undefined\n    gap += found - targetIndex\n    targetIndex = found + 1\n  }\n  return Math.max(0, 100 - gap)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "kindRank",
+          "exported": false,
+          "modifiers": [],
+          "text": "function kindRank(kind: FileReferenceCandidate['kind']): number {\n  return kind === 'directory' ? 0 : 1\n}",
+          "params": [
+            {
+              "name": "kind",
+              "type": "FileReferenceCandidate['kind']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return kind === 'directory' ? 0 : 1\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compareText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function compareText(left: string, right: string): number {\n  /* v8 ignore next -- entries and candidates are unique; host enumeration\n   * order determines which comparison direction sort requests. */\n  return left < right ? -1 : left > right ? 1 : 0\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  /* v8 ignore next -- entries and candidates are unique; host enumeration\n   * order determines which comparison direction sort requests. */\n  return left < right ? -1 : left > right ? 1 : 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "waitForPromise",
+          "exported": false,
+          "modifiers": [],
+          "text": "function waitForPromise<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {\n  /* v8 ignore next -- `list()` checks this signal immediately before its synchronous call into this helper */\n  if (signal.aborted) return Promise.reject(errorReason(signal.reason, 'file search aborted'))\n  return new Promise<T>((resolvePromise, rejectPromise) => {\n    const onAbort = (): void => { rejectPromise(errorReason(signal.reason, 'file search aborted')) }\n    signal.addEventListener('abort', onAbort, { once: true })\n    promise.then(\n      (value) => {\n        signal.removeEventListener('abort', onAbort)\n        resolvePromise(value)\n      },\n      (error: unknown) => {\n        signal.removeEventListener('abort', onAbort)\n        rejectPromise(errorReason(error, 'file search index failed'))\n      },\n    )\n  })\n}",
+          "params": [
+            {
+              "name": "promise",
+              "type": "Promise<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<T>",
+          "body": "{\n  /* v8 ignore next -- `list()` checks this signal immediately before its synchronous call into this helper */\n  if (signal.aborted) return Promise.reject(errorReason(signal.reason, 'file search aborted'))\n  return new Promise<T>((resolvePromise, rejectPromise) => {\n    const onAbort = (): void => { rejectPromise(errorReason(signal.reason, 'file search aborted')) }\n    signal.addEventListener('abort', onAbort, { once: true })\n    promise.then(\n      (value) => {\n        signal.removeEventListener('abort', onAbort)\n        resolvePromise(value)\n      },\n      (error: unknown) => {\n        signal.removeEventListener('abort', onAbort)\n        rejectPromise(errorReason(error, 'file search index failed'))\n      },\n    )\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "errorReason",
+          "exported": false,
+          "modifiers": [],
+          "text": "function errorReason(reason: unknown, fallback: string): Error {\n  return reason instanceof Error ? reason : new Error(fallback, { cause: reason })\n}",
+          "params": [
+            {
+              "name": "reason",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallback",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Error",
+          "body": "{\n  return reason instanceof Error ? reason : new Error(fallback, { cause: reason })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

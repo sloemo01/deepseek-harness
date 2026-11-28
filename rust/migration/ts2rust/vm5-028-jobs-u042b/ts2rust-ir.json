@@ -1,0 +1,1775 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:09.011Z",
+  "fileCount": 6,
+  "files": [
+    {
+      "path": "packages/jobs/jobs/src/archive-admission.ts",
+      "bytes": 2192,
+      "lines": 49,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-workspace",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionActivity",
+                "local": "SessionActivity"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobRegistry",
+                "local": "JobRegistry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./view.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobView",
+                "local": "JobView"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "installJobArchiveAdmission"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installJobArchiveAdmission",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function installJobArchiveAdmission(ctx: Context, registry: JobRegistry): void {\n  ctx.on('workspace/session-activity', async ({ sessionId }, next) => {\n    const jobs = runningJobs(registry, sessionId)\n    const rest = await next()\n    if (jobs.length === 0) return rest\n    const own: SessionActivity = { kind: 'job', items: jobs.map(job => ({ id: job.id, label: job.label })) }\n    return [own, ...rest]\n  })\n  ctx.on('workspace/session-stop', ({ sessionId }) => {\n    for (const job of runningJobs(registry, sessionId)) {\n      try {\n        registry.kill(job.id, sessionId, 'session archived')\n      } catch (error: unknown) {\n        // A producer throwing on cancel must not keep the Session's other jobs running once it is archived.\n        ctx.logger.warn(`jobs: killing \"${job.id}\" for an archived Session failed: ${String(error)}`)\n      }\n    }\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "registry",
+              "type": "JobRegistry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.on('workspace/session-activity', async ({ sessionId }, next) => {\n    const jobs = runningJobs(registry, sessionId)\n    const rest = await next()\n    if (jobs.length === 0) return rest\n    const own: SessionActivity = { kind: 'job', items: jobs.map(job => ({ id: job.id, label: job.label })) }\n    return [own, ...rest]\n  })\n  ctx.on('workspace/session-stop', ({ sessionId }) => {\n    for (const job of runningJobs(registry, sessionId)) {\n      try {\n        registry.kill(job.id, sessionId, 'session archived')\n      } catch (error: unknown) {\n        // A producer throwing on cancel must not keep the Session's other jobs running once it is archived.\n        ctx.logger.warn(`jobs: killing \"${job.id}\" for an archived Session failed: ${String(error)}`)\n      }\n    }\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runningJobs",
+          "exported": false,
+          "modifiers": [],
+          "text": "function runningJobs(registry: JobRegistry, owner: SessionId): JobView[] {\n  return registry.list(owner)\n    .filter(job => job.owner === owner && (job.status === 'running' || job.status === 'stopping'))\n}",
+          "params": [
+            {
+              "name": "registry",
+              "type": "JobRegistry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "owner",
+              "type": "SessionId",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "JobView[]",
+          "body": "{\n  return registry.list(owner)\n    .filter(job => job.owner === owner && (job.status === 'running' || job.status === 'stopping'))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs/src/brand.ts",
+      "bytes": 620,
+      "lines": 19,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "JobId",
+        "JobId"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobId = Branded<'JobId'>",
+          "aliasType": "Branded<'JobId'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "JobId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function JobId(id: string): JobId {\n  return id as JobId\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "JobId",
+          "body": "{\n  return id as JobId\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs/src/error.ts",
+      "bytes": 1578,
+      "lines": 42,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "JobErrorCode",
+        "JobError"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const JOB_ERROR_CODES = [\n  'JOB_CONTROLLER_UNAVAILABLE',\n  'JOB_NOT_FOUND',\n  'JOB_FOREIGN_SESSION',\n  'JOB_OWNER_NOT_LIVE',\n  'JOB_OWNER_REGISTRY_UNAVAILABLE',\n  'JOB_LIMIT_REACHED',\n] as const",
+          "variables": [
+            {
+              "name": "JOB_ERROR_CODES",
+              "type": null,
+              "initializer": "[\n  'JOB_CONTROLLER_UNAVAILABLE',\n  'JOB_NOT_FOUND',\n  'JOB_FOREIGN_SESSION',\n  'JOB_OWNER_NOT_LIVE',\n  'JOB_OWNER_REGISTRY_UNAVAILABLE',\n  'JOB_LIMIT_REACHED',\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobErrorCode = typeof JOB_ERROR_CODES[number]",
+          "aliasType": "typeof JOB_ERROR_CODES[number]"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "JobError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class JobError extends HarnessError {\n  override readonly code: JobErrorCode\n\n  /**\n   * @param message - names the job operation and the safe next step.\n   * @param code - the failure class consumers route on.\n   * @param options - standard `cause` chaining.\n   */\n  constructor(message: string, code: JobErrorCode, options?: ErrorOptions) {\n    super(message, code, options)\n    this.name = 'JobError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "JobErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "JobErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code, options)\n    this.name = 'JobError'\n    this.code = code\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs/src/index.ts",
+      "bytes": 8895,
+      "lines": 200,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./archive-admission.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "installJobArchiveAdmission",
+                "local": "installJobArchiveAdmission"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobEvents",
+                "local": "JobEvents"
+              },
+              {
+                "imported": "JobId",
+                "local": "JobId"
+              },
+              {
+                "imported": "JobOutputRead",
+                "local": "JobOutputRead"
+              },
+              {
+                "imported": "JobRead",
+                "local": "JobRead"
+              },
+              {
+                "imported": "JobSpec",
+                "local": "JobSpec"
+              },
+              {
+                "imported": "JobView",
+                "local": "JobView"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "JobRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { JobId } from './brand.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { JOB_ERROR_CODES, JobError, type JobErrorCode } from './error.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  JobAppendOptions,\n  JobChannel,\n  JobChunk,\n  JobEvent,\n  JobEventFilter,\n  JobEventListener,\n  JobEvents,\n  JobHandle,\n  JobHooks,\n  JobKind,\n  JobKindMap,\n  JobOutcome,\n  JobOutputRead,\n  JobOutputSource,\n  JobRead,\n  JobRegisteredData,\n  JobSettledData,\n  JobSettleCause,\n  JobSourceRead,\n  JobSpec,\n  JobStatus,\n  JobToolCall,\n  JobView,\n} from './types.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    jobs: JobRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    jobs: JobRegistry\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "JobRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "FirstContextualKeyword"
+          ],
+          "text": "export abstract class JobRegistry extends Service {\n  constructor(ctx: Context) {\n    // `abstract` erases at runtime, so a composition row naming this package\n    // would register a ctx.jobs with no method implementations and fail far\n    // from the misconfiguration. Fail loud at load instead.\n    if (new.target === JobRegistry) {\n      throw new Error('@deepseek-ai/dsh-jobs is the abstract job registry seam; load an implementation such as @deepseek-ai/dsh-jobs-local instead')\n    }\n    super(ctx, 'jobs')\n    // Archive admission: the Workspace registry asks what still runs for a\n    // Session before hiding it; owned jobs answer here for every implementation.\n    installJobArchiveAdmission(ctx, this)\n  }\n\n  /** Lifecycle and output events, filtered per subscription. */\n  abstract readonly events: JobEvents\n\n  /**\n   * Preflight access, validation, owner cleanup, and implementation-owned\n   * admission before starting and atomically registering work. Any preflight\n   * rejection leaves no job id or execution resource. A throwing starter\n   * leaves nothing registered; after it returns, registration cannot fail.\n   * @param spec - job identity, owner, output sources, and synchronous starter.\n   * @returns the registry-issued `<kind>-<short-uuid>` id.\n   */\n  abstract start(spec: JobSpec): JobId\n\n  /**\n   * List caller-owned and unowned jobs in registration order.\n   * @param caller - reading session; omission sees only unowned jobs.\n   * @returns fresh projections.\n   */\n  abstract list(caller?: SessionId): JobView[]\n\n  /**\n   * Project one job without changing its cursor. Throws for an unknown or\n   * foreign job.\n   * @param id - job to look up.\n   * @param caller - reading session checked against the owner.\n   * @returns a fresh projection.\n   */\n  abstract get(id: JobId, caller?: SessionId): JobView\n\n  /**\n   * Consume the ring from the model cursor and advance it to the current\n   * total. After settlement the first read also carries the producer's\n   * result. Throws for an unknown or foreign job.\n   * @param id - job to read.\n   * @param caller - reading session checked against the owner.\n   * @returns the chunks since the cursor, the lossy flag, the result once, and the post-read projection.\n   */\n  abstract read(id: JobId, caller?: SessionId): JobRead\n\n  /**\n   * Read retained ring output without moving the model cursor. Resume with\n   * a previous read's `next`; an offset inside a retained chunk returns the\n   * whole chunk (its `at` may precede `from`). Throws for a negative or\n   * non-integer offset, or an unknown or foreign job.\n   * @param id - job to read.\n   * @param from - absolute byte offset to read from (0 for the retained head).\n   * @param caller - reading session checked against the owner.\n   * @returns retained chunks overlapping `[from, total)`, the resume offset, and the lossy flag.\n   */\n  abstract readAt(id: JobId, from: number, caller?: SessionId): JobOutputRead\n\n  /**\n   * Request cancellation, then mark the job stopping. A producer throw\n   * propagates without changing job state. A supplied reason is merged into\n   * terminal `detail` when the job settles `killed`. Throws for an unknown\n   * or foreign job.\n   * @param id - job to cancel.\n   * @param caller - killing session checked against the owner.\n   * @param reason - cancellation reason forwarded verbatim to the producer.\n   * @returns `requested` for live work, otherwise `already-finished`.\n   */\n  abstract kill(id: JobId, caller?: SessionId, reason?: string): 'requested' | 'already-finished'\n\n  /**\n   * Wait for settlement or timeout without cancelling the job. Caller abort\n   * rejects only while the job is live; after settlement the terminal\n   * projection wins. Rejects for an invalid timeout or an unknown or foreign\n   * job.\n   * @param id - job to wait for.\n   * @param timeoutMs - positive finite wait bound in milliseconds.\n   * @param caller - waiting session checked against the owner.\n   * @param signal - optional cancellation of the wait itself.\n   * @returns projection at settlement or timeout.\n   */\n  abstract wait(id: JobId, timeoutMs: number, caller?: SessionId, signal?: AbortSignal): Promise<JobView>\n\n  /**\n   * Drop one settled job's record from the visible set and announce\n   * `removed`. For a caller that collected the terminal state through its own\n   * {@link wait} and never handed the id to the model, such as a shell tool's\n   * foreground call. Throws for a job that is still live, unknown, or foreign.\n   * @param id - settled job to drop.\n   * @param caller - removing session checked against the owner.\n   */\n  abstract remove(id: JobId, caller?: SessionId): void\n\n  /**\n   * Attach an effect-scoped controller that can read and stop jobs. It serves the\n   * owners its registering context's scope covers, and {@link start} refuses an\n   * owner no attached controller serves.\n   * @param name - diagnostic label; duplicate names remain independent.\n   * @returns disposer that detaches this controller.\n   */\n  abstract attachController(name: string): () => void\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    // `abstract` erases at runtime, so a composition row naming this package\n    // would register a ctx.jobs with no method implementations and fail far\n    // from the misconfiguration. Fail loud at load instead.\n    if (new.target === JobRegistry) {\n      throw new Error('@deepseek-ai/dsh-jobs is the abstract job registry seam; load an implementation such as @deepseek-ai/dsh-jobs-local instead')\n    }\n    super(ctx, 'jobs')\n    // Archive admission: the Workspace registry asks what still runs for a\n    // Session before hiding it; owned jobs answer here for every implementation.\n    installJobArchiveAdmission(ctx, this)\n  }",
+              "async": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "events",
+              "modifiers": [
+                "FirstContextualKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "JobEvents",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "JobId",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "spec",
+                  "type": "JobSpec",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobId",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "JobView[]",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobView[]",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "get",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "JobView",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobView",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "read",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "JobRead",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobRead",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "readAt",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "JobOutputRead",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "from",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "JobOutputRead",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "kill",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "'requested' | 'already-finished'",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "'requested' | 'already-finished'",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "wait",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "Promise<JobView>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "timeoutMs",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<JobView>",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "remove",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "id",
+                  "type": "JobId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "caller",
+                  "type": "SessionId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "attachController",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": null,
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default JobRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs/src/types.ts",
+      "bytes": 13021,
+      "lines": 316,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEventMap",
+                "local": "SessionEventMap"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./brand.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobId",
+                "local": "JobId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./view.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobChannel",
+                "local": "JobChannel"
+              },
+              {
+                "imported": "JobChunk",
+                "local": "JobChunk"
+              },
+              {
+                "imported": "JobKind",
+                "local": "JobKind"
+              },
+              {
+                "imported": "JobView",
+                "local": "JobView"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "JobToolCall",
+        "JobRegisteredData",
+        "JobSettledData",
+        "JobOutcome",
+        "JobSourceRead",
+        "JobOutputSource",
+        "JobAppendOptions",
+        "JobHandle",
+        "JobHooks",
+        "JobSpec",
+        "JobRead",
+        "JobOutputRead",
+        "JobSettleCause",
+        "JobEvent",
+        "JobEventFilter",
+        "JobEventListener",
+        "JobEvents"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { JobId } from './brand.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { JobChannel, JobChunk, JobKind, JobKindMap, JobStatus, JobView } from './view.ts'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobToolCall",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobToolCall {\n  /** Exact invocation, including a PTC sub-call when applicable. */\n  readonly callId: SessionEventMap['tool/call']['callId']\n  /** Root model-requested invocation owning this execution. */\n  readonly rootCallId: SessionEventMap['tool/call']['callId']\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "callId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionEventMap['tool/call']['callId']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "rootCallId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionEventMap['tool/call']['callId']",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobRegisteredData",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobRegisteredData {\n  /** Unique execution id accepted by job controls and retained in Session history. */\n  readonly jobId: JobId\n  /** Original owner; copied history does not transfer execution ownership. */\n  readonly owner: SessionId\n  /** Producer kind. */\n  readonly kind: string\n  /** Producer-supplied label. */\n  readonly label: string\n  /** Unix epoch milliseconds when registration committed. */\n  readonly startedAt: number\n  /** Creating tool invocation, when the producer was called through a tool. */\n  readonly toolCall?: JobToolCall\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "jobId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startedAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolCall",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobToolCall",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobSettledData",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobSettledData extends JobRegisteredData {\n  /** Unix epoch milliseconds when the registry committed the terminal record. */\n  readonly finishedAt: number\n  /** Recorded terminal outcome. */\n  readonly status: JobOutcome['status']\n  /** Source of the termination request, or producer completion. */\n  readonly cause: JobSettleCause\n  /** True when done fulfilled; false for rejection or forced failure. Does not certify resource release. */\n  readonly producerReported: boolean\n  /** Terminal reason, including a recorded kill reason when applicable. */\n  readonly detail?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends JobRegisteredData"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "finishedAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobOutcome['status']",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cause",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobSettleCause",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "producerReported",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-session/types'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-session/types' {\n  interface SessionEventMap {\n    /**\n     * Log-only job registration; model output collection is not required.\n     * @param data - Execution identity, original owner, registration time, and creating tool call.\n     */\n    'job/registered': JobRegisteredData\n    /**\n     * Log-only terminal record, paired by the same unique jobId used for live control.\n     * @param data - Registration facts plus settlement time, outcome, and producer acknowledgement.\n     */\n    'job/settled': JobSettledData\n  }\n}",
+          "moduleBody": "{\n  interface SessionEventMap {\n    /**\n     * Log-only job registration; model output collection is not required.\n     * @param data - Execution identity, original owner, registration time, and creating tool call.\n     */\n    'job/registered': JobRegisteredData\n    /**\n     * Log-only terminal record, paired by the same unique jobId used for live control.\n     * @param data - Registration facts plus settlement time, outcome, and producer acknowledgement.\n     */\n    'job/settled': JobSettledData\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobOutcome",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobOutcome {\n  /** How the job ended: finished (`completed`), cancelled (`killed`), or broke (`failed`). */\n  status: 'completed' | 'killed' | 'failed'\n  /**\n   * Terminal reason rendered into status lines (`exit code: 3`, `max-tokens`).\n   * When the job settles `killed` after a {@link JobRegistry.kill} with a\n   * reason, the registry appends that reason.\n   */\n  detail?: string\n  /**\n   * Exit code of the process the job ran, for a producer that runs one. A\n   * nonzero code on a `completed` job means the command reported failure while\n   * the job itself finished.\n   */\n  exitCode?: number\n  /**\n   * Return value for jobs whose result is a value rather than a stream (a\n   * workflow's rendered result, a subagent's report). The output ring carries\n   * the stream; this is handed out once by the model's next {@link JobRegistry.read}.\n   */\n  result?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [],
+              "type": "'completed' | 'killed' | 'failed'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobSourceRead",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobSourceRead {\n  /** Text captured since the requested offset (the whole retained tail when lossy). */\n  text: string\n  /** Whole-stream offset to resume from on the next read. */\n  nextOffset: number\n  /** True when the requested offset slid out of the source's retained window. */\n  lossy: boolean\n  /**\n   * Host path of a file holding the complete stream, when the source\n   * currently keeps an intact one. Reported on every read, so the registry\n   * tracks it as source metadata: a later read without it withdraws the file.\n   */\n  spillPath?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "nextOffset",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lossy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "spillPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobOutputSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobOutputSource {\n  /** Stream label attached to every chunk this source yields. */\n  channel?: JobChannel\n  /**\n   * Read everything captured since `fromByte` without consuming it.\n   * @param fromByte - whole-stream offset to resume from (a prior read's `nextOffset`; 0 first).\n   * @returns the delta text, the next offset, the lossy flag, and the spill path the source currently keeps.\n   */\n  read(fromByte: number): JobSourceRead\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "channel",
+              "modifiers": [],
+              "type": "JobChannel",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "read",
+              "modifiers": [],
+              "type": "JobSourceRead",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobAppendOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobAppendOptions {\n  /** Stream label for the chunk; omitted for producers without distinct streams. */\n  channel?: JobChannel\n  /**\n   * Marks that producer-side bytes between the previous chunk and this one\n   * were lost, so an observer can render the discontinuity instead of a\n   * silent splice.\n   */\n  gapBefore?: true\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "channel",
+              "modifiers": [],
+              "type": "JobChannel",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "gapBefore",
+              "modifiers": [],
+              "type": "true",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobHandle {\n  /** The registry-issued id (`<kind>-<short-uuid>`). */\n  readonly id: JobId\n  /**\n   * Append one chunk to the output ring. Offsets advance by the chunk's UTF-8\n   * byte length; an empty chunk is dropped without waking observers.\n   * @param text - the chunk text, exactly as produced.\n   * @param options - stream label and gap marker.\n   */\n  append(text: string, options?: JobAppendOptions): void\n  /**\n   * Replace the live progress line (`3/10`, the current phase). Settlement\n   * clears it; the terminal reason travels in {@link JobOutcome.detail}.\n   * @param line - the new progress line.\n   */\n  updateProgress(line: string): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "append",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "updateProgress",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobHooks",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobHooks {\n  /**\n   * Request termination. Must be synchronous, idempotent, and eventually settle\n   * {@link done}; throws propagate. The optional reason is forwarded verbatim.\n   */\n  cancel(reason?: string): void\n  /**\n   * Resolves after the producer releases its resources, not merely when work\n   * finishes. Must not reject; the runtime converts a rejection to `failed`.\n   * If teardown cancellation throws, the runtime may force-fail only the\n   * registry record without claiming that the work stopped.\n   */\n  done: Promise<JobOutcome>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "done",
+              "modifiers": [],
+              "type": "Promise<JobOutcome>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobSpec",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobSpec {\n  /** Producer kind — also the id prefix (`bash`, …). */\n  kind: JobKind\n  /** One-line model-facing label (the command; the delegation description). */\n  label: string\n  /**\n   * Owning session. Access is fenced by it, and the owner's live Agent must be\n   * the one currently registered under that id: its disposal cancels and\n   * awaits the job. Omitting the owner creates an unowned job, open to any\n   * caller until service disposal.\n   */\n  owner?: SessionId\n  /** Creating tool invocation, retained in the durable lifecycle records. */\n  toolCall?: JobToolCall\n  /**\n   * Optional UTF-8 byte cap for each complete model-facing completion notice or\n   * output read, including controller status metadata. Independent of ring\n   * retention: it bounds the consuming model surface, never observers.\n   */\n  outputLimitBytes?: number\n  /**\n   * Pull sources the registry pumps into the ring at its own cadence.\n   * Producers that narrate their own progress use {@link JobHandle.append}\n   * instead; a job may use both.\n   */\n  output?: readonly JobOutputSource[]\n  /**\n   * Start the work after preflight and synchronously return its hooks. Called\n   * once with the job's producer face; a throw leaves nothing registered (the\n   * spent ordinal is skipped), and the producer must clean up any partially\n   * started resources.\n   * @param job - the issued id plus the ring append and progress writers.\n   */\n  run(job: JobHandle): JobHooks\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [],
+              "type": "JobKind",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolCall",
+              "modifiers": [],
+              "type": "JobToolCall",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputLimitBytes",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "output",
+              "modifiers": [],
+              "type": "readonly JobOutputSource[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "run",
+              "modifiers": [],
+              "type": "JobHooks",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobRead",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobRead {\n  /** Ring chunks appended since the model cursor, in offset order; every channel included. */\n  chunks: readonly JobChunk[]\n  /** True when the cursor fell below the oldest retained byte, so bytes are missing before `chunks`. */\n  lossy: boolean\n  /** The producer's {@link JobOutcome.result}, handed out by the first read after settlement only. */\n  result?: string\n  /** The job's state at read time. */\n  job: JobView\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "chunks",
+              "modifiers": [],
+              "type": "readonly JobChunk[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lossy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "job",
+              "modifiers": [],
+              "type": "JobView",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobOutputRead",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobOutputRead {\n  /** Retained chunks overlapping `[from, total)`, in offset order. */\n  chunks: readonly JobChunk[]\n  /**\n   * Offset to resume from — the ring's current `total`. Always a chunk\n   * boundary: appends land whole and trimming only advances chunk starts, and\n   * consumers concatenate `chunks` under that assumption, so a provider\n   * serving partial chunks would silently duplicate text.\n   */\n  next: number\n  /** True when `from` fell below the oldest retained byte, so bytes are missing before `chunks`. */\n  lossy: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "chunks",
+              "modifiers": [],
+              "type": "readonly JobChunk[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "next",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lossy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobSettleCause",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobSettleCause = 'producer' | 'kill' | 'teardown'",
+          "aliasType": "'producer' | 'kill' | 'teardown'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobEvent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobEvent =\n  | {\n    /** Registration commit, progress line change, stopping transition, or removal from the visible set. */\n    readonly type: 'registered' | 'progress' | 'stopping' | 'removed'\n    readonly job: JobView\n  }\n  | {\n    readonly type: 'settled'\n    readonly job: JobView\n    readonly cause: JobSettleCause\n    /**\n     * Whether this settlement released a live {@link JobRegistry.wait}. That\n     * waiter's caller receives the terminal projection as its own result, so\n     * a completion reporter treats an awaited settlement as already delivered\n     * and reports only the unawaited ones. A wait that timed out or was\n     * aborted before the settlement does not count.\n     */\n    readonly awaited: boolean\n  }\n  | {\n    readonly type: 'output'\n    readonly id: JobId\n    /** Owning session, absent for an unowned job. */\n    readonly owner?: SessionId\n    /** The ring's total after the append (or at settlement, which ends the stream). */\n    readonly total: number\n  }",
+          "aliasType": "| {\n    /** Registration commit, progress line change, stopping transition, or removal from the visible set. */\n    readonly type: 'registered' | 'progress' | 'stopping' | 'removed'\n    readonly job: JobView\n  }\n  | {\n    readonly type: 'settled'\n    readonly job: JobView\n    readonly cause: JobSettleCause\n    /**\n     * Whether this settlement released a live {@link JobRegistry.wait}. That\n     * waiter's caller receives the terminal projection as its own result, so\n     * a completion reporter treats an awaited settlement as already delivered\n     * and reports only the unawaited ones. A wait that timed out or was\n     * aborted before the settlement does not count.\n     */\n    readonly awaited: boolean\n  }\n  | {\n    readonly type: 'output'\n    readonly id: JobId\n    /** Owning session, absent for an unowned job. */\n    readonly owner?: SessionId\n    /** The ring's total after the append (or at settlement, which ends the stream). */\n    readonly total: number\n  }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobEventFilter",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobEventFilter =\n  | { readonly owner: SessionId }\n  | { readonly owners: 'all' | 'scope' }",
+          "aliasType": "| { readonly owner: SessionId }\n  | { readonly owners: 'all' | 'scope' }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobEventListener",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobEventListener = (event: JobEvent) => void",
+          "aliasType": "(event: JobEvent) => void"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobEvents",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobEvents {\n  /**\n   * Register an effect-scoped listener. Events are dispatched synchronously\n   * after the commit they announce; a job's first event is `registered`, and\n   * a `settled` event follows the release of every waiter. No listener runs\n   * after service disposal.\n   * @param filter - which owners' events to deliver.\n   * @param listener - receives each matching event.\n   * @returns disposer that unregisters the listener.\n   */\n  subscribe(filter: JobEventFilter, listener: JobEventListener): () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "subscribe",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/jobs/jobs/src/view.ts",
+      "bytes": 4284,
+      "lines": 102,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-workspace/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "JobId",
+                "local": "JobId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "JobStatus",
+        "JobKindMap",
+        "JobKind",
+        "JobChannel",
+        "JobChunk",
+        "JobView"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobStatus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobStatus = 'running' | 'stopping' | 'completed' | 'killed' | 'failed'",
+          "aliasType": "'running' | 'stopping' | 'completed' | 'killed' | 'failed'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-workspace/types'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-workspace/types' {\n  interface SessionActivityKindMap {\n    /** A background job owned by this session is running or stopping. */\n    job: true\n  }\n}",
+          "moduleBody": "{\n  interface SessionActivityKindMap {\n    /** A background job owned by this session is running or stopping. */\n    job: true\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobKindMap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobKindMap {\n  bash: 'bash'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "bash",
+              "modifiers": [],
+              "type": "'bash'",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobKind",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobKind = JobKindMap[keyof JobKindMap]",
+          "aliasType": "JobKindMap[keyof JobKindMap]"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JobChannel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type JobChannel = 'stdout' | 'stderr' | 'log'",
+          "aliasType": "'stdout' | 'stderr' | 'log'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobChunk",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobChunk {\n  /** Absolute offset of the chunk's first byte; offsets never move once assigned. */\n  readonly at: number\n  /** Chunk text exactly as appended (possibly tail-trimmed by retention). */\n  readonly text: string\n  /** Stream label, when the producer supplied one. */\n  readonly channel?: JobChannel\n  /** Bytes immediately before this chunk were lost, at the producer or to retention. */\n  readonly gapBefore?: true\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "at",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "channel",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobChannel",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "gapBefore",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "true",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "JobView",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface JobView {\n  /** The registry-issued id (`<kind>-<short-uuid>`). */\n  readonly id: JobId\n  /**\n   * The producer kind the job was registered with: a Host-registered\n   * `JobKind`, carried as an open string because a browser bundle or a Remote\n   * codec sees only the `JobKindMap` merges its own program compiles.\n   */\n  readonly kind: string\n  /** The producer-supplied one-line label. */\n  readonly label: string\n  /** Owning session; absent for an unowned job, which every caller can see. */\n  readonly owner?: SessionId\n  /** Producer-owned cap for complete model-facing notices and reads, in UTF-8 bytes. */\n  readonly outputLimitBytes?: number\n  /** Current lifecycle state. */\n  readonly status: JobStatus\n  /** The producer's live progress line (`3/10`, the current phase); cleared at settlement. */\n  readonly progress?: string\n  /** Terminal reason (`exit code: 3`); a recorded kill reason is merged in. */\n  readonly detail?: string\n  /** Exit code of the process the job ran, once settled, for a producer that reports one. */\n  readonly exitCode?: number\n  /** Epoch ms when the job was registered. */\n  readonly startedAt: number\n  /** Epoch ms when the job settled; absent while live. */\n  readonly finishedAt?: number\n  /**\n   * The output ring's absolute coordinates and the complete-stream files\n   * behind it. `total` is the offset the next chunk starts at (0 while\n   * nothing was written); `earliest` is the oldest retained byte, greater\n   * than zero exactly when retention dropped the head. `spillPaths` lists the\n   * spill files the job's pull sources currently keep, in source order and\n   * deduplicated, and is absent while no source keeps one: it outlives any\n   * chunk, so a reader below `earliest` can still name where the bytes went.\n   */\n  readonly output: { readonly total: number; readonly earliest: number; readonly spillPaths?: readonly string[] }\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "owner",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "outputLimitBytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "status",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "JobStatus",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "progress",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "exitCode",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startedAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "finishedAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "output",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "{ readonly total: number; readonly earliest: number; readonly spillPaths?: readonly string[] }",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

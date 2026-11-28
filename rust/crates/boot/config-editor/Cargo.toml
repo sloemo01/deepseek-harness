@@ -9,7 +9,9 @@ publish = false
 dsh-boot-hmr = { path = "../hmr" }
 dsh-cordis = { path = "../../cordis" }
 dsh-prelude = { path = "../../prelude" }
+dsh-util-atomic-write = { path = "../../util/atomic-write" }
 dsh-vendor-include = { path = "../../vendor/include" }
+serde_json = { workspace = true, features = ["preserve_order"] }
 tempfile = "3"
 thiserror = { workspace = true }
 yaml-edit = { version = "0.3.6", default-features = false }

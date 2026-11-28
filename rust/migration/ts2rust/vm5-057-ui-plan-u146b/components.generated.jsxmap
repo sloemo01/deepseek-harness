@@ -1,0 +1,177 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-plan/src/client/PlanCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.cards}",
+    "data-plan-artifacts": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "plans.map(plan => <button key={plan.callId} type=\"button\" className={css.card} data-plan-card={plan.callId}\n        aria-label={t('preview.openNamed', { title: plan.title })}\n        onClick={() => { openPlan(plan.callId) }}>\n        <span className={css.cardIcon}><FileTypeIcon kind=\"markdown\" size={20} /></span>\n        <span className={css.cardDetails}>\n          <span className={css.cardTitle}>{plan.title}</span>\n          <span className={css.cardDescription}>{t('preview.document')}</span>\n        </span>\n        <span className={css.cardOpen}>{t('preview.action')}</span>\n      </button>)"
+    }
+  ]
+}
+
+// source: packages/client/ui-plan/src/client/PlanCard.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{css.reviewLink}",
+    "title": "{t('preview.open')}",
+    "aria-label": "{t('preview.open')}",
+    "onClick": "{() => { openReview(review, requestKey) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('preview.full')"
+    },
+    {
+      "type": "element",
+      "tag": "IconChevronRightOutlineRegular",
+      "props": {
+        "size": "{14}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-plan/src/client/PlanModeControl.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.wrap}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.chip}",
+        "aria-label": "{t('chip.on.aria')}",
+        "title": "{t('chip.on.title')}",
+        "disabled": "{locked || leaving}",
+        "onClick": "{off}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.glyph}",
+            "aria-hidden": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconPlanOutlineRegular",
+              "props": {
+                "className": "{css.restGlyph}",
+                "size": "{14}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "IconCloseCircleFillRegular",
+              "props": {
+                "className": "{css.hoverGlyph}",
+                "size": "{14}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "t('chip.label')"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "error !== null && <span className={css.error} role=\"status\" title={error}>{t('chip.exitFailed')}</span>"
+    }
+  ]
+}
+
+// source: packages/client/ui-plan/src/client/PlanPreview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.message}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "temporary ? t('preview.expired') : resource.status === 'none' ? t('preview.unavailable')\n        : resource.status === 'failed' ? t('preview.failed') : t('preview.loading')"
+    },
+    {
+      "type": "expression",
+      "text": "!temporary && resource.failure !== undefined && <p>{planFailureLine(t, resource.failure)}</p>"
+    }
+  ]
+}
+
+// source: packages/client/ui-plan/src/client/PlanPreview.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.preview}",
+    "data-plan-preview": "{'callId' in plan ? plan.callId : tab.tab.navigation.address}",
+    "aria-label": "{plan.title}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.document}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "MarkdownText",
+          "props": {
+            "text": "{plan.markdown}",
+            "labels": "{labels}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-plan/src/client/PlanPreview.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "FileTypeIcon",
+      "props": {
+        "kind": "\"other\"",
+        "size": "{16}",
+        "className": "{css.titleIcon}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "plan?.title ?? tab.tab.title"
+    }
+  ]
+}

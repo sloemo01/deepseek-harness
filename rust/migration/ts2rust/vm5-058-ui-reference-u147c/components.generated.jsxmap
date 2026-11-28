@@ -1,0 +1,56 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-reference/src/client/FileReference.tsx
+{
+  "type": "element",
+  "tag": "UserTextRun",
+  "props": {
+    "text": "{raw}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-reference/src/client/FileReference.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "ReferenceChip",
+      "props": {
+        "appearance": "\"file\"",
+        "label": "{label}",
+        "title": "{raw}",
+        "contextMenuProps": "{getTriggerProps(interactive ? () => ({ kind: 'file', value: { sessionId, path: resolveFilePath(path) } }) : undefined)}",
+        "...interactive ? { onActivate: open } : {}": "spread"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "interactive && failedPath === path && <Modal\n      open\n      onClose={close}\n      closeLabel={t('fileOpen.close')}\n      title={t('fileOpen.title')}\n      description={t('fileOpen.failed', { path })}\n      footer={<>\n        <Button variant=\"outline\" onClick={close}>{t('fileOpen.close')}</Button>\n        <Button variant=\"primary\" onClick={open}>{t('fileOpen.retry')}</Button>\n      </>}\n    />"
+    }
+  ]
+}
+
+// source: packages/client/ui-reference/src/client/FileReference.tsx
+{
+  "type": "element",
+  "tag": "ReferenceChip",
+  "props": {
+    "appearance": "\"folder\"",
+    "label": "{node.data.label}",
+    "title": "{raw}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-reference/src/client/FileReference.tsx
+{
+  "type": "element",
+  "tag": "UserTextRun",
+  "props": {
+    "text": "{raw}"
+  },
+  "children": []
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-015-office-kit-u037a",
+  "file_count": 8,
+  "files": [
+    "packages/document/office-kit/src/errors.ts",
+    "packages/document/office-kit/src/identity.ts",
+    "packages/document/office-kit/src/index.ts",
+    "packages/document/office-kit/src/locate.ts",
+    "packages/document/office-kit/src/output.ts",
+    "packages/document/office-kit/src/outputs.ts",
+    "packages/document/office-kit/src/queue.ts",
+    "packages/document/office-kit/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

@@ -2,13 +2,7 @@
 
 use std::collections::HashMap;
 
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
-pub enum DocumentLoadMode {
-    #[default]
-    TextPages,
-    BytesComplete,
-    Renderer,
-}
+pub use super::document::DocumentLoadMode;
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DocumentPriority {

@@ -1,0 +1,914 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:02:35.613Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/skill/tool-workspace-dependencies/src/error.ts",
+      "bytes": 1492,
+      "lines": 34,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "WorkspaceDependencyErrorCode",
+        "WorkspaceDependencyError"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WORKSPACE_DEPENDENCY_ERROR_CODES = [\n  'WORKSPACE_DEPENDENCY_INVALID_PAYLOAD',\n  'WORKSPACE_DEPENDENCY_UNSUPPORTED_PLATFORM',\n  'WORKSPACE_DEPENDENCY_PREPARATION_FAILED',\n] as const",
+          "variables": [
+            {
+              "name": "WORKSPACE_DEPENDENCY_ERROR_CODES",
+              "type": null,
+              "initializer": "[\n  'WORKSPACE_DEPENDENCY_INVALID_PAYLOAD',\n  'WORKSPACE_DEPENDENCY_UNSUPPORTED_PLATFORM',\n  'WORKSPACE_DEPENDENCY_PREPARATION_FAILED',\n] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceDependencyErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceDependencyErrorCode = typeof WORKSPACE_DEPENDENCY_ERROR_CODES[number]",
+          "aliasType": "typeof WORKSPACE_DEPENDENCY_ERROR_CODES[number]"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkspaceDependencyError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkspaceDependencyError extends HarnessError {\n  override readonly code: WorkspaceDependencyErrorCode\n\n  constructor(message: string, code: WorkspaceDependencyErrorCode, options?: ErrorOptions) {\n    super(message, code, options)\n    this.name = 'WorkspaceDependencyError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "WorkspaceDependencyErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "WorkspaceDependencyErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code, options)\n    this.name = 'WorkspaceDependencyError'\n    this.code = code\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/skill/tool-workspace-dependencies/src/index.ts",
+      "bytes": 17269,
+      "lines": 356,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "cp",
+                "local": "cp"
+              },
+              {
+                "imported": "lstat",
+                "local": "lstat"
+              },
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "readlink",
+                "local": "readlink"
+              },
+              {
+                "imported": "rename",
+                "local": "rename"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              },
+              {
+                "imported": "symlink",
+                "local": "symlink"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./error.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceDependencyError",
+                "local": "WorkspaceDependencyError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "PrimaryRuntimeManifest",
+        "WorkspaceDependencies",
+        "parsePrimaryRuntime",
+        "readPrimaryRuntime",
+        "primaryRuntimePythonAliases",
+        "copyPrimaryRuntime",
+        "workspaceDependencyPaths",
+        "resolvePrimaryRuntime",
+        "installPrimaryRuntime",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { WorkspaceDependencyError, type WorkspaceDependencyErrorCode } from './error.ts'"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tool-workspace-dependencies'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tool-workspace-dependencies'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['tools']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['tools']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Payload directory carrying `runtime.json` and `dependencies/`. */\n  readonly source: string\n  /**\n   * Installation directory under the Harness home. When set, the payload is copied there on the\n   * first call (the Desktop behavior); when omitted, the payload is used in place without copying,\n   * which suits read-only carriers such as container image layers.\n   */\n  readonly root?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "source",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "root",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  source: z.string().min(1).required(),\n  root: z.string().min(1),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  source: z.string().min(1).required(),\n  root: z.string().min(1),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PrimaryRuntimeManifest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PrimaryRuntimeManifest {\n  readonly desktopVersion: string\n  readonly platform: string\n  readonly arch: string\n  /** Locked payload identity; absent only in installations made before payload hashing. */\n  readonly payloadDigest?: string\n  /** Bundled Python interpreter version. */\n  readonly python: string\n  /** Absent when the payload ships no Node.js. */\n  readonly node?: string\n  /** Bundled pnpm version; requires a bundled Node.js executable. */\n  readonly pnpm?: string\n  /** All recorded Python distribution versions; empty for legacy files without a distribution map. */\n  readonly pythonPackages: Readonly<Record<string, string>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "desktopVersion",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "platform",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "arch",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "payloadDigest",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "python",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "node",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pnpm",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pythonPackages",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, string>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceDependencies",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceDependencies {\n  readonly python: string\n  readonly node?: string\n  readonly pnpm?: string\n  readonly pythonPackages: string\n  readonly nodePackages?: string\n  /** Locked distribution versions; excludes packages users add to the installed environment. */\n  readonly pythonDistributions: Readonly<Record<string, string>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "python",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "node",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pnpm",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pythonPackages",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "nodePackages",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pythonDistributions",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Readonly<Record<string, string>>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "invalidPayload",
+          "exported": false,
+          "modifiers": [],
+          "text": "function invalidPayload(message: string, cause?: unknown): WorkspaceDependencyError {\n  return new WorkspaceDependencyError(message, 'WORKSPACE_DEPENDENCY_INVALID_PAYLOAD', cause === undefined ? undefined : { cause })\n}",
+          "params": [
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cause",
+              "type": "unknown",
+              "optional": true,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkspaceDependencyError",
+          "body": "{\n  return new WorkspaceDependencyError(message, 'WORKSPACE_DEPENDENCY_INVALID_PAYLOAD', cause === undefined ? undefined : { cause })\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const VERSION = /^\\d+\\.\\d+\\.\\d+(?:[-+][\\w.-]+)?$/u",
+          "variables": [
+            {
+              "name": "VERSION",
+              "type": null,
+              "initializer": "/^\\d+\\.\\d+\\.\\d+(?:[-+][\\w.-]+)?$/u"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PLATFORMS = ['win32', 'darwin', 'linux']",
+          "variables": [
+            {
+              "name": "PLATFORMS",
+              "type": null,
+              "initializer": "['win32', 'darwin', 'linux']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isVersion",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isVersion(value: unknown): value is string {\n  return typeof value === 'string' && VERSION.test(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is string",
+          "body": "{\n  return typeof value === 'string' && VERSION.test(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isRecord",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isRecord(value: unknown): value is Record<string, unknown> {\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is Record<string, unknown>",
+          "body": "{\n  return typeof value === 'object' && value !== null && !Array.isArray(value)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isDistributionMap",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isDistributionMap(value: unknown): value is Readonly<Record<string, string>> {\n  return isRecord(value) && Object.entries(value).every(([name, version]) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(name)\n    && typeof version === 'string' && /^\\d[\\w.!+-]*$/u.test(version))\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "value is Readonly<Record<string, string>>",
+          "body": "{\n  return isRecord(value) && Object.entries(value).every(([name, version]) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(name)\n    && typeof version === 'string' && /^\\d[\\w.!+-]*$/u.test(version))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parsePrimaryRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parsePrimaryRuntime(value: unknown): PrimaryRuntimeManifest {\n  if (!isRecord(value)) throw invalidPayload('primary runtime: invalid metadata')\n  const legacy = value.components !== undefined\n  const versions = legacy ? value.components : value\n  if (!isRecord(versions) || (legacy && ['python', 'node', 'pnpm'].some(key => value[key] !== undefined))) {\n    throw invalidPayload('primary runtime: invalid metadata')\n  }\n  const { desktopVersion, platform, arch, payloadDigest } = value\n  const { python, node, pnpm } = versions\n  const pythonPackages = value.pythonPackages === undefined && legacy ? {} : value.pythonPackages\n  if (typeof desktopVersion !== 'string' || desktopVersion.length === 0\n    || typeof platform !== 'string' || !PLATFORMS.includes(platform)\n    || typeof arch !== 'string' || !['x64', 'arm64'].includes(arch)\n    || !isVersion(python)\n    || (node !== undefined && !isVersion(node))\n    || (pnpm !== undefined && (!isVersion(pnpm) || node === undefined))\n    || (payloadDigest !== undefined && (typeof payloadDigest !== 'string' || !/^[a-f0-9]{64}$/u.test(payloadDigest)))\n    || !isDistributionMap(pythonPackages)) {\n    throw invalidPayload('primary runtime: invalid metadata')\n  }\n  const entries = Object.entries(pythonPackages)\n  const distributions = new Map(entries.map(([name, version]) => [name.toLowerCase().replace(/[-_.]+/gu, '-'), version]))\n  if (distributions.size !== entries.length) throw invalidPayload('primary runtime: invalid metadata')\n  // Only the old on-disk format duplicates these versions. New manifests use the distribution map alone.\n  if (legacy) {\n    for (const name of ['numpy', 'pandas'] as const) {\n      if (!isVersion(versions[name])) throw invalidPayload('primary runtime: invalid metadata')\n      const version = distributions.get(name)\n      if (version !== undefined && version !== versions[name]) {\n        throw invalidPayload(`primary runtime: conflicting ${name} distribution version`)\n      }\n    }\n  }\n  return {\n    desktopVersion, platform, arch,\n    ...(payloadDigest === undefined ? {} : { payloadDigest }),\n    python,\n    ...(node === undefined ? {} : { node }),\n    ...(pnpm === undefined ? {} : { pnpm }),\n    pythonPackages,\n  }\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PrimaryRuntimeManifest",
+          "body": "{\n  if (!isRecord(value)) throw invalidPayload('primary runtime: invalid metadata')\n  const legacy = value.components !== undefined\n  const versions = legacy ? value.components : value\n  if (!isRecord(versions) || (legacy && ['python', 'node', 'pnpm'].some(key => value[key] !== undefined))) {\n    throw invalidPayload('primary runtime: invalid metadata')\n  }\n  const { desktopVersion, platform, arch, payloadDigest } = value\n  const { python, node, pnpm } = versions\n  const pythonPackages = value.pythonPackages === undefined && legacy ? {} : value.pythonPackages\n  if (typeof desktopVersion !== 'string' || desktopVersion.length === 0\n    || typeof platform !== 'string' || !PLATFORMS.includes(platform)\n    || typeof arch !== 'string' || !['x64', 'arm64'].includes(arch)\n    || !isVersion(python)\n    || (node !== undefined && !isVersion(node))\n    || (pnpm !== undefined && (!isVersion(pnpm) || node === undefined))\n    || (payloadDigest !== undefined && (typeof payloadDigest !== 'string' || !/^[a-f0-9]{64}$/u.test(payloadDigest)))\n    || !isDistributionMap(pythonPackages)) {\n    throw invalidPayload('primary runtime: invalid metadata')\n  }\n  const entries = Object.entries(pythonPackages)\n  const distributions = new Map(entries.map(([name, version]) => [name.toLowerCase().replace(/[-_.]+/gu, '-'), version]))\n  if (distributions.size !== entries.length) throw invalidPayload('primary runtime: invalid metadata')\n  // Only the old on-disk format duplicates these versions. New manifests use the distribution map alone.\n  if (legacy) {\n    for (const name of ['numpy', 'pandas'] as const) {\n      if (!isVersion(versions[name])) throw invalidPayload('primary runtime: invalid metadata')\n      const version = distributions.get(name)\n      if (version !== undefined && version !== versions[name]) {\n        throw invalidPayload(`primary runtime: conflicting ${name} distribution version`)\n      }\n    }\n  }\n  return {\n    desktopVersion, platform, arch,\n    ...(payloadDigest === undefined ? {} : { payloadDigest }),\n    python,\n    ...(node === undefined ? {} : { node }),\n    ...(pnpm === undefined ? {} : { pnpm }),\n    pythonPackages,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readPrimaryRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function readPrimaryRuntime(root: string): Promise<PrimaryRuntimeManifest> {\n  let text: string\n  try {\n    text = await readFile(join(root, 'runtime.json'), 'utf8')\n  } catch (error) {\n    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n    throw invalidPayload('primary runtime: runtime.json is missing', error)\n  }\n  let value: unknown\n  try {\n    value = JSON.parse(text)\n  } catch (error) {\n    // JSON.parse rejects only with SyntaxError.\n    throw invalidPayload(`primary runtime: runtime.json is not valid JSON: ${(error as SyntaxError).message}`, error)\n  }\n  return parsePrimaryRuntime(value)\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<PrimaryRuntimeManifest>",
+          "body": "{\n  let text: string\n  try {\n    text = await readFile(join(root, 'runtime.json'), 'utf8')\n  } catch (error) {\n    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n    throw invalidPayload('primary runtime: runtime.json is missing', error)\n  }\n  let value: unknown\n  try {\n    value = JSON.parse(text)\n  } catch (error) {\n    // JSON.parse rejects only with SyntaxError.\n    throw invalidPayload(`primary runtime: runtime.json is not valid JSON: ${(error as SyntaxError).message}`, error)\n  }\n  return parsePrimaryRuntime(value)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "primaryRuntimePythonAliases",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function primaryRuntimePythonAliases(root: string, manifest: PrimaryRuntimeManifest): Promise<ReadonlyMap<string, string>> {\n  const aliases = new Map<string, string>()\n  if (manifest.platform === 'win32') return aliases\n  const interpreter = `python${manifest.python.split('.').slice(0, 2).join('.')}`\n  for (const name of ['python', 'python3']) {\n    const path = `dependencies/python/bin/${name}`\n    let entry\n    try { entry = await lstat(join(root, path)) } catch (error) {\n      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue\n      throw error\n    }\n    if (!entry.isSymbolicLink()) continue\n    if (await readlink(join(root, path)) !== interpreter\n      || !(await lstat(join(root, 'dependencies/python/bin', interpreter))).isFile()) {\n      throw invalidPayload(`primary runtime: invalid Python alias ${path}`)\n    }\n    aliases.set(path, interpreter)\n  }\n  return aliases\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "manifest",
+              "type": "PrimaryRuntimeManifest",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<ReadonlyMap<string, string>>",
+          "body": "{\n  const aliases = new Map<string, string>()\n  if (manifest.platform === 'win32') return aliases\n  const interpreter = `python${manifest.python.split('.').slice(0, 2).join('.')}`\n  for (const name of ['python', 'python3']) {\n    const path = `dependencies/python/bin/${name}`\n    let entry\n    try { entry = await lstat(join(root, path)) } catch (error) {\n      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue\n      throw error\n    }\n    if (!entry.isSymbolicLink()) continue\n    if (await readlink(join(root, path)) !== interpreter\n      || !(await lstat(join(root, 'dependencies/python/bin', interpreter))).isFile()) {\n      throw invalidPayload(`primary runtime: invalid Python alias ${path}`)\n    }\n    aliases.set(path, interpreter)\n  }\n  return aliases\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "copyPrimaryRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function copyPrimaryRuntime(source: string, destination: string, manifest: PrimaryRuntimeManifest): Promise<void> {\n  const aliases = await primaryRuntimePythonAliases(source, manifest)\n  const excluded = new Set([...aliases.keys()].map(path => join(source, path)))\n  await cp(source, destination, { recursive: true, dereference: true, filter: path => !excluded.has(path) })\n  for (const [path, target] of aliases) await symlink(target, join(destination, path))\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "destination",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "manifest",
+              "type": "PrimaryRuntimeManifest",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const aliases = await primaryRuntimePythonAliases(source, manifest)\n  const excluded = new Set([...aliases.keys()].map(path => join(source, path)))\n  await cp(source, destination, { recursive: true, dereference: true, filter: path => !excluded.has(path) })\n  for (const [path, target] of aliases) await symlink(target, join(destination, path))\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "workspaceDependencyPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function workspaceDependencyPaths(root: string, manifest: PrimaryRuntimeManifest): WorkspaceDependencies {\n  const dependencies = join(root, 'dependencies')\n  const windows = manifest.platform === 'win32'\n  const node = manifest.node === undefined ? {} : {\n    node: join(dependencies, 'node', 'bin', windows ? 'node.exe' : 'node'),\n    nodePackages: join(dependencies, 'node', 'node_modules'),\n  }\n  const pnpm = manifest.pnpm === undefined ? {} : { pnpm: join(dependencies, 'pnpm', 'bin', 'pnpm.mjs') }\n  return {\n    python: join(dependencies, 'python', ...(windows ? ['python.exe'] : ['bin', 'python3'])),\n    ...node,\n    ...pnpm,\n    pythonPackages: join(dependencies, 'python', ...(windows ? ['Lib'] : ['lib', `python${manifest.python.split('.').slice(0, 2).join('.')}`]), 'site-packages'),\n    pythonDistributions: manifest.pythonPackages,\n  }\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "manifest",
+              "type": "PrimaryRuntimeManifest",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkspaceDependencies",
+          "body": "{\n  const dependencies = join(root, 'dependencies')\n  const windows = manifest.platform === 'win32'\n  const node = manifest.node === undefined ? {} : {\n    node: join(dependencies, 'node', 'bin', windows ? 'node.exe' : 'node'),\n    nodePackages: join(dependencies, 'node', 'node_modules'),\n  }\n  const pnpm = manifest.pnpm === undefined ? {} : { pnpm: join(dependencies, 'pnpm', 'bin', 'pnpm.mjs') }\n  return {\n    python: join(dependencies, 'python', ...(windows ? ['python.exe'] : ['bin', 'python3'])),\n    ...node,\n    ...pnpm,\n    pythonPackages: join(dependencies, 'python', ...(windows ? ['Lib'] : ['lib', `python${manifest.python.split('.').slice(0, 2).join('.')}`]), 'site-packages'),\n    pythonDistributions: manifest.pythonPackages,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "validatePayloadEntries",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function validatePayloadEntries(paths: WorkspaceDependencies): Promise<void> {\n  for (const [path, kind] of [\n    [paths.python, 'file'], [paths.node, 'file'], [paths.pnpm, 'file'],\n    [paths.pythonPackages, 'directory'], [paths.nodePackages, 'directory'],\n  ] as const) {\n    if (path === undefined) continue\n    let entry\n    try { entry = await stat(path) } catch (error) {\n      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n      throw invalidPayload(`primary runtime: expected ${kind} at ${path}`, error)\n    }\n    if (!(kind === 'file' ? entry.isFile() : entry.isDirectory())) {\n      throw invalidPayload(`primary runtime: expected ${kind} at ${path}`)\n    }\n  }\n}",
+          "params": [
+            {
+              "name": "paths",
+              "type": "WorkspaceDependencies",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  for (const [path, kind] of [\n    [paths.python, 'file'], [paths.node, 'file'], [paths.pnpm, 'file'],\n    [paths.pythonPackages, 'directory'], [paths.nodePackages, 'directory'],\n  ] as const) {\n    if (path === undefined) continue\n    let entry\n    try { entry = await stat(path) } catch (error) {\n      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n      throw invalidPayload(`primary runtime: expected ${kind} at ${path}`, error)\n    }\n    if (!(kind === 'file' ? entry.isFile() : entry.isDirectory())) {\n      throw invalidPayload(`primary runtime: expected ${kind} at ${path}`)\n    }\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "exists",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function exists(path: string): Promise<boolean> {\n  try {\n    if ((await lstat(path)).isSymbolicLink()) throw new Error(`primary runtime: installation path is a filesystem link: ${path}`)\n    return true\n  } catch (error) {\n    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false\n    throw error\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  try {\n    if ((await lstat(path)).isSymbolicLink()) throw new Error(`primary runtime: installation path is a filesystem link: ${path}`)\n    return true\n  } catch (error) {\n    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false\n    throw error\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compatibleManifest",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function compatibleManifest(source: string): Promise<PrimaryRuntimeManifest> {\n  const manifest = await readPrimaryRuntime(source)\n  if (manifest.platform !== process.platform || manifest.arch !== process.arch) throw new WorkspaceDependencyError('primary runtime: incompatible platform or architecture', 'WORKSPACE_DEPENDENCY_UNSUPPORTED_PLATFORM')\n  return manifest\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<PrimaryRuntimeManifest>",
+          "body": "{\n  const manifest = await readPrimaryRuntime(source)\n  if (manifest.platform !== process.platform || manifest.arch !== process.arch) throw new WorkspaceDependencyError('primary runtime: incompatible platform or architecture', 'WORKSPACE_DEPENDENCY_UNSUPPORTED_PLATFORM')\n  return manifest\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolvePrimaryRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function resolvePrimaryRuntime(source: string): Promise<WorkspaceDependencies> {\n  const manifest = await compatibleManifest(source)\n  await primaryRuntimePythonAliases(source, manifest)\n  const paths = workspaceDependencyPaths(source, manifest)\n  await validatePayloadEntries(paths)\n  return paths\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<WorkspaceDependencies>",
+          "body": "{\n  const manifest = await compatibleManifest(source)\n  await primaryRuntimePythonAliases(source, manifest)\n  const paths = workspaceDependencyPaths(source, manifest)\n  await validatePayloadEntries(paths)\n  return paths\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installPrimaryRuntime",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function installPrimaryRuntime(source: string, root: string): Promise<WorkspaceDependencies> {\n  const manifest = await compatibleManifest(source)\n  await mkdir(dirname(root), { recursive: true })\n  const previous = `${root}.previous`\n  const previousExists = await exists(previous)\n  const rootExists = await exists(root)\n  if (!rootExists && previousExists) await rename(previous, root)\n  if (await exists(join(root, 'runtime.json')) && JSON.stringify(await readPrimaryRuntime(root)) === JSON.stringify(manifest)) {\n    await primaryRuntimePythonAliases(root, manifest)\n    const paths = workspaceDependencyPaths(root, manifest)\n    await validatePayloadEntries(paths)\n    return paths\n  }\n  const staging = await mkdtemp(join(dirname(root), '.primary-runtime-'))\n  try {\n    await copyPrimaryRuntime(source, staging, manifest)\n    const paths = workspaceDependencyPaths(staging, manifest)\n    await validatePayloadEntries(paths)\n    await rm(previous, { recursive: true, force: true })\n    const replacing = await exists(root)\n    if (replacing) await rename(root, previous)\n    try { await rename(staging, root) } catch (error) {\n      if (replacing) await rename(previous, root)\n      throw error\n    }\n    await rm(previous, { recursive: true, force: true })\n  } finally {\n    await rm(staging, { recursive: true, force: true })\n  }\n  return workspaceDependencyPaths(root, manifest)\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<WorkspaceDependencies>",
+          "body": "{\n  const manifest = await compatibleManifest(source)\n  await mkdir(dirname(root), { recursive: true })\n  const previous = `${root}.previous`\n  const previousExists = await exists(previous)\n  const rootExists = await exists(root)\n  if (!rootExists && previousExists) await rename(previous, root)\n  if (await exists(join(root, 'runtime.json')) && JSON.stringify(await readPrimaryRuntime(root)) === JSON.stringify(manifest)) {\n    await primaryRuntimePythonAliases(root, manifest)\n    const paths = workspaceDependencyPaths(root, manifest)\n    await validatePayloadEntries(paths)\n    return paths\n  }\n  const staging = await mkdtemp(join(dirname(root), '.primary-runtime-'))\n  try {\n    await copyPrimaryRuntime(source, staging, manifest)\n    const paths = workspaceDependencyPaths(staging, manifest)\n    await validatePayloadEntries(paths)\n    await rm(previous, { recursive: true, force: true })\n    const replacing = await exists(root)\n    if (replacing) await rename(root, previous)\n    try { await rename(staging, root) } catch (error) {\n      if (replacing) await rename(previous, root)\n      throw error\n    }\n    await rm(previous, { recursive: true, force: true })\n  } finally {\n    await rm(staging, { recursive: true, force: true })\n  }\n  return workspaceDependencyPaths(root, manifest)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  if (!isAbsolute(config.source) || (config.root !== undefined && !isAbsolute(config.root))) {\n    throw new Error('workspace dependencies: source and root must be absolute paths')\n  }\n  let preparation: Promise<WorkspaceDependencies> | undefined\n  ctx.effect(() => async () => {\n    // Tool execution reports preparation failures; disposal only waits for filesystem work to settle.\n    await preparation?.catch(() => undefined)\n  })\n  ctx.tools.register(defineTool({\n    name: 'load_workspace_dependencies',\n    description: 'Get absolute paths to bundled Python and library directories, plus bundled Python distribution versions. Node.js and pnpm paths are included when the payload provides them. Python includes numpy, pandas, python-docx, python-pptx, openpyxl, Pillow, lxml, and XlsxWriter. Use these libraries for Office files unless the user or workspace instructions select another environment. When Node.js and pnpm paths are returned, run pnpm with that Node executable and pnpm script path. This does not change PATH or package-manager settings.',\n    parameters: {},\n    output: {\n      schema: {\n        type: 'object', additionalProperties: false,\n        properties: {\n          python: { type: 'string', required: true },\n          node: { type: 'string', description: 'Absent when the payload ships no Node.js.' },\n          pnpm: { type: 'string', description: 'Absent when the payload ships no pnpm.' },\n          pythonPackages: { type: 'string', required: true },\n          nodePackages: { type: 'string', description: 'Absent when the payload ships no Node.js.' },\n          pythonDistributions: { type: 'object', additionalProperties: true, required: true, description: 'Bundled distribution names and versions recorded in runtime.json; excludes user-installed additions.' },\n        },\n      },\n      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, undefined, 2) }],\n    },\n    execute: () => {\n      preparation ??= (config.root === undefined ? resolvePrimaryRuntime(config.source) : installPrimaryRuntime(config.source, config.root))\n        .catch((error: unknown) => {\n          preparation = undefined\n          if (error instanceof WorkspaceDependencyError) throw error\n          // Preparation runs only filesystem calls and local checks, which reject with Error instances.\n          throw new WorkspaceDependencyError(\n            `primary runtime: preparation failed: ${(error as Error).message}`,\n            'WORKSPACE_DEPENDENCY_PREPARATION_FAILED', { cause: error },\n          )\n        })\n      return preparation\n    },\n    presentCall: () => ({ card: 'generic', title: 'Load workspace dependencies', kind: 'read' }),\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!isAbsolute(config.source) || (config.root !== undefined && !isAbsolute(config.root))) {\n    throw new Error('workspace dependencies: source and root must be absolute paths')\n  }\n  let preparation: Promise<WorkspaceDependencies> | undefined\n  ctx.effect(() => async () => {\n    // Tool execution reports preparation failures; disposal only waits for filesystem work to settle.\n    await preparation?.catch(() => undefined)\n  })\n  ctx.tools.register(defineTool({\n    name: 'load_workspace_dependencies',\n    description: 'Get absolute paths to bundled Python and library directories, plus bundled Python distribution versions. Node.js and pnpm paths are included when the payload provides them. Python includes numpy, pandas, python-docx, python-pptx, openpyxl, Pillow, lxml, and XlsxWriter. Use these libraries for Office files unless the user or workspace instructions select another environment. When Node.js and pnpm paths are returned, run pnpm with that Node executable and pnpm script path. This does not change PATH or package-manager settings.',\n    parameters: {},\n    output: {\n      schema: {\n        type: 'object', additionalProperties: false,\n        properties: {\n          python: { type: 'string', required: true },\n          node: { type: 'string', description: 'Absent when the payload ships no Node.js.' },\n          pnpm: { type: 'string', description: 'Absent when the payload ships no pnpm.' },\n          pythonPackages: { type: 'string', required: true },\n          nodePackages: { type: 'string', description: 'Absent when the payload ships no Node.js.' },\n          pythonDistributions: { type: 'object', additionalProperties: true, required: true, description: 'Bundled distribution names and versions recorded in runtime.json; excludes user-installed additions.' },\n        },\n      },\n      render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, undefined, 2) }],\n    },\n    execute: () => {\n      preparation ??= (config.root === undefined ? resolvePrimaryRuntime(config.source) : installPrimaryRuntime(config.source, config.root))\n        .catch((error: unknown) => {\n          preparation = undefined\n          if (error instanceof WorkspaceDependencyError) throw error\n          // Preparation runs only filesystem calls and local checks, which reject with Error instances.\n          throw new WorkspaceDependencyError(\n            `primary runtime: preparation failed: ${(error as Error).message}`,\n            'WORKSPACE_DEPENDENCY_PREPARATION_FAILED', { cause: error },\n          )\n        })\n      return preparation\n    },\n    presentCall: () => ({ card: 'generic', title: 'Load workspace dependencies', kind: 'read' }),\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -1,0 +1,1180 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/LoadingIndicator.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{clsx(css.loading, inline && css.inline)}",
+    "role": "\"status\"",
+    "aria-label": "{label}",
+    "data-document-loading": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "StateDot",
+      "props": {
+        "state": "\"ongoing\"",
+        "size": "{inline ? 14 : 28}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "!inline && <span>{label}</span>"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/PreviewFrame.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.preview}",
+    "...data": "spread"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "banner"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.header}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "PathLabel",
+          "props": {
+            "path": "{path}",
+            "className": "{css.path}",
+            "data-textpreview-path": "true",
+            "...pathTrigger": "spread"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "tools"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.externalActions}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "handoff"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "NavigatorToggleSeat",
+          "props": {
+            "useTabInfo": "{useTabInfo}",
+            "renderFactorySlot": "{renderFactorySlot}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.content}",
+        "data-textpreview-content": "true",
+        "data-files-navigator-row": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "children"
+        },
+        {
+          "type": "element",
+          "tag": "NavigatorSeat",
+          "props": {
+            "useTabInfo": "{useTabInfo}",
+            "renderFactorySlot": "{renderFactorySlot}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/SummaryPreview.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.body}",
+    "aria-label": "{t('summary.title')}",
+    "data-compaction-preview": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "text === undefined ? <p className={css.statusLine} role=\"status\">{t('summary.expired')}</p>\n      : <div className={markdown.document} data-document-markdown>\n        <MarkdownText text={text} labels={{\n          code: { copyLabel: t('code.copy'), copiedLabel: t('code.copied'), toolbarLabels: {\n            codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap'),\n          } }, footnotes: t('footnotes'),\n        }} />\n      </div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/SummaryPreview.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "FileTypeIcon",
+      "props": {
+        "kind": "\"markdown\"",
+        "size": "{16}",
+        "className": "{css.titleIcon}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "t('summary.title')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/TextPreview.tsx
+{
+  "type": "element",
+  "tag": "PreviewFrame",
+  "props": {
+    "...frame": "spread",
+    "handoff": "{handoff}",
+    "data-textpreview-state": "\"unsupported\"",
+    "data-textpreview-url": "{tab.contentId}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.body}",
+        "data-textpreview-body": "true"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.empty}",
+            "data-textpreview-unsupported": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "FileTypeIcon",
+              "props": {
+                "kind": "{classifyFileType(unsupportedName)}",
+                "size": "{36}",
+                "className": "{css.emptyIcon}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "p",
+              "props": {
+                "className": "{css.emptyLine}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('unsupportedFile')"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "fileOwner !== undefined && renderSlot('sidebar.right.tab.document.unpreviewable', fileOwner)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/TextPreview.tsx
+{
+  "type": "element",
+  "tag": "PreviewFrame",
+  "props": {
+    "...frame": "spread",
+    "handoff": "{handoff}",
+    "data-textpreview-state": "\"loading\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.status}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "meta.status === 'none'\n            ? <p className={css.statusLine}>{t('resourceUnavailable')}</p>\n            : <LoadingIndicator label={t('loading')} />"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/TextPreview.tsx
+{
+  "type": "element",
+  "tag": "PreviewFrame",
+  "props": {
+    "...frame": "spread",
+    "data-textpreview-state": "\"text\"",
+    "data-textpreview-url": "{tab.contentId}",
+    "data-document-preview": "{selected.id}",
+    "banner": "{meta.failure !== undefined && hasContent\n        ? (\n          // The file's metadata failed — gone, or its workspace unknown — which\n          // outranks a pending change; the pages already read stay under it.\n          // With nothing read the body's own failure already says it, so the\n          // bar would only repeat the same line.\n          <p className={css.changed} data-textpreview-meta-failed={meta.failure.code}>\n            <span>{failureLine(t, meta.failure)}</span>\n            <button\n              type=\"button\"\n              className={css.action}\n              data-textpreview-reload-now\n              onClick={reload}\n            >\n              {t('reloadNow')}\n            </button>\n          </p>\n        )\n        : changed && (\n          <p className={css.changed} data-textpreview-changed>\n            <span>{t('changed')}</span>\n            <button\n              type=\"button\"\n              className={css.action}\n              data-textpreview-reload-now\n              onClick={reload}\n            >\n              {t('reloadNow')}\n            </button>\n          </p>\n        )}",
+    "tools": "{(\n        <>\n          {candidates.length > 1\n            && (\n              <Menu\n                open={menuOpen}\n                anchor={(\n                  <button type=\"button\" className={clsx(css.tool, css.viewerTool)} aria-label={t('openWith')} title={selected.title()} data-document-viewer-menu onClick={() => { setMenuOpen(value => !value) }}>\n                    {selected.title()}\n                  </button>\n                )}\n                items={candidates.map(candidate => ({ id: candidate.id, label: candidate.title() }))}\n                selectedId={selected.id}\n                onSelect={(id) => { actions.selected(tab.id, id); setMenuOpen(false) }}\n                onClose={() => { setMenuOpen(false) }}\n                align=\"end\"\n                portal\n                dense\n              />\n            )}\n          {selected.wrap === true && (\n            // The tooltip names the action while the stable aria name and\n            // `aria-pressed` expose the control and its current state.\n            <Tooltip label={t(state.wrap ? 'wrap.disable' : 'wrap.enable')} side=\"bottom\" delayMs={500}>\n              <button\n                type=\"button\"\n                className={css.tool}\n                aria-pressed={state.wrap}\n                aria-label={t('wrap.aria')}\n                data-textpreview-tool=\"wrap\"\n                onClick={() => {\n                  actions.toggledWrap(tab.id)\n                  // Wrapping reflows the lines under a line mark without resizing its scrollport.\n                  const body = scrollportRef.current\n                  /* v8 ignore next -- callback refs bind the scrollport during commit, before user input. */\n                  if (body !== null) clearLineMark(body)\n                }}\n              >\n                {state.wrap ? <IconNowrapFillRegular /> : <IconWrapFillRegular />}\n              </button>\n            </Tooltip>\n          )}\n          {content !== undefined && renderSlot('sidebar.right.tab.document.action', { content }, { entryKey: selected.id, hookContext: useTabInfo })}\n          <span hidden>\n            <Tooltip label={t(state.autoRefresh ? 'autoRefresh.disable' : 'autoRefresh.enable')} side=\"bottom\" delayMs={500}>\n              <button type=\"button\" className={css.tool} aria-label={t('autoRefresh')}\n                aria-pressed={state.autoRefresh} data-textpreview-tool=\"auto-refresh\"\n                onClick={() => { actions.toggledAutoRefresh(tab.id) }}>\n                {state.autoRefresh ? <IconPauseOutlineRegular /> : <IconPlayOutlineRegular />}\n              </button>\n            </Tooltip>\n          </span>\n          {/* Preview and file-tree refresh controls own different reload lifecycles and locale namespaces. */}\n          {/* jscpd:ignore-start */}\n          <Tooltip label={t('reload')} shortcutKeys={tab.refreshShortcut?.keys} side=\"bottom\" delayMs={500}>\n            <button\n              type=\"button\"\n              className={css.tool}\n              aria-label={t('reload')}\n              data-textpreview-tool=\"reload\"\n              aria-keyshortcuts={tab.refreshShortcut?.aria}\n              onClick={reload}\n            >\n              <IconRefreshOutlineRegular />\n            </button>\n          </Tooltip>\n          {/* jscpd:ignore-end */}\n        </>\n      )}",
+    "handoff": "{handoff}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{bindBody}",
+        "className": "{clsx(css.body, state.wrap && css.wrap)}",
+        "data-textpreview-body": "true",
+        "data-textpreview-wrap": "{state.wrap ? '' : undefined}",
+        "onScrollCapture": "{(event) => {\n          const body = scrollportRef.current\n          /* v8 ignore next -- callback refs bind the scrollport during commit, before user input. */\n          if (body === null) return\n          if (event.target !== body) return\n          // Shorter or emptied content pins the body to its end below the remembered\n          // offset; that clamp is layout, not the reader, so the offset survives it.\n          const clamped = body.scrollTop >= body.scrollHeight - body.clientHeight - 1\n            && body.scrollTop < state.scrollTop\n          if (!clamped) actions.scrolled(tab.id, body.scrollTop)\n          if (mode === 'text-pages' && current?.failure === undefined && body.clientHeight > 0\n            && body.scrollTop + body.clientHeight >= body.scrollHeight - 1) loadNext()\n        }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "mode !== 'renderer' && !hasContent && current?.failure === undefined && (\n          <LoadingIndicator label={t('loading')} />\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "content !== undefined && renderSlot('sidebar.right.tab.document', {\n          resourceAddress: tab.contentId, content, wrap: state.wrap, scrollportRef: bindScrollport,\n          addResource: add, setResources: set,\n        }, {\n          entryKey: selected.id, hookContext: useTabInfo,\n          fallback: <p className={css.statusLine}>{t('rendererUnavailable', { name: selected.title() })}</p>,\n        })"
+        },
+        {
+          "type": "expression",
+          "text": "current?.failure !== undefined && (hasContent\n          ? (\n            <p className={css.statusLine} data-textpreview-failed={current.failure.code}>\n              <span>{failureLine(t, current.failure)}</span>\n              <button\n                type=\"button\"\n                className={css.action}\n                data-textpreview-retry\n                onClick={loadNext}\n              >\n                {t('retry')}\n              </button>\n            </p>\n          )\n          : (\n            // With no content, the failure names its recourse: retry the\n            // selected renderer's read when a second read may resolve it, hand\n            // a file this preview cannot render to the unpreviewable\n            // contributions, and offer nothing for a path with nothing to show.\n            // Metadata observation remains owned by the resource provider.\n            <div className={css.empty} data-textpreview-failed={current.failure.code}>\n              <FileTypeIcon kind={classifyFileType(name)} size={36} className={css.emptyIcon} />\n              <p className={css.emptyLine}>{failureLine(t, current.failure)}</p>\n              {emptyFailureRecourse(current.failure) === 'open' && fileOwner !== undefined\n                && renderSlot('sidebar.right.tab.document.unpreviewable', fileOwner)}\n              {emptyFailureRecourse(current.failure) === 'retry' && (\n                <button\n                  type=\"button\"\n                  className={css.retry}\n                  data-textpreview-retry\n                  onClick={reload}\n                >\n                  <IconRefreshOutlineRegular size={14} />\n                  {t('retry')}\n                </button>\n              )}\n            </div>\n          ))"
+        },
+        {
+          "type": "expression",
+          "text": "mode === 'text-pages' && current !== undefined && loaded.length > 0 && !current.eof && current.failure === undefined && (\n          <button\n            type=\"button\"\n            className={css.more}\n            disabled={current.loading}\n            data-textpreview-more\n            onClick={loadNext}\n          >\n            {current.loading ? <LoadingIndicator inline label={t('loading')} /> : t('loadMore')}\n          </button>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/TextTitle.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "FileTypeIcon",
+      "props": {
+        "kind": "{classifyFileType(tab.title)}",
+        "size": "{16}",
+        "className": "{css.titleIcon}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "tab.title"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/code/CodeBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.renderer}",
+    "data-code-preview": "true",
+    "data-wrap": "{wrap}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "CodeBlock",
+      "props": {
+        "className": "{css.code}",
+        "contentRef": "{scrollportRef}",
+        "code": "{content.text}",
+        "lang": "{language}",
+        "streaming": "{!content.eof}",
+        "wrap": "{wrap}",
+        "lineNumbers": "true",
+        "copyLabel": "{t('copy')}",
+        "copiedLabel": "{t('copied')}",
+        "toolbarLabels": "{{ codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap') }}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/excel/LazyExcelBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{props.t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/excel/LazyExcelBody.tsx
+{
+  "type": "element",
+  "tag": "Suspense",
+  "props": {
+    "fallback": "{loading}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "LoadedExcelBody",
+      "props": {
+        "...props": "spread",
+        "format": "{format}",
+        "loading": "{loading}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/excel/excel.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('invalid')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/excel/excel.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(state.error === 'tooLarge' || state.error === 'timeout' || state.error === 'encoding' ? state.error : 'invalid')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "onClick": "{() => { setAttempt(value => value + 1) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/excel/excel.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.body}",
+    "data-excel-preview": "true",
+    "aria-label": "{t('title')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "style",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "scopedStyles"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "state.value.unsupportedFeatures.length > 0 && <div className={css.notice} role=\"note\" data-excel-unsupported-notice>\n      <IconWarningTriangleOutlineRegular size={16} />\n      <span>{t('unsupportedNotice', { features: state.value.unsupportedFeatures.map(feature => t(feature)).join(t('featureSeparator')) })}</span>\n    </div>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{workbookRef}",
+        "className": "{`${css.workbook} ${hasFormulas ? css.withFormulaWarning : ''}`}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "hasFormulas && <Tooltip portal openOnClick label={t('formulaWarning')} side=\"bottom\" delayMs={500}>\n        <button type=\"button\" className={css.formulaWarning} aria-label={t('formulaWarning')} data-excel-formula-warning>\n          <IconWarningTriangleOutlineRegular size={14} />\n        </button>\n      </Tooltip>"
+        },
+        {
+          "type": "element",
+          "tag": "Workbook",
+          "props": {
+            "key": "{`${attempt}:${t('language')}`}",
+            "data": "{state.value.sheets}",
+            "lang": "{t('language')}",
+            "allowEdit": "{false}",
+            "showToolbar": "{false}",
+            "showFormulaBar": "true",
+            "showSheetTabs": "true",
+            "forceCalculation": "{false}",
+            "cellContextMenu": "{['copy']}",
+            "headerContextMenu": "{[]}",
+            "sheetTabContextMenu": "{[]}",
+            "filterContextMenu": "{[]}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('failed')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "iframe",
+  "props": {
+    "key": "{frame.url}",
+    "name": "{frameName}",
+    "className": "{css.frame}",
+    "src": "{frame.url}",
+    "sandbox": "\"allow-scripts\"",
+    "title": "{t('frame')}",
+    "data-html-preview": "true"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "BasicHtmlFrame",
+  "props": {
+    "data": "{content.data}",
+    "frameName": "{frameName}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "HtmlFrame",
+  "props": {
+    "key": "{resourceAddress}",
+    "data": "{content.data}",
+    "resourceAddress": "{resourceAddress}",
+    "readRelated": "{readRelated}",
+    "signal": "{tab.signal}",
+    "frameName": "{frameName}",
+    "addResource": "{addResource}",
+    "setResources": "{setResources}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('failed')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx
+{
+  "type": "element",
+  "tag": "iframe",
+  "props": {
+    "name": "{frameName}",
+    "className": "{css.frame}",
+    "srcDoc": "{html}",
+    "sandbox": "\"\"",
+    "title": "{t('frame')}",
+    "data-html-preview": "true"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('unsupported')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('failed')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "LoadedImage",
+  "props": {
+    "fileDrag": "{props.fileDrag}",
+    "contextMenuProps": "{getTriggerProps({ kind: 'image', value: { sessionId: props.sessionId, path, url: source.url, mediaType } })}",
+    "resourceAddress": "{resourceAddress}",
+    "key": "{source.url}",
+    "url": "{source.url}",
+    "name": "{name}",
+    "file": "{source.file}",
+    "preference": "{preference}",
+    "onPreference": "{setPreference}",
+    "labels": "{labels}",
+    "signal": "{tab.signal}",
+    "scrollportRef": "{props.scrollportRef}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx
+{
+  "type": "element",
+  "tag": "ZoomViewport",
+  "props": {
+    "preference": "{preference}",
+    "intrinsicWidth": "{width}",
+    "horizontalInset": "{24}",
+    "labels": "{labels}",
+    "signal": "{signal}",
+    "scrollportRef": "{scrollportRef}",
+    "onPreference": "{onPreference}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.frame}",
+        "data-image-preview": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "state === 'loading' && <LoadingIndicator label={t('loading')} />"
+        },
+        {
+          "type": "expression",
+          "text": "state === 'failed' && <p className={css.status} role=\"alert\">{t('failed')}</p>"
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{`${css.surface} ${zoomSurfaceClass}`}",
+            "data-document-zoom-surface": "true",
+            "style": "{{ '--document-zoom-width': `${width ?? 0}px` } as CSSProperties}",
+            "hidden": "{state !== 'ready'}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "DraggableImage",
+              "props": {
+                "fileDrag": "{fileDrag}",
+                "...contextMenuProps": "spread",
+                "resourceAddress": "{resourceAddress}",
+                "ref": "{attachImage}",
+                "className": "{css.image}",
+                "src": "{url}",
+                "alt": "{t('preview', { name })}",
+                "decoding": "\"async\"",
+                "name": "{name}",
+                "original": "{file}",
+                "referrerPolicy": "\"no-referrer\"",
+                "onLoad": "{(event) => { setWidth(event.currentTarget.naturalWidth); setState('ready') }}",
+                "onError": "{() => { setState('failed') }}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/markdown/MarkdownBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.document}",
+    "data-document-markdown": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "split === undefined ? null : <FrontmatterBox source={split.source} />"
+    },
+    {
+      "type": "element",
+      "tag": "MarkdownText",
+      "props": {
+        "text": "{split?.body ?? text}",
+        "streaming": "{!content.eof}",
+        "labels": "{labels}",
+        "pathImages": "{pathImages}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/markdown/MarkdownBody.tsx
+{
+  "type": "element",
+  "tag": "pre",
+  "props": {
+    "className": "{css.frontmatterSource}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "source"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/markdown/MarkdownBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.frontmatter}",
+    "data-document-frontmatter": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Suspense",
+      "props": {
+        "fallback": "{verbatim}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "FrontmatterFields",
+          "props": {
+            "source": "{source}",
+            "fallback": "{verbatim}"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/markdown/frontmatter-fields.tsx
+{
+  "type": "element",
+  "tag": "dl",
+  "props": {
+    "className": "{css.fields}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "fields.map((field, index) => (\n        <div key={index} className={css.field}>\n          <dt className={css.key}>{field.key}</dt>\n          <dd className={field.block ? css.block : css.value}>{field.value}</dd>\n        </div>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/office/FontNotice.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{label}",
+        "side": "\"bottom\"",
+        "delayMs": "{500}",
+        "disabled": "{open}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "ref": "{anchor}",
+            "style": "{{ anchorName }}",
+            "className": "{css.anchor}",
+            "data-office-font-warning": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{clsx(common.tool, css.warning)}",
+                "aria-label": "{label}",
+                "aria-expanded": "{open}",
+                "aria-controls": "{open ? id : undefined}",
+                "aria-haspopup": "\"dialog\"",
+                "onClick": "{() => { setExpanded(value => !value) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "IconWarningTriangleOutlineRegular",
+                  "props": {},
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && createPortal(<div ref={panel} id={id} role=\"dialog\" aria-labelledby={`${id}-title`}\n      aria-describedby={`${id}-description`} tabIndex={-1} className={css.panel}\n      style={{ positionAnchor: anchorName }}\n      onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeDetails() } }}\n      onBlur={(event) => {\n        if (event.relatedTarget instanceof Node && !event.currentTarget.contains(event.relatedTarget)\n          && !anchor.current?.contains(event.relatedTarget)) setExpanded(false)\n      }}>\n      <div className={css.panelHeader}>\n        <h3 id={`${id}-title`}>{t('missingFontsTitle')}</h3>\n        <Button size=\"sm\" aria-label={t('closeDetails')} onClick={closeDetails} icon={<IconCloseOutlineRegular />} />\n      </div>\n      <p id={`${id}-description`} className={css.description}>{t('missingFontsDescription')}</p>\n      <p className={css.count}>{t('missingFontsCount', { count: fonts.length })}</p>\n      <ul className={css.fonts}>{fonts.map(font => <li key={font}>{font}</li>)}</ul>\n    </div>, document.body)"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/office/OfficeBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{common.empty}",
+    "data-textpreview-failed": "{view.failure.code}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "FileTypeIcon",
+      "props": {
+        "kind": "{classifyFileType(name)}",
+        "size": "{36}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{common.emptyLine}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "view.failure.message"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "onClick": "{request.reload}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/office/OfficeBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/office/OfficeBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.body}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "props.renderSlot('sidebar.right.tab.document.office.pdf', {\n      resourceAddress, content: { kind: 'bytes', data: file.data }, wrap: props.wrap, scrollportRef: props.scrollportRef,\n      addResource: props.addResource, setResources: props.setResources,\n    }, { entryKey: '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/office', hookContext: props.useTabInfo })"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/office/OfficeFontAction.tsx
+{
+  "type": "element",
+  "tag": "FontNotice",
+  "props": {
+    "key": "{content.revision}",
+    "fonts": "{held.file.missingFonts}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/LazyPdfBody.tsx
+{
+  "type": "element",
+  "tag": "LoadingIndicator",
+  "props": {
+    "label": "{props.t('loading')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/LazyPdfBody.tsx
+{
+  "type": "element",
+  "tag": "Suspense",
+  "props": {
+    "fallback": "{loading}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "LoadedPdfBody",
+      "props": {
+        "...props": "spread",
+        "loading": "{loading}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "p",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('unsupported')"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.status}",
+    "role": "\"alert\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "failureText(load.error, t)"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "onClick": "{() => { setAttempt(value => value + 1) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.body}",
+    "data-pdf-preview": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "Array.from({ length: load.document.numPages }, (_, index) => (\n      <PdfPage key={index} document={load.document} page={index + 1}\n        requested={index === 0 || view.page === index + 1} onVisible={pageVisible} signal={tab.signal}\n        onWidth={index === 0 ? setPageWidth : undefined} zoom={renderZoom} zoomSurfaceClass={zoomSurfaceClass} t={t} />\n    ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "ZoomViewport",
+  "props": {
+    "preference": "{preference}",
+    "intrinsicWidth": "{pageWidth}",
+    "horizontalInset": "{24}",
+    "labels": "{labels}",
+    "signal": "{tab.signal}",
+    "scrollportRef": "{props.scrollportRef}",
+    "onPreference": "{setPreference}",
+    "onRenderZoom": "{setRenderZoom}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "pages"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{host}",
+    "className": "{css.page}",
+    "data-pdf-page": "{page}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "failure === undefined && state !== 'ready' && (requested\n      ? <div className={css.placeholder} role=\"status\" aria-label={t('rendering')} />\n      : <div className={css.placeholder} />)"
+    },
+    {
+      "type": "expression",
+      "text": "failure !== undefined && <div className={css.status} role=\"alert\">\n      <span>{failureText(failure.error, t)}</span>\n      <Button size=\"sm\" onClick={() => { setAttempt(value => value + 1) }}>{t('retry')}</Button>\n    </div>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{`${css.surface} ${zoomSurfaceClass}`}",
+        "data-document-zoom-surface": "true",
+        "style": "{{ '--document-zoom-width': `${width ?? 0}px` } as CSSProperties}",
+        "hidden": "{state !== 'ready'}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "canvas",
+          "props": {
+            "ref": "{canvas}",
+            "className": "{css.canvas}",
+            "role": "\"img\"",
+            "aria-label": "{t('pageImage', { page })}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "ref": "{text}",
+            "className": "{css.text}",
+            "data-pdf-text": "true"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/text/TextBody.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.textDocument}",
+    "data-textpreview-plain": "true"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "content.pages.map(page => (\n        <pre key={page.offset} className={css.page} data-textpreview-page={page.offset}>\n          {linesOf(page).map((text, index) => {\n            const number = page.offset + index\n            return (\n              <div\n                key={number}\n                className={css.line}\n                data-textpreview-line={number}\n                {...number === target ? { 'data-textpreview-target': number } : {}}\n              >\n                {text}{'\\n'}\n              </div>\n            )\n          })}\n        </pre>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-sidebar-documentpreview/src/client/zoom/ZoomViewport.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "ref": "{attachFrame}",
+    "className": "{css.frame}",
+    "data-document-zoom-frame": "true",
+    "data-document-zoom-mode": "{modeRef.current}",
+    "style": "{{ '--document-zoom': zoomRef.current,\n      '--document-zoom-reveal-height': `${String(CONTROLS_REVEAL_HEIGHT_PX)}px` } as CSSProperties}",
+    "onPointerMove": "{handlePointerMove}",
+    "onPointerLeave": "{handlePointerLeave}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "ref": "{attachScrollport}",
+        "className": "{css.scrollport}",
+        "data-document-zoom-scrollport": "true"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "props.children"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.revealZone}",
+        "data-document-zoom-reveal-zone": "true",
+        "aria-hidden": "\"true\""
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "props.intrinsicWidth !== undefined && <ZoomControls ref={controls} zoom={zoomRef.current}\n      fit={{ label: props.labels.fitWidth, selected: modeRef.current === 'fit-width', onSelect: fitWidth }}\n      labels={props.labels} visible={controlsVisible} onZoom={setZoom} onActiveChange={handleControlsActive} />"
+    }
+  ]
+}

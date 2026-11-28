@@ -4,7 +4,29 @@ use std::rc::Rc;
 
 mod copy;
 mod view;
-pub use view::{DirectoryDialog, Selection};
+pub use view::{Creation, DirectoryDialog, Selection};
+
+use dsh_prelude::serde_json;
+
+/// Failure text from an injected directory operation: the dialog prefers the
+/// Host business message a rejection carries in `rpcError` over the ordinary
+/// error text, and stringifies anything else.
+pub fn failure_text(error: &serde_json::Value) -> String {
+    if let Some(message) = error
+        .get("rpcError")
+        .and_then(|rpc| rpc.get("message"))
+        .and_then(serde_json::Value::as_str)
+    {
+        return message.to_owned();
+    }
+    if let Some(message) = error.as_str() {
+        return message.to_owned();
+    }
+    if let Some(message) = error.get("message").and_then(serde_json::Value::as_str) {
+        return message.to_owned();
+    }
+    error.to_string()
+}
 
 pub const SLOW_SCAN_MS: u64 = 300;
 pub const PARENT_WAIT_MS: u64 = 200;
@@ -109,6 +131,11 @@ pub enum Step {
         request: Request,
         permit_early_landing: bool,
     },
+    /// A creation relist landed and the created folder's own preview scan is
+    /// ready to issue (the same shape a row pick's child scan takes).
+    LoadChildren {
+        request: Request,
+    },
 }
 
 enum Scan {
@@ -121,6 +148,11 @@ enum Scan {
         target: Rc<Listing>,
         early: bool,
         landed: bool,
+    },
+    /// Relist of the creation target after the host made the folder; landing
+    /// re-lists the level single-pane, then chains the created entry's pick.
+    Relist {
+        created: Entry,
     },
 }
 
@@ -209,6 +241,43 @@ impl Browser {
         Some(self.start(Some(path), Scan::Select))
     }
 
+    /// Withdraw every in-flight scan without issuing a newer one: opening the
+    /// path editor or abandoning a draft supersedes the pending listing, and
+    /// its late settlement must not repopulate the view.
+    pub fn supersede(&mut self) {
+        self.scan = None;
+    }
+
+    /// Abandon path editing (Escape or clicking away): supersede any scan the
+    /// editor launched, keep the panes the draft walked to, and restore a
+    /// consistent view — a selection with no preview falls back to the single
+    /// pane, and a never-listed dialog restarts the home listing.
+    pub fn cancel_draft(&mut self) -> Option<Request> {
+        if !self.open {
+            return None;
+        }
+        self.scan = None;
+        self.error = None;
+        if self.right.is_none() {
+            self.selected = None;
+        }
+        if self.left.is_none() {
+            return self.navigate(None, false);
+        }
+        None
+    }
+
+    /// After the host created `created` inside `target`, re-list the target
+    /// level; the settlement lands single-pane and chains the created folder's
+    /// selection exactly like a pick of its row.
+    pub fn relist_for_create(&mut self, target: String, created: Entry) -> Option<Request> {
+        if !self.open {
+            return None;
+        }
+        self.error = None;
+        Some(self.start(Some(target), Scan::Relist { created }))
+    }
+
     fn start(&mut self, path: Option<String>, scan: Scan) -> Request {
         self.epoch += 1;
         let ticket = Ticket(self.epoch);
@@ -263,6 +332,17 @@ impl Browser {
             (Scan::Select, Ok(listing)) => self.right = Some(Rc::new(listing)),
             (Scan::Select, Err(failure)) => {
                 self.selected = None;
+                self.error = Some(failure);
+            }
+            (Scan::Relist { created }, Ok(listing)) => {
+                self.left = Some(Rc::new(listing));
+                self.right = None;
+                let path = created.path.clone();
+                self.selected = Some(created);
+                let request = self.start(Some(path), Scan::Select);
+                return Step::LoadChildren { request };
+            }
+            (Scan::Relist { .. }, Err(failure)) => {
                 self.error = Some(failure);
             }
             (Scan::Parent { target, landed, .. }, result) => {
@@ -380,6 +460,88 @@ mod tests {
         ));
         assert_eq!(browser.selected, Some(path));
         assert!(browser.right.is_some());
+    }
+
+    #[test]
+    fn creation_relist_lands_single_pane_then_chains_the_created_pick() {
+        let mut browser = Browser::default();
+        let home = entry("home", "/home");
+        let initial = browser.show().unwrap();
+        assert!(matches!(
+            browser.settle(
+                initial.ticket,
+                Ok(listing("/home", vec![home.clone()], vec![]))
+            ),
+            Step::Landed
+        ));
+        let created = entry("fresh", "/home/fresh");
+        let relist = browser
+            .relist_for_create("/home".into(), created.clone())
+            .unwrap();
+        let Step::LoadChildren { request } = browser.settle(
+            relist.ticket,
+            Ok(listing("/home", vec![home], vec![created.clone()])),
+        ) else {
+            panic!("relist chains the created pick");
+        };
+        assert_eq!(request.path.as_deref(), Some("/home/fresh"));
+        assert_eq!(browser.selected, Some(created.clone()));
+        assert_eq!(browser.target(), Some("/home/fresh"));
+        assert!(browser.right.is_none());
+        assert!(matches!(
+            browser.settle(request.ticket, Ok(listing("/home/fresh", vec![], vec![]))),
+            Step::Landed
+        ));
+        assert!(browser.right.is_some());
+    }
+
+    #[test]
+    fn cancel_draft_keeps_the_walked_panes_and_restarts_a_never_listed_dialog() {
+        let mut browser = Browser::default();
+        let home = entry("home", "/home");
+        let work = entry("work", "/home/work");
+        let initial = browser.show().unwrap();
+        browser.settle(
+            initial.ticket,
+            Ok(listing("/home", vec![home.clone()], vec![work.clone()])),
+        );
+        let pick = browser.select(work.clone()).unwrap();
+        // Cancelling with the preview scan still in flight withdraws it and
+        // drops the selection, but never navigates away.
+        assert!(browser.cancel_draft().is_none());
+        assert!(browser.selected.is_none());
+        assert!(!browser.loading());
+        assert!(matches!(
+            browser.settle(
+                pick.ticket,
+                Ok(listing(
+                    "/home/work",
+                    vec![home.clone(), work.clone()],
+                    vec![]
+                ))
+            ),
+            Step::Ignored
+        ));
+        assert_eq!(browser.target(), Some("/home"));
+        // A dialog that never listed restarts the home listing instead of
+        // staying permanently blank.
+        browser.left = None;
+        let restart = browser.cancel_draft().unwrap();
+        assert_eq!(restart.path, None);
+    }
+
+    #[test]
+    fn failure_text_prefers_the_host_business_message() {
+        let rpc = serde_json::json!({"rpcError": {"message": "permission denied"}});
+        assert_eq!(failure_text(&rpc), "permission denied");
+        assert_eq!(
+            failure_text(&serde_json::json!("plain failure")),
+            "plain failure"
+        );
+        assert_eq!(
+            failure_text(&serde_json::json!({"message": "error text"})),
+            "error text"
+        );
     }
 
     #[test]

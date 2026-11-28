@@ -1,0 +1,1817 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:43.983Z",
+  "fileCount": 9,
+  "files": [
+    {
+      "path": "packages/util/native-command/src/desktop-entry.ts",
+      "bytes": 3311,
+      "lines": 77,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "stat",
+                "local": "stat"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DesktopIcon",
+        "desktopEntryFields",
+        "desktopDataDirectories",
+        "desktopApplicationIcon"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopIcon",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DesktopIcon {\n  readonly bytes: Buffer\n  readonly contentType: 'image/png' | 'image/svg+xml'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "bytes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Buffer",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "contentType",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'image/png' | 'image/svg+xml'",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopEntryFields",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopEntryFields(text: string): Readonly<Record<string, string>> {\n  let main = false\n  const fields = new Map<string, string>()\n  for (const line of text.split(/\\r?\\n/)) {\n    const trimmed = line.trim()\n    if (trimmed.startsWith('[')) { main = trimmed === '[Desktop Entry]'; continue }\n    if (!main || trimmed.startsWith('#')) continue\n    const separator = trimmed.indexOf('=')\n    if (separator > 0) fields.set(trimmed.slice(0, separator).trim(), trimmed.slice(separator + 1).trim())\n  }\n  return Object.fromEntries(fields)\n}",
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Readonly<Record<string, string>>",
+          "body": "{\n  let main = false\n  const fields = new Map<string, string>()\n  for (const line of text.split(/\\r?\\n/)) {\n    const trimmed = line.trim()\n    if (trimmed.startsWith('[')) { main = trimmed === '[Desktop Entry]'; continue }\n    if (!main || trimmed.startsWith('#')) continue\n    const separator = trimmed.indexOf('=')\n    if (separator > 0) fields.set(trimmed.slice(0, separator).trim(), trimmed.slice(separator + 1).trim())\n  }\n  return Object.fromEntries(fields)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopDataDirectories",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopDataDirectories(home: string, env: Readonly<Record<string, string | undefined>>): readonly string[] {\n  return [env.XDG_DATA_HOME ?? join(home, '.local', 'share'),\n    ...(env.XDG_DATA_DIRS ?? '/usr/local/share:/usr/share').split(':').filter(Boolean)]\n}",
+          "params": [
+            {
+              "name": "home",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "env",
+              "type": "Readonly<Record<string, string | undefined>>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly string[]",
+          "body": "{\n  return [env.XDG_DATA_HOME ?? join(home, '.local', 'share'),\n    ...(env.XDG_DATA_DIRS ?? '/usr/local/share:/usr/share').split(':').filter(Boolean)]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readIcon",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function readIcon(path: string): Promise<DesktopIcon | null> {\n  const contentType = path.endsWith('.png') ? 'image/png' : path.endsWith('.svg') ? 'image/svg+xml' : null\n  if (contentType === null) return null\n  try {\n    if (!(await stat(path)).isFile()) return null\n    return { bytes: await readFile(path), contentType }\n  } catch (_error) {\n    // Missing or unreadable artwork does not remove an otherwise usable application.\n    return null\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<DesktopIcon | null>",
+          "body": "{\n  const contentType = path.endsWith('.png') ? 'image/png' : path.endsWith('.svg') ? 'image/svg+xml' : null\n  if (contentType === null) return null\n  try {\n    if (!(await stat(path)).isFile()) return null\n    return { bytes: await readFile(path), contentType }\n  } catch (_error) {\n    // Missing or unreadable artwork does not remove an otherwise usable application.\n    return null\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopApplicationIcon",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function desktopApplicationIcon(name: string, directories: readonly string[]): Promise<DesktopIcon | null> {\n  if (isAbsolute(name)) return readIcon(name)\n  for (const directory of directories) {\n    for (const size of ['512x512', '256x256', '128x128', '64x64', '48x48', '32x32']) {\n      for (const extension of ['png', 'svg']) {\n        const icon = await readIcon(join(directory, 'icons', 'hicolor', size, 'apps', `${name}.${extension}`))\n        if (icon !== null) return icon\n      }\n    }\n    const scalable = await readIcon(join(directory, 'icons', 'hicolor', 'scalable', 'apps', `${name}.svg`))\n    if (scalable !== null) return scalable\n    for (const extension of ['png', 'svg']) {\n      const icon = await readIcon(join(directory, 'pixmaps', `${name}.${extension}`))\n      if (icon !== null) return icon\n    }\n  }\n  return null\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "directories",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<DesktopIcon | null>",
+          "body": "{\n  if (isAbsolute(name)) return readIcon(name)\n  for (const directory of directories) {\n    for (const size of ['512x512', '256x256', '128x128', '64x64', '48x48', '32x32']) {\n      for (const extension of ['png', 'svg']) {\n        const icon = await readIcon(join(directory, 'icons', 'hicolor', size, 'apps', `${name}.${extension}`))\n        if (icon !== null) return icon\n      }\n    }\n    const scalable = await readIcon(join(directory, 'icons', 'hicolor', 'scalable', 'apps', `${name}.svg`))\n    if (scalable !== null) return scalable\n    for (const extension of ['png', 'svg']) {\n      const icon = await readIcon(join(directory, 'pixmaps', `${name}.${extension}`))\n      if (icon !== null) return icon\n    }\n  }\n  return null\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/file-applications-linux.ts",
+      "bytes": 3376,
+      "lines": 67,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readdir",
+                "local": "readdir"
+              },
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "homedir",
+                "local": "homedir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "relative",
+                "local": "relative"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-entry.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "desktopApplicationIcon",
+                "local": "desktopApplicationIcon"
+              },
+              {
+                "imported": "desktopDataDirectories",
+                "local": "desktopDataDirectories"
+              },
+              {
+                "imported": "desktopEntryFields",
+                "local": "desktopEntryFields"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./runner.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NativeCommandRunner",
+                "local": "NativeCommandRunner"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NativeFileApplication",
+                "local": "NativeFileApplication"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "linuxFileApplications"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopFile",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function desktopFile(root: string, id: string, directory = root): Promise<string | null> {\n  let entries\n  try { entries = await readdir(directory, { withFileTypes: true }) } catch (_error) {\n    // An absent XDG root contributes no applications.\n    return null\n  }\n  for (const entry of entries) {\n    const path = join(directory, entry.name)\n    if (!entry.isDirectory() && relative(root, path).split(sep).join('-') === id) return path\n  }\n  for (const entry of entries) {\n    if (entry.isDirectory()) {\n      const found = await desktopFile(root, id, join(directory, entry.name))\n      if (found !== null) return found\n    }\n  }\n  return null\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "directory",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "root"
+            }
+          ],
+          "returnType": "Promise<string | null>",
+          "body": "{\n  let entries\n  try { entries = await readdir(directory, { withFileTypes: true }) } catch (_error) {\n    // An absent XDG root contributes no applications.\n    return null\n  }\n  for (const entry of entries) {\n    const path = join(directory, entry.name)\n    if (!entry.isDirectory() && relative(root, path).split(sep).join('-') === id) return path\n  }\n  for (const entry of entries) {\n    if (entry.isDirectory()) {\n      const found = await desktopFile(root, id, join(directory, entry.name))\n      if (found !== null) return found\n    }\n  }\n  return null\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "linuxFileApplications",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function linuxFileApplications(\n  path: string, signal: AbortSignal, run: NativeCommandRunner, env: NodeJS.ProcessEnv,\n): Promise<readonly NativeFileApplication[]> {\n  const info = await run('gio', ['info', '-a', 'standard::content-type', path], signal, 'hidden')\n  const mime = /standard::content-type:\\s*(\\S+)/.exec(info.stdout)?.[1]\n  if (mime === undefined) throw new Error('GIO did not identify the file content type')\n  const result = await run('env', ['LC_ALL=C', 'gio', 'mime', mime], signal, 'hidden')\n  const preferred = /^Default application.*:\\s*(.+\\.desktop)\\s*$/m.exec(result.stdout)?.[1]\n  const ids = [...new Set([...(preferred === undefined ? [] : [preferred]), ...result.stdout.split(/\\r?\\n/)\n    .filter(line => /^\\s+.*\\.desktop\\s*$/.test(line)).map(line => line.trim())])]\n  const directories = desktopDataDirectories(env.HOME ?? homedir(), env)\n  const locale = (env.LC_ALL ?? env.LC_MESSAGES ?? env.LANG ?? '').replace(/\\..*$/, '')\n  const applications: NativeFileApplication[] = []\n  for (const id of ids) {\n    signal.throwIfAborted()\n    let entryPath: string | null = null\n    for (const directory of directories) {\n      entryPath = await desktopFile(join(directory, 'applications'), id)\n      if (entryPath !== null) break\n    }\n    if (entryPath === null) continue\n    const fields = desktopEntryFields(await readFile(entryPath, 'utf8'))\n    const name = fields[`Name[${locale}]`] ?? fields[`Name[${locale.replace(/_.*/, '')}]`] ?? fields.Name\n    if (name === undefined || fields.Hidden === 'true') continue\n    const icon = fields.Icon === undefined ? null : await desktopApplicationIcon(fields.Icon, directories)\n    applications.push({ id: entryPath, name, default: id === preferred,\n      icon: icon === null ? null : `data:${icon.contentType};base64,${icon.bytes.toString('base64')}` })\n  }\n  return applications\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": "NativeCommandRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "env",
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<readonly NativeFileApplication[]>",
+          "body": "{\n  const info = await run('gio', ['info', '-a', 'standard::content-type', path], signal, 'hidden')\n  const mime = /standard::content-type:\\s*(\\S+)/.exec(info.stdout)?.[1]\n  if (mime === undefined) throw new Error('GIO did not identify the file content type')\n  const result = await run('env', ['LC_ALL=C', 'gio', 'mime', mime], signal, 'hidden')\n  const preferred = /^Default application.*:\\s*(.+\\.desktop)\\s*$/m.exec(result.stdout)?.[1]\n  const ids = [...new Set([...(preferred === undefined ? [] : [preferred]), ...result.stdout.split(/\\r?\\n/)\n    .filter(line => /^\\s+.*\\.desktop\\s*$/.test(line)).map(line => line.trim())])]\n  const directories = desktopDataDirectories(env.HOME ?? homedir(), env)\n  const locale = (env.LC_ALL ?? env.LC_MESSAGES ?? env.LANG ?? '').replace(/\\..*$/, '')\n  const applications: NativeFileApplication[] = []\n  for (const id of ids) {\n    signal.throwIfAborted()\n    let entryPath: string | null = null\n    for (const directory of directories) {\n      entryPath = await desktopFile(join(directory, 'applications'), id)\n      if (entryPath !== null) break\n    }\n    if (entryPath === null) continue\n    const fields = desktopEntryFields(await readFile(entryPath, 'utf8'))\n    const name = fields[`Name[${locale}]`] ?? fields[`Name[${locale.replace(/_.*/, '')}]`] ?? fields.Name\n    if (name === undefined || fields.Hidden === 'true') continue\n    const icon = fields.Icon === undefined ? null : await desktopApplicationIcon(fields.Icon, directories)\n    applications.push({ id: entryPath, name, default: id === preferred,\n      icon: icon === null ? null : `data:${icon.contentType};base64,${icon.bytes.toString('base64')}` })\n  }\n  return applications\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/file-applications-windows.ts",
+      "bytes": 13510,
+      "lines": 277,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              },
+              {
+                "imported": "writeFile",
+                "local": "writeFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tmpdir",
+                "local": "tmpdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./runner.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "NativeCommandRunner",
+                "local": "NativeCommandRunner"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "windowsFileApplications"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WINDOWS_ASSOCIATIONS = String.raw`\nusing System;\nusing System.Collections.Generic;\nusing System.Drawing;\nusing System.Drawing.Imaging;\nusing System.IO;\nusing System.Runtime.InteropServices;\nusing System.Runtime.InteropServices.ComTypes;\nusing System.Text;\n\npublic static class DshFileAssociations {\n  [ComImport, Guid(\"973810ae-9599-4b88-9e4d-6ee98c9552da\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]\n  public interface IEnumHandlers {\n    [PreserveSig] int Next(uint count, out IHandler handler, out uint fetched);\n  }\n  [ComImport, Guid(\"f04061ac-1659-4a3f-a954-775aa57fc083\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]\n  public interface IHandler {\n    void GetName([MarshalAs(UnmanagedType.LPWStr)] out string name);\n    void GetUIName([MarshalAs(UnmanagedType.LPWStr)] out string name);\n    void GetIconLocation([MarshalAs(UnmanagedType.LPWStr)] out string path, out int index);\n    [PreserveSig] int IsRecommended();\n    void MakeDefault([MarshalAs(UnmanagedType.LPWStr)] string description);\n    void Invoke(IDataObject data);\n    void CreateInvoker(IDataObject data, [MarshalAs(UnmanagedType.Interface)] out object invoker);\n  }\n  [ComImport, Guid(\"43826d1e-e718-42ee-bc55-a1e261c37bfe\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]\n  public interface IShellItem {\n    void BindToHandler(IntPtr context, ref Guid handler, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IDataObject data);\n  }\n  [DllImport(\"shell32.dll\", CharSet = CharSet.Unicode, PreserveSig = false)]\n  static extern void SHAssocEnumHandlers(string extension, uint filter, out IEnumHandlers handlers);\n  [DllImport(\"shell32.dll\", CharSet = CharSet.Unicode, PreserveSig = false)]\n  static extern void SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid, out IShellItem item);\n  [DllImport(\"shlwapi.dll\", CharSet = CharSet.Unicode)]\n  static extern int AssocQueryString(uint flags, uint kind, string association, string extra, StringBuilder output, ref uint size);\n  [DllImport(\"shell32.dll\", CharSet = CharSet.Unicode)]\n  static extern int SHDefExtractIcon(string path, int index, uint flags, out IntPtr large, out IntPtr small, uint size);\n  [DllImport(\"user32.dll\")]\n  static extern bool DestroyIcon(IntPtr icon);\n  [DllImport(\"shlwapi.dll\", CharSet = CharSet.Unicode)]\n  static extern int SHLoadIndirectString(string source, StringBuilder output, uint size, IntPtr reserved);\n\n  [DllImport(\"shlwapi.dll\", PreserveSig = false)]\n  static extern void SHCreateThreadRef(IntPtr count, out IntPtr reference);\n  [DllImport(\"shlwapi.dll\", PreserveSig = false)]\n  static extern void SHSetThreadRef(IntPtr reference);\n  [DllImport(\"shell32.dll\")]\n  static extern void SHSetInstanceExplorer(IntPtr reference);\n  [StructLayout(LayoutKind.Sequential)]\n  struct Message {\n    public IntPtr window;\n    public uint message;\n    public UIntPtr wParam;\n    public IntPtr lParam;\n    public uint time;\n    public int x, y;\n    public uint reserved;\n  }\n  [DllImport(\"user32.dll\", SetLastError = true)]\n  static extern UIntPtr SetTimer(IntPtr window, UIntPtr id, uint milliseconds, IntPtr callback);\n  [DllImport(\"user32.dll\")]\n  static extern bool KillTimer(IntPtr window, UIntPtr id);\n  [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)]\n  static extern int GetMessage(out Message message, IntPtr window, uint min, uint max);\n  [DllImport(\"user32.dll\")]\n  static extern bool TranslateMessage(ref Message message);\n  [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)]\n  static extern IntPtr DispatchMessage(ref Message message);\n\n  // Shell handlers may return before their asynchronous launch work releases the host.\n  // The shared Shell reference, rather than an arbitrary delay, owns that lifetime.\n  static void WithShellLifetime(Action action) {\n    IntPtr count = Marshal.AllocHGlobal(sizeof(int));\n    IntPtr reference = IntPtr.Zero;\n    try {\n      Marshal.WriteInt32(count, 0);\n      SHCreateThreadRef(count, out reference);\n      SHSetThreadRef(reference);\n      SHSetInstanceExplorer(reference);\n      int owned = Marshal.ReadInt32(count);\n      try { action(); }\n      finally {\n        if (Marshal.ReadInt32(count) > owned) {\n          // USER_TIMER_MINIMUM wakes the STA to inspect the reference count while dispatching COM work.\n          UIntPtr timer = SetTimer(IntPtr.Zero, UIntPtr.Zero, 10, IntPtr.Zero);\n          if (timer == UIntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());\n          try {\n            while (Marshal.ReadInt32(count) > owned) {\n              Message message;\n              if (GetMessage(out message, IntPtr.Zero, 0, 0) <= 0) throw new InvalidOperationException(\"Shell handoff message loop ended\");\n              TranslateMessage(ref message);\n              DispatchMessage(ref message);\n            }\n          } finally { KillTimer(IntPtr.Zero, timer); }\n        }\n      }\n    } finally {\n      SHSetInstanceExplorer(IntPtr.Zero);\n      SHSetThreadRef(IntPtr.Zero);\n      int remaining = reference == IntPtr.Zero ? 0 : Marshal.Release(reference);\n      // An interrupted drain leaves its counter owned by the terminating helper process.\n      if (remaining == 0) Marshal.FreeHGlobal(count);\n    }\n  }\n\n  public sealed class Application {\n    public string id;\n    public string name;\n    public string icon;\n    public bool @default;\n  }\n  static string Associated(string extension, uint kind) {\n    uint size = 0;\n    AssocQueryString(0, kind, extension, null, null, ref size);\n    if (size == 0) return null;\n    var text = new StringBuilder((int)size);\n    return AssocQueryString(0, kind, extension, null, text, ref size) == 0 ? text.ToString() : null;\n  }\n  // Resolve a packaged application's indirect icon reference, for example\n  // @{Microsoft.WindowsNotepad_...?ms-resource://.../NotepadAppList.png}, to\n  // the resource file the Shell would draw; an unresolved reference is null.\n  static string ResolveIndirectIcon(string source) {\n    var output = new StringBuilder(1024);\n    return SHLoadIndirectString(source, output, (uint)output.Capacity, IntPtr.Zero) == 0 ? output.ToString() : null;\n  }\n  // Read one icon source into a 32px PNG: an image file directly, otherwise the\n  // resource the Shell extracts at the given index. A missing resource is null.\n  static string PngFromIconSource(string source, int index) {\n    IntPtr large = IntPtr.Zero, small = IntPtr.Zero;\n    try {\n      if (Path.GetExtension(source).Equals(\".png\", StringComparison.OrdinalIgnoreCase)) {\n        using (var original = Image.FromFile(source))\n        using (var resized = new Bitmap(original, new Size(32, 32)))\n        using (var stream = new MemoryStream()) {\n          resized.Save(stream, ImageFormat.Png);\n          return \"data:image/png;base64,\" + Convert.ToBase64String(stream.ToArray());\n        }\n      }\n      if (SHDefExtractIcon(source, index, 0, out large, out small, 32) != 0 || large == IntPtr.Zero) return null;\n      using (var image = Icon.FromHandle(large))\n      using (var bitmap = image.ToBitmap())\n      using (var stream = new MemoryStream()) {\n        bitmap.Save(stream, ImageFormat.Png);\n        return \"data:image/png;base64,\" + Convert.ToBase64String(stream.ToArray());\n      }\n    } catch (Exception) {\n      // Missing icon resources do not make the application unusable.\n      return null;\n    } finally {\n      if (large != IntPtr.Zero) DestroyIcon(large);\n      if (small != IntPtr.Zero) DestroyIcon(small);\n    }\n  }\n  // Best-effort fallback: some handlers return their executable path from GetName, but a\n  // packaged handler's name may be an AUMID or family name, which extracts no icon.\n  static string IconData(IHandler handler, string id) {\n    string source = null; int index = 0;\n    try { handler.GetIconLocation(out source, out index); } catch (Exception) {\n      // A handler without a drawable icon location falls back to its name.\n    }\n    if (!String.IsNullOrEmpty(source)) {\n      source = Environment.ExpandEnvironmentVariables(source);\n      if (source.StartsWith(\"@{\", StringComparison.Ordinal) && source.EndsWith(\"}\", StringComparison.Ordinal)) {\n        var resolved = ResolveIndirectIcon(source);\n        if (!String.IsNullOrEmpty(resolved)) source = resolved;\n      }\n      var icon = PngFromIconSource(source, index);\n      if (icon != null) return icon;\n    }\n    return String.IsNullOrEmpty(id) || String.Equals(id, source, StringComparison.OrdinalIgnoreCase)\n      ? null\n      : PngFromIconSource(id, 0);\n  }\n  static void Visit(string path, Action<IHandler> visit) {\n    var extension = Path.GetExtension(path);\n    if (extension.Length == 0) return;\n    IEnumHandlers handlers;\n    SHAssocEnumHandlers(extension, 0, out handlers);\n    try {\n      while (true) {\n        IHandler handler; uint fetched;\n        int result = handlers.Next(1, out handler, out fetched);\n        Marshal.ThrowExceptionForHR(result);\n        if (result != 0 || fetched == 0) break;\n        try { visit(handler); } finally { Marshal.FinalReleaseComObject(handler); }\n      }\n    } finally { Marshal.FinalReleaseComObject(handlers); }\n  }\n  public static Application[] List(string path) {\n    var extension = Path.GetExtension(path);\n    var executable = extension.Length == 0 ? null : Associated(extension, 2);\n    var appId = extension.Length == 0 ? null : Associated(extension, 21);\n    var apps = new List<Application>();\n    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);\n    Visit(path, delegate(IHandler handler) {\n      string id, name;\n      handler.GetName(out id); handler.GetUIName(out name);\n      if (!seen.Add(id)) return;\n      apps.Add(new Application { id = id, name = name, icon = IconData(handler, id),\n        @default = String.Equals(id, executable, StringComparison.OrdinalIgnoreCase) || String.Equals(id, appId, StringComparison.OrdinalIgnoreCase) });\n    });\n    return apps.ToArray();\n  }\n  public static void Open(string path, string application) {\n    WithShellLifetime(delegate { OpenRegistered(path, application); });\n  }\n  static void OpenRegistered(string path, string application) {\n    bool opened = false;\n    Visit(path, delegate(IHandler handler) {\n      string id; handler.GetName(out id);\n      if (opened || !String.Equals(id, application, StringComparison.OrdinalIgnoreCase)) return;\n      var iid = typeof(IShellItem).GUID;\n      IShellItem item;\n      SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out item);\n      IDataObject data = null;\n      try {\n        var bhid = new Guid(\"b8c0bd9f-ed24-455c-83e6-d5390c4fe8c4\");\n        var dataIid = typeof(IDataObject).GUID;\n        item.BindToHandler(IntPtr.Zero, ref bhid, ref dataIid, out data);\n        handler.Invoke(data);\n        opened = true;\n      } finally {\n        if (data != null) Marshal.FinalReleaseComObject(data);\n        Marshal.FinalReleaseComObject(item);\n      }\n    });\n    if (!opened) throw new InvalidOperationException(\"Application is not registered for this file\");\n  }\n}`",
+          "variables": [
+            {
+              "name": "WINDOWS_ASSOCIATIONS",
+              "type": null,
+              "initializer": "String.raw`\nusing System;\nusing System.Collections.Generic;\nusing System.Drawing;\nusing System.Drawing.Imaging;\nusing System.IO;\nusing System.Runtime.InteropServices;\nusing System.Runtime.InteropServices.ComTypes;\nusing System.Text;\n\npublic static class DshFileAssociations {\n  [ComImport, Guid(\"973810ae-9599-4b88-9e4d-6ee98c9552da\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]\n  public interface IEnumHandlers {\n    [PreserveSig] int Next(uint count, out IHandler handler, out uint fetched);\n  }\n  [ComImport, Guid(\"f04061ac-1659-4a3f-a954-775aa57fc083\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]\n  public interface IHandler {\n    void GetName([MarshalAs(UnmanagedType.LPWStr)] out string name);\n    void GetUIName([MarshalAs(UnmanagedType.LPWStr)] out string name);\n    void GetIconLocation([MarshalAs(UnmanagedType.LPWStr)] out string path, out int index);\n    [PreserveSig] int IsRecommended();\n    void MakeDefault([MarshalAs(UnmanagedType.LPWStr)] string description);\n    void Invoke(IDataObject data);\n    void CreateInvoker(IDataObject data, [MarshalAs(UnmanagedType.Interface)] out object invoker);\n  }\n  [ComImport, Guid(\"43826d1e-e718-42ee-bc55-a1e261c37bfe\"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]\n  public interface IShellItem {\n    void BindToHandler(IntPtr context, ref Guid handler, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IDataObject data);\n  }\n  [DllImport(\"shell32.dll\", CharSet = CharSet.Unicode, PreserveSig = false)]\n  static extern void SHAssocEnumHandlers(string extension, uint filter, out IEnumHandlers handlers);\n  [DllImport(\"shell32.dll\", CharSet = CharSet.Unicode, PreserveSig = false)]\n  static extern void SHCreateItemFromParsingName(string path, IntPtr context, ref Guid iid, out IShellItem item);\n  [DllImport(\"shlwapi.dll\", CharSet = CharSet.Unicode)]\n  static extern int AssocQueryString(uint flags, uint kind, string association, string extra, StringBuilder output, ref uint size);\n  [DllImport(\"shell32.dll\", CharSet = CharSet.Unicode)]\n  static extern int SHDefExtractIcon(string path, int index, uint flags, out IntPtr large, out IntPtr small, uint size);\n  [DllImport(\"user32.dll\")]\n  static extern bool DestroyIcon(IntPtr icon);\n  [DllImport(\"shlwapi.dll\", CharSet = CharSet.Unicode)]\n  static extern int SHLoadIndirectString(string source, StringBuilder output, uint size, IntPtr reserved);\n\n  [DllImport(\"shlwapi.dll\", PreserveSig = false)]\n  static extern void SHCreateThreadRef(IntPtr count, out IntPtr reference);\n  [DllImport(\"shlwapi.dll\", PreserveSig = false)]\n  static extern void SHSetThreadRef(IntPtr reference);\n  [DllImport(\"shell32.dll\")]\n  static extern void SHSetInstanceExplorer(IntPtr reference);\n  [StructLayout(LayoutKind.Sequential)]\n  struct Message {\n    public IntPtr window;\n    public uint message;\n    public UIntPtr wParam;\n    public IntPtr lParam;\n    public uint time;\n    public int x, y;\n    public uint reserved;\n  }\n  [DllImport(\"user32.dll\", SetLastError = true)]\n  static extern UIntPtr SetTimer(IntPtr window, UIntPtr id, uint milliseconds, IntPtr callback);\n  [DllImport(\"user32.dll\")]\n  static extern bool KillTimer(IntPtr window, UIntPtr id);\n  [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)]\n  static extern int GetMessage(out Message message, IntPtr window, uint min, uint max);\n  [DllImport(\"user32.dll\")]\n  static extern bool TranslateMessage(ref Message message);\n  [DllImport(\"user32.dll\", CharSet = CharSet.Unicode)]\n  static extern IntPtr DispatchMessage(ref Message message);\n\n  // Shell handlers may return before their asynchronous launch work releases the host.\n  // The shared Shell reference, rather than an arbitrary delay, owns that lifetime.\n  static void WithShellLifetime(Action action) {\n    IntPtr count = Marshal.AllocHGlobal(sizeof(int));\n    IntPtr reference = IntPtr.Zero;\n    try {\n      Marshal.WriteInt32(count, 0);\n      SHCreateThreadRef(count, out reference);\n      SHSetThreadRef(reference);\n      SHSetInstanceExplorer(reference);\n      int owned = Marshal.ReadInt32(count);\n      try { action(); }\n      finally {\n        if (Marshal.ReadInt32(count) > owned) {\n          // USER_TIMER_MINIMUM wakes the STA to inspect the reference count while dispatching COM work.\n          UIntPtr timer = SetTimer(IntPtr.Zero, UIntPtr.Zero, 10, IntPtr.Zero);\n          if (timer == UIntPtr.Zero) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());\n          try {\n            while (Marshal.ReadInt32(count) > owned) {\n              Message message;\n              if (GetMessage(out message, IntPtr.Zero, 0, 0) <= 0) throw new InvalidOperationException(\"Shell handoff message loop ended\");\n              TranslateMessage(ref message);\n              DispatchMessage(ref message);\n            }\n          } finally { KillTimer(IntPtr.Zero, timer); }\n        }\n      }\n    } finally {\n      SHSetInstanceExplorer(IntPtr.Zero);\n      SHSetThreadRef(IntPtr.Zero);\n      int remaining = reference == IntPtr.Zero ? 0 : Marshal.Release(reference);\n      // An interrupted drain leaves its counter owned by the terminating helper process.\n      if (remaining == 0) Marshal.FreeHGlobal(count);\n    }\n  }\n\n  public sealed class Application {\n    public string id;\n    public string name;\n    public string icon;\n    public bool @default;\n  }\n  static string Associated(string extension, uint kind) {\n    uint size = 0;\n    AssocQueryString(0, kind, extension, null, null, ref size);\n    if (size == 0) return null;\n    var text = new StringBuilder((int)size);\n    return AssocQueryString(0, kind, extension, null, text, ref size) == 0 ? text.ToString() : null;\n  }\n  // Resolve a packaged application's indirect icon reference, for example\n  // @{Microsoft.WindowsNotepad_...?ms-resource://.../NotepadAppList.png}, to\n  // the resource file the Shell would draw; an unresolved reference is null.\n  static string ResolveIndirectIcon(string source) {\n    var output = new StringBuilder(1024);\n    return SHLoadIndirectString(source, output, (uint)output.Capacity, IntPtr.Zero) == 0 ? output.ToString() : null;\n  }\n  // Read one icon source into a 32px PNG: an image file directly, otherwise the\n  // resource the Shell extracts at the given index. A missing resource is null.\n  static string PngFromIconSource(string source, int index) {\n    IntPtr large = IntPtr.Zero, small = IntPtr.Zero;\n    try {\n      if (Path.GetExtension(source).Equals(\".png\", StringComparison.OrdinalIgnoreCase)) {\n        using (var original = Image.FromFile(source))\n        using (var resized = new Bitmap(original, new Size(32, 32)))\n        using (var stream = new MemoryStream()) {\n          resized.Save(stream, ImageFormat.Png);\n          return \"data:image/png;base64,\" + Convert.ToBase64String(stream.ToArray());\n        }\n      }\n      if (SHDefExtractIcon(source, index, 0, out large, out small, 32) != 0 || large == IntPtr.Zero) return null;\n      using (var image = Icon.FromHandle(large))\n      using (var bitmap = image.ToBitmap())\n      using (var stream = new MemoryStream()) {\n        bitmap.Save(stream, ImageFormat.Png);\n        return \"data:image/png;base64,\" + Convert.ToBase64String(stream.ToArray());\n      }\n    } catch (Exception) {\n      // Missing icon resources do not make the application unusable.\n      return null;\n    } finally {\n      if (large != IntPtr.Zero) DestroyIcon(large);\n      if (small != IntPtr.Zero) DestroyIcon(small);\n    }\n  }\n  // Best-effort fallback: some handlers return their executable path from GetName, but a\n  // packaged handler's name may be an AUMID or family name, which extracts no icon.\n  static string IconData(IHandler handler, string id) {\n    string source = null; int index = 0;\n    try { handler.GetIconLocation(out source, out index); } catch (Exception) {\n      // A handler without a drawable icon location falls back to its name.\n    }\n    if (!String.IsNullOrEmpty(source)) {\n      source = Environment.ExpandEnvironmentVariables(source);\n      if (source.StartsWith(\"@{\", StringComparison.Ordinal) && source.EndsWith(\"}\", StringComparison.Ordinal)) {\n        var resolved = ResolveIndirectIcon(source);\n        if (!String.IsNullOrEmpty(resolved)) source = resolved;\n      }\n      var icon = PngFromIconSource(source, index);\n      if (icon != null) return icon;\n    }\n    return String.IsNullOrEmpty(id) || String.Equals(id, source, StringComparison.OrdinalIgnoreCase)\n      ? null\n      : PngFromIconSource(id, 0);\n  }\n  static void Visit(string path, Action<IHandler> visit) {\n    var extension = Path.GetExtension(path);\n    if (extension.Length == 0) return;\n    IEnumHandlers handlers;\n    SHAssocEnumHandlers(extension, 0, out handlers);\n    try {\n      while (true) {\n        IHandler handler; uint fetched;\n        int result = handlers.Next(1, out handler, out fetched);\n        Marshal.ThrowExceptionForHR(result);\n        if (result != 0 || fetched == 0) break;\n        try { visit(handler); } finally { Marshal.FinalReleaseComObject(handler); }\n      }\n    } finally { Marshal.FinalReleaseComObject(handlers); }\n  }\n  public static Application[] List(string path) {\n    var extension = Path.GetExtension(path);\n    var executable = extension.Length == 0 ? null : Associated(extension, 2);\n    var appId = extension.Length == 0 ? null : Associated(extension, 21);\n    var apps = new List<Application>();\n    var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);\n    Visit(path, delegate(IHandler handler) {\n      string id, name;\n      handler.GetName(out id); handler.GetUIName(out name);\n      if (!seen.Add(id)) return;\n      apps.Add(new Application { id = id, name = name, icon = IconData(handler, id),\n        @default = String.Equals(id, executable, StringComparison.OrdinalIgnoreCase) || String.Equals(id, appId, StringComparison.OrdinalIgnoreCase) });\n    });\n    return apps.ToArray();\n  }\n  public static void Open(string path, string application) {\n    WithShellLifetime(delegate { OpenRegistered(path, application); });\n  }\n  static void OpenRegistered(string path, string application) {\n    bool opened = false;\n    Visit(path, delegate(IHandler handler) {\n      string id; handler.GetName(out id);\n      if (opened || !String.Equals(id, application, StringComparison.OrdinalIgnoreCase)) return;\n      var iid = typeof(IShellItem).GUID;\n      IShellItem item;\n      SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out item);\n      IDataObject data = null;\n      try {\n        var bhid = new Guid(\"b8c0bd9f-ed24-455c-83e6-d5390c4fe8c4\");\n        var dataIid = typeof(IDataObject).GUID;\n        item.BindToHandler(IntPtr.Zero, ref bhid, ref dataIid, out data);\n        handler.Invoke(data);\n        opened = true;\n      } finally {\n        if (data != null) Marshal.FinalReleaseComObject(data);\n        Marshal.FinalReleaseComObject(item);\n      }\n    });\n    if (!opened) throw new InvalidOperationException(\"Application is not registered for this file\");\n  }\n}`"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "windowsFileApplications",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function windowsFileApplications(\n  path: string, application: string | null, signal: AbortSignal, run: NativeCommandRunner,\n): Promise<string> {\n  const encodedPath = Buffer.from(path).toString('base64')\n  const encodedApplication = Buffer.from(application ?? '').toString('base64')\n  const script = `$ErrorActionPreference = 'Stop'\n[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)\nAdd-Type -ReferencedAssemblies System,System.Core,System.Drawing -TypeDefinition @'\n${WINDOWS_ASSOCIATIONS}\n'@\n$path = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodedPath}'))\n$application = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodedApplication}'))\n${application === null ? 'ConvertTo-Json -InputObject @([DshFileAssociations]::List($path)) -Depth 4 -Compress' : '[DshFileAssociations]::Open($path, $application)'}\n`\n  // The script travels as a file, not as command-line data: -EncodedCommand grew with the\n  // embedded C# and overflowed the 32767-character CreateProcess limit for long paths.\n  // PowerShell 5.1 decodes a -File script as ANSI unless it carries a BOM; the BOM keeps\n  // the embedded UTF-8 source intact.\n  const directory = await mkdtemp(join(tmpdir(), 'dsh-native-command-'))\n  const scriptPath = join(directory, 'associations.ps1')\n  try {\n    await writeFile(scriptPath, `\\uFEFF${script}`, 'utf8')\n    const result = await run('powershell.exe', [\n      '-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', scriptPath,\n    ], signal, 'hidden')\n    return result.stdout\n  } finally {\n    await rm(directory, { recursive: true, force: true })\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "application",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": "NativeCommandRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const encodedPath = Buffer.from(path).toString('base64')\n  const encodedApplication = Buffer.from(application ?? '').toString('base64')\n  const script = `$ErrorActionPreference = 'Stop'\n[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)\nAdd-Type -ReferencedAssemblies System,System.Core,System.Drawing -TypeDefinition @'\n${WINDOWS_ASSOCIATIONS}\n'@\n$path = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodedPath}'))\n$application = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${encodedApplication}'))\n${application === null ? 'ConvertTo-Json -InputObject @([DshFileAssociations]::List($path)) -Depth 4 -Compress' : '[DshFileAssociations]::Open($path, $application)'}\n`\n  // The script travels as a file, not as command-line data: -EncodedCommand grew with the\n  // embedded C# and overflowed the 32767-character CreateProcess limit for long paths.\n  // PowerShell 5.1 decodes a -File script as ANSI unless it carries a BOM; the BOM keeps\n  // the embedded UTF-8 source intact.\n  const directory = await mkdtemp(join(tmpdir(), 'dsh-native-command-'))\n  const scriptPath = join(directory, 'associations.ps1')\n  try {\n    await writeFile(scriptPath, `\\uFEFF${script}`, 'utf8')\n    const result = await run('powershell.exe', [\n      '-NoProfile', '-NonInteractive', '-STA', '-ExecutionPolicy', 'Bypass', '-File', scriptPath,\n    ], signal, 'hidden')\n    return result.stdout\n  } finally {\n    await rm(directory, { recursive: true, force: true })\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/file-applications.ts",
+      "bytes": 9981,
+      "lines": 201,
+      "imports": [
+        {
+          "module": "./runner.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "runNativeCommand",
+                "local": "runNativeCommand"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./file-applications-linux.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "linuxFileApplications",
+                "local": "linuxFileApplications"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./file-applications-windows.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "windowsFileApplications",
+                "local": "windowsFileApplications"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./path-opener.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "nativeFileManager",
+                "local": "nativeFileManager"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./path-opener.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PathOpenerInternals",
+                "local": "PathOpenerInternals"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseNativeFileApplications",
+                "local": "parseNativeFileApplications"
+              },
+              {
+                "imported": "NativeFileApplication",
+                "local": "NativeFileApplication"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "nativeFileApplications",
+        "openNativeFileApplication"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const MAC_APPLICATIONS = `\nObjC.import('AppKit');\nfunction run(argv) {\n  var workspace = $.NSWorkspace.sharedWorkspace;\n  var file = $.NSURL.fileURLWithPath(argv[0]);\n  var preferred = workspace.URLForApplicationToOpenURL(file);\n  var preferredPath = preferred.isNil() ? null : ObjC.unwrap(preferred.path);\n  var urls = workspace.URLsForApplicationsToOpenURL(file);\n  var apps = [];\n  for (var i = 0; i < urls.count; i++) {\n    var url = urls.objectAtIndex(i);\n    var path = ObjC.unwrap(url.path);\n    var image = null;\n    if (argv[1] === 'icons') {\n      var icon = workspace.iconForFile(path);\n      var thumbnail = $.NSImage.alloc.initWithSize($.NSMakeSize(32, 32));\n      thumbnail.lockFocus;\n      icon.drawInRectFromRectOperationFraction($.NSMakeRect(0, 0, 32, 32), $.NSZeroRect, $.NSCompositingOperationSourceOver, 1);\n      thumbnail.unlockFocus;\n      var bitmap = $.NSBitmapImageRep.imageRepWithData(thumbnail.TIFFRepresentation);\n      var png = bitmap.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));\n      image = png.isNil() ? null : 'data:image/png;base64,' + ObjC.unwrap(png.base64EncodedStringWithOptions(0));\n    }\n    var bundle = $.NSBundle.bundleWithURL(url);\n    var bundleId = bundle.isNil() || bundle.bundleIdentifier.isNil() ? null : ObjC.unwrap(bundle.bundleIdentifier);\n    var version = bundle.isNil() ? null : bundle.objectForInfoDictionaryKey('CFBundleShortVersionString');\n    apps.push({\n      id: path,\n      name: ObjC.unwrap($.NSFileManager.defaultManager.displayNameAtPath(path)),\n      default: path === preferredPath,\n      icon: image,\n      bundle: bundleId,\n      version: version === null || version.isNil() ? null : String(ObjC.unwrap(version))\n    });\n  }\n  return JSON.stringify(apps);\n}`",
+          "variables": [
+            {
+              "name": "MAC_APPLICATIONS",
+              "type": null,
+              "initializer": "`\nObjC.import('AppKit');\nfunction run(argv) {\n  var workspace = $.NSWorkspace.sharedWorkspace;\n  var file = $.NSURL.fileURLWithPath(argv[0]);\n  var preferred = workspace.URLForApplicationToOpenURL(file);\n  var preferredPath = preferred.isNil() ? null : ObjC.unwrap(preferred.path);\n  var urls = workspace.URLsForApplicationsToOpenURL(file);\n  var apps = [];\n  for (var i = 0; i < urls.count; i++) {\n    var url = urls.objectAtIndex(i);\n    var path = ObjC.unwrap(url.path);\n    var image = null;\n    if (argv[1] === 'icons') {\n      var icon = workspace.iconForFile(path);\n      var thumbnail = $.NSImage.alloc.initWithSize($.NSMakeSize(32, 32));\n      thumbnail.lockFocus;\n      icon.drawInRectFromRectOperationFraction($.NSMakeRect(0, 0, 32, 32), $.NSZeroRect, $.NSCompositingOperationSourceOver, 1);\n      thumbnail.unlockFocus;\n      var bitmap = $.NSBitmapImageRep.imageRepWithData(thumbnail.TIFFRepresentation);\n      var png = bitmap.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $({}));\n      image = png.isNil() ? null : 'data:image/png;base64,' + ObjC.unwrap(png.base64EncodedStringWithOptions(0));\n    }\n    var bundle = $.NSBundle.bundleWithURL(url);\n    var bundleId = bundle.isNil() || bundle.bundleIdentifier.isNil() ? null : ObjC.unwrap(bundle.bundleIdentifier);\n    var version = bundle.isNil() ? null : bundle.objectForInfoDictionaryKey('CFBundleShortVersionString');\n    apps.push({\n      id: path,\n      name: ObjC.unwrap($.NSFileManager.defaultManager.displayNameAtPath(path)),\n      default: path === preferredPath,\n      icon: image,\n      bundle: bundleId,\n      version: version === null || version.isNil() ? null : String(ObjC.unwrap(version))\n    });\n  }\n  return JSON.stringify(apps);\n}`"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nativeFileApplications",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function nativeFileApplications(\n  path: string, signal: AbortSignal, internals: PathOpenerInternals = {},\n): Promise<readonly NativeFileApplication[]> {\n  return queryFileApplications(path, signal, internals, true)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<readonly NativeFileApplication[]>",
+          "body": "{\n  return queryFileApplications(path, signal, internals, true)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "queryFileApplications",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function queryFileApplications(\n  path: string, signal: AbortSignal, internals: PathOpenerInternals, display: boolean,\n): Promise<readonly NativeFileApplication[]> {\n  signal.throwIfAborted()\n  const target = await desktopTarget(path, signal, internals)\n  const run = internals.run ?? runNativeCommand\n  if (target.platform === 'linux') return linuxFileApplications(path, signal, run, internals.env ?? process.env)\n  if (target.platform === 'darwin') {\n    const { stdout } = await run('osascript', ['-l', 'JavaScript', '-e', MAC_APPLICATIONS, target.path, display ? 'icons' : 'handlers'], signal, 'hidden')\n    const applications = parseMacApplications(JSON.parse(stdout))\n    return display ? dedupeMacApplications(applications) : applications\n  }\n  if (target.platform !== 'win32') return []\n  const stdout = await windowsFileApplications(target.path, null, signal, run)\n  return parseNativeFileApplications(JSON.parse(stdout))\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "display",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<readonly NativeFileApplication[]>",
+          "body": "{\n  signal.throwIfAborted()\n  const target = await desktopTarget(path, signal, internals)\n  const run = internals.run ?? runNativeCommand\n  if (target.platform === 'linux') return linuxFileApplications(path, signal, run, internals.env ?? process.env)\n  if (target.platform === 'darwin') {\n    const { stdout } = await run('osascript', ['-l', 'JavaScript', '-e', MAC_APPLICATIONS, target.path, display ? 'icons' : 'handlers'], signal, 'hidden')\n    const applications = parseMacApplications(JSON.parse(stdout))\n    return display ? dedupeMacApplications(applications) : applications\n  }\n  if (target.platform !== 'win32') return []\n  const stdout = await windowsFileApplications(target.path, null, signal, run)\n  return parseNativeFileApplications(JSON.parse(stdout))\n}",
+          "async": true
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MacApplication",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface MacApplication extends NativeFileApplication {\n  readonly bundle: string | null\n  readonly version: string | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends NativeFileApplication"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "bundle",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | null",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | null",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseMacApplications",
+          "exported": false,
+          "modifiers": [],
+          "text": "function parseMacApplications(value: unknown): readonly MacApplication[] {\n  if (!Array.isArray(value)) throw new Error('Invalid native application list')\n  const entries: readonly unknown[] = value\n  return entries.map((entry) => {\n    if (typeof entry !== 'object' || entry === null) throw new Error('Invalid native application entry')\n    const bundle = macField('bundle' in entry ? entry.bundle : null)\n    const version = macField('version' in entry ? entry.version : null)\n    const [base] = parseNativeFileApplications([entry])\n    // oxlint-disable-next-line typescript/no-non-null-assertion -- a one-entry input parses to one entry\n    return { ...base!, bundle, version }\n  })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly MacApplication[]",
+          "body": "{\n  if (!Array.isArray(value)) throw new Error('Invalid native application list')\n  const entries: readonly unknown[] = value\n  return entries.map((entry) => {\n    if (typeof entry !== 'object' || entry === null) throw new Error('Invalid native application entry')\n    const bundle = macField('bundle' in entry ? entry.bundle : null)\n    const version = macField('version' in entry ? entry.version : null)\n    const [base] = parseNativeFileApplications([entry])\n    // oxlint-disable-next-line typescript/no-non-null-assertion -- a one-entry input parses to one entry\n    return { ...base!, bundle, version }\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "macField",
+          "exported": false,
+          "modifiers": [],
+          "text": "function macField(field: unknown): string | null {\n  if (field === null) return null\n  if (typeof field !== 'string') throw new Error('Invalid native application entry')\n  return field.length === 0 ? null : field\n}",
+          "params": [
+            {
+              "name": "field",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  if (field === null) return null\n  if (typeof field !== 'string') throw new Error('Invalid native application entry')\n  return field.length === 0 ? null : field\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "dedupeMacApplications",
+          "exported": false,
+          "modifiers": [],
+          "text": "function dedupeMacApplications(applications: readonly MacApplication[]): readonly NativeFileApplication[] {\n  const order: MacApplication[] = []\n  const groups = new Map<string, number>()\n  for (const app of applications) {\n    if (app.bundle === null) {\n      order.push(app)\n      continue\n    }\n    const key = `${app.bundle}\\u0000${app.name}`\n    const index = groups.get(key)\n    if (index === undefined) {\n      groups.set(key, order.length)\n      order.push(app)\n      continue\n    }\n    // oxlint-disable-next-line typescript/no-non-null-assertion -- group indices point at pushed entries\n    const held = order[index]!\n    if (held.default) continue\n    if (app.default || compareVersions(app.version, held.version) > 0) order[index] = app\n  }\n  return order.map(({ id, name, default: preferred, icon }) => ({ id, name, default: preferred, icon }))\n}",
+          "params": [
+            {
+              "name": "applications",
+              "type": "readonly MacApplication[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly NativeFileApplication[]",
+          "body": "{\n  const order: MacApplication[] = []\n  const groups = new Map<string, number>()\n  for (const app of applications) {\n    if (app.bundle === null) {\n      order.push(app)\n      continue\n    }\n    const key = `${app.bundle}\\u0000${app.name}`\n    const index = groups.get(key)\n    if (index === undefined) {\n      groups.set(key, order.length)\n      order.push(app)\n      continue\n    }\n    // oxlint-disable-next-line typescript/no-non-null-assertion -- group indices point at pushed entries\n    const held = order[index]!\n    if (held.default) continue\n    if (app.default || compareVersions(app.version, held.version) > 0) order[index] = app\n  }\n  return order.map(({ id, name, default: preferred, icon }) => ({ id, name, default: preferred, icon }))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compareVersions",
+          "exported": false,
+          "modifiers": [],
+          "text": "function compareVersions(left: string | null, right: string | null): number {\n  if (left === null || right === null) return left === right ? 0 : left === null ? -1 : 1\n  const a = left.split('.')\n  const b = right.split('.')\n  for (let i = 0; i < Math.max(a.length, b.length); i++) {\n    const difference = (Number(a[i]) || 0) - (Number(b[i]) || 0)\n    if (difference !== 0) return difference\n  }\n  return 0\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  if (left === null || right === null) return left === right ? 0 : left === null ? -1 : 1\n  const a = left.split('.')\n  const b = right.split('.')\n  for (let i = 0; i < Math.max(a.length, b.length); i++) {\n    const difference = (Number(a[i]) || 0) - (Number(b[i]) || 0)\n    if (difference !== 0) return difference\n  }\n  return 0\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openNativeFileApplication",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function openNativeFileApplication(\n  path: string, application: string, signal: AbortSignal, internals: PathOpenerInternals = {},\n): Promise<void> {\n  const target = await desktopTarget(path, signal, internals)\n  const run = internals.run ?? runNativeCommand\n  if (target.platform === 'win32') {\n    await windowsFileApplications(target.path, application, signal, run)\n    return\n  }\n  const apps = await queryFileApplications(path, signal, internals, false)\n  if (!apps.some(app => app.id === application)) throw new Error('Application is not registered for this file')\n  if (target.platform === 'linux') await run('gio', ['launch', application, path], signal, 'hidden')\n  else await run('open', ['-a', application, path], signal, 'hidden')\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "application",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const target = await desktopTarget(path, signal, internals)\n  const run = internals.run ?? runNativeCommand\n  if (target.platform === 'win32') {\n    await windowsFileApplications(target.path, application, signal, run)\n    return\n  }\n  const apps = await queryFileApplications(path, signal, internals, false)\n  if (!apps.some(app => app.id === application)) throw new Error('Application is not registered for this file')\n  if (target.platform === 'linux') await run('gio', ['launch', application, path], signal, 'hidden')\n  else await run('open', ['-a', application, path], signal, 'hidden')\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopTarget",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function desktopTarget(\n  path: string, signal: AbortSignal, internals: PathOpenerInternals,\n): Promise<{ platform: NodeJS.Platform; path: string }> {\n  signal.throwIfAborted()\n  const platform = internals.platform ?? process.platform\n  if (platform === 'linux' && nativeFileManager(internals) === 'explorer') {\n    const translated = await (internals.run ?? runNativeCommand)('wslpath', ['-w', path], signal, 'hidden')\n    signal.throwIfAborted()\n    const windowsPath = translated.stdout.replace(/[\\r\\n]+$/, '')\n    if (windowsPath === '') throw new Error('wslpath returned no Windows path')\n    return { platform: 'win32', path: windowsPath }\n  }\n  return { platform, path }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<{ platform: NodeJS.Platform; path: string }>",
+          "body": "{\n  signal.throwIfAborted()\n  const platform = internals.platform ?? process.platform\n  if (platform === 'linux' && nativeFileManager(internals) === 'explorer') {\n    const translated = await (internals.run ?? runNativeCommand)('wslpath', ['-w', path], signal, 'hidden')\n    signal.throwIfAborted()\n    const windowsPath = translated.stdout.replace(/[\\r\\n]+$/, '')\n    if (windowsPath === '') throw new Error('wslpath returned no Windows path')\n    return { platform: 'win32', path: windowsPath }\n  }\n  return { platform, path }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/host-environment.ts",
+      "bytes": 898,
+      "lines": 22,
+      "imports": [
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "release",
+                "local": "release"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "HostEnvironmentFacts",
+        "isWsl"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "HostEnvironmentFacts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface HostEnvironmentFacts {\n  platform?: string\n  env?: NodeJS.ProcessEnv\n  osRelease?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "platform",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "NodeJS.ProcessEnv",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "osRelease",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isWsl",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isWsl(facts: HostEnvironmentFacts = {}): boolean {\n  if ((facts.platform ?? process.platform) !== 'linux') return false\n  const env = facts.env ?? process.env\n  return Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP)\n    || (facts.osRelease ?? release()).toLowerCase().includes('microsoft')\n}",
+          "params": [
+            {
+              "name": "facts",
+              "type": "HostEnvironmentFacts",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if ((facts.platform ?? process.platform) !== 'linux') return false\n  const env = facts.env ?? process.env\n  return Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP)\n    || (facts.osRelease ?? release()).toLowerCase().includes('microsoft')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/index.ts",
+      "bytes": 849,
+      "lines": 28,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { runNativeCommand } from './runner.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { isWsl } from './host-environment.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { HostEnvironmentFacts } from './host-environment.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { NativeCommandRunner } from './runner.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {\n  canOpenNativePath,\n  nativeFileManager,\n  revealNativePath,\n  openNativePath,\n  openNativeAssociatedPath,\n  openNativeTextFile,\n} from './path-opener.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  NativeFileManager,\n  PathOpenerInternals,\n  PathOpenerRunner,\n} from './path-opener.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { nativeFileApplications, openNativeFileApplication } from './file-applications.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { NativeFileApplication } from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { desktopEntryFields, desktopDataDirectories, desktopApplicationIcon } from './desktop-entry.ts'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/path-opener.ts",
+      "bytes": 13395,
+      "lines": 309,
+      "imports": [
+        {
+          "module": "./host-environment.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isWsl",
+                "local": "isWsl"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "extname",
+                "local": "extname"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "pathToFileURL",
+                "local": "pathToFileURL"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./runner.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "runNativeCommand",
+                "local": "runNativeCommand"
+              },
+              {
+                "imported": "NativeCommandRunner",
+                "local": "NativeCommandRunner"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PathOpenerRunner",
+        "PathOpenerInternals",
+        "canOpenNativePath",
+        "openNativePath",
+        "openNativeAssociatedPath",
+        "openNativeTextFile",
+        "NativeFileManager",
+        "nativeFileManager",
+        "revealNativePath"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PathOpenerRunner",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PathOpenerRunner = NativeCommandRunner",
+          "aliasType": "NativeCommandRunner"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PathOpenerInternals",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PathOpenerInternals {\n  platform?: NodeJS.Platform\n  /** Kernel release override used to distinguish WSL from desktop Linux. */\n  osRelease?: string\n  /** Environment used for WSL markers and the desktop Linux browser convention. */\n  env?: NodeJS.ProcessEnv\n  run?: PathOpenerRunner\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "platform",
+              "modifiers": [],
+              "type": "NodeJS.Platform",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "osRelease",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "env",
+              "modifiers": [],
+              "type": "NodeJS.ProcessEnv",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "run",
+              "modifiers": [],
+              "type": "PathOpenerRunner",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BROWSER_DOCUMENTS = new Set(['.html', '.htm', '.xhtml', '.svg'])",
+          "variables": [
+            {
+              "name": "BROWSER_DOCUMENTS",
+              "type": null,
+              "initializer": "new Set(['.html', '.htm', '.xhtml', '.svg'])"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "macBundleForHttps",
+          "exported": false,
+          "modifiers": [],
+          "text": "function macBundleForHttps(plist: string): string | undefined {\n  const stripped = plist.replace(/LSHandlerPreferredVersions\\s*=\\s*\\{[^}]*\\};/g, '')\n  const block = /\\{[^{}]*LSHandlerURLScheme\\s*=\\s*\"?https\"?;[^{}]*\\}/.exec(stripped)?.[0]\n  if (block === undefined) return undefined\n  return /LSHandlerRoleAll\\s*=\\s*\"?([\\w.-]+)\"?;/.exec(block)?.[1]\n}",
+          "params": [
+            {
+              "name": "plist",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const stripped = plist.replace(/LSHandlerPreferredVersions\\s*=\\s*\\{[^}]*\\};/g, '')\n  const block = /\\{[^{}]*LSHandlerURLScheme\\s*=\\s*\"?https\"?;[^{}]*\\}/.exec(stripped)?.[0]\n  if (block === undefined) return undefined\n  return /LSHandlerRoleAll\\s*=\\s*\"?([\\w.-]+)\"?;/.exec(block)?.[1]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openInBrowser",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function openInBrowser(\n  path: string, signal: AbortSignal, platform: NodeJS.Platform,\n  run: PathOpenerRunner, env: NodeJS.ProcessEnv,\n): Promise<boolean> {\n  if (platform === 'darwin') {\n    let bundle: string | undefined\n    try {\n      const { stdout } = await run(\n        'defaults', ['read', 'com.apple.LaunchServices/com.apple.launchservices.secure'], signal, 'hidden')\n      bundle = macBundleForHttps(stdout)\n    } catch {\n      // No LaunchServices record (a fresh account never changed a default):\n      // the content-type handler is then the system's own choice anyway.\n      return false\n    }\n    if (bundle === undefined) return false\n    await run('open', ['-b', bundle, path], signal, 'hidden')\n    return true\n  }\n  if (platform === 'linux') {\n    // $BROWSER is the portable convention; desktop-entry resolution through\n    // xdg-settings needs a launcher this package has no business shipping.\n    const browser = env.BROWSER\n    if (browser === undefined || browser === '') return false\n    await run(browser, [path], signal, 'hidden')\n    return true\n  }\n  // Windows names no browser without reading the UserChoice registry, and its\n  // .html association is the browser in the ordinary case.\n  return false\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "platform",
+              "type": "NodeJS.Platform",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": "PathOpenerRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "env",
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<boolean>",
+          "body": "{\n  if (platform === 'darwin') {\n    let bundle: string | undefined\n    try {\n      const { stdout } = await run(\n        'defaults', ['read', 'com.apple.LaunchServices/com.apple.launchservices.secure'], signal, 'hidden')\n      bundle = macBundleForHttps(stdout)\n    } catch {\n      // No LaunchServices record (a fresh account never changed a default):\n      // the content-type handler is then the system's own choice anyway.\n      return false\n    }\n    if (bundle === undefined) return false\n    await run('open', ['-b', bundle, path], signal, 'hidden')\n    return true\n  }\n  if (platform === 'linux') {\n    // $BROWSER is the portable convention; desktop-entry resolution through\n    // xdg-settings needs a launcher this package has no business shipping.\n    const browser = env.BROWSER\n    if (browser === undefined || browser === '') return false\n    await run(browser, [path], signal, 'hidden')\n    return true\n  }\n  // Windows names no browser without reading the UserChoice registry, and its\n  // .html association is the browser in the ordinary case.\n  return false\n}",
+          "async": true
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PathOpenIntent",
+          "exported": false,
+          "modifiers": [],
+          "text": "type PathOpenIntent = 'default' | 'association' | 'text-editor'",
+          "aliasType": "'default' | 'association' | 'text-editor'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "present",
+          "exported": false,
+          "modifiers": [],
+          "text": "function present(value: string | undefined): boolean {\n  return value !== undefined && value !== ''\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return value !== undefined && value !== ''\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "explorerTarget",
+          "exported": false,
+          "modifiers": [],
+          "text": "function explorerTarget(windowsPath: string): string {\n  const href = pathToFileURL(windowsPath, { windows: true }).href\n  // A run of escapes whose every byte starts above ASCII is one non-ASCII character.\n  return href\n    .replace(/(?:%[89A-F][0-9A-F])+/gi, escaped => decodeURIComponent(escaped))\n    .replaceAll(',', '%2C')\n    .replaceAll('=', '%3D')\n}",
+          "params": [
+            {
+              "name": "windowsPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const href = pathToFileURL(windowsPath, { windows: true }).href\n  // A run of escapes whose every byte starts above ASCII is one non-ASCII character.\n  return href\n    .replace(/(?:%[89A-F][0-9A-F])+/gi, escaped => decodeURIComponent(escaped))\n    .replaceAll(',', '%2C')\n    .replaceAll('=', '%3D')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "runExplorer",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function runExplorer(args: readonly string[], signal: AbortSignal, run: PathOpenerRunner): Promise<void> {\n  try {\n    // SW_HIDE also hides Explorer's folder window, not just console windows.\n    await run('explorer.exe', args, signal, 'visible')\n  } catch (error: unknown) {\n    signal.throwIfAborted()\n    // Explorer can exit 1 after delegating to the existing desktop process.\n    if (!(error instanceof Error) || !('code' in error) || error.code !== 1) throw error\n  }\n}",
+          "params": [
+            {
+              "name": "args",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": "PathOpenerRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  try {\n    // SW_HIDE also hides Explorer's folder window, not just console windows.\n    await run('explorer.exe', args, signal, 'visible')\n  } catch (error: unknown) {\n    signal.throwIfAborted()\n    // Explorer can exit 1 after delegating to the existing desktop process.\n    if (!(error instanceof Error) || !('code' in error) || error.code !== 1) throw error\n  }\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openWindowsPath",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function openWindowsPath(path: string, signal: AbortSignal, run: PathOpenerRunner): Promise<void> {\n  await runExplorer([explorerTarget(path)], signal, run)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": "PathOpenerRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  await runExplorer([explorerTarget(path)], signal, run)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openWslPath",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function openWslPath(path: string, signal: AbortSignal, run: PathOpenerRunner): Promise<void> {\n  const translated = await run('wslpath', ['-w', path], signal, 'hidden')\n  signal.throwIfAborted()\n  const windowsPath = translated.stdout.replace(/[\\r\\n]+$/, '')\n  if (windowsPath === '') throw new Error('wslpath returned no Windows path')\n  await openWindowsPath(windowsPath, signal, run)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": "PathOpenerRunner",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const translated = await run('wslpath', ['-w', path], signal, 'hidden')\n  signal.throwIfAborted()\n  const windowsPath = translated.stdout.replace(/[\\r\\n]+$/, '')\n  if (windowsPath === '') throw new Error('wslpath returned no Windows path')\n  await openWindowsPath(windowsPath, signal, run)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openNativePathWithIntent",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function openNativePathWithIntent(\n  path: string,\n  signal: AbortSignal,\n  intent: PathOpenIntent,\n  internals: PathOpenerInternals = {},\n): Promise<void> {\n  const platform = internals.platform ?? process.platform\n  const run = internals.run ?? runNativeCommand\n  const env = internals.env ?? process.env\n  const wsl = platform === 'linux' && isWsl(internals)\n\n  if (!wsl && intent === 'default' && BROWSER_DOCUMENTS.has(extname(path).toLowerCase())\n    && await openInBrowser(path, signal, platform, run, env)) return\n\n  if (platform === 'darwin') {\n    await run('open', intent === 'text-editor' ? ['-t', path] : [path], signal, 'hidden')\n    return\n  }\n\n  if (platform === 'win32') {\n    await openWindowsPath(path, signal, run)\n    return\n  }\n\n  if (platform === 'linux') {\n    if (wsl) {\n      await openWslPath(path, signal, run)\n      return\n    }\n    await run('xdg-open', [path], signal, 'hidden')\n    return\n  }\n\n  throw new Error(`native path opener is unsupported on ${platform}`)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "intent",
+              "type": "PathOpenIntent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const platform = internals.platform ?? process.platform\n  const run = internals.run ?? runNativeCommand\n  const env = internals.env ?? process.env\n  const wsl = platform === 'linux' && isWsl(internals)\n\n  if (!wsl && intent === 'default' && BROWSER_DOCUMENTS.has(extname(path).toLowerCase())\n    && await openInBrowser(path, signal, platform, run, env)) return\n\n  if (platform === 'darwin') {\n    await run('open', intent === 'text-editor' ? ['-t', path] : [path], signal, 'hidden')\n    return\n  }\n\n  if (platform === 'win32') {\n    await openWindowsPath(path, signal, run)\n    return\n  }\n\n  if (platform === 'linux') {\n    if (wsl) {\n      await openWslPath(path, signal, run)\n      return\n    }\n    await run('xdg-open', [path], signal, 'hidden')\n    return\n  }\n\n  throw new Error(`native path opener is unsupported on ${platform}`)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canOpenNativePath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function canOpenNativePath(internals: PathOpenerInternals = {}): boolean {\n  const platform = internals.platform ?? process.platform\n  if (platform === 'darwin' || platform === 'win32') return true\n  if (platform !== 'linux') return false\n  const env = internals.env ?? process.env\n  return isWsl(internals) || present(env.DISPLAY) || present(env.WAYLAND_DISPLAY)\n}",
+          "params": [
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const platform = internals.platform ?? process.platform\n  if (platform === 'darwin' || platform === 'win32') return true\n  if (platform !== 'linux') return false\n  const env = internals.env ?? process.env\n  return isWsl(internals) || present(env.DISPLAY) || present(env.WAYLAND_DISPLAY)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openNativePath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function openNativePath(\n  path: string,\n  signal: AbortSignal,\n  internals: PathOpenerInternals = {},\n): Promise<void> {\n  return openNativePathWithIntent(path, signal, 'default', internals)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  return openNativePathWithIntent(path, signal, 'default', internals)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openNativeAssociatedPath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function openNativeAssociatedPath(\n  path: string, signal: AbortSignal, internals: PathOpenerInternals = {},\n): Promise<void> {\n  return openNativePathWithIntent(path, signal, 'association', internals)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  return openNativePathWithIntent(path, signal, 'association', internals)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "openNativeTextFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function openNativeTextFile(\n  path: string,\n  signal: AbortSignal,\n  internals: PathOpenerInternals = {},\n): Promise<void> {\n  return openNativePathWithIntent(path, signal, 'text-editor', internals)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  return openNativePathWithIntent(path, signal, 'text-editor', internals)\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "NativeFileManager",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type NativeFileManager = 'finder' | 'explorer' | 'directory'",
+          "aliasType": "'finder' | 'explorer' | 'directory'"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nativeFileManager",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function nativeFileManager(internals: PathOpenerInternals = {}): NativeFileManager | null {\n  const platform = internals.platform ?? process.platform\n  if (platform === 'darwin') return 'finder'\n  if (platform === 'win32' || (platform === 'linux' && isWsl(internals))) return 'explorer'\n  return platform === 'linux' ? 'directory' : null\n}",
+          "params": [
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "NativeFileManager | null",
+          "body": "{\n  const platform = internals.platform ?? process.platform\n  if (platform === 'darwin') return 'finder'\n  if (platform === 'win32' || (platform === 'linux' && isWsl(internals))) return 'explorer'\n  return platform === 'linux' ? 'directory' : null\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "revealNativePath",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function revealNativePath(\n  path: string, signal: AbortSignal, internals: PathOpenerInternals = {},\n): Promise<void> {\n  signal.throwIfAborted()\n  const platform = internals.platform ?? process.platform\n  const run = internals.run ?? runNativeCommand\n  const manager = nativeFileManager({ ...internals, platform })\n  if (manager === 'finder') {\n    await run('open', ['-R', path], signal, 'hidden')\n    return\n  }\n  if (manager === 'explorer') {\n    let windowsPath = path\n    if (platform === 'linux') {\n      const translated = await run('wslpath', ['-w', path], signal, 'hidden')\n      signal.throwIfAborted()\n      windowsPath = translated.stdout.replace(/[\\r\\n]+$/, '')\n      if (windowsPath === '') throw new Error('wslpath returned no Windows path')\n    }\n    await runExplorer(['/select,', explorerTarget(windowsPath)], signal, run)\n    return\n  }\n  if (manager === 'directory') {\n    await run('xdg-open', [dirname(path)], signal, 'hidden')\n    return\n  }\n  throw new Error(`native file manager is unsupported on ${platform}`)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "signal",
+              "type": "AbortSignal",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "internals",
+              "type": "PathOpenerInternals",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  signal.throwIfAborted()\n  const platform = internals.platform ?? process.platform\n  const run = internals.run ?? runNativeCommand\n  const manager = nativeFileManager({ ...internals, platform })\n  if (manager === 'finder') {\n    await run('open', ['-R', path], signal, 'hidden')\n    return\n  }\n  if (manager === 'explorer') {\n    let windowsPath = path\n    if (platform === 'linux') {\n      const translated = await run('wslpath', ['-w', path], signal, 'hidden')\n      signal.throwIfAborted()\n      windowsPath = translated.stdout.replace(/[\\r\\n]+$/, '')\n      if (windowsPath === '') throw new Error('wslpath returned no Windows path')\n    }\n    await runExplorer(['/select,', explorerTarget(windowsPath)], signal, run)\n    return\n  }\n  if (manager === 'directory') {\n    await run('xdg-open', [dirname(path)], signal, 'hidden')\n    return\n  }\n  throw new Error(`native file manager is unsupported on ${platform}`)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/runner.ts",
+      "bytes": 1479,
+      "lines": 45,
+      "imports": [
+        {
+          "module": "node:child_process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "execFile",
+                "local": "execFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "NativeCommandRunner",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "NativeCommandRunner",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type NativeCommandRunner = (\n  command: string,\n  args: readonly string[],\n  signal: AbortSignal,\n  window: 'hidden' | 'visible',\n) => Promise<{ stdout: string; stderr: string }>",
+          "aliasType": "(\n  command: string,\n  args: readonly string[],\n  signal: AbortSignal,\n  window: 'hidden' | 'visible',\n) => Promise<{ stdout: string; stderr: string }>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const runNativeCommand: NativeCommandRunner = (command, args, signal, window) =>\n  new Promise((resolve, reject) => {\n    execFile(\n      command,\n      [...args],\n      { encoding: 'utf8', signal, windowsHide: window === 'hidden' },\n      (error, stdout, stderr) => {\n        if (error !== null) {\n          const failure = Object.assign(new Error(error.message, { cause: error }), {\n            code: error.code,\n            stdout,\n            stderr,\n          })\n          reject(failure)\n          return\n        }\n        resolve({ stdout, stderr })\n      },\n    )\n  })",
+          "variables": [
+            {
+              "name": "runNativeCommand",
+              "type": "NativeCommandRunner",
+              "initializer": "(command, args, signal, window) =>\n  new Promise((resolve, reject) => {\n    execFile(\n      command,\n      [...args],\n      { encoding: 'utf8', signal, windowsHide: window === 'hidden' },\n      (error, stdout, stderr) => {\n        if (error !== null) {\n          const failure = Object.assign(new Error(error.message, { cause: error }), {\n            code: error.code,\n            stdout,\n            stderr,\n          })\n          reject(failure)\n          return\n        }\n        resolve({ stdout, stderr })\n      },\n    )\n  })"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/util/native-command/src/types.ts",
+      "bytes": 1657,
+      "lines": 35,
+      "imports": [],
+      "exports": [
+        "NativeFileApplication",
+        "parseNativeFileApplications"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "NativeFileApplication",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface NativeFileApplication {\n  /** OS application identifier; callers must revalidate it against the file's current handlers before opening. */\n  readonly id: string\n  readonly name: string\n  readonly default: boolean\n  /** PNG or SVG data URL, or null when the desktop supplies no icon. */\n  readonly icon: string | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "default",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "icon",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | null",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "parseNativeFileApplications",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function parseNativeFileApplications(value: unknown): readonly NativeFileApplication[] {\n  if (!Array.isArray(value)) throw new Error('Invalid native application list')\n  const applications: NativeFileApplication[] = []\n  const entries: readonly unknown[] = value\n  for (const entry of entries) {\n    if (typeof entry !== 'object' || entry === null\n      || !('id' in entry) || !('name' in entry) || !('default' in entry) || !('icon' in entry)\n      || typeof entry.id !== 'string' || entry.id.length === 0\n      || typeof entry.name !== 'string' || typeof entry.default !== 'boolean'\n      || !(entry.icon === null || (typeof entry.icon === 'string' && /^data:image\\/(?:png|svg\\+xml);base64,[A-Za-z0-9+/=]+$/.test(entry.icon)))) {\n      throw new Error('Invalid native application entry')\n    }\n    applications.push({ id: entry.id, name: entry.name, default: entry.default, icon: entry.icon })\n  }\n  return applications\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly NativeFileApplication[]",
+          "body": "{\n  if (!Array.isArray(value)) throw new Error('Invalid native application list')\n  const applications: NativeFileApplication[] = []\n  const entries: readonly unknown[] = value\n  for (const entry of entries) {\n    if (typeof entry !== 'object' || entry === null\n      || !('id' in entry) || !('name' in entry) || !('default' in entry) || !('icon' in entry)\n      || typeof entry.id !== 'string' || entry.id.length === 0\n      || typeof entry.name !== 'string' || typeof entry.default !== 'boolean'\n      || !(entry.icon === null || (typeof entry.icon === 'string' && /^data:image\\/(?:png|svg\\+xml);base64,[A-Za-z0-9+/=]+$/.test(entry.icon)))) {\n      throw new Error('Invalid native application entry')\n    }\n    applications.push({ id: entry.id, name: entry.name, default: entry.default, icon: entry.icon })\n  }\n  return applications\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-creation-recommendations/src/client/Card.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open && !disabled}",
+    "portal": "true",
+    "autoFocus": "true",
+    "compact": "true",
+    "listClassName": "{css.locationMenu}",
+    "selectedId": "{value}",
+    "onClose": "{() => { setOpen(false) }}",
+    "onSelect": "{(id) => { onChange(id as LocationChoice); setOpen(false) }}",
+    "items": "{(['sidebar-right', 'page', 'sidebar-left', 'custom'] as const).map(id => ({\n      id, label: <span className={css.locationOption}><span>{t(id)}</span><span>{t(`${id}Hint`)}</span></span>,\n    }))}",
+    "anchor": "{<Button variant=\"outline\" size=\"sm\" disabled={disabled} className={css.locationButton}\n      aria-label={`${t('location')}: ${t(value)}`} aria-haspopup=\"menu\" aria-expanded={open && !disabled}\n      onClick={() => { setOpen(current => !current) }}>\n      {t(value)}<IconChevronDownOutlineRegular size={14} />\n    </Button>}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-creation-recommendations/src/client/Card.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "header",
+      "props": {
+        "className": "{css.header}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.heading}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('heading')"
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{t('creationInfo')}",
+                "side": "\"top\"",
+                "portal": "true",
+                "disabled": "{infoOpen}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"ghost\"",
+                    "size": "\"sm\"",
+                    "className": "{css.infoButton}",
+                    "aria-label": "{t('creationInfo')}",
+                    "aria-expanded": "{infoOpen}",
+                    "aria-controls": "{infoId}",
+                    "onClick": "{() => {\n            setInfo(!infoOpen)\n            if (infoOpen) infoDismissed.set(true)\n          }}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconWarningTriangleOutlineRegular",
+                      "props": {
+                        "size": "{14}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "phase !== undefined && <span role=\"status\" className={css.phase} data-phase={phase}>{t(phase)}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "infoOpen && <div id={infoId} role=\"note\" className={css.info}>\n      <p>{t('creationMethod')}</p>\n      <p><strong>{t('creationCost')}</strong></p>\n      <p>{t('creationBackground')}</p>\n      {data?.bundleName !== undefined && <p>{t('sourceRetained')}</p>}\n    </div>"
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.body}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "summary"
+        },
+        {
+          "type": "expression",
+          "text": "details.data.initialContent !== undefined && <div className={css.content}>\n        <span className={css.contentLabel}>{t('initialContent')}</span>\n        <Folded text={details.data.initialContent} expandLabel={t('expandContent')} collapseLabel={t('collapseContent')} />\n      </div>"
+        },
+        {
+          "type": "expression",
+          "text": "data?.application !== undefined && data.application !== 'applied' && phase !== 'failed'\n        && <p role=\"status\" className={css.status}>{t(APPLICATION_KEYS[data.application])}</p>"
+        },
+        {
+          "type": "expression",
+          "text": "error !== undefined && <p role=\"alert\" className={css.status}>{t(error)}</p>"
+        },
+        {
+          "type": "expression",
+          "text": "offer ? <div className={css.controls}>\n        <div className={css.locationRow}>\n          <span className={css.locationLabel}>{t('location')}</span>\n          <LocationPicker value={location} disabled={busy} onChange={setSelected} t={t} />\n        </div>\n        {location === 'custom' && <div className={css.customLocation}>\n          <label htmlFor={customId} className={css.locationLabel}>{t('customLabel')}</label>\n          <textarea id={customId} value={customLocation} rows={2} maxLength={1000} disabled={busy}\n            placeholder={t('customPlaceholder')} onChange={(event) => { setCustom(event.target.value) }} />\n        </div>}\n        <footer className={css.footer}>\n          <div className={css.actions}>\n            <Button variant=\"ghost\" size=\"sm\" disabled={busy} onClick={() => { void run('dismiss') }}>{t('dismiss')}</Button>\n            <Button variant=\"primary\" size=\"sm\" disabled={busy || location === 'custom' && customLocation.trim() === ''} onClick={() => { void run('create') }}>\n              {t(pending === 'create' ? 'starting' : decision === undefined ? 'create' : 'retry')}\n            </Button>\n          </div>\n        </footer>\n      </div> : <div className={css.placement}>\n        <p className={css.description}>{t('location')} · {data?.customLocation ?? t(data?.slot ?? details.data.slot)}</p>\n        {phase === 'creating' && <Button variant=\"ghost\" size=\"sm\" disabled={busy} onClick={() => { void run('cancel') }}>{t(pending === 'cancel' ? 'cancelling' : 'cancel')}</Button>}\n        {installed && <Button variant=\"ghost\" size=\"sm\" disabled={busy} onClick={() => { void run('undo') }}>{t('undo')}</Button>}\n        {phase === 'removed' && <Button variant=\"primary\" size=\"sm\" disabled={busy} onClick={() => { void run('restore') }}>{t(pending === 'restore' ? 'restoring' : 'restore')}</Button>}\n      </div>"
+        }
+      ]
+    }
+  ]
+}

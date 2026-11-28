@@ -1,0 +1,26 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-048-ui-attachment-u146a",
+  "file_count": 12,
+  "files": [
+    "packages/client/ui-attachment/src/AttachmentRail.tsx",
+    "packages/client/ui-attachment/src/DropOverlay.tsx",
+    "packages/client/ui-attachment/src/FileCard.tsx",
+    "packages/client/ui-attachment/src/MessageImage.tsx",
+    "packages/client/ui-attachment/src/client/ComposerAttachments.tsx",
+    "packages/client/ui-attachment/src/client/MessageImages.tsx",
+    "packages/client/ui-attachment/src/client/drop-events.ts",
+    "packages/client/ui-attachment/src/client/index.ts",
+    "packages/client/ui-attachment/src/client/labels.ts",
+    "packages/client/ui-attachment/src/css-modules.d.ts",
+    "packages/client/ui-attachment/src/index.ts",
+    "packages/client/ui-attachment/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

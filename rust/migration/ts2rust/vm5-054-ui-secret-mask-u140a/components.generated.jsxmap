@@ -1,0 +1,86 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-secret-mask/src/client/SecretText.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "className": "{css.icon}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "stroke": "\"currentColor\"",
+    "strokeWidth": "{1.3}",
+    "strokeLinecap": "\"round\"",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "{path}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-secret-mask/src/client/SecretText.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "key": "{key}",
+    "className": "{css.mask}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "part"
+    }
+  ]
+}
+
+// source: packages/client/ui-secret-mask/src/client/SecretText.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "key": "{key}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "part"
+    }
+  ]
+}
+
+// source: packages/client/ui-secret-mask/src/client/SecretText.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.secret}",
+    "data-secret": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.value}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "revealed ? raw : <MaskedText masked={node.data.masked} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "interactive && (\n        <button\n          type=\"button\"\n          className={css.toggle}\n          aria-pressed={revealed}\n          aria-label={t(revealed ? 'secret.hide' : 'secret.reveal')}\n          onClick={() => { setRevealedRaw(revealed ? undefined : raw) }}\n        >\n          <EyeGlyph path={revealed ? EYE_OFF_PATH : EYE_PATH} />\n        </button>\n      )"
+    }
+  ]
+}

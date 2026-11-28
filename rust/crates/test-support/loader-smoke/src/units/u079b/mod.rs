@@ -1,147 +1,195 @@
-//! Shared subprocess harness for keyless Loader example smokes.
+//! Migration unit `u079b`: the shared subprocess harness and direct-agent fixture-turn
+//! driver of `packages/test-support/loader-smoke` (`index.ts` and `agent-turn.ts`).
 
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::process::Output;
+pub mod agent_turn;
+pub mod launch;
 
-pub const DEFAULT_PROCESS_TIMEOUT_MS: u64 = 30_000;
-pub const LOADER_SMOKE_TEST_TIMEOUT_MS: u64 = DEFAULT_PROCESS_TIMEOUT_MS + 15_000;
-pub const EXAMPLE_MODE_ENV: &str = "DSH_EXAMPLE_MODE";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExampleMode {
-    Src,
-    Lib,
-}
-
-pub fn resolve_example_mode(raw: Option<&str>) -> Result<ExampleMode, String> {
-    match raw {
-        None | Some("") | Some("src") => Ok(ExampleMode::Src),
-        Some("lib") => Ok(ExampleMode::Lib),
-        Some(other) => Err(format!(
-            "{EXAMPLE_MODE_ENV} must be 'src' or 'lib', got {other:?}."
-        )),
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExampleLaunchOptions {
-    pub src_bin: PathBuf,
-    pub lib_bin: Option<PathBuf>,
-    pub config_args: Vec<String>,
-    pub mode: Option<ExampleMode>,
-    pub tsconfig_path: Option<PathBuf>,
-    pub source_import: Option<String>,
-    pub env: HashMap<String, String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExampleLaunch {
-    pub command: String,
-    pub args: Vec<String>,
-    pub env: HashMap<String, String>,
-}
-
-fn to_lib_bin(src_bin: &Path) -> Result<PathBuf, String> {
-    let text = src_bin.to_string_lossy();
-    let marker = if text.contains("\\src\\") {
-        "\\src\\"
-    } else {
-        "/src/"
-    };
-    let Some(index) = text.rfind(marker) else {
-        return Err(format!(
-            "resolve_example_launch: expected a /src/ segment in bin path {text:?}."
-        ));
-    };
-    let tail = text[index + marker.len()..]
-        .strip_suffix(".ts")
-        .unwrap_or(&text[index + marker.len()..])
-        .to_string()
-        + ".js";
-    Ok(PathBuf::from(format!(
-        "{}lib{}{}",
-        &text[..index],
-        std::path::MAIN_SEPARATOR,
-        tail
-    )))
-}
-
-/// Resolve a source (`--import tsx/esm`) or built artifact launch exactly; the
-/// executable is always the current Node-compatible process executable supplied by integration.
-pub fn resolve_example_launch(
-    options: &ExampleLaunchOptions,
-    node_command: &str,
-) -> Result<ExampleLaunch, String> {
-    let mode = options.mode.map_or_else(
-        || resolve_example_mode(std::env::var(EXAMPLE_MODE_ENV).ok().as_deref()),
-        Ok,
-    )?;
-    let mut env = options.env.clone();
-    let mut args = Vec::new();
-    let bin = match mode {
-        ExampleMode::Src => {
-            args.extend([
-                "--import".into(),
-                options
-                    .source_import
-                    .clone()
-                    .unwrap_or_else(|| "tsx/esm".into()),
-            ]);
-            if let Some(tsconfig) = &options.tsconfig_path {
-                env.insert(
-                    "TSX_TSCONFIG_PATH".into(),
-                    tsconfig.to_string_lossy().into_owned(),
-                );
-            }
-            options.src_bin.clone()
-        }
-        ExampleMode::Lib => options
-            .lib_bin
-            .clone()
-            .unwrap_or(to_lib_bin(&options.src_bin)?),
-    };
-    args.push(bin.to_string_lossy().into_owned());
-    args.extend(options.config_args.iter().cloned());
-    Ok(ExampleLaunch {
-        command: node_command.to_string(),
-        args,
-        env,
-    })
-}
-
-/// Run one resolved launch and return complete output. Callers own timeouts and process teardown.
-pub fn run_example_launch(launch: &ExampleLaunch) -> std::io::Result<Output> {
-    let mut command = std::process::Command::new(&launch.command);
-    command.args(&launch.args).envs(&launch.env);
-    command.output()
-}
+pub use agent_turn::*;
+pub use launch::*;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_llm_llm::units::u085a::TokenUsage;
+    use dsh_prelude::serde_json::json;
+
     #[test]
-    fn mode_parsing_fails_loud() {
+    fn resolve_example_mode_defaults_to_src() {
         assert_eq!(resolve_example_mode(None).unwrap(), ExampleMode::Src);
+        assert_eq!(resolve_example_mode(Some("")).unwrap(), ExampleMode::Src);
+        assert_eq!(resolve_example_mode(Some("src")).unwrap(), ExampleMode::Src);
         assert_eq!(resolve_example_mode(Some("lib")).unwrap(), ExampleMode::Lib);
-        assert!(resolve_example_mode(Some("dev")).is_err());
     }
+
     #[test]
-    fn source_launch_includes_import_and_tsconfig() {
-        let launch = resolve_example_launch(
-            &ExampleLaunchOptions {
-                src_bin: "/x/pkg/src/bin.ts".into(),
-                lib_bin: None,
-                config_args: vec!["cfg".into()],
-                mode: Some(ExampleMode::Src),
-                tsconfig_path: Some("/x/tsconfig.json".into()),
-                source_import: None,
-                env: HashMap::new(),
-            },
-            "node",
-        )
+    fn resolve_example_mode_rejects_unknown_values() {
+        let err = resolve_example_mode(Some("Lib")).unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "DSH_EXAMPLE_MODE must be 'src' or 'lib', got \"Lib\"."
+        );
+    }
+
+    #[test]
+    fn to_lib_bin_rewrites_src_segment() {
+        assert_eq!(
+            to_lib_bin("/repo/packages/foo/src/bin.ts").unwrap(),
+            "/repo/packages/foo/lib/bin.js"
+        );
+        assert_eq!(
+            to_lib_bin("C:\\repo\\pkg\\src\\bin.ts").unwrap(),
+            "C:\\repo\\pkg\\lib\\bin.js"
+        );
+        // A `.ts` suffix is only rewritten at the very end.
+        assert_eq!(
+            to_lib_bin("/repo/pkg/src/bin.ts.bak").unwrap(),
+            "/repo/pkg/lib/bin.ts.bak"
+        );
+    }
+
+    #[test]
+    fn to_lib_bin_rejects_paths_without_src_segment() {
+        let err = to_lib_bin("/repo/packages/foo/lib/bin.js").unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "resolveExampleLaunch: expected a \"/src/\" segment or Windows equivalent in bin path \"/repo/packages/foo/lib/bin.js\"."
+        );
+    }
+
+    #[test]
+    fn lib_mode_launch_uses_plain_node() {
+        let launch = resolve_example_launch(&ExampleLaunchOptions {
+            src_bin: "/repo/pkg/src/bin.ts".to_owned(),
+            mode: Some(ExampleMode::Lib),
+            config_args: Some(vec!["config.yml".to_owned()]),
+            ..Default::default()
+        })
         .unwrap();
-        assert_eq!(launch.args[..2], ["--import", "tsx/esm"]);
-        assert_eq!(launch.env["TSX_TSCONFIG_PATH"], "/x/tsconfig.json");
+        assert_eq!(launch.args, vec!["/repo/pkg/lib/bin.js", "config.yml"]);
+        assert!(launch.env.contains_key("http_proxy"));
+        assert_eq!(launch.env.get("http_proxy"), Some(&None));
+        assert!(!launch.env.contains_key("TSX_TSCONFIG_PATH"));
+    }
+
+    #[test]
+    fn lib_mode_launch_prefers_explicit_lib_bin() {
+        let launch = resolve_example_launch(&ExampleLaunchOptions {
+            src_bin: "fixtures/bin.ts".to_owned(),
+            lib_bin: Some("fixtures/bin-node.ts".to_owned()),
+            mode: Some(ExampleMode::Lib),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(launch.args, vec!["fixtures/bin-node.ts"]);
+    }
+
+    #[test]
+    fn src_mode_requires_tsconfig() {
+        let err = resolve_example_launch(&ExampleLaunchOptions {
+            src_bin: "/repo/pkg/src/bin.ts".to_owned(),
+            mode: Some(ExampleMode::Src),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "resolveExampleLaunch: 'src' mode needs tsconfigPath for the workspace paths map."
+        );
+    }
+
+    #[test]
+    fn src_mode_launch_adds_import_flag_and_tsconfig_env() {
+        let launch = resolve_example_launch(&ExampleLaunchOptions {
+            src_bin: "/repo/pkg/src/bin.ts".to_owned(),
+            mode: Some(ExampleMode::Src),
+            tsconfig_path: Some("/repo/tsconfig.json".to_owned()),
+            source_import: Some(SourceImport::TsxEsm),
+            tsx_import: Some("file:///repo/node_modules/tsx/dist/esm/index.mjs".to_owned()),
+            config_args: Some(vec!["--config".to_owned(), "c.yml".to_owned()]),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(
+            launch.args,
+            vec![
+                "--import",
+                "file:///repo/node_modules/tsx/dist/esm/index.mjs",
+                "/repo/pkg/src/bin.ts",
+                "--config",
+                "c.yml"
+            ]
+        );
+        assert_eq!(
+            launch.env.get("TSX_TSCONFIG_PATH"),
+            Some(&Some("/repo/tsconfig.json".to_owned()))
+        );
+    }
+
+    #[test]
+    fn caller_env_layers_over_cleared_proxy() {
+        let mut overlay = EnvOverlay::new();
+        overlay.insert("http_proxy".to_owned(), Some("http://fixture".to_owned()));
+        let launch = resolve_example_launch(&ExampleLaunchOptions {
+            src_bin: "/repo/pkg/src/bin.ts".to_owned(),
+            mode: Some(ExampleMode::Lib),
+            env: Some(overlay),
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(
+            launch.env.get("http_proxy"),
+            Some(&Some("http://fixture".to_owned()))
+        );
+        assert_eq!(launch.env.get("ALL_PROXY"), Some(&None));
+    }
+
+    fn usage(input: u64, output: u64) -> TokenUsage {
+        TokenUsage {
+            input_tokens: input,
+            output_tokens: output,
+            total_tokens: None,
+            cache_read_tokens: None,
+            cache_write_tokens: None,
+            reasoning_tokens: None,
+        }
+    }
+
+    #[test]
+    fn add_usage_sums_required_counts() {
+        let total = add_usage(None, &usage(3, 4));
+        assert_eq!(total.input_tokens, 3);
+        assert_eq!(total.output_tokens, 4);
+        let total = add_usage(Some(&total), &usage(2, 1));
+        assert_eq!(total.input_tokens, 5);
+        assert_eq!(total.output_tokens, 5);
+        assert_eq!(total.cache_read_tokens, None);
+    }
+
+    #[test]
+    fn add_usage_carries_optional_counts_when_either_side_has_them() {
+        let mut step = usage(1, 1);
+        step.cache_read_tokens = Some(10);
+        let total = add_usage(None, &step);
+        assert_eq!(total.cache_read_tokens, Some(10));
+        assert_eq!(total.cache_write_tokens, None);
+        // Once present, a missing side contributes zero but the key survives.
+        let total = add_usage(Some(&total), &usage(1, 1));
+        assert_eq!(total.cache_read_tokens, Some(10));
+    }
+
+    #[test]
+    fn assistant_text_joins_text_blocks_only() {
+        let content = json!([
+            {"type": "text", "text": "hello"},
+            {"type": "reasoning", "text": "hidden"},
+            {"type": "text", "text": " world"}
+        ]);
+        assert_eq!(assistant_text(&content), Some("hello world".to_owned()));
+    }
+
+    #[test]
+    fn assistant_text_is_none_without_text_blocks() {
+        let content = json!([{"type": "reasoning", "text": "hidden"}]);
+        assert_eq!(assistant_text(&content), None);
     }
 }

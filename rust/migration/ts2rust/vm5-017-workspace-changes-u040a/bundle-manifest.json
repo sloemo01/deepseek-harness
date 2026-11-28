@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-017-workspace-changes-u040a",
+  "file_count": 8,
+  "files": [
+    "packages/deliverables/workspace-changes/src/capture.ts",
+    "packages/deliverables/workspace-changes/src/compare.ts",
+    "packages/deliverables/workspace-changes/src/git.ts",
+    "packages/deliverables/workspace-changes/src/index.ts",
+    "packages/deliverables/workspace-changes/src/numstat.ts",
+    "packages/deliverables/workspace-changes/src/paths.ts",
+    "packages/deliverables/workspace-changes/src/recorder.ts",
+    "packages/deliverables/workspace-changes/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

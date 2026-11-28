@@ -50,10 +50,18 @@ use dsh_client_ui_sidebar::units::u168a::{
     self as sidebar_shell, SidebarAction, SidebarPanelMetadata, SidebarState,
 };
 use dsh_client_ui_sidebar_documentpreview::units::u164a::{
-    DocumentFileBytes, DocumentLoadMode, DocumentPreview, DocumentPreviewDefinition,
-    DocumentPreviewEvent, DocumentPreviewSnapshot, ExcelLimits, RemoteFailure, TextPage,
-    TextTabState, ZoomPreference, builtin_document_previews, derive_document_data,
-    document_content, matching_document_previews,
+    face::document_content,
+    model::ExcelLimits,
+    registry::{
+        DocumentLoadMode, DocumentPreviewDefinition, builtin_document_previews,
+        matching_document_previews,
+    },
+    store::{DocumentFileBytes, RemoteFailure, TextPage, TextTabState},
+    view::{
+        DocumentData, DocumentPreview, DocumentPreviewEvent, DocumentPreviewSnapshot,
+        derive_document_data,
+    },
+    zoom::ZoomPreference,
 };
 use dsh_client_ui_sidebar_files::units::u162a::{
     EntryKind as FileEntryKind, FilesController, FilesNavigatorView, WorkspaceEntry,
@@ -1236,7 +1244,13 @@ impl HarnessShell {
                         .map(|(text, lines, eof, version)| {
                             tab.version = Some(version);
                             tab.eof = eof;
-                            tab.pages.insert(1, TextPage { text, lines });
+                            tab.pages.insert(
+                                1,
+                                TextPage {
+                                    text,
+                                    lines: lines as u32,
+                                },
+                            );
                         })
                 }
                 DocumentLoadMode::BytesComplete => backend
@@ -1299,7 +1313,7 @@ impl HarnessShell {
                 .or_else(|| implementations.first().cloned());
             let content = document_content(&self.preview_tab);
             let data = active.as_ref().map_or_else(
-                || dsh_client_ui_sidebar_documentpreview::units::u164a::DocumentData::None,
+                || DocumentData::None,
                 |implementation| {
                     derive_document_data(
                         implementation,
@@ -1510,7 +1524,7 @@ impl HarnessShell {
             }
             DocumentPreviewEvent::Copy => {
                 let text = match document_content(&self.preview_tab) {
-                    Some(dsh_client_ui_sidebar_documentpreview::units::u164a::DocumentContent::Text { text, .. }) => text,
+                    Some(dsh_client_ui_sidebar_documentpreview::units::u164a::face::DocumentContent::Text { text, .. }) => text,
                     _ => self.selected_file.clone().unwrap_or_default(),
                 };
                 cx.write_to_clipboard(ClipboardItem::new_string(text));

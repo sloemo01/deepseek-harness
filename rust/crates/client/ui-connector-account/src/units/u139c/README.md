@@ -1,5 +1,11 @@
-# Connector account observer
+# Connector account migration
 
-Drive one observer for all settings surfaces from the authorized Host stream. Project only credential-free display data and keep operations Host-owned. An authorization page is returned at most once per exact page value for a locally followed operation. The native adapter must parse an absolute URL, check its canonical scheme and hostname with the origin policy, and open that same URL; never pass unchecked strings to the OS opener.
+This unit contains the native Rust implementation of `packages/client/ui-connector-account`:
 
-Buttons, confirmation dialogs, stream disposal, and native notification rendering are owned by the settings integration and are not mounted here.
+- credential-free wire/display types and exact shared dictionaries;
+- the Host-side account registry, including registration validation, ordered coalesced projections, refresh lifecycle, operation routing, success notices, and idempotent withdrawal;
+- browser-local operation following, authorization URL validation/de-duplication, link state, completion notices, and disposal races;
+- command single-flight behavior and platform-neutral surface projections;
+- GPUI section, badge, activation dialog, confirmation dialog, state indicator, and toast adapters.
+
+The network transport and slot-system objects are outside this crate boundary. `client.rs` exposes the exact lifecycle and synchronization behavior behind narrow registry/opener/resolver ports so the GPUI integration can mount it without embedding a browser or duplicating business logic. Modal focus trapping/return and OS accessibility roles depend on that integration layer's GPUI overlay support.

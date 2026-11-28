@@ -8,15 +8,18 @@ use dsh_prelude::{
     serde_json::{Map, Value, json},
     tokio::{self, sync::Mutex},
 };
+use dsh_util_atomic_write::units::u077b::{
+    FileLockOptions, WithFileLockError, WriteFileAtomicOptions, with_file_lock, write_file_atomic,
+};
 use dsh_vendor_include::units::u102a::{ComposedEntries, compose, parse_patch};
 use std::{
-    fs::{self, File, OpenOptions},
-    io::{self, Write},
+    collections::HashSet,
+    fs, io,
     path::{Path, PathBuf},
     str::FromStr,
     sync::Arc,
 };
-use yaml_edit::{Document, Mapping, YamlFile};
+use yaml_edit::{Document, Mapping, YamlFile, YamlNode};
 
 pub type Config = Map<String, Value>;
 pub const SERVICE: &str = "configEditor";
@@ -38,7 +41,7 @@ pub struct Entry {
 pub struct Configuration {
     pub entry: Entry,
     pub inherited: Config,
-    pub profile_override: Config,
+    pub r#override: Config,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -49,8 +52,6 @@ pub enum EditError {
     Replaced,
     #[error("Configuration for {0:?} is overridden by a home patch or command-line overlay")]
     Masked(String),
-    #[error("Configuration file changed during reload")]
-    ConcurrentChange,
 }
 
 /// Implemented by the live profile owner. Reconciliation runs under the editor's exclusive gate.
@@ -58,6 +59,9 @@ pub enum EditError {
 pub trait LiveProfile: Send + Sync {
     fn layers(&self) -> Result<ProfileLayers>;
     fn entries(&self) -> Vec<Entry>;
+    /// Return the entry's current raw configuration after reconciliation.
+    fn current_config(&self, entry: &Entry) -> Result<Config>;
+    /// Validate `config` against the entry's active fiber, rejecting an inactive fiber first.
     async fn validate(&self, entry: &Entry, config: &Config) -> Result<()>;
     async fn reconcile(&self, tree: ComposedEntries, required: Option<&str>) -> Result<()>;
 }
@@ -96,26 +100,66 @@ impl Editor {
         &self.document
     }
 
-    pub fn configuration(&self) -> Result<Vec<Configuration>> {
-        let contents = read(&self.document)?;
-        let patches = parse_patch(&contents, &self.document)?;
-        let layers = self.profile.layers()?;
+    /// Return live, uniquely addressable profile entries.
+    pub fn entries(&self) -> Vec<Entry> {
         let entries = self.profile.entries();
         entries
             .iter()
             .filter(|entry| unique_entry(&entries, entry))
+            .cloned()
+            .collect()
+    }
+
+    pub fn configuration(&self) -> Result<Vec<Configuration>> {
+        let contents = read(&self.document)?;
+        let patches = parse_patch(&contents, &self.document)?;
+        let layers = self.profile.layers()?;
+        let entries = self.entries();
+        let overridden: HashSet<&str> = patches
+            .iter()
+            .filter(|row| {
+                row.get("insert").is_none()
+                    && row
+                        .as_object()
+                        .is_some_and(|row| row.contains_key("config"))
+            })
+            .filter_map(|row| row["id"].as_str())
+            .collect();
+        let composed = if entries
+            .iter()
+            .any(|entry| !overridden.contains(entry.id.as_str()))
+        {
+            let tree = compose(
+                Vec::new(),
+                layers.bundle_patches.iter().chain(&patches).cloned(),
+                |_, _| {},
+            )?;
+            flatten(&tree.entries)
+        } else {
+            Vec::new()
+        };
+        entries
+            .iter()
             .map(|entry| {
-                let inherited = inherited_config(&layers, &patches, entry)?;
+                let inherited = if overridden.contains(entry.id.as_str()) {
+                    inherited_config(&layers, &patches, entry)?
+                } else {
+                    composed
+                        .iter()
+                        .find(|row| row["id"] == entry.id)
+                        .map(config)
+                        .unwrap_or_default()
+                };
                 let profile_override = patches
                     .iter()
                     .rev()
-                    .find(|row| matches_entry(row, entry) && row.get("config").is_some())
+                    .find(|row| row["id"] == entry.id && row.get("config").is_some())
                     .map(config)
                     .unwrap_or_default();
                 Ok(Configuration {
                     entry: entry.clone(),
                     inherited,
-                    profile_override,
+                    r#override: profile_override,
                 })
             })
             .collect()
@@ -158,48 +202,58 @@ impl Editor {
             .document
             .parent()
             .ok_or_else(|| anyhow!("profile patch has no parent directory"))?;
-        let lock = directory.join(".dsh-profile.lock");
-        let _file = tokio::task::spawn_blocking(move || lock_profile(&lock)).await??;
+        let lock_target = directory.join("package.json");
+        with_file_lock(
+            lock_target,
+            || self.apply_edit_locked(entry, change),
+            FileLockOptions::default(),
+        )
+        .await
+        .map_err(|error| match error {
+            WithFileLockError::Operation(error) => error,
+            error => anyhow!(error.to_string()),
+        })?;
+        Ok(())
+    }
+
+    async fn apply_edit_locked(
+        &self,
+        entry: &Entry,
+        change: impl FnOnce(Config, Config) -> Result<Config> + Send,
+    ) -> Result<()> {
         ensure!(
             unique_entry(&self.profile.entries(), entry),
             EditError::Unavailable
         );
-        let before = read(&self.document)?;
-        let before_patches = parse_patch(&before, &self.document)?;
-        let layers = self.profile.layers()?;
-        let before_tree = effective_tree(&layers, &before_patches)?;
-        let current = entry_config(&before_tree, entry)?;
+        let initial = read(&self.document)?;
+        let before_patches = parse_patch(&initial, &self.document)?;
+        let before_layers = self.profile.layers()?;
+        let before_tree = effective_tree(&before_layers, &before_patches)?;
         self.profile.reconcile(before_tree, None).await?;
         ensure!(
             unique_entry(&self.profile.entries(), entry),
             EditError::Replaced
         );
-        let inherited = inherited_config(&layers, &before_patches, entry)?;
+        let current = self.profile.current_config(entry)?;
+        let reloaded = read(&self.document)?;
+        let reloaded_patches = parse_patch(&reloaded, &self.document)?;
+        let inherited = inherited_config(&self.profile.layers()?, &reloaded_patches, entry)?;
         let next = change(current, inherited.clone())?;
         self.profile.validate(entry, &next).await?;
+        let before = read(&self.document)?;
         let after = edit_document(&before, entry, &next, next == inherited)?;
-        let after_tree = effective_tree(&layers, &parse_patch(&after, &self.document)?)?;
+        let after_layers = self.profile.layers()?;
+        let after_tree = effective_tree(&after_layers, &parse_patch(&after, &self.document)?)?;
         ensure!(
             entry_config(&after_tree, entry)? == next,
             EditError::Masked(entry.id.clone())
         );
-        if before == after {
-            return Ok(());
-        }
-        ensure!(read(&self.document)? == before, EditError::ConcurrentChange);
-        persist(&self.document, &after)?;
+        persist(&self.document, &after).await?;
         if let Err(error) = self.profile.reconcile(after_tree, Some(&entry.id)).await {
-            persist(&self.document, &before).with_context(|| {
-                format!("reconcile failed ({error:#}) and the patch could not be restored")
-            })?;
+            persist(&self.document, &before).await?;
             self.profile
-                .reconcile(effective_tree(&layers, &before_patches)?, None)
-                .await
-                .with_context(|| {
-                    format!(
-                        "reconcile failed ({error:#}) and the restored patch could not be activated"
-                    )
-                })?;
+                .reconcile(effective_tree(&before_layers, &before_patches)?, None)
+                .await?;
             return Err(error);
         }
         Ok(())
@@ -233,19 +287,6 @@ impl Plugin for ConfigEditorPlugin {
     }
 }
 
-fn lock_profile(path: &Path) -> Result<File> {
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)
-        .with_context(|| format!("open profile lock {}", path.display()))?;
-    file.lock()
-        .with_context(|| format!("lock {}", path.display()))?;
-    Ok(file)
-}
-
 fn read(path: &Path) -> Result<String> {
     match fs::read_to_string(path) {
         Ok(contents) => Ok(contents),
@@ -254,17 +295,17 @@ fn read(path: &Path) -> Result<String> {
     }
 }
 
-fn persist(path: &Path, contents: &str) -> Result<()> {
-    let directory = path
-        .parent()
-        .ok_or_else(|| anyhow!("profile patch has no parent directory"))?;
-    let mut staging = tempfile::NamedTempFile::new_in(directory)?;
-    staging.write_all(contents.as_bytes())?;
-    staging.as_file().sync_all()?;
-    staging
-        .persist(path)
-        .with_context(|| format!("replace {}", path.display()))?;
-    Ok(())
+async fn persist(path: &Path, contents: &str) -> Result<()> {
+    write_file_atomic(
+        path,
+        contents,
+        WriteFileAtomicOptions {
+            mode: 0o600,
+            dir_mode: None,
+        },
+    )
+    .await
+    .with_context(|| format!("replace {}", path.display()))
 }
 
 fn unique_entry(entries: &[Entry], entry: &Entry) -> bool {
@@ -272,34 +313,33 @@ fn unique_entry(entries: &[Entry], entry: &Entry) -> bool {
     matches.next() == Some(entry) && matches.next().is_none()
 }
 
-fn matches_entry(row: &Value, entry: &Entry) -> bool {
-    row["id"] == entry.id
-        && row.get("insert").is_none()
-        && row.get("name").is_none_or(|name| name == &entry.name)
-}
-
 fn config(row: &Value) -> Config {
     row["config"].as_object().cloned().unwrap_or_default()
 }
 
-fn find_entry<'a>(rows: &'a [Value], id: &str) -> Option<&'a Value> {
-    for row in rows {
-        if row["id"] == id {
-            return Some(row);
-        }
-        if row["group"] == true
-            && let Some(children) = row["config"].as_array()
-            && let Some(found) = find_entry(children, id)
-        {
-            return Some(found);
-        }
-    }
-    None
+/// Flatten group-owned rows after their containing row, matching the Loader oracle.
+pub fn flatten(rows: &[Value]) -> Vec<Value> {
+    flattened(rows).into_iter().cloned().collect()
+}
+
+fn flattened(rows: &[Value]) -> Vec<&Value> {
+    rows.iter()
+        .flat_map(|row| {
+            let mut rows = vec![row];
+            if row["group"].as_bool().unwrap_or(false)
+                && let Some(children) = row["config"].as_array()
+            {
+                rows.extend(flattened(children));
+            }
+            rows
+        })
+        .collect()
 }
 
 fn entry_config(tree: &ComposedEntries, entry: &Entry) -> Result<Config> {
-    find_entry(&tree.entries, &entry.id)
-        .filter(|row| row["name"] == entry.name)
+    flattened(&tree.entries)
+        .into_iter()
+        .find(|row| row["id"] == entry.id)
         .map(config)
         .ok_or_else(|| anyhow!("Configuration entry {:?} is no longer available", entry.id))
 }
@@ -331,7 +371,11 @@ fn inherited_config(layers: &ProfileLayers, profile: &[Value], entry: &Entry) ->
             row
         }));
     let tree = compose(Vec::new(), patches, |_, _| {})?;
-    entry_config(&tree, entry)
+    Ok(flattened(&tree.entries)
+        .into_iter()
+        .find(|row| row["id"] == entry.id)
+        .map(config)
+        .unwrap_or_default())
 }
 
 fn mapping(value: &Value) -> Result<Mapping> {
@@ -345,12 +389,74 @@ fn raw_string(row: &Mapping, key: &str) -> Option<String> {
     row.get(key)?.as_scalar().map(|scalar| scalar.as_string())
 }
 
+fn flow_item_range(node: &YamlNode) -> Option<yaml_edit::TextPosition> {
+    match node {
+        YamlNode::Scalar(node) => Some(node.byte_range()),
+        YamlNode::Mapping(node) => Some(node.byte_range()),
+        YamlNode::Sequence(node) => Some(node.byte_range()),
+        YamlNode::Alias(_) | YamlNode::TaggedNode(_) => None,
+    }
+}
+
+/// Render a one-line flow root as a block source before editing. The YAML
+/// oracle always writes the profile patch root in block style, while existing
+/// rows keep their own flow or block node style.
+fn flow_root_as_block_source(before: &str, rows: &yaml_edit::Sequence) -> Option<(String, bool)> {
+    let root = rows.byte_range();
+    let root_text = before.get(root.start as usize..root.end as usize)?;
+    if root_text.contains(['\n', '\r', '#']) {
+        return None;
+    }
+    let mut items = Vec::new();
+    for index in 0..rows.len() {
+        let range = flow_item_range(&rows.get(index)?)?;
+        let text = before.get(range.start as usize..range.end as usize)?.trim();
+        items.push(format!("- {text}"));
+    }
+    let placeholder = items.is_empty();
+    if placeholder {
+        items.push("- __dsh_config_editor_block_placeholder: null".into());
+    }
+    let mut converted = String::with_capacity(before.len() + items.join("\n").len());
+    converted.push_str(&before[..root.start as usize]);
+    converted.push_str(&items.join("\n"));
+    converted.push_str(&before[root.end as usize..]);
+    Some((converted, placeholder))
+}
+
+fn finish_document(yaml: &YamlFile) -> String {
+    let mut output = yaml.to_string();
+    if !output.ends_with('\n') {
+        output.push('\n');
+    }
+    output
+}
+
 fn edit_document(before: &str, entry: &Entry, next: &Config, reset: bool) -> Result<String> {
+    edit_document_impl(before, entry, next, reset, false)
+}
+
+fn edit_document_impl(
+    before: &str,
+    entry: &Entry,
+    next: &Config,
+    reset: bool,
+    remove_placeholder: bool,
+) -> Result<String> {
     let yaml = YamlFile::from_str(before).context("parse profile patch for editing")?;
     let rows = yaml
         .document()
         .and_then(|doc| doc.as_sequence())
         .ok_or_else(|| anyhow!("Profile patch must be a YAML sequence"))?;
+    if rows.is_flow_style()
+        && !remove_placeholder
+        && let Some((converted, placeholder)) = flow_root_as_block_source(before, &rows)
+    {
+        return edit_document_impl(&converted, entry, next, reset, placeholder);
+    }
+    if remove_placeholder {
+        rows.remove(0);
+    }
     for index in (0..rows.len()).rev() {
         let Some(row) = rows.get(index) else {
             continue;
@@ -370,7 +476,7 @@ fn edit_document(before: &str, entry: &Entry, next: &Config, reset: bool) -> Res
             }
         } else if raw_string(row, "name").is_none_or(|name| name == entry.name) {
             row.set("config", mapping(&Value::Object(next.clone()))?);
-            return Ok(yaml.to_string());
+            return Ok(finish_document(&yaml));
         }
     }
     if !reset {
@@ -378,7 +484,7 @@ fn edit_document(before: &str, entry: &Entry, next: &Config, reset: bool) -> Res
             &json!({"id": entry.id, "name": entry.name, "config": next}),
         )?);
     }
-    Ok(yaml.to_string())
+    Ok(finish_document(&yaml))
 }
 
 #[cfg(test)]
@@ -410,6 +516,118 @@ mod tests {
         assert!(reset.starts_with("# owned by deployment\n"));
     }
 
+    #[test]
+    fn flow_profile_roots_are_written_as_block_sequences() {
+        let target = Entry {
+            id: "agent".into(),
+            name: "provider".into(),
+            revision: 0,
+        };
+        let config = json!({"enabled": true}).as_object().unwrap().clone();
+        let empty = edit_document("[]\n", &target, &config, false).unwrap();
+        assert_eq!(
+            empty,
+            "- id: agent\n  name: provider\n  config:\n    enabled: true\n"
+        );
+
+        let before = "[{\"id\":\"other\",\"disabled\":false}]\n";
+        let after = edit_document(before, &target, &config, false).unwrap();
+        assert!(after.starts_with("- "));
+        assert!(!after.starts_with('['));
+        assert!(after.contains("- id: agent\n  name: provider\n  config:\n"));
+        let patches = parse_patch(&after, Path::new("/profile/cordis.patch.yml")).unwrap();
+        assert_eq!(patches[0]["id"], "other");
+        assert_eq!(patches[1]["config"], Value::Object(config));
+    }
+
+    struct ConfigurationProfile {
+        entries: Vec<Entry>,
+    }
+
+    #[async_trait]
+    impl LiveProfile for ConfigurationProfile {
+        fn layers(&self) -> Result<ProfileLayers> {
+            Ok(ProfileLayers {
+                bundle_patches: vec![json!({"insert": [
+                    {"id":"first","name":"probe","config":{"ordinary":"fixed","token":"private"}},
+                    {"id":"second","name":"probe","config":{"ordinary":"second"}}
+                ]})],
+                home_and_command_line_patches: Vec::new(),
+            })
+        }
+
+        fn entries(&self) -> Vec<Entry> {
+            self.entries.clone()
+        }
+
+        fn current_config(&self, _entry: &Entry) -> Result<Config> {
+            unreachable!("configuration reads do not inspect live configs")
+        }
+
+        async fn validate(&self, _entry: &Entry, _config: &Config) -> Result<()> {
+            unreachable!("configuration reads do not validate")
+        }
+
+        async fn reconcile(&self, _tree: ComposedEntries, _required: Option<&str>) -> Result<()> {
+            unreachable!("configuration reads do not reconcile")
+        }
+    }
+
+    #[test]
+    fn configuration_detaches_inheritance_and_uses_the_last_raw_config_row() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("cordis.patch.yml");
+        fs::write(
+            &path,
+            "- id: first\n  name: wrong-name\n  config:\n    count: 8\n- id: first\n  config:\n    count: 9\n- id: first\n  insert: []\n  config:\n    count: 10\n",
+        )
+        .unwrap();
+        let first = Entry {
+            id: "first".into(),
+            name: "probe".into(),
+            revision: 0,
+        };
+        let second = Entry {
+            id: "second".into(),
+            name: "probe".into(),
+            revision: 0,
+        };
+        let profile = Arc::new(ConfigurationProfile {
+            entries: vec![first.clone(), first.clone(), second.clone()],
+        });
+        let editor = Editor::new(path, profile, Arc::new(Mutex::new(())));
+        assert_eq!(editor.entries(), vec![second.clone()]);
+        let rows = editor.configuration().unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(
+            rows[0].inherited,
+            json!({"ordinary":"second"}).as_object().unwrap().clone()
+        );
+        assert!(rows[0].r#override.is_empty());
+
+        let profile = Arc::new(ConfigurationProfile {
+            entries: vec![first.clone()],
+        });
+        let editor = Editor::new(
+            directory.path().join("cordis.patch.yml"),
+            profile,
+            Arc::new(Mutex::new(())),
+        );
+        let rows = editor.configuration().unwrap();
+        assert_eq!(rows[0].entry, first);
+        assert_eq!(
+            rows[0].inherited,
+            json!({"ordinary":"fixed","token":"private"})
+                .as_object()
+                .unwrap()
+                .clone()
+        );
+        assert_eq!(
+            rows[0].r#override,
+            json!({"count":10}).as_object().unwrap().clone()
+        );
+    }
+
     struct Profile {
         document: PathBuf,
         entry: Entry,
@@ -429,6 +647,11 @@ mod tests {
 
         fn entries(&self) -> Vec<Entry> {
             vec![self.entry.clone()]
+        }
+
+        fn current_config(&self, entry: &Entry) -> Result<Config> {
+            assert_eq!(entry, &self.entry);
+            Ok(json!({"enabled": false}).as_object().unwrap().clone())
         }
 
         async fn validate(&self, entry: &Entry, config: &Config) -> Result<()> {
@@ -481,5 +704,15 @@ mod tests {
         );
         assert_eq!(profile.attempts.load(Ordering::Relaxed), 3);
         assert_eq!(read(&path).unwrap(), original);
+        assert!(!directory.path().join("package.json.lock").exists());
+        assert!(!directory.path().join(".dsh-profile.lock").exists());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
     }
 }

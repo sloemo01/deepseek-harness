@@ -1,0 +1,512 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:10:55.058Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/client/script-realm-iframe/src/client/iframe.ts",
+      "bytes": 6922,
+      "lines": 170,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-script-realm/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ScriptRealmError",
+                "local": "ScriptRealmError"
+              },
+              {
+                "imported": "ScriptRealm",
+                "local": "ScriptRealm"
+              },
+              {
+                "imported": "ScriptRealmCreateOptions",
+                "local": "ScriptRealmCreateOptions"
+              },
+              {
+                "imported": "ScriptRealmFactory",
+                "local": "ScriptRealmFactory"
+              },
+              {
+                "imported": "ScriptRealmId",
+                "local": "ScriptRealmId"
+              },
+              {
+                "imported": "ScriptRealmScript",
+                "local": "ScriptRealmScript"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "IFrameScriptRealmOptions",
+        "IFrameScriptRealm",
+        "createIFrameScriptRealmFactory"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "IFrameScriptRealmOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface IFrameScriptRealmOptions {\n  readonly document: Document\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "document",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Document",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const RESERVED_BINDINGS = new Set(['window', 'document', 'parent', 'top', 'self', 'globalThis', 'location'])",
+          "variables": [
+            {
+              "name": "RESERVED_BINDINGS",
+              "type": null,
+              "initializer": "new Set(['window', 'document', 'parent', 'top', 'self', 'globalThis', 'location'])"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "IFrameScriptRealm",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class IFrameScriptRealm implements ScriptRealm {\n  readonly id: ScriptRealmId\n  private closed = false\n  private disposal: Promise<void> | undefined\n  private readonly pending = new Set<() => void>()\n  private readonly abort: () => void\n\n  constructor(\n    private readonly frame: HTMLIFrameElement,\n    readonly window: Window,\n    readonly document: Document,\n    private readonly pageDocument: Document,\n    private readonly options: ScriptRealmCreateOptions,\n  ) {\n    options.signal.throwIfAborted()\n    this.id = options.id\n    this.abort = () => { this.close() }\n    options.signal.addEventListener('abort', this.abort, { once: true })\n  }\n\n  // oxlint-disable-next-line typescript/require-await -- Preserve the asynchronous API's rejection semantics for validation failures.\n  async expose(bindings: Readonly<Record<string, unknown>>): Promise<void> {\n    this.assertLive('expose')\n    try {\n      const entries = Object.entries(bindings)\n      for (const [name] of entries) {\n        if (RESERVED_BINDINGS.has(name) || name in this.window) {\n          throw new Error(`binding ${JSON.stringify(name)} is reserved or already exists`)\n        }\n      }\n      if (!Object.isExtensible(this.window)) throw new Error('ScriptRealm globals are not extensible')\n      const descriptors = Object.fromEntries(entries.map(([name, value]) => [name, {\n        value, enumerable: true, writable: false, configurable: false,\n      }]))\n      Object.defineProperties(this.window, descriptors)\n    } catch (cause) {\n      throw new ScriptRealmError({ stage: 'expose', realmId: this.id,\n        message: `script-realms: could not expose bindings in ${JSON.stringify(this.id)}`, cause })\n    }\n  }\n\n  async execute(script: ScriptRealmScript): Promise<void> {\n    this.assertLive('execute', script.url)\n    let url: string\n    try {\n      url = new URL(script.url, this.pageDocument.baseURI).href\n    } catch (cause) {\n      throw this.executionError(script.url, cause)\n    }\n    return new Promise<void>((resolve, reject) => {\n      const element = this.document.createElement('script')\n      element.async = true\n      element.src = url\n      let settled = false\n      const finish = (error?: ScriptRealmError): void => {\n        if (settled) return\n        settled = true\n        this.pending.delete(cancel)\n        element.removeEventListener('load', onLoad)\n        element.removeEventListener('error', onError)\n        this.window.removeEventListener('error', onExecutionError)\n        element.remove()\n        if (error === undefined) resolve()\n        else reject(error)\n      }\n      const onLoad = (): void => { finish() }\n      const onError = (event: Event): void => { finish(this.executionError(url, event)) }\n      const onExecutionError = (event: ErrorEvent): void => {\n        if (event.filename === url) finish(this.executionError(url, event.error ?? event.message))\n      }\n      const cancel = (): void => {\n        finish(this.executionError(url, this.options.signal.reason ?? new Error('ScriptRealm disposed')))\n      }\n      element.addEventListener('load', onLoad, { once: true })\n      element.addEventListener('error', onError, { once: true })\n      this.window.addEventListener('error', onExecutionError)\n      this.pending.add(cancel)\n      try {\n        this.document.head.append(element)\n      } catch (cause) {\n        finish(this.executionError(url, cause))\n      }\n    })\n  }\n\n  dispose(): Promise<void> {\n    if (this.disposal !== undefined) return this.disposal\n    try {\n      this.close()\n      this.disposal = Promise.resolve()\n    } catch (cause) {\n      this.disposal = Promise.reject(new ScriptRealmError({ stage: 'dispose', realmId: this.id,\n        message: `script-realms: could not dispose ${JSON.stringify(this.id)}`, cause }))\n    }\n    return this.disposal\n  }\n\n  private close(): void {\n    if (this.closed) return\n    this.closed = true\n    this.options.signal.removeEventListener('abort', this.abort)\n    for (const cancel of [...this.pending]) cancel()\n    this.frame.remove()\n  }\n\n  private assertLive(stage: 'expose' | 'execute', url?: string): void {\n    if (!this.closed && !this.options.signal.aborted) return\n    throw new ScriptRealmError({ stage, realmId: this.id,\n      message: `script-realms: ${JSON.stringify(this.id)} is disposed`,\n      ...(url === undefined ? {} : { url }), cause: this.options.signal.reason })\n  }\n\n  private executionError(url: string, cause: unknown): ScriptRealmError {\n    return new ScriptRealmError({ stage: 'execute', realmId: this.id, url,\n      message: `script-realms: could not execute ${JSON.stringify(url)} in ${JSON.stringify(this.id)}`, cause })\n  }\n}",
+          "heritage": [
+            "implements ScriptRealm"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ScriptRealmId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "closed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "false"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposal",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Promise<void> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "pending",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Set<() => void>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "abort",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "() => void",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "frame",
+                  "type": "HTMLIFrameElement",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "window",
+                  "type": "Window",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "document",
+                  "type": "Document",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "pageDocument",
+                  "type": "Document",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ScriptRealmCreateOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    options.signal.throwIfAborted()\n    this.id = options.id\n    this.abort = () => { this.close() }\n    options.signal.addEventListener('abort', this.abort, { once: true })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "expose",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "bindings",
+                  "type": "Readonly<Record<string, unknown>>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.assertLive('expose')\n    try {\n      const entries = Object.entries(bindings)\n      for (const [name] of entries) {\n        if (RESERVED_BINDINGS.has(name) || name in this.window) {\n          throw new Error(`binding ${JSON.stringify(name)} is reserved or already exists`)\n        }\n      }\n      if (!Object.isExtensible(this.window)) throw new Error('ScriptRealm globals are not extensible')\n      const descriptors = Object.fromEntries(entries.map(([name, value]) => [name, {\n        value, enumerable: true, writable: false, configurable: false,\n      }]))\n      Object.defineProperties(this.window, descriptors)\n    } catch (cause) {\n      throw new ScriptRealmError({ stage: 'expose', realmId: this.id,\n        message: `script-realms: could not expose bindings in ${JSON.stringify(this.id)}`, cause })\n    }\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "execute",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "script",
+                  "type": "ScriptRealmScript",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    this.assertLive('execute', script.url)\n    let url: string\n    try {\n      url = new URL(script.url, this.pageDocument.baseURI).href\n    } catch (cause) {\n      throw this.executionError(script.url, cause)\n    }\n    return new Promise<void>((resolve, reject) => {\n      const element = this.document.createElement('script')\n      element.async = true\n      element.src = url\n      let settled = false\n      const finish = (error?: ScriptRealmError): void => {\n        if (settled) return\n        settled = true\n        this.pending.delete(cancel)\n        element.removeEventListener('load', onLoad)\n        element.removeEventListener('error', onError)\n        this.window.removeEventListener('error', onExecutionError)\n        element.remove()\n        if (error === undefined) resolve()\n        else reject(error)\n      }\n      const onLoad = (): void => { finish() }\n      const onError = (event: Event): void => { finish(this.executionError(url, event)) }\n      const onExecutionError = (event: ErrorEvent): void => {\n        if (event.filename === url) finish(this.executionError(url, event.error ?? event.message))\n      }\n      const cancel = (): void => {\n        finish(this.executionError(url, this.options.signal.reason ?? new Error('ScriptRealm disposed')))\n      }\n      element.addEventListener('load', onLoad, { once: true })\n      element.addEventListener('error', onError, { once: true })\n      this.window.addEventListener('error', onExecutionError)\n      this.pending.add(cancel)\n      try {\n        this.document.head.append(element)\n      } catch (cause) {\n        finish(this.executionError(url, cause))\n      }\n    })\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (this.disposal !== undefined) return this.disposal\n    try {\n      this.close()\n      this.disposal = Promise.resolve()\n    } catch (cause) {\n      this.disposal = Promise.reject(new ScriptRealmError({ stage: 'dispose', realmId: this.id,\n        message: `script-realms: could not dispose ${JSON.stringify(this.id)}`, cause }))\n    }\n    return this.disposal\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "close",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    if (this.closed) return\n    this.closed = true\n    this.options.signal.removeEventListener('abort', this.abort)\n    for (const cancel of [...this.pending]) cancel()\n    this.frame.remove()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "assertLive",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "stage",
+                  "type": "'expose' | 'execute'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "url",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (!this.closed && !this.options.signal.aborted) return\n    throw new ScriptRealmError({ stage, realmId: this.id,\n      message: `script-realms: ${JSON.stringify(this.id)} is disposed`,\n      ...(url === undefined ? {} : { url }), cause: this.options.signal.reason })\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "executionError",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ScriptRealmError",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "url",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cause",
+                  "type": "unknown",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ScriptRealmError",
+              "body": "{\n    return new ScriptRealmError({ stage: 'execute', realmId: this.id, url,\n      message: `script-realms: could not execute ${JSON.stringify(url)} in ${JSON.stringify(this.id)}`, cause })\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createIFrameScriptRealmFactory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function createIFrameScriptRealmFactory(options: IFrameScriptRealmOptions): ScriptRealmFactory<IFrameScriptRealm> {\n  const pageDocument = options.document\n  return {\n    // oxlint-disable-next-line typescript/require-await -- Provider failures are promise rejections even when creation is synchronous.\n    async create(createOptions) {\n      let frame: HTMLIFrameElement | undefined\n      try {\n        createOptions.signal.throwIfAborted()\n        frame = pageDocument.createElement('iframe')\n        frame.hidden = true\n        frame.tabIndex = -1\n        frame.setAttribute('aria-hidden', 'true')\n        frame.name = `realm-iframe-${createOptions.id}`\n        frame.title = frame.name\n        frame.dataset.realm = createOptions.id\n        pageDocument.body.append(frame)\n        const window = frame.contentWindow\n        const document = frame.contentDocument\n        if (window === null || document === null) {\n          throw new Error('initial iframe document is unavailable')\n        }\n        document.title = frame.name\n        createOptions.signal.throwIfAborted()\n        return new IFrameScriptRealm(frame, window, document, pageDocument, createOptions)\n      } catch (cause) {\n        frame?.remove()\n        throw new ScriptRealmError({ stage: 'create', realmId: createOptions.id,\n          message: `script-realms: could not create iframe ${JSON.stringify(createOptions.id)}`, cause })\n      }\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "IFrameScriptRealmOptions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ScriptRealmFactory<IFrameScriptRealm>",
+          "body": "{\n  const pageDocument = options.document\n  return {\n    // oxlint-disable-next-line typescript/require-await -- Provider failures are promise rejections even when creation is synchronous.\n    async create(createOptions) {\n      let frame: HTMLIFrameElement | undefined\n      try {\n        createOptions.signal.throwIfAborted()\n        frame = pageDocument.createElement('iframe')\n        frame.hidden = true\n        frame.tabIndex = -1\n        frame.setAttribute('aria-hidden', 'true')\n        frame.name = `realm-iframe-${createOptions.id}`\n        frame.title = frame.name\n        frame.dataset.realm = createOptions.id\n        pageDocument.body.append(frame)\n        const window = frame.contentWindow\n        const document = frame.contentDocument\n        if (window === null || document === null) {\n          throw new Error('initial iframe document is unavailable')\n        }\n        document.title = frame.name\n        createOptions.signal.throwIfAborted()\n        return new IFrameScriptRealm(frame, window, document, pageDocument, createOptions)\n      } catch (cause) {\n        frame?.remove()\n        throw new ScriptRealmError({ stage: 'create', realmId: createOptions.id,\n          message: `script-realms: could not create iframe ${JSON.stringify(createOptions.id)}`, cause })\n      }\n    },\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/script-realm-iframe/src/client/index.ts",
+      "bytes": 633,
+      "lines": 17,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./iframe.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createIFrameScriptRealmFactory",
+                "local": "createIFrameScriptRealmFactory"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'script-realm-iframe'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'script-realm-iframe'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['scriptRealms']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['scriptRealms']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context): void {\n  ctx.scriptRealms.register('iframe', createIFrameScriptRealmFactory({ document }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.scriptRealms.register('iframe', createIFrameScriptRealmFactory({ document }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/script-realm-iframe/src/index.ts",
+      "bytes": 166,
+      "lines": 5,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/script-realm-iframe/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

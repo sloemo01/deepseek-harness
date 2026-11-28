@@ -1,0 +1,78 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-account-notifications/src/client/AccountNotifications.tsx",
+      "lines": 176,
+      "bytes": 8623
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/index.ts",
+      "lines": 74,
+      "bytes": 3981
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/locales.ts",
+      "lines": 19,
+      "bytes": 776
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/notice-transition.ts",
+      "lines": 35,
+      "bytes": 1509
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/client/notification-controller.ts",
+      "lines": 250,
+      "bytes": 11471
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/css-modules.d.ts",
+      "lines": 7,
+      "bytes": 123
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/index.ts",
+      "lines": 21,
+      "bytes": 961
+    },
+    {
+      "path": "packages/client/ui-account-notifications/src/types.ts",
+      "lines": 9,
+      "bytes": 421
+    },
+    {
+      "path": "packages/client/ui-account-notifications/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "AccountNotificationsInjected",
+    "NotificationControllerOptions",
+    "NotificationController",
+    "NotificationPoll",
+    "AccountNotificationsConfig"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AccountNotificationsProps",
+    "NotificationKey",
+    "AccountNotice",
+    "Config"
+  ],
+  "functions": [
+    "AccountNotifications",
+    "assertNever",
+    "live",
+    "afterPaint",
+    "AccountNoticeStack",
+    "NoticeCard",
+    "apply",
+    "dismissNotice",
+    "expired",
+    "createNotificationController",
+    "apply"
+  ],
+  "jsxRoots": 3
+}

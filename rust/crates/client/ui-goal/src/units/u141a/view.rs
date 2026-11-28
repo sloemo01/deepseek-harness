@@ -9,7 +9,9 @@ use dsh_ui_prelude::{
     icon,
 };
 
-use super::{Activation, Command, Goal, Phase, Source, Strip, Verb, copy::message};
+use super::{
+    Activation, ActivationSnapshot, Command, Goal, GoalRef, Phase, Strip, Verb, copy::message,
+};
 
 struct Tooltip(SharedString);
 
@@ -37,10 +39,12 @@ enum Gesture {
     Toggle,
 }
 
+/// Native GPUI GoalBar. Commands are emitted to the Session owner, which owns
+/// the Remote call and later settles the exact command back into this entity.
 pub struct GoalStrip {
     strip: Strip,
     goal: Option<Goal>,
-    source: Source,
+    activation: ActivationSnapshot,
     locale: Locale,
     editor: Option<(Entity<ComposerInput>, Subscription)>,
 }
@@ -52,7 +56,7 @@ impl GoalStrip {
         Self {
             strip: Strip::new(),
             goal: None,
-            source: Source::default(),
+            activation: ActivationSnapshot::default(),
             locale,
             editor: None,
         }
@@ -61,7 +65,7 @@ impl GoalStrip {
     pub fn project(
         &mut self,
         goal: Option<Goal>,
-        source: Source,
+        activation: ActivationSnapshot,
         locale: Locale,
         cx: &mut Context<Self>,
     ) {
@@ -70,7 +74,7 @@ impl GoalStrip {
             self.editor = None;
         }
         self.goal = goal;
-        self.source = source;
+        self.activation = activation;
         self.locale = locale;
         cx.notify();
     }
@@ -88,11 +92,22 @@ impl GoalStrip {
         cx.notify();
     }
 
+    fn goal_reference(goal: &Goal) -> GoalRef {
+        GoalRef {
+            id: goal.id.clone(),
+            revision: goal.revision,
+        }
+    }
+
+    fn activation_for(&self, goal: &Goal) -> Option<Activation> {
+        self.activation.activation_for(&Self::goal_reference(goal))
+    }
+
     fn perform(&mut self, gesture: Gesture, window: &mut Window, cx: &mut Context<Self>) {
         let Some(goal) = self.goal.as_ref() else {
             return;
         };
-        if self.strip.pending() {
+        if self.strip.pending() && !matches!(gesture, Gesture::Cancel) {
             return;
         }
         let command =
@@ -110,8 +125,10 @@ impl GoalStrip {
                                             Some(input.read(cx).draft().text().to_owned());
                                         cx.notify();
                                     }
-                                    ComposerInputEvent::Submit { .. } => {
-                                        this.perform(Gesture::Save, window, cx)
+                                    ComposerInputEvent::Submit { modified } => {
+                                        if !modified {
+                                            this.perform(Gesture::Save, window, cx)
+                                        }
                                     }
                                 }
                             });
@@ -122,14 +139,13 @@ impl GoalStrip {
                 }
                 Gesture::Save => self.strip.submit_edit(goal),
                 Gesture::Cancel => {
-                    self.strip.draft = None;
+                    self.strip.cancel_edit();
                     self.editor = None;
                     None
                 }
                 Gesture::Clear => self.strip.begin(goal, Verb::Clear),
-                Gesture::Toggle => {
-                    Strip::toggle(goal, &self.source).and_then(|verb| self.strip.begin(goal, verb))
-                }
+                Gesture::Toggle => Strip::toggle(goal, self.activation_for(goal))
+                    .and_then(|verb| self.strip.begin(goal, verb)),
             };
         if let Some(command) = command {
             cx.emit(command);
@@ -171,7 +187,6 @@ impl GoalStrip {
                     .bg(p.alias_interactive_bg_hover)
                     .text_color(p.alias_label_secondary)
             })
-            .active(move |style| style.bg(p.alias_interactive_bg_active))
             .on_click(cx.listener(move |this, _, window, cx| this.perform(gesture, window, cx)))
             .on_key_down(cx.listener(
                 move |this, event: &dsh_ui_prelude::gpui::KeyDownEvent, window, cx| {
@@ -185,7 +200,7 @@ impl GoalStrip {
 }
 
 impl Render for GoalStrip {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let Some(goal) = self.goal.as_ref().filter(|goal| self.strip.visible(goal)) else {
             return div();
         };
@@ -208,21 +223,24 @@ impl Render for GoalStrip {
         let error = self.strip.error.clone().map(|error| {
             truncated(error)
                 .flex_1()
+                .min_w_0()
                 .text_size(px(12.))
                 .line_height(px(20.))
                 .text_color(p.alias_state_error_primary)
         });
         if let Some((input, _)) = &self.editor {
+            let editor_focused = input.read(cx).focus_handle(cx).is_focused(window);
             let empty = self
                 .strip
                 .draft
                 .as_deref()
                 .is_none_or(|draft| draft.trim().is_empty());
-            return div().w_full().child(
-                bar.items_end()
+            return div().w_full().px(px(32.)).flex().justify_center().child(
+                bar.max_w(px(880.))
+                    .items_end()
                     .on_key_down(cx.listener(
                         |this, event: &dsh_ui_prelude::gpui::KeyDownEvent, window, cx| {
-                            if event.keystroke.key == "escape" && !this.strip.pending() {
+                            if event.keystroke.key == "escape" {
                                 this.perform(Gesture::Cancel, window, cx);
                                 cx.stop_propagation();
                             }
@@ -230,8 +248,22 @@ impl Render for GoalStrip {
                     ))
                     .child(
                         div()
+                            .id("goal-editor-scroll")
                             .min_w_0()
                             .flex_1()
+                            .min_h(px(28.))
+                            .max_h(px(127.))
+                            .overflow_y_scroll()
+                            .px(px(8.))
+                            .py(px(3.))
+                            .border(px(0.5))
+                            .border_color(if editor_focused {
+                                p.alias_state_business_primary
+                            } else {
+                                p.alias_border_l4
+                            })
+                            .rounded(px(8.))
+                            .bg(p.alias_bg_base)
                             .opacity(if pending { 0.4 } else { 1. })
                             .child(input.clone()),
                     )
@@ -255,7 +287,7 @@ impl Render for GoalStrip {
                     ),
             );
         }
-        let activation = self.source.activation_for(&goal.reference);
+        let activation = self.activation_for(goal);
         let label = match (goal.phase, activation) {
             (Phase::Active, Some(Activation::Disarmed)) => "phase.active.disarmed",
             (Phase::Active, _) => "phase.active",
@@ -263,7 +295,7 @@ impl Render for GoalStrip {
             (Phase::Blocked, _) => "phase.blocked",
             (Phase::Complete, _) => return div(),
         };
-        let toggle = Strip::toggle(goal, &self.source);
+        let toggle = Strip::toggle(goal, activation);
         let (key, glyph) = if toggle == Some(Verb::Resume) {
             ("action.resume", "play-outline")
         } else {
@@ -274,13 +306,14 @@ impl Render for GoalStrip {
             .clone()
             .filter(|_| goal.phase == Phase::Blocked)
         {
-            let reason: SharedString = reason.into();
+            let reason: SharedString = reason.message.into();
             bar.tooltip(move |_, cx| cx.new(|_| Tooltip(reason.clone())).into())
         } else {
             bar
         };
-        div().w_full().child(
-            bar.h(px(36.))
+        div().w_full().px(px(32.)).flex().justify_center().child(
+            bar.max_w(px(880.))
+                .h(px(36.))
                 .items_center()
                 .child(
                     div()
@@ -300,6 +333,7 @@ impl Render for GoalStrip {
                 .child(
                     truncated(goal.objective.clone())
                         .flex_1()
+                        .min_w_0()
                         .text_size(px(13.))
                         .line_height(px(20.))
                         .text_color(p.alias_label_primary_dimmed),

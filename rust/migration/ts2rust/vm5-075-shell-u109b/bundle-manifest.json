@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-075-shell-u109b",
+  "file_count": 3,
+  "files": [
+    "packages/shell/shell/src/index.ts",
+    "packages/shell/shell/src/render.ts",
+    "packages/shell/shell/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

@@ -1,0 +1,464 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-tool/src/client/apply.ts",
+      "lines": 58,
+      "bytes": 2636
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/contract/slots.ts",
+      "lines": 153,
+      "bytes": 6992
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/index.ts",
+      "lines": 7,
+      "bytes": 353
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/locale.ts",
+      "lines": 3,
+      "bytes": 124
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/ToolCallTree.tsx",
+      "lines": 136,
+      "bytes": 4876
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/components/AskQuestionCard.tsx",
+      "lines": 41,
+      "bytes": 1425
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/components/ExitCodeBadge.tsx",
+      "lines": 18,
+      "bytes": 541
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/components/QuestionToolRow.tsx",
+      "lines": 65,
+      "bytes": 3309
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/components/ToolDetails.tsx",
+      "lines": 147,
+      "bytes": 6658
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/components/ToolRow.tsx",
+      "lines": 481,
+      "bytes": 21626
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/file-menu.ts",
+      "lines": 23,
+      "bytes": 1033
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/ask-question-card-model.ts",
+      "lines": 26,
+      "bytes": 587
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/auto-review-denial.ts",
+      "lines": 37,
+      "bytes": 1388
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/control-details-model.ts",
+      "lines": 261,
+      "bytes": 15637
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/detail-model-shared.ts",
+      "lines": 163,
+      "bytes": 8604
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/details-card-model.ts",
+      "lines": 210,
+      "bytes": 9743
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/diff-card-model.ts",
+      "lines": 120,
+      "bytes": 5232
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/image-card-model.ts",
+      "lines": 225,
+      "bytes": 11032
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/inspection-details-model.ts",
+      "lines": 181,
+      "bytes": 10778
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/office-card-model.ts",
+      "lines": 49,
+      "bytes": 2619
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/primitive-labels.ts",
+      "lines": 110,
+      "bytes": 3193
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/raw-tool-call.ts",
+      "lines": 53,
+      "bytes": 1888
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/read-card-model.ts",
+      "lines": 120,
+      "bytes": 5141
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/recorded-path.ts",
+      "lines": 15,
+      "bytes": 770
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/search-card-model.ts",
+      "lines": 101,
+      "bytes": 4649
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/terminal-card-model.ts",
+      "lines": 361,
+      "bytes": 16150
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/todo-diff-model.ts",
+      "lines": 80,
+      "bytes": 3824
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/todo-history.ts",
+      "lines": 90,
+      "bytes": 3512
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/tool-call-model.ts",
+      "lines": 434,
+      "bytes": 19971
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/models/web-card-model.ts",
+      "lines": 101,
+      "bytes": 3848
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/GenericToolCard.tsx",
+      "lines": 89,
+      "bytes": 4245
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/ask-question-row.tsx",
+      "lines": 387,
+      "bytes": 17502
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/bash-sample.tsx",
+      "lines": 179,
+      "bytes": 7569
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/details-row.tsx",
+      "lines": 142,
+      "bytes": 9458
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/file-mutation-row.tsx",
+      "lines": 83,
+      "bytes": 3687
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/office-row.tsx",
+      "lines": 72,
+      "bytes": 3014
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/plan-summary.ts",
+      "lines": 61,
+      "bytes": 2562
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/read-family-row.tsx",
+      "lines": 71,
+      "bytes": 3158
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/read-image-row.tsx",
+      "lines": 65,
+      "bytes": 2836
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/read-row.tsx",
+      "lines": 34,
+      "bytes": 1303
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/search-row.tsx",
+      "lines": 54,
+      "bytes": 2008
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/todo-row.tsx",
+      "lines": 95,
+      "bytes": 3893
+    },
+    {
+      "path": "packages/client/ui-tool/src/client/tool/toolviews/web-row.tsx",
+      "lines": 78,
+      "bytes": 3485
+    },
+    {
+      "path": "packages/client/ui-tool/src/css-modules.d.ts",
+      "lines": 5,
+      "bytes": 99
+    },
+    {
+      "path": "packages/client/ui-tool/src/index.ts",
+      "lines": 5,
+      "bytes": 135
+    },
+    {
+      "path": "packages/client/ui-tool/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "ToolImagesOwnerProps",
+    "ToolCallCommonProps",
+    "UserQuestionRecord",
+    "UserQuestionPanels",
+    "ToolDetailItem",
+    "ToolDetailsModel",
+    "DetailContentProps",
+    "ToolRowProps",
+    "FileTargetLinkProps",
+    "ToolFileInjected",
+    "AnsweredQuestionCardItem",
+    "UnansweredQuestionCardItem",
+    "AutoReviewDenialPresentation",
+    "DiffCardModel",
+    "ImageCardModel",
+    "ImageMeta",
+    "OfficeRowModel",
+    "ParsedToolCall",
+    "ReadMeta",
+    "SearchCardModel",
+    "TerminalCardModel",
+    "LocalizedTerminalCardModel",
+    "ShellCall",
+    "TerminalSendCall",
+    "TodoBaseline",
+    "TodoHistory",
+    "TodoHistoryNode",
+    "AutoReviewDenial",
+    "ToolRowFileTarget",
+    "ToolRowModel",
+    "PatchSummary",
+    "WebSource",
+    "AnsweredQuestion",
+    "AnswerPresentation",
+    "AskQuestionPanelInjected",
+    "PlanItemLike",
+    "PlanSummary",
+    "RowSummary"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ToolCallPhaseProps",
+    "ToolCallOwnerProps",
+    "ToolCallViewProps",
+    "StartedToolCallViewProps",
+    "ToolHostInfoInjected",
+    "ToolTreeProps",
+    "QuestionToolRowProps",
+    "AskQuestionCardModel",
+    "DetailTranslate",
+    "DetailItem",
+    "Translate",
+    "DetailItem",
+    "IntendedDiff",
+    "OfficeTitleKey",
+    "T",
+    "ReadCardModel",
+    "DistributiveOmit",
+    "SearchBlockModelProps",
+    "ToolRowVariant",
+    "ToolRowState",
+    "ToolTitleKey",
+    "DistributiveOmit",
+    "WebCardModelProps",
+    "GenericToolCardProps",
+    "AskQuestionRowProps",
+    "BashRowProps",
+    "DetailsRowProps",
+    "FileMutationRowProps",
+    "OfficeRowProps",
+    "ReadFamilyRowProps",
+    "ReadImageRowProps",
+    "ReadFamilyCard",
+    "ReadRowProps",
+    "SearchRowProps",
+    "TodoHistoryInjected",
+    "TodoRowProps",
+    "WebRowProps"
+  ],
+  "functions": [
+    "apply",
+    "toolCallPhase",
+    "callName",
+    "ToolCallTree",
+    "AskQuestionCard",
+    "ExitCodeBadge",
+    "QuestionToolRow",
+    "DetailItem",
+    "ToolDetails",
+    "stopLinkClick",
+    "FileTargetLink",
+    "stateStatus",
+    "toolFileInject",
+    "normalizeAutoReviewReason",
+    "localizeAutoReviewDenial",
+    "arg",
+    "receipt",
+    "teamTaskItems",
+    "agentList",
+    "jobList",
+    "terminalList",
+    "lspDetails",
+    "subagentDetails",
+    "controlDetails",
+    "detailRecord",
+    "nonempty",
+    "detailJson",
+    "detailBadge",
+    "detailLabel",
+    "scalar",
+    "inspectionItems",
+    "detailList",
+    "count",
+    "formatDate",
+    "todosDetail",
+    "goalDetail",
+    "interval",
+    "shortTime",
+    "weekdayText",
+    "scheduleItem",
+    "single",
+    "deletedTask",
+    "detailsCardModel",
+    "narrowDiffs",
+    "intendedDiff",
+    "appliedDiffs",
+    "diffCardModel",
+    "positiveInteger",
+    "isImageMediaType",
+    "imageMeta",
+    "imageReferences",
+    "extraTexts",
+    "fullyRendered",
+    "imageCardModel",
+    "dateText",
+    "cordisDetails",
+    "workflowDetails",
+    "textFields",
+    "searchDetails",
+    "eventReadDetails",
+    "traceDetails",
+    "inspectionDetails",
+    "completeText",
+    "officeRowModel",
+    "codeToolbarLabels",
+    "markdownLabels",
+    "diffBlockLabels",
+    "readBlockLabels",
+    "searchBlockLabels",
+    "webBlockLabels",
+    "parsedToolCall",
+    "singleResultText",
+    "positiveInteger",
+    "validReadCall",
+    "readMeta",
+    "readCallLine",
+    "readCardModel",
+    "recordedAbsolutePath",
+    "validSearchCall",
+    "validInclude",
+    "searchFiles",
+    "flattenContent",
+    "searchCardModel",
+    "terminalBlockLabels",
+    "localizeTerminalCardModel",
+    "terminalFailed",
+    "terminalExitLabel",
+    "resolveTerminalCwd",
+    "normalizeSegments",
+    "collapse",
+    "shellCall",
+    "isBackgroundShellCall",
+    "isSettledPersistentShellCall",
+    "isSpilledShellCall",
+    "terminalSendCall",
+    "parseExitStatus",
+    "terminalCardModel",
+    "todoDiffModel",
+    "registerTodoHistory",
+    "classifyTool",
+    "toolTitleKey",
+    "deriveAutoReviewDenial",
+    "resultText",
+    "parseArgs",
+    "firstLine",
+    "pickString",
+    "deriveSummary",
+    "argumentSummary",
+    "patchSummary",
+    "deriveFilePath",
+    "formatToolBody",
+    "toolRowModel",
+    "validWebCall",
+    "webSources",
+    "webCardModel",
+    "webFetchHref",
+    "GenericToolCard",
+    "isRecord",
+    "parseJson",
+    "answerEntries",
+    "queuedAnswerEntries",
+    "optionEntries",
+    "questionEntries",
+    "pairAnswers",
+    "answeredPresentation",
+    "answeredSummary",
+    "isPendingResult",
+    "AskQuestionRow",
+    "stateStatus",
+    "detailIcon",
+    "subagentSummary",
+    "DetailsRow",
+    "contentKilobytes",
+    "FileMutationRow",
+    "OfficeRow",
+    "planSummary",
+    "readFamilyRow",
+    "ReadImageRow",
+    "ReadRow",
+    "SearchRow",
+    "isItem",
+    "summarize",
+    "TodoRow",
+    "isFetchFailureCode",
+    "WebRow",
+    "apply"
+  ],
+  "jsxRoots": 47
+}

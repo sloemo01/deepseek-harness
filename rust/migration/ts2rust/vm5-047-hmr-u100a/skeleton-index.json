@@ -1,0 +1,75 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/boot/hmr/src/error.ts",
+      "lines": 42,
+      "bytes": 1311
+    },
+    {
+      "path": "packages/boot/hmr/src/index.ts",
+      "lines": 1144,
+      "bytes": 50469
+    },
+    {
+      "path": "packages/boot/hmr/src/module-files.ts",
+      "lines": 125,
+      "bytes": 5441
+    },
+    {
+      "path": "packages/boot/hmr/src/package-manifest.ts",
+      "lines": 331,
+      "bytes": 15429
+    },
+    {
+      "path": "packages/boot/hmr/src/watch-config.ts",
+      "lines": 110,
+      "bytes": 4602
+    }
+  ],
+  "interfaces": [
+    "HmrConfig",
+    "Reload",
+    "ProfileComparison",
+    "ReplacementPlan",
+    "ProfileReconciliation",
+    "PendingModule",
+    "FileIdentity",
+    "PackageConfig",
+    "PackageBinding",
+    "PackageReader",
+    "ResolveCacheClass",
+    "CommonJsModule",
+    "NativeAccess",
+    "Configuration",
+    "ImportContext"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ReloadFiber",
+    "ReloadModule",
+    "PackageTuple"
+  ],
+  "functions": [
+    "isBuildFailure",
+    "handleError",
+    "canonicalPath",
+    "loadDependencies",
+    "namespaceOf",
+    "linkedJobs",
+    "commonJsCache",
+    "moduleJobs",
+    "mappedDirectories",
+    "realSpellings",
+    "profileRoots",
+    "packageManifests",
+    "identityOf",
+    "createReplaceHelper",
+    "requireInternal",
+    "loadNodeInternals",
+    "captureEsmResolveCache",
+    "findWatchRoot",
+    "watchConfig"
+  ],
+  "jsxRoots": 0
+}

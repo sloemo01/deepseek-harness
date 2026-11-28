@@ -1,0 +1,379 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:01:41.446Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/boot/config-editor/src/index.ts",
+      "bytes": 8580,
+      "lines": 156,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isDeepStrictEqual",
+                "local": "isDeepStrictEqual"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "FiberState",
+                "local": "FiberState"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-include",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseEntryYaml",
+                "local": "parseEntryYaml"
+              },
+              {
+                "imported": "PatchOptions",
+                "local": "PatchOptions"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Entry",
+                "local": "Entry"
+              },
+              {
+                "imported": "EntryOptions",
+                "local": "EntryOptions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-hmr",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-app-boot",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "composeEntries",
+                "local": "composeEntries"
+              },
+              {
+                "imported": "loadProfileDirectory",
+                "local": "loadProfileDirectory"
+              },
+              {
+                "imported": "readProfilePatches",
+                "local": "readProfilePatches"
+              },
+              {
+                "imported": "reconcileProfilePatches",
+                "local": "reconcileProfilePatches"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-atomic-write",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "withFileLock",
+                "local": "withFileLock"
+              },
+              {
+                "imported": "writeFileAtomic",
+                "local": "writeFileAtomic"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "yaml",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "isMap",
+                "local": "isMap"
+              },
+              {
+                "imported": "isSeq",
+                "local": "isSeq"
+              },
+              {
+                "imported": "parseDocument",
+                "local": "parseDocument"
+              },
+              {
+                "imported": "Scalar",
+                "local": "Scalar"
+              },
+              {
+                "imported": "visit",
+                "local": "visit"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ConfigEditor"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Persistent edits to the active profile's plugin configuration. */\n    configEditor: ConfigEditor\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Persistent edits to the active profile's plugin configuration. */\n    configEditor: ConfigEditor\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "flatten",
+          "exported": false,
+          "modifiers": [],
+          "text": "function flatten(rows: EntryOptions[]): EntryOptions[] {\n  return rows.flatMap(row => [row, ...row.group && Array.isArray(row.config) ? flatten(row.config as EntryOptions[]) : []])\n}",
+          "params": [
+            {
+              "name": "rows",
+              "type": "EntryOptions[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "EntryOptions[]",
+          "body": "{\n  return rows.flatMap(row => [row, ...row.group && Array.isArray(row.config) ? flatten(row.config as EntryOptions[]) : []])\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ConfigEditor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ConfigEditor extends Service {\n  static inject = ['loader', 'profileContext']\n\n  constructor(private readonly ownerContext: Context) {\n    super(ownerContext, 'configEditor')\n  }\n\n  /** The profile patch edited by this service. */\n  get documentPath(): string { return this.ownerContext.profileContext.patchPath }\n\n  /** Addressable profile rows; nested Includes have independent configuration ownership.\n   * @returns Active entries with unique profile patch ids.\n   */\n  entries(): Entry[] {\n    const candidates = [...this.ownerContext.loader.entries()].filter(entry => entry.parent.tree.ctx.fiber.entry?.id === 'include')\n    const counts = new Map<string, number>()\n    for (const entry of candidates) counts.set(entry.options.id, (counts.get(entry.options.id) ?? 0) + 1)\n    return candidates.filter(entry => counts.get(entry.options.id) === 1)\n  }\n\n  /** Read inherited and explicit profile values for the active entries.\n   * @returns Detached layer values alongside their Loader entries.\n   */\n  configuration(): Array<{ entry: Entry; inherited: Record<string, unknown>; override: Record<string, unknown> }> {\n    const profile = this.ownerContext.profileContext\n    const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)\n    const entries = this.entries()\n    // An own config key can replace inherited config even when its value is undefined.\n    const overridden = new Set(loaded.patches.filter(patch => patch.insert === undefined && Object.hasOwn(patch, 'config')).map(patch => patch.id))\n    const composed = new Map<string, EntryOptions>()\n    if (entries.some(entry => !overridden.has(entry.options.id))) {\n      for (const row of flatten(composeEntries([...loaded.layers.map(layer => layer.patches), loaded.patches]))) {\n        if (!composed.has(row.id)) composed.set(row.id, row)\n      }\n    }\n    return entries.map(entry => ({\n      entry,\n      inherited: overridden.has(entry.options.id)\n        ? this.inherited(entry, loaded)\n        : structuredClone((composed.get(entry.options.id)?.config ?? {}) as Record<string, unknown>),\n      override: structuredClone((loaded.patches.findLast(\n        row => row.id === entry.options.id && row.config !== undefined,\n      )?.config ?? {}) as Record<string, unknown>),\n    }))\n  }\n\n  private inherited(entry: Entry, loaded: ReturnType<typeof loadProfileDirectory>): Record<string, unknown> {\n    const patches = loaded.patches.map((patch) => {\n      if (patch.id !== entry.options.id || patch.insert !== undefined) return patch\n      const rest = { ...patch }; Reflect.deleteProperty(rest, 'config')\n      return rest\n    })\n    const row = flatten(composeEntries([...loaded.layers.map(layer => layer.patches), patches])).find(row => row.id === entry.options.id)\n    return structuredClone((row?.config ?? {}) as Record<string, unknown>)\n  }\n\n  /** Validate, persist, and reconcile a plugin's next config; ordinary fields keep normal lifecycle rules.\n   * @param entry Current Loader entry, also used to detect replacement during the write.\n   * @param change Derive a raw config from the current entry and its inherited layer.\n   * @returns Fulfillment after Loader reconciliation completes.\n   */\n  async edit(\n    entry: Entry,\n    change: (current: Record<string, unknown>, inherited: Record<string, unknown>) => Record<string, unknown>,\n  ): Promise<void> {\n    const run = async (): Promise<void> => {\n      const path = this.documentPath\n      await withFileLock(join(this.ownerContext.profileContext.dir, 'package.json'), async () => {\n        if (!this.entries().includes(entry) || entry.fiber === undefined) throw new Error('Configuration entry is no longer available')\n        const beforePatches = readProfilePatches('dsh', this.ownerContext.profileContext)\n        await reconcileProfilePatches(this.ownerContext[Context.root], beforePatches, 'dsh')\n        if (!this.entries().includes(entry)) throw new Error('Configuration entry changed during reload')\n        const current = structuredClone((entry.options.config ?? {}) as Record<string, unknown>)\n        const inherited = this.inherited(entry, loadProfileDirectory('dsh', this.ownerContext.profileContext.dir, this.ownerContext.profileContext.installAnchor))\n        const next = change(current, inherited)\n        const fiber = entry.fiber\n        if (fiber.state !== FiberState.ACTIVE) throw new Error('Configuration plugin is no longer active')\n        fiber.resolveConfig(next)\n        let before: string\n        try { before = await readFile(path, 'utf8') }\n        catch (error) {\n          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n          before = '[]\\n'\n        }\n        const document = parseDocument(before, {\n          customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => value }],\n        })\n        if (document.errors[0] !== undefined) throw document.errors[0]\n        if (!isSeq(document.contents)) throw new Error('Profile patch must be a YAML sequence')\n        document.contents.flow = false\n        const index = document.contents.items.findLastIndex((item, index) => isMap(item)\n          && document.getIn([index, 'id']) === entry.options.id && !item.has('insert')\n          && (!item.has('name') || document.getIn([index, 'name']) === entry.options.name))\n        if (isDeepStrictEqual(next, inherited)) {\n          for (let index = document.contents.items.length - 1; index >= 0; index--) {\n            const row = document.contents.items[index]\n            if (!isMap(row) || document.getIn([index, 'id']) !== entry.options.id || row.has('insert')) continue\n            row.delete('config')\n            if (row.items.length === Number(row.has('id')) + Number(row.has('name'))) document.delete(index)\n          }\n        } else if (index < 0) document.add(document.createNode({ id: entry.options.id, name: entry.options.name, config: next }))\n        else document.setIn([index, 'config'], document.createNode(next))\n        visit(document, { Map(_key, node) {\n          if (node.items.length !== 1 || typeof node.get('__jsExpr') !== 'string') return\n          const expression = new Scalar(node.get('__jsExpr'))\n          expression.tag = 'tag:yaml.org,2002:js'\n          return expression\n        } })\n        const profile = this.ownerContext.profileContext\n        const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)\n        const patches = readProfilePatches('dsh', profile, { ...loaded, patches: parseEntryYaml(String(document)) as PatchOptions[] })\n        const effective = flatten(composeEntries([patches])).find(row => row.id === entry.options.id)\n        if (!isDeepStrictEqual(effective?.config ?? {}, next)) {\n          throw new Error(`Configuration for \"${entry.options.id}\" is overridden by a home patch or command-line overlay`)\n        }\n        await writeFileAtomic(path, String(document), { mode: 0o600 })\n        try {\n          await reconcileProfilePatches(this.ownerContext[Context.root], patches, 'dsh', [entry.options.id])\n        } catch (error) {\n          await writeFileAtomic(path, before, { mode: 0o600 })\n          await reconcileProfilePatches(this.ownerContext[Context.root], beforePatches, 'dsh')\n          throw error\n        }\n      })\n    }\n    const hmr = this.ownerContext.get('hmr')\n    await (hmr === undefined ? run() : hmr.runExclusive(run))\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['loader', 'profileContext']"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ownerContext",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ownerContext, 'configEditor')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "documentPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "string",
+              "body": "{ return this.ownerContext.profileContext.patchPath }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "entries",
+              "modifiers": [],
+              "type": "Entry[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Entry[]",
+              "body": "{\n    const candidates = [...this.ownerContext.loader.entries()].filter(entry => entry.parent.tree.ctx.fiber.entry?.id === 'include')\n    const counts = new Map<string, number>()\n    for (const entry of candidates) counts.set(entry.options.id, (counts.get(entry.options.id) ?? 0) + 1)\n    return candidates.filter(entry => counts.get(entry.options.id) === 1)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "configuration",
+              "modifiers": [],
+              "type": "Array<{ entry: Entry; inherited: Record<string, unknown>; override: Record<string, unknown> }>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Array<{ entry: Entry; inherited: Record<string, unknown>; override: Record<string, unknown> }>",
+              "body": "{\n    const profile = this.ownerContext.profileContext\n    const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)\n    const entries = this.entries()\n    // An own config key can replace inherited config even when its value is undefined.\n    const overridden = new Set(loaded.patches.filter(patch => patch.insert === undefined && Object.hasOwn(patch, 'config')).map(patch => patch.id))\n    const composed = new Map<string, EntryOptions>()\n    if (entries.some(entry => !overridden.has(entry.options.id))) {\n      for (const row of flatten(composeEntries([...loaded.layers.map(layer => layer.patches), loaded.patches]))) {\n        if (!composed.has(row.id)) composed.set(row.id, row)\n      }\n    }\n    return entries.map(entry => ({\n      entry,\n      inherited: overridden.has(entry.options.id)\n        ? this.inherited(entry, loaded)\n        : structuredClone((composed.get(entry.options.id)?.config ?? {}) as Record<string, unknown>),\n      override: structuredClone((loaded.patches.findLast(\n        row => row.id === entry.options.id && row.config !== undefined,\n      )?.config ?? {}) as Record<string, unknown>),\n    }))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "inherited",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entry",
+                  "type": "Entry",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "loaded",
+                  "type": "ReturnType<typeof loadProfileDirectory>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Record<string, unknown>",
+              "body": "{\n    const patches = loaded.patches.map((patch) => {\n      if (patch.id !== entry.options.id || patch.insert !== undefined) return patch\n      const rest = { ...patch }; Reflect.deleteProperty(rest, 'config')\n      return rest\n    })\n    const row = flatten(composeEntries([...loaded.layers.map(layer => layer.patches), patches])).find(row => row.id === entry.options.id)\n    return structuredClone((row?.config ?? {}) as Record<string, unknown>)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "edit",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "entry",
+                  "type": "Entry",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "change",
+                  "type": "(current: Record<string, unknown>, inherited: Record<string, unknown>) => Record<string, unknown>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const run = async (): Promise<void> => {\n      const path = this.documentPath\n      await withFileLock(join(this.ownerContext.profileContext.dir, 'package.json'), async () => {\n        if (!this.entries().includes(entry) || entry.fiber === undefined) throw new Error('Configuration entry is no longer available')\n        const beforePatches = readProfilePatches('dsh', this.ownerContext.profileContext)\n        await reconcileProfilePatches(this.ownerContext[Context.root], beforePatches, 'dsh')\n        if (!this.entries().includes(entry)) throw new Error('Configuration entry changed during reload')\n        const current = structuredClone((entry.options.config ?? {}) as Record<string, unknown>)\n        const inherited = this.inherited(entry, loadProfileDirectory('dsh', this.ownerContext.profileContext.dir, this.ownerContext.profileContext.installAnchor))\n        const next = change(current, inherited)\n        const fiber = entry.fiber\n        if (fiber.state !== FiberState.ACTIVE) throw new Error('Configuration plugin is no longer active')\n        fiber.resolveConfig(next)\n        let before: string\n        try { before = await readFile(path, 'utf8') }\n        catch (error) {\n          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error\n          before = '[]\\n'\n        }\n        const document = parseDocument(before, {\n          customTags: [{ tag: 'tag:yaml.org,2002:js', resolve: (value: string) => value }],\n        })\n        if (document.errors[0] !== undefined) throw document.errors[0]\n        if (!isSeq(document.contents)) throw new Error('Profile patch must be a YAML sequence')\n        document.contents.flow = false\n        const index = document.contents.items.findLastIndex((item, index) => isMap(item)\n          && document.getIn([index, 'id']) === entry.options.id && !item.has('insert')\n          && (!item.has('name') || document.getIn([index, 'name']) === entry.options.name))\n        if (isDeepStrictEqual(next, inherited)) {\n          for (let index = document.contents.items.length - 1; index >= 0; index--) {\n            const row = document.contents.items[index]\n            if (!isMap(row) || document.getIn([index, 'id']) !== entry.options.id || row.has('insert')) continue\n            row.delete('config')\n            if (row.items.length === Number(row.has('id')) + Number(row.has('name'))) document.delete(index)\n          }\n        } else if (index < 0) document.add(document.createNode({ id: entry.options.id, name: entry.options.name, config: next }))\n        else document.setIn([index, 'config'], document.createNode(next))\n        visit(document, { Map(_key, node) {\n          if (node.items.length !== 1 || typeof node.get('__jsExpr') !== 'string') return\n          const expression = new Scalar(node.get('__jsExpr'))\n          expression.tag = 'tag:yaml.org,2002:js'\n          return expression\n        } })\n        const profile = this.ownerContext.profileContext\n        const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)\n        const patches = readProfilePatches('dsh', profile, { ...loaded, patches: parseEntryYaml(String(document)) as PatchOptions[] })\n        const effective = flatten(composeEntries([patches])).find(row => row.id === entry.options.id)\n        if (!isDeepStrictEqual(effective?.config ?? {}, next)) {\n          throw new Error(`Configuration for \"${entry.options.id}\" is overridden by a home patch or command-line overlay`)\n        }\n        await writeFileAtomic(path, String(document), { mode: 0o600 })\n        try {\n          await reconcileProfilePatches(this.ownerContext[Context.root], patches, 'dsh', [entry.options.id])\n        } catch (error) {\n          await writeFileAtomic(path, before, { mode: 0o600 })\n          await reconcileProfilePatches(this.ownerContext[Context.root], beforePatches, 'dsh')\n          throw error\n        }\n      })\n    }\n    const hmr = this.ownerContext.get('hmr')\n    await (hmr === undefined ? run() : hmr.runExclusive(run))\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default ConfigEditor"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

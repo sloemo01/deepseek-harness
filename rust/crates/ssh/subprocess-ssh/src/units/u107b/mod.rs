@@ -1,3 +1,24 @@
+#[cfg(test)]
+mod behavior_tests;
+mod collector;
+mod connection;
+mod process;
+mod runtime;
+mod signal;
+mod stream;
+mod terminal;
+mod types;
+
+pub use collector::RemoteCollectedOutput;
+pub use connection::{ByteDuplex, SshConnection};
+pub use process::{RemoteProcess, SubprocessCollectedOutputs};
+pub use runtime::SshSubprocessRuntime;
+pub use signal::AbortSignal;
+pub use stream::{ChannelReader, ChannelWriter, ControlEndpoint};
+pub use terminal::TerminalHandle;
+pub use types::*;
+
+// Compatibility adapter for the crate's current low-level execution seam.
 use dsh_ssh_ssh_helper_runtime::units::u106c::Transport;
 use dsh_subprocess_subprocess::units::u111c::{InteractiveChild, InteractiveProvider};
 use dsh_subprocess_subprocess::{ExecutionProvider, RunningProcess, SpawnSpec};
@@ -47,13 +68,18 @@ impl InteractiveProvider for RemoteProcesses {
 }
 
 #[cfg(test)]
-mod tests {
+mod compatibility_tests {
     use super::*;
     use dsh_ssh_ssh_helper_runtime::units::u106c::RemoteError;
     use serde_json::Value;
+
     struct Fixture;
     impl Transport for Fixture {
-        fn request(&self, method: &'static str, params: Value) -> Result<Value, RemoteError> {
+        fn request(
+            &self,
+            method: &'static str,
+            params: Value,
+        ) -> std::result::Result<Value, RemoteError> {
             assert_eq!(method, "executable");
             match params["command"].as_str().unwrap() {
                 "found" => Ok(json!("/remote/bin/found")),
@@ -71,6 +97,7 @@ mod tests {
             unreachable!()
         }
     }
+
     #[test]
     fn resolves_executables_remotely_and_routes_missing_and_malformed_responses() {
         let provider = RemoteProcesses(Arc::new(Fixture));

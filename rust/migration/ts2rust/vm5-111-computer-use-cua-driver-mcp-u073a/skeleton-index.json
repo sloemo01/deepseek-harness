@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/computer-use-cua-driver-mcp/src/index.ts",
+      "lines": 73,
+      "bytes": 2988
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}

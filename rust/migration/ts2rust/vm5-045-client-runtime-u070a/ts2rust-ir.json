@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:35.805Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/test-support/client-runtime/tsdown.config.ts",
+      "bytes": 144,
+      "lines": 7,
+      "imports": [
+        {
+          "module": "../../client/tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientLibrary",
+                "local": "clientLibrary"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientLibrary(\n  import.meta.dirname,\n  ['lib/types/index.js'],\n)"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

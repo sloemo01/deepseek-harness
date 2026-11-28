@@ -1,0 +1,215 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-permission-presets/src/client/PermissionRow.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.row}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.rowText}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "t('title')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.desc}",
+                "role": "{state.error === null ? undefined : 'alert'}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "description"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Menu",
+          "props": {
+            "open": "{open}",
+            "onClose": "{() => { setOpen(false) }}",
+            "items": "{state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}",
+            "selectedId": "{state.currentValue}",
+            "onSelect": "{(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}",
+            "align": "\"end\"",
+            "portal": "true",
+            "anchor": "{(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "RiskConfirmation",
+      "props": {
+        "open": "{confirmingFullAccess}",
+        "title": "{t('confirm.title')}",
+        "description": "{t('confirm.description')}",
+        "acknowledgeLabel": "{t('confirm.acknowledge')}",
+        "cancelLabel": "{t('confirm.cancel')}",
+        "closeLabel": "{t('close')}",
+        "confirmLabel": "{t('confirm.enable')}",
+        "acknowledged": "{acknowledged}",
+        "disabled": "{!state.writable || state.status === 'saving'}",
+        "onAcknowledgedChange": "{setAcknowledged}",
+        "onCancel": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}",
+        "onConfirm": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconReadOnlyRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconReadOnlyMedium",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconWorkspaceWriteRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconWorkspaceWriteMedium",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconFullAccessRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconFullAccessMedium",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconAutoReviewRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "PermissionIconAutoReviewMedium",
+  "props": {},
+  "children": []
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.optionLabel}",
+    "aria-label": "{`${label} ${badge}`}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.optionLabelText}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.badge}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "badge"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-permission-presets/src/client/PermissionSelect.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "Menu",
+      "props": {
+        "open": "{open}",
+        "items": "{items}",
+        "selectedId": "{currentValue}",
+        "onSelect": "{choose}",
+        "onClose": "{() => { setOpen(false) }}",
+        "side": "\"top\"",
+        "portal": "true",
+        "anchor": "{\n          <button\n            type=\"button\"\n            className={css.trigger}\n            aria-label={t('mode', { name: currentLabel })}\n            title={current === undefined ? undefined : optionDescription(current, t)}\n            disabled={locked || busy}\n            onClick={() => { setOpen(!open) }}\n          >\n            {permissionGlyph(currentValue, 'trigger') !== undefined && (\n              <span className={css.triggerIcon} aria-hidden>{permissionGlyph(currentValue, 'trigger')}</span>\n            )}\n            <span className={css.triggerLabel}>{currentLabel}</span>\n            <span className={clsx(css.chevron, open && css.chevronOpen)} aria-hidden>\n              <IconChevronDownOutlineRegular />\n            </span>\n          </button>\n        }"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "confirmation !== null && (\n        <RiskConfirmation\n          open\n          title={confirmationTitle}\n          description={confirmationDescription}\n          acknowledgeLabel={confirmationAcknowledge}\n          cancelLabel={t('confirm.cancel')}\n          closeLabel={t('close')}\n          confirmLabel={confirmationEnable}\n          acknowledged={acknowledged}\n          disabled={locked}\n          onAcknowledgedChange={setAcknowledged}\n          onCancel={closeConfirmation}\n          onConfirm={() => { confirmSelection(confirmation) }}\n        />\n      )"
+    }
+  ]
+}

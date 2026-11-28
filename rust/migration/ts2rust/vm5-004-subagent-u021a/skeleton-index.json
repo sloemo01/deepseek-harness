@@ -1,0 +1,249 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/subagent/subagent/src/activation.ts",
+      "lines": 190,
+      "bytes": 7830
+    },
+    {
+      "path": "packages/subagent/subagent/src/archive-admission.ts",
+      "lines": 85,
+      "bytes": 4053
+    },
+    {
+      "path": "packages/subagent/subagent/src/assistant-output.ts",
+      "lines": 76,
+      "bytes": 3125
+    },
+    {
+      "path": "packages/subagent/subagent/src/catalog.ts",
+      "lines": 195,
+      "bytes": 7621
+    },
+    {
+      "path": "packages/subagent/subagent/src/child-agent.ts",
+      "lines": 286,
+      "bytes": 13680
+    },
+    {
+      "path": "packages/subagent/subagent/src/client.ts",
+      "lines": 9,
+      "bytes": 276
+    },
+    {
+      "path": "packages/subagent/subagent/src/continuation-messages.ts",
+      "lines": 177,
+      "bytes": 7263
+    },
+    {
+      "path": "packages/subagent/subagent/src/control-types.ts",
+      "lines": 128,
+      "bytes": 4957
+    },
+    {
+      "path": "packages/subagent/subagent/src/control.ts",
+      "lines": 104,
+      "bytes": 3605
+    },
+    {
+      "path": "packages/subagent/subagent/src/depth.ts",
+      "lines": 53,
+      "bytes": 2124
+    },
+    {
+      "path": "packages/subagent/subagent/src/descriptor.ts",
+      "lines": 270,
+      "bytes": 11307
+    },
+    {
+      "path": "packages/subagent/subagent/src/error.ts",
+      "lines": 100,
+      "bytes": 4362
+    },
+    {
+      "path": "packages/subagent/subagent/src/index.ts",
+      "lines": 621,
+      "bytes": 28471
+    },
+    {
+      "path": "packages/subagent/subagent/src/lifecycle.ts",
+      "lines": 117,
+      "bytes": 4923
+    },
+    {
+      "path": "packages/subagent/subagent/src/list-children.ts",
+      "lines": 169,
+      "bytes": 7033
+    },
+    {
+      "path": "packages/subagent/subagent/src/manager.ts",
+      "lines": 1386,
+      "bytes": 60357
+    },
+    {
+      "path": "packages/subagent/subagent/src/names.ts",
+      "lines": 114,
+      "bytes": 4525
+    },
+    {
+      "path": "packages/subagent/subagent/src/out-of-process.ts",
+      "lines": 220,
+      "bytes": 9384
+    },
+    {
+      "path": "packages/subagent/subagent/src/projection-types.ts",
+      "lines": 110,
+      "bytes": 4031
+    },
+    {
+      "path": "packages/subagent/subagent/src/projection.ts",
+      "lines": 185,
+      "bytes": 7683
+    },
+    {
+      "path": "packages/subagent/subagent/src/structured.ts",
+      "lines": 159,
+      "bytes": 7363
+    },
+    {
+      "path": "packages/subagent/subagent/src/types.ts",
+      "lines": 374,
+      "bytes": 16472
+    }
+  ],
+  "interfaces": [
+    "ActivationBase",
+    "SubagentCatalogState",
+    "ChildComposition",
+    "DelegatedPolicyOverrides",
+    "AgentMessageSource",
+    "SubagentSettledMessageSource",
+    "SubagentPromptRequest",
+    "SubagentPromptReceipt",
+    "SubagentInterruptReceipt",
+    "SubagentDescriptorBase",
+    "OneShotSubagentDescriptorData",
+    "ContinuableSubagentDescriptorData",
+    "BrowserPromptSource",
+    "Config",
+    "SubagentHost",
+    "MaterializeBase",
+    "Materialization",
+    "SiblingNameReservation",
+    "RunResultSettlement",
+    "SubprocessRunHandleParts",
+    "SubagentTimingProjection",
+    "TimingState",
+    "IdentityState",
+    "StructuredAttachment",
+    "SubagentCapacity",
+    "SubagentActivationSpec",
+    "SubagentActivation",
+    "SubagentMemberNames",
+    "SubagentSendMessageOptions",
+    "SubagentRunInfo",
+    "SubagentRunEndInfo",
+    "SubagentCapabilities",
+    "SubagentStartRequest",
+    "ResolvedSubagentStartRequest",
+    "ContinuableCreateRequest",
+    "ContinuableCreateSpec",
+    "SubagentStopReasonMap",
+    "SubagentResult",
+    "SubagentRun",
+    "SubagentProvider"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ActivationResource",
+    "Activation",
+    "LocalActivation",
+    "KnownCatalogMode",
+    "SubagentCatalogEvent",
+    "SubagentPromptRequestId",
+    "SubagentCatalogRow",
+    "SubagentListEntry",
+    "SubagentAddress",
+    "SubagentDelivery",
+    "SubagentDescriptorData",
+    "ContinuableSubagentDescriptorInput",
+    "SubagentErrorCode",
+    "LifecycleEmitter",
+    "SubagentDescendantListEntry",
+    "ChildDeliveryOptions",
+    "MaterializeInputs",
+    "SettlementState",
+    "SettlementAttempt",
+    "KnownSubagentCatalogFields",
+    "SubagentCatalogEntry",
+    "SubagentIdentityProjection",
+    "SubagentRunId",
+    "SubagentInterruptAuthority",
+    "SubagentStopReason"
+  ],
+  "functions": [
+    "activationAgent",
+    "requireLocalActivation",
+    "observeLocalFailure",
+    "captureLocalResult",
+    "installSubagentArchiveAdmission",
+    "headerAncestors",
+    "describe",
+    "finalAssistantOutput",
+    "subagentCatalogEntries",
+    "establishCatalogChild",
+    "establishExternalCatalogChild",
+    "catalogNames",
+    "resolveChildDepth",
+    "parentAgentOptionsForDelegation",
+    "resolveChildAgentOptions",
+    "childSessionMeta",
+    "applyChildComposition",
+    "applyChildOverrides",
+    "captureDelegatedPolicyOverrides",
+    "appendDelegatedPolicyOverrides",
+    "agentMessageSource",
+    "createAgentMessage",
+    "withResultDeliveryGuidance",
+    "settlementSummary",
+    "createSettlementMessage",
+    "validateControlRequest",
+    "rejectPrompt",
+    "isCancellation",
+    "delegationDepthOf",
+    "assertSubagentMaxDepth",
+    "isRecord",
+    "assertKnownKeys",
+    "optionalString",
+    "optionalStringArray",
+    "parseToolFilter",
+    "parseSubagentDescriptor",
+    "snapshotSubagentDescriptor",
+    "foldSubagentDescriptor",
+    "createLifecycleEmitter",
+    "epochStopReason",
+    "renderThrown",
+    "listChildren",
+    "listDescendants",
+    "resolveAgentPath",
+    "assertListingNotCancelled",
+    "failureMessage",
+    "isAgentName",
+    "joinAgentPath",
+    "agentAddress",
+    "parentAgentPath",
+    "limitSubagentDiagnostic",
+    "normalizeSubagentDiagnostic",
+    "assertPositiveFinite",
+    "isEnterableDirectory",
+    "assertUsableCwd",
+    "toError",
+    "settleRunResult",
+    "subprocessRunHandle",
+    "descriptorIdentity",
+    "attachStructuredRuntime",
+    "SubagentRunId"
+  ],
+  "jsxRoots": 0
+}

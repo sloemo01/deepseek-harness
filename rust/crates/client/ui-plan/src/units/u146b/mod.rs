@@ -1,6 +1,10 @@
 //! Immutable plan previews derived from logged tool calls.
 
+pub mod behavior;
 pub mod copy;
+pub mod plain_text;
+pub mod plugin;
+pub mod resource;
 mod view;
 pub use view::*;
 
@@ -111,7 +115,7 @@ impl Address {
             "{PREFIX}{}",
             components
                 .into_iter()
-                .map(encode)
+                .map(encode_component)
                 .collect::<Vec<_>>()
                 .join("/")
         )
@@ -140,7 +144,7 @@ impl Address {
     }
 }
 
-fn encode(part: &str) -> String {
+pub(crate) fn encode_component(part: &str) -> String {
     use std::fmt::Write as _;
     let mut result = String::new();
     for byte in part.bytes() {
@@ -168,6 +172,7 @@ fn decode(part: &str) -> Option<String> {
     String::from_utf8(decoded).ok()
 }
 
+#[derive(Clone, Debug)]
 pub struct Record {
     pub seq: u64,
     pub kind: String,
@@ -206,7 +211,7 @@ pub fn search_page(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use dsh_prelude::serde_json::json;
 
     #[test]
     fn decode_saved_plan_identity_without_retaining_any_plan_text() {

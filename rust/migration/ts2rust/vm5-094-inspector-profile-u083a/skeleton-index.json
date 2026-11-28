@@ -1,0 +1,15 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/inspector-profile/src/index.ts",
+      "lines": 4,
+      "bytes": 90
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [],
+  "jsxRoots": 0
+}

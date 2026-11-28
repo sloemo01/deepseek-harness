@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-086-ui-directory-picker-native-u134c",
+  "file_count": 4,
+  "files": [
+    "packages/client/ui-directory-picker-native/src/client/flow.ts",
+    "packages/client/ui-directory-picker-native/src/client/index.ts",
+    "packages/client/ui-directory-picker-native/src/index.ts",
+    "packages/client/ui-directory-picker-native/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

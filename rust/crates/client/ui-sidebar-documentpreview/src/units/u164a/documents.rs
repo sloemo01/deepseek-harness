@@ -25,17 +25,15 @@ pub fn lines_of(page: &TextPage) -> Vec<&str> {
     }
 }
 
-pub fn loaded_pages(pages: &std::collections::HashMap<usize, TextPage>) -> Vec<LoadedPage> {
-    let mut pages: Vec<_> = pages
+pub fn loaded_pages(pages: &BTreeMap<u32, TextPage>) -> Vec<LoadedPage> {
+    pages
         .iter()
         .map(|(offset, page)| LoadedPage {
-            offset: *offset,
+            offset: *offset as usize,
             text: page.text.clone(),
-            lines: page.lines,
+            lines: page.lines as usize,
         })
-        .collect();
-    pages.sort_by_key(|page| page.offset);
-    pages
+        .collect()
 }
 
 pub fn last_line_loaded(pages: &[LoadedPage]) -> usize {

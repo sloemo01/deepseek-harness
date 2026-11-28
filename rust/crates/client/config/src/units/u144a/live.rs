@@ -22,6 +22,10 @@ impl ConfigField {
         self.value.borrow().clone()
     }
 
+    pub fn get_snapshot(&self) -> Option<Rc<Value>> {
+        self.get()
+    }
+
     pub fn subscribe(&self, notify: impl Fn() + 'static) -> FieldSubscription {
         let id = self.next.get();
         self.next.set(id + 1);

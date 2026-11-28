@@ -1,431 +1,278 @@
-//! Model-facing `job_output`, `job_list`, and `job_kill` tools over
-//! `ctx.jobs`, plus completion-notice delivery.
+//! Rust port of `packages/jobs/tool-jobs` (unit `u037b`).
 //!
-//! Rust port of `packages/jobs/tool-jobs/src/index.ts` and `render.ts`.
-//!
-//! Cross-lane facades: the integration layer registers the three tools and
-//! wires the settlement listener; this unit owns the exact model-facing
-//! rendering — the consuming delta, the status line, the public projection,
-//! notice fitting, and bounded-wait validation.
+//! Model-facing `job_output`, `job_list`, and `job_kill` tools over the jobs
+//! registry, plus the completion-notice delivery controller. The jobs
+//! registry, agent registry, tool registry, and system-prompt service are
+//! cross-lane; this unit implements the complete behavior — exact
+//! model-visible text, schemas, byte-bounded notice construction, validation,
+//! the delivery state machine, and the tool execution logic — behind narrow
+//! documented facades the integration layer wires to the real services.
 
-pub mod render {
-    /// Job chunk mirrored from the registry seam.
-    #[derive(Debug, Clone, PartialEq)]
-    pub struct ToolJobChunk {
-        pub at: u64,
-        pub text: String,
-        pub channel: Option<String>,
-        pub gap_before: bool,
-    }
+use dsh_prelude::serde::{Deserialize, Serialize};
 
-    /// Job state safe for model-authored programs; ownership and offsets are
-    /// omitted.
-    #[derive(Debug, Clone, PartialEq, serde::Serialize)]
-    #[serde(rename_all = "camelCase")]
-    pub struct PublicJobSnapshot {
-        pub id: String,
-        pub kind: String,
-        pub label: String,
-        pub status: String,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub detail: Option<String>,
-        pub started_at: f64,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        pub finished_at: Option<f64>,
-    }
+pub mod controller;
+pub mod execute;
+pub mod notice;
+pub mod render;
+pub mod schema;
+#[cfg(test)]
+mod tests;
 
-    /// The one-line qualifier the model reads beside a status: live progress
-    /// while the job runs, the terminal reason once it settled.
-    pub fn job_detail(progress: Option<&str>, detail: Option<&str>) -> Option<String> {
-        progress.or(detail).map(str::to_string)
-    }
+pub use controller::*;
+pub use execute::*;
+pub use notice::*;
+pub use render::*;
+pub use schema::*;
 
-    /// Render generic status with optional detail.
-    pub fn status_line(status: &str, detail: Option<&str>) -> String {
-        match detail {
-            Some(detail) => format!("[status: {status}, {detail}]"),
-            None => format!("[status: {status}]"),
-        }
-    }
-
-    /// Render one consuming read for the model: stdout and unlabeled chunks
-    /// in order, then every stderr chunk in one `[stderr]` section, exactly
-    /// as the shell tools render a foreground result. `log` chunks are
-    /// producer narration for observers and never reach the model. Lost
-    /// bytes end the read with the dropped-output notice, naming the spill
-    /// files the job's sources keep.
-    pub fn render_model_delta(
-        chunks: &[ToolJobChunk],
-        lossy: bool,
-        spill_paths: &[String],
-    ) -> String {
-        let visible: Vec<&ToolJobChunk> = chunks
-            .iter()
-            .filter(|chunk| chunk.channel.as_deref() != Some("log"))
-            .collect();
-        let out: String = visible
-            .iter()
-            .filter(|chunk| chunk.channel.as_deref() != Some("stderr"))
-            .map(|chunk| chunk.text.as_str())
-            .collect();
-        let err: String = visible
-            .iter()
-            .filter(|chunk| chunk.channel.as_deref() == Some("stderr"))
-            .map(|chunk| chunk.text.as_str())
-            .collect();
-        let separator = if !out.is_empty() && !out.ends_with('\n') {
-            "\n"
-        } else {
-            ""
-        };
-        let body = if err.is_empty() {
-            out
-        } else {
-            format!("{out}{separator}[stderr]\n{err}")
-        };
-        let gapped = visible.iter().any(|chunk| chunk.gap_before);
-        if !lossy && !gapped {
-            return body;
-        }
-        let files = if spill_paths.is_empty() {
-            "(unavailable)".to_string()
-        } else {
-            spill_paths.join(", ")
-        };
-        let notice = format!("[some output was dropped from memory; full output: {files}]");
-        let separator = if !body.is_empty() && !body.ends_with('\n') {
-            "\n"
-        } else {
-            ""
-        };
-        format!("{body}{separator}{notice}")
-    }
-}
-
-pub use render::{PublicJobSnapshot, ToolJobChunk, job_detail, render_model_delta, status_line};
-
-/// Cordis plugin identity.
+/// Plugin name, verbatim.
 pub const NAME: &str = "tool-jobs";
+/// Injected services, verbatim.
+pub const INJECT: [&str; 3] = ["tools", "jobs", "systemPrompt"];
 
-/// How an uncollected completion reaches an owner that is already idle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+// ---------------------------------------------------------------------------
+// Config (`index.ts` Config schema and the apply-time validation).
+// ---------------------------------------------------------------------------
+
+/// How an uncollected completion reaches an owner that is already idle:
+/// `wakeup` opens a turn for it, `quiet` leaves it pending until something
+/// else wakes the owner. A busy owner is injected either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
 pub enum CompletionDelivery {
     Quiet,
-    #[default]
     Wakeup,
 }
 
 /// Configures bounded `job_output` waits and completion-notice delivery.
-#[derive(Debug, Clone)]
-pub struct ToolJobsConfig {
-    pub wait_timeout_ms: u64,
-    pub max_wait_timeout_ms: u64,
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct Config {
+    /// Wait duration applied when `job_output` sets `wait` without
+    /// `timeout_ms` (default 30s).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wait_timeout_ms: Option<f64>,
+    /// Hard cap on any single wait; a larger model-supplied `timeout_ms` is
+    /// clamped down to it (default 10min).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_wait_timeout_ms: Option<f64>,
+    /// Whether a completion opens a turn on an idle owner (default `wakeup`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completion_delivery: Option<CompletionDelivery>,
+    /// Turns one owner may have opened by completion wakes before the next
+    /// notice degrades to injection, reset by any user-authored input.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_consecutive_wakes: Option<f64>,
+    /// Largest complete completion notice, in UTF-8 bytes, that carries the
+    /// job's output and final result inline (default 2048). 0 never inlines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inline_output_bytes: Option<f64>,
+}
+
+/// The Config schema's resolved values after defaults.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ResolvedConfig {
+    pub wait_timeout_ms: f64,
+    pub max_wait_timeout_ms: f64,
     pub completion_delivery: CompletionDelivery,
-    pub max_consecutive_wakes: Option<u64>,
-    pub inline_output_bytes: u64,
+    pub max_consecutive_wakes: Option<f64>,
+    pub inline_output_bytes: f64,
 }
 
-impl Default for ToolJobsConfig {
-    fn default() -> Self {
-        Self {
-            wait_timeout_ms: 30_000,
-            max_wait_timeout_ms: 600_000,
-            completion_delivery: CompletionDelivery::Wakeup,
-            max_consecutive_wakes: None,
-            inline_output_bytes: 2048,
+impl Config {
+    /// Apply the schema defaults exactly as the schemastery object does.
+    pub fn resolve(&self) -> ResolvedConfig {
+        ResolvedConfig {
+            wait_timeout_ms: self.wait_timeout_ms.unwrap_or(30_000.0),
+            max_wait_timeout_ms: self.max_wait_timeout_ms.unwrap_or(600_000.0),
+            completion_delivery: self
+                .completion_delivery
+                .unwrap_or(CompletionDelivery::Wakeup),
+            max_consecutive_wakes: self.max_consecutive_wakes,
+            inline_output_bytes: self.inline_output_bytes.unwrap_or(2048.0),
         }
     }
 }
 
-impl ToolJobsConfig {
-    pub fn validate(&self) -> Result<(), String> {
-        if self.wait_timeout_ms < 1 {
-            return Err("waitTimeoutMs must be a positive number".to_string());
-        }
-        if self.max_wait_timeout_ms < 1 {
-            return Err("maxWaitTimeoutMs must be a positive number".to_string());
-        }
-        if self.max_consecutive_wakes.is_some_and(|wakes| wakes < 1) {
-            return Err("maxConsecutiveWakes must be a positive number".to_string());
-        }
-        Ok(())
-    }
-}
-
-/// UTF-8-safe tail retention.
-pub fn retain_tail(text: &str, max_bytes: u64) -> String {
-    let raw = text.as_bytes();
-    if raw.len() as u64 <= max_bytes {
-        return text.to_string();
-    }
-    let mut start = raw.len().saturating_sub(max_bytes as usize);
-    while start < raw.len() && (raw[start] & 0xC0) == 0x80 {
-        start += 1;
-    }
-    String::from_utf8_lossy(&raw[start..]).to_string()
-}
-
-/// UTF-8-safe head retention.
-pub fn retain_head(text: &str, max_bytes: u64) -> String {
-    let raw = text.as_bytes();
-    if raw.len() as u64 <= max_bytes {
-        return text.to_string();
-    }
-    let mut end = max_bytes as usize;
-    while end > 0 && end < raw.len() && (raw[end] & 0xC0) == 0x80 {
-        end -= 1;
-    }
-    String::from_utf8_lossy(&raw[..end]).to_string()
-}
-
-/// Fit `content + suffix` into `max_bytes`, marking truncation.
-pub fn fit_with_suffix(
-    content: &str,
-    suffix: &str,
-    max_bytes: Option<u64>,
-    omitted: &str,
-) -> String {
-    let complete = format!("{content}{suffix}");
-    let Some(max_bytes) = max_bytes else {
-        return complete;
-    };
-    if complete.len() as u64 <= max_bytes {
-        return complete;
-    }
-    let fixed = format!(
-        "{}{suffix}",
-        if content.ends_with(omitted.trim_start()) {
-            ""
-        } else {
-            omitted
-        }
-    );
-    let fixed_bytes = fixed.len() as u64;
-    if fixed_bytes >= max_bytes {
-        return retain_tail(&fixed, max_bytes);
-    }
-    format!("{}{fixed}", retain_tail(content, max_bytes - fixed_bytes))
-}
-
-/// Bound a context summary line (mirrors `boundContextSummary`: single line,
-/// bounded length).
-pub fn bound_context_summary(text: &str) -> String {
-    const LIMIT: usize = 80;
-    let single = text.replace('\n', " ");
-    if single.len() <= LIMIT {
-        single
+/// Format one number the way JavaScript template interpolation does:
+/// integers without a decimal point.
+pub fn js_number(value: f64) -> String {
+    if value == value.trunc() && value.is_finite() {
+        format!("{}", value as i64)
     } else {
-        format!("{}…", &single[..LIMIT - 1])
+        format!("{value}")
     }
 }
 
-/// One-line account of a settled job for the notice's collapsed row.
-pub fn completion_summary(kind: &str, label: &str, status: &str, detail: Option<&str>) -> String {
-    bound_context_summary(&format!("{kind} {label} {}", status_line(status, detail)))
-}
-
-/// The job's label as a notice names it: the first non-empty line, bounded.
-pub fn notice_detail(kind: &str, label: &str, status: &str, detail: Option<&str>) -> String {
-    let text = label.trim_start();
-    let first_line = match text.find('\n') {
-        None => text.to_string(),
-        Some(newline) => format!("{}…", &text[..newline]),
-    };
-    let bounded = bound_context_summary(&first_line);
-    format!(
-        " ({kind}: {bounded}) finished {}",
-        status_line(status, detail)
-    )
-}
-
-/// The notice that carries the job's output and final result, when the
-/// complete text fits both `max_bytes` and the producer's cap.
-pub fn inline_completion_notice(
-    job_id: &str,
-    kind: &str,
-    label: &str,
-    status: &str,
-    detail: Option<&str>,
-    output: &str,
-    max_bytes: u64,
-    output_limit_bytes: Option<u64>,
-) -> Option<String> {
-    let head = format!(
-        "background job {job_id}{}",
-        notice_detail(kind, label, status, detail)
-    );
-    let text = if output.is_empty() {
-        format!("{head}. No new output.")
-    } else {
-        format!(
-            "{head}. Output:\n{}",
-            output.strip_suffix('\n').unwrap_or(output)
-        )
-    };
-    let bytes = text.len() as u64;
-    if bytes <= max_bytes && bytes <= output_limit_bytes.unwrap_or(u64::MAX) {
-        Some(text)
-    } else {
-        None
-    }
-}
-
-/// The fallback notice when output does not fit inline: degrade gracefully
-/// under the producer's cap.
-pub fn fit_completion_notice(
-    job_id: &str,
-    kind: &str,
-    label: &str,
-    status: &str,
-    detail: Option<&str>,
-    output_limit_bytes: Option<u64>,
-) -> String {
-    let prefix = format!("background job {job_id}");
-    let detail_text = notice_detail(kind, label, status, detail);
-    let action = "\nDone; job_output.";
-    let complete = format!("{prefix}{detail_text}. Read its output with job_output.");
-    let Some(max_bytes) = output_limit_bytes else {
-        return complete;
-    };
-    if complete.len() as u64 <= max_bytes {
-        return complete;
-    }
-    let omitted = "\n[notice truncated]";
-    let fixed = format!("{prefix}{omitted}{action}");
-    let fixed_bytes = fixed.len() as u64;
-    if fixed_bytes <= max_bytes {
-        if fixed_bytes == max_bytes {
-            return fixed;
-        }
-        return format!(
-            "{prefix}{}{omitted}{action}",
-            retain_head(&detail_text, max_bytes - fixed_bytes)
-        );
-    }
-    let compact = format!("{prefix}{action}");
-    if compact.len() as u64 <= max_bytes {
-        return compact;
-    }
-    // A partial UUID cannot identify the job. Point at the listing instead.
-    let recovery = "background job ended; use job_list for id.";
-    if recovery.len() as u64 <= max_bytes {
-        return recovery.to_string();
-    }
-    retain_head("job_list", max_bytes)
-}
-
-/// Validate the non-empty `job_id` constraint.
-pub fn validate_job_id(value: &str) -> Result<String, String> {
-    if value.is_empty() {
+/// The two misconfiguration failures `apply` throws at load time.
+pub fn validate_config(config: &ResolvedConfig) -> Result<(), String> {
+    if config.wait_timeout_ms > config.max_wait_timeout_ms {
         return Err(format!(
-            "invalid job_id: expected a non-empty string, got {}",
-            dsh_prelude::serde_json::to_string(value).expect("serialization is total")
+            "tool-jobs: waitTimeoutMs ({}) exceeds maxWaitTimeoutMs ({})",
+            js_number(config.wait_timeout_ms),
+            js_number(config.max_wait_timeout_ms)
         ));
     }
-    Ok(value.to_string())
+    // A budget is a count of turns: a fraction never names a turn, and
+    // `Infinity` would spell an "unbounded" that omitting the field already means.
+    if let Some(budget) = config.max_consecutive_wakes {
+        let safe_integer =
+            budget.is_finite() && budget.trunc() == budget && budget.abs() < 2f64.powi(53);
+        if !safe_integer {
+            return Err(format!(
+                "tool-jobs: maxConsecutiveWakes ({}) must be a whole number of turns",
+                js_number(budget)
+            ));
+        }
+    }
+    Ok(())
 }
 
-/// The consuming read as the model sees it: the delta, then the result
-/// once, then the status line.
-pub fn read_body(delta: &str, result: Option<&str>) -> String {
-    match result {
-        None => delta.to_string(),
-        Some(result) => {
-            let separator = if !delta.is_empty() && !delta.ends_with('\n') {
-                "\n"
-            } else {
-                ""
-            };
-            format!("{delta}{separator}{result}")
+// ---------------------------------------------------------------------------
+// Narrow mirror of the `dsh-jobs` client-safe vocabulary (`view.ts`/`types.ts`).
+// The owning crate is a separate migration unit; these mirrors keep this
+// unit's logic exact until integration unifies the types.
+// ---------------------------------------------------------------------------
+
+/// Job lifecycle: `running`, optionally `stopping`, then exactly one terminal status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
+pub enum JobStatus {
+    Running,
+    Stopping,
+    Completed,
+    Killed,
+    Failed,
+}
+
+impl JobStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Stopping => "stopping",
+            Self::Completed => "completed",
+            Self::Killed => "killed",
+            Self::Failed => "failed",
         }
     }
 }
 
-/// Clamp a model-supplied timeout down to the configured cap.
-pub fn clamp_wait_timeout(timeout_ms: Option<u64>, wait_default: u64, wait_cap: u64) -> u64 {
-    timeout_ms.unwrap_or(wait_default).min(wait_cap)
+/// Stream label of one output chunk. `log` marks producer narration that
+/// only observers see; consumers treat an unrecognized label like an absent one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
+pub enum JobChannel {
+    Stdout,
+    Stderr,
+    Log,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// One chunk of a job's output ring: absolute offset, text, channel, and loss marker.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct JobChunk {
+    /// Absolute offset of the chunk's first byte.
+    pub at: u64,
+    /// Chunk text exactly as appended.
+    pub text: String,
+    /// Stream label, when the producer supplied one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<JobChannel>,
+    /// Bytes immediately before this chunk were lost.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub gap_before: bool,
+}
 
-    fn chunk(text: &str, channel: Option<&str>) -> ToolJobChunk {
-        ToolJobChunk {
-            at: 0,
-            text: text.to_string(),
-            channel: channel.map(str::to_string),
-            gap_before: false,
-        }
-    }
+fn is_false(value: &bool) -> bool {
+    !*value
+}
 
-    #[test]
-    fn delta_renders_stdout_then_stderr_section() {
-        let chunks = vec![
-            chunk("out1\n", None),
-            chunk("log narration", Some("log")),
-            chunk("err1", Some("stderr")),
-            chunk("out2", None),
-        ];
-        let delta = render_model_delta(&chunks, false, &[]);
-        assert_eq!(delta, "out1\nout2\n[stderr]\nerr1");
-    }
+/// The output ring's absolute coordinates and spill files behind it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct JobOutputCoords {
+    /// The offset the next chunk starts at (0 while nothing was written).
+    pub total: u64,
+    /// The oldest retained byte; greater than zero exactly when retention dropped the head.
+    pub earliest: u64,
+    /// Complete-stream files the job's pull sources currently keep.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spill_paths: Option<Vec<String>>,
+}
 
-    #[test]
-    fn lossy_read_appends_notice() {
-        let chunks = vec![chunk("x", None)];
-        let delta = render_model_delta(&chunks, true, &["/tmp/spill".to_string()]);
-        assert!(delta.ends_with("[some output was dropped from memory; full output: /tmp/spill]"));
-        let unavailable = render_model_delta(&chunks, true, &[]);
-        assert!(unavailable.contains("(unavailable)"));
-    }
+/// Read-only projection of one job — a fresh object per call, never live registry state.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct JobView {
+    /// The registry-issued id (`<kind>-<short-uuid>`).
+    pub id: String,
+    /// The producer kind, carried as an open string.
+    pub kind: String,
+    /// The producer-supplied one-line label.
+    pub label: String,
+    /// Owning session; absent for an unowned job, which every caller can see.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// Producer-owned cap for complete model-facing notices and reads, in UTF-8 bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_limit_bytes: Option<u64>,
+    /// Current lifecycle state.
+    pub status: JobStatus,
+    /// The producer's live progress line; cleared at settlement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub progress: Option<String>,
+    /// Terminal reason; a recorded kill reason is merged in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Exit code of the process the job ran, once settled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit_code: Option<i64>,
+    /// Epoch ms when the job was registered.
+    pub started_at: f64,
+    /// Epoch ms when the job settled; absent while live.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished_at: Option<f64>,
+    /// The output ring's absolute coordinates and the complete-stream files behind it.
+    pub output: JobOutputCoords,
+}
 
-    #[test]
-    fn status_line_shape() {
-        assert_eq!(status_line("running", None), "[status: running]");
-        assert_eq!(
-            status_line("failed", Some("exit code: 3")),
-            "[status: failed, exit code: 3]"
-        );
-    }
+/// Result of one consuming read.
+#[derive(Debug, Clone, PartialEq)]
+pub struct JobRead {
+    /// Ring chunks appended since the model cursor, in offset order.
+    pub chunks: Vec<JobChunk>,
+    /// True when the cursor fell below the oldest retained byte.
+    pub lossy: bool,
+    /// The producer's result, handed out by the first read after settlement only.
+    pub result: Option<String>,
+    /// The job's state at read time.
+    pub job: JobView,
+}
 
-    #[test]
-    fn completion_notice_fitting() {
-        let inline = inline_completion_notice(
-            "bash-abc",
-            "bash",
-            "echo hi",
-            "completed",
-            Some("exit code: 0"),
-            "hi\n",
-            2048,
-            None,
-        );
-        assert!(inline.is_some());
-        let text = inline.expect("inline");
-        assert!(text.starts_with("background job bash-abc (bash: echo hi) finished [status: completed, exit code: 0]. Output:\nhi"));
-        // Tiny cap forces fallback.
-        let none = inline_completion_notice(
-            "bash-abc",
-            "bash",
-            "echo hi",
-            "completed",
-            None,
-            "big",
-            4,
-            None,
-        );
-        assert!(none.is_none());
-        let fitted =
-            fit_completion_notice("bash-abc", "bash", "echo hi", "completed", None, Some(30));
-        assert!(fitted.len() <= 30);
-    }
+/// Source of the termination request, or producer completion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
+pub enum JobSettleCause {
+    Producer,
+    Kill,
+    Teardown,
+}
 
-    #[test]
-    fn retention_is_utf8_safe() {
-        let text = "ab\u{1f600}cd";
-        let tail = retain_tail(text, 5);
-        assert!(tail.ends_with("cd"));
-        assert!(!tail.contains('\u{fffd}'));
-    }
+/// A settlement event, the one kind this plugin delivers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SettledEvent {
+    pub job: JobView,
+    pub cause: JobSettleCause,
+    /// Whether this settlement released a live wait.
+    pub awaited: bool,
+}
+
+/// Lifecycle events the plugin's subscription reacts to.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ToolJobsEvent {
+    /// Removal from the visible set.
+    Removed { job: JobView },
+    /// Settlement commit.
+    Settled(SettledEvent),
+    /// Any other lifecycle or output event, which this plugin ignores.
+    Other,
 }

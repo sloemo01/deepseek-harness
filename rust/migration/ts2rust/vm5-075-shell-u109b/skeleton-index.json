@@ -1,0 +1,40 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/shell/src/index.ts",
+      "lines": 97,
+      "bytes": 3971
+    },
+    {
+      "path": "packages/shell/shell/src/render.ts",
+      "lines": 44,
+      "bytes": 2073
+    },
+    {
+      "path": "packages/shell/shell/src/types.ts",
+      "lines": 239,
+      "bytes": 10866
+    }
+  ],
+  "interfaces": [
+    "ShellObservedStreams",
+    "ShellSandboxInfo",
+    "ShellExecRequest",
+    "ShellExecSpec",
+    "ShellRunResult",
+    "ShellProcessRead",
+    "ShellProcess",
+    "ShellExecution"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ParsedExitStatus",
+    "ShellExpiryPolicy",
+    "ShellProcessStatus"
+  ],
+  "functions": [
+    "parseExitStatus"
+  ],
+  "jsxRoots": 0
+}

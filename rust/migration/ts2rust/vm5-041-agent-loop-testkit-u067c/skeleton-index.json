@@ -1,0 +1,41 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/inbox.ts",
+      "lines": 75,
+      "bytes": 2426
+    },
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/index.ts",
+      "lines": 107,
+      "bytes": 5122
+    },
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/model.ts",
+      "lines": 14,
+      "bytes": 498
+    },
+    {
+      "path": "packages/test-support/agent-loop-testkit/src/working-directory-fixture.ts",
+      "lines": 19,
+      "bytes": 809
+    }
+  ],
+  "interfaces": [
+    "DriverInbox",
+    "AgentLoopTestHarness",
+    "AgentLoopTestDependenciesOptions"
+  ],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "createInboxStub",
+    "unsupportedInbox",
+    "mountAgentLoopTestDependencies",
+    "mountAgentLoopTestHarness",
+    "unsupportedModel",
+    "provideWorkingDirectoryFixture"
+  ],
+  "jsxRoots": 0
+}

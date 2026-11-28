@@ -1,0 +1,86 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+      "lines": 136,
+      "bytes": 4874
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/PermissionSelect.tsx",
+      "lines": 214,
+      "bytes": 8035
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/catalog.ts",
+      "lines": 159,
+      "bytes": 6282
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/index.ts",
+      "lines": 203,
+      "bytes": 9497
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/locales.ts",
+      "lines": 307,
+      "bytes": 21559
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/presentation.ts",
+      "lines": 55,
+      "bytes": 1969
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/settings-store.ts",
+      "lines": 195,
+      "bytes": 7137
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/css-modules.d.ts",
+      "lines": 5,
+      "bytes": 99
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/index.ts",
+      "lines": 10,
+      "bytes": 419
+    },
+    {
+      "path": "packages/client/ui-permission-presets/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 125
+    }
+  ],
+  "interfaces": [
+    "PermissionRowInjected",
+    "PermissionSelectInjected",
+    "PermissionCatalogState",
+    "PermissionDefaultOption",
+    "PermissionSettingsState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PermissionRowProps",
+    "PermissionSelectProps",
+    "PermissionSettingsKey",
+    "PermissionAccessKey",
+    "PermissionPresetLabelKey"
+  ],
+  "functions": [
+    "PermissionRow",
+    "permissionGlyph",
+    "permissionLabel",
+    "optionBadge",
+    "optionDescription",
+    "PermissionSelect",
+    "selectionOf",
+    "optionsOf",
+    "apply",
+    "displayPresetName",
+    "displayPermissionPreset",
+    "permissionDefaultOf",
+    "apply"
+  ],
+  "jsxRoots": 11
+}

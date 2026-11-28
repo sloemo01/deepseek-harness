@@ -1,0 +1,16 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-025-session-snapshot-u043b",
+  "file_count": 2,
+  "files": [
+    "packages/test-support/session-snapshot/src/normalize.ts",
+    "packages/test-support/session-snapshot/src/session-files.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

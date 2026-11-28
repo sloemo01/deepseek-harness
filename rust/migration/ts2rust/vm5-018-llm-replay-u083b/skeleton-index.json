@@ -1,0 +1,64 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/llm-replay/src/index.ts",
+      "lines": 1213,
+      "bytes": 53839
+    }
+  ],
+  "interfaces": [
+    "ParsedSessionFixture",
+    "ReplayModelConfig",
+    "ReplayProviderConfig",
+    "ReplayConfig",
+    "ReplayHandle",
+    "SessionScript",
+    "ReplayOverridePatch",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ReplayEntry",
+    "ReplayOverrideDoc"
+  ],
+  "functions": [
+    "parseSessionLog",
+    "parseSessionFixture",
+    "parsedSessionFixture",
+    "prepareSessionSnapshotFixtureForComparison",
+    "restoreProjectedRequestHeader",
+    "encodeCurrentSessionSnapshotFixture",
+    "normalizeProjectedRow",
+    "normalizeProjectedHeader",
+    "physicalRowCardinality",
+    "fixtureFormatError",
+    "parseSessionHeader",
+    "deriveReplayScript",
+    "collectStrings",
+    "resolveFromRequest",
+    "substituteString",
+    "substituteValue",
+    "resolveScriptedEntry",
+    "materializeSessionTokens",
+    "isRecord",
+    "hasExactKeys",
+    "invalidOverride",
+    "readChunks",
+    "readReplayEntry",
+    "readOverrideDoc",
+    "loadReplayScript",
+    "readPrimaryFixture",
+    "resolveReplayScript",
+    "deriveScriptFromFixture",
+    "loadSessionScripts",
+    "paceDelay",
+    "replayEntry",
+    "providerAccepted",
+    "installLlmReplay",
+    "displayableBadge",
+    "validateConfiguredModels",
+    "apply"
+  ],
+  "jsxRoots": 0
+}

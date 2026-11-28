@@ -1,0 +1,163 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:12:02.939Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/ssh/sandbox-ssh/src/index.ts",
+      "bytes": 1739,
+      "lines": 34,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SandboxProvider",
+                "local": "SandboxProvider"
+              },
+              {
+                "imported": "SandboxUnavailableError",
+                "local": "SandboxUnavailableError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-sandbox",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConfinedArgv",
+                "local": "ConfinedArgv"
+              },
+              {
+                "imported": "SandboxPolicy",
+                "local": "SandboxPolicy"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-ssh",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SshSandboxProvider"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const factsSchema = z.object({ argv: z.array(z.string()).min(1), enforcement: z.enum(['full', 'partial']), denialSignatures: z.array(z.string()), runnerFailureRules: z.array(z.object({ allowedExitCodes: z.array(z.number().int()).optional(), fatalSignatures: z.array(z.string()), informationalLines: z.array(z.string()).optional() }).strict()) }).strict()",
+          "variables": [
+            {
+              "name": "factsSchema",
+              "type": null,
+              "initializer": "z.object({ argv: z.array(z.string()).min(1), enforcement: z.enum(['full', 'partial']), denialSignatures: z.array(z.string()), runnerFailureRules: z.array(z.object({ allowedExitCodes: z.array(z.number().int()).optional(), fatalSignatures: z.array(z.string()), informationalLines: z.array(z.string()).optional() }).strict()) }).strict()"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "SshSandboxProvider",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class SshSandboxProvider extends SandboxProvider {\n  static inject = ['ssh']\n\n  override async confine(argv: readonly string[], policy: SandboxPolicy, signal?: AbortSignal): Promise<ConfinedArgv> {\n    signal?.throwIfAborted()\n    try {\n      const confined = await this.ctx.ssh.request('sandbox', { argv, policy }, factsSchema, signal)\n      signal?.throwIfAborted()\n      return {\n        ...confined,\n        runnerFailureRules: confined.runnerFailureRules.map(rule => ({\n          fatalSignatures: rule.fatalSignatures,\n          ...(rule.allowedExitCodes === undefined ? {} : { allowedExitCodes: rule.allowedExitCodes }),\n          ...(rule.informationalLines === undefined ? {} : { informationalLines: rule.informationalLines }),\n        })),\n      }\n    } catch (error) {\n      signal?.throwIfAborted()\n      throw new SandboxUnavailableError(policy.mode, error instanceof Error ? error.message : String(error))\n    }\n  }\n}",
+          "heritage": [
+            "extends SandboxProvider"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inject",
+              "modifiers": [
+                "StaticKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "['ssh']"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "confine",
+              "modifiers": [
+                "OverrideKeyword",
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ConfinedArgv>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "argv",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "policy",
+                  "type": "SandboxPolicy",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ConfinedArgv>",
+              "body": "{\n    signal?.throwIfAborted()\n    try {\n      const confined = await this.ctx.ssh.request('sandbox', { argv, policy }, factsSchema, signal)\n      signal?.throwIfAborted()\n      return {\n        ...confined,\n        runnerFailureRules: confined.runnerFailureRules.map(rule => ({\n          fatalSignatures: rule.fatalSignatures,\n          ...(rule.allowedExitCodes === undefined ? {} : { allowedExitCodes: rule.allowedExitCodes }),\n          ...(rule.informationalLines === undefined ? {} : { informationalLines: rule.informationalLines }),\n        })),\n      }\n    } catch (error) {\n      signal?.throwIfAborted()\n      throw new SandboxUnavailableError(policy.mode, error instanceof Error ? error.message : String(error))\n    }\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default SshSandboxProvider"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -1,5 +1,7 @@
-# DeepSeek search credentials
+# DeepSeek Search and Fetch API providers
 
-The composition root supplies ordered `CredentialSource` implementations that resolve an endpoint together with its authorized headers. A source can decline, report a typed configuration error, or release an authorization with a revocation token. HTTP 401 notifies the source that released the credential. The provider never retries with another credential after dispatch and never follows redirects.
+This unit implements the DeepSeek Search API and Fetch API providers, their shared credential-ordered redirect-rejecting transport, localized picker descriptions, request pacing, response projection, endpoint recovery guidance, billing/target resolution, original-question projection, and provider registration assembly.
 
-The auxiliary Messages provider uses the same transport. Its composition root can supply a request recorder that receives the request before dispatch, without authorization headers.
+`transport.rs` is the oracle-shaped transport. `deepseek_search.rs` and `fetch.rs` are the native providers. `index.rs` contains the platform-neutral plugin composition logic behind narrow authentication, initiator, and web-registry seams. The legacy `CredentialSource`/`WebTransport` API in `search.rs` is preserved for the neighboring server-side-search migration unit.
+
+Integration still owes adapters from the real `deepseekAuth`, agents/session, and web registry services to the narrow seams in `index.rs`; those services belong to other units.

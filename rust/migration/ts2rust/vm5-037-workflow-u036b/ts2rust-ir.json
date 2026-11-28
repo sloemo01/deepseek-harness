@@ -1,0 +1,933 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:10.336Z",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/workflow/workflow/src/index.ts",
+      "bytes": 7733,
+      "lines": 210,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              },
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkflowAgentEndInfo",
+                "local": "WorkflowAgentEndInfo"
+              },
+              {
+                "imported": "WorkflowAgentInfo",
+                "local": "WorkflowAgentInfo"
+              },
+              {
+                "imported": "WorkflowResultInfo",
+                "local": "WorkflowResultInfo"
+              },
+              {
+                "imported": "WorkflowRunInfo",
+                "local": "WorkflowRunInfo"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./runtime-types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkflowRun",
+                "local": "WorkflowRun"
+              },
+              {
+                "imported": "WorkflowStartRequest",
+                "local": "WorkflowStartRequest"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkflowEventName",
+        "WorkflowErrorCode",
+        "WorkflowError",
+        "isFatalWorkflowError",
+        "WorkflowEngine"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { WorkflowRunId } from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type {\n  WorkflowAgentEndInfo,\n  WorkflowAgentInfo,\n  WorkflowAgentOutcome,\n  WorkflowMeta,\n  WorkflowPhase,\n  WorkflowResult,\n  WorkflowResultInfo,\n  WorkflowRunInfo,\n  WorkflowStopReason,\n} from './types.ts'"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { WorkflowRun, WorkflowStartRequest } from './runtime-types.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    workflowEngine: WorkflowEngine\n  }\n\n  interface Events {\n    /**\n     * A workflow run started — the script's meta block validated, the body\n     * about to execute. Paired with {@link Events['workflow/end']}.\n     * @param info - the run's identity snapshot (id + meta).\n     * @mode emit\n     */\n    'workflow/start'(info: WorkflowRunInfo): void\n    /**\n     * The script entered a phase (a `phase(title)` call) — progress grouping\n     * for observers; no execution semantics.\n     * @param info - the run's identity snapshot.\n     * @param title - the phase title, verbatim.\n     * @mode emit\n     */\n    'workflow/phase'(info: WorkflowRunInfo, title: string): void\n    /**\n     * The script emitted a narration line (a `log(message)` call).\n     * @param info - the run's identity snapshot.\n     * @param message - the logged message, verbatim.\n     * @mode emit\n     */\n    'workflow/log'(info: WorkflowRunInfo, message: string): void\n    /**\n     * One `agent()` call established a published child run. Paired with\n     * {@link Events['workflow/agent-end']} by `agent.seq`. A call that never\n     * receives a published run from the provider emits neither\n     * event in this pair.\n     * @param info - the run's identity snapshot.\n     * @param agent - the call's sequence number, label, phase, and child id.\n     * @mode emit\n     */\n    'workflow/agent-start'(info: WorkflowRunInfo, agent: WorkflowAgentInfo): void\n    /**\n     * One `agent()` call settled (clean result, child failure, or run\n     * cancellation). Paired with {@link Events['workflow/agent-start']} by\n     * `agent.seq`, exactly once per started call on every stop path — on an\n     * engine termination path the end is\n     * engine-synthesized with outcome `'cancelled'`.\n     * @param info - the run's identity snapshot.\n     * @param agent - the call identity plus its outcome.\n     * @mode emit\n     */\n    'workflow/agent-end'(info: WorkflowRunInfo, agent: WorkflowAgentEndInfo): void\n    /**\n     * A workflow run settled (any stop reason). Fired when\n     * {@link WorkflowRun.result} resolves. Paired with\n     * {@link Events['workflow/start']}.\n     * @param info - the run's identity snapshot.\n     * @param result - the outcome data (stop reason, error, agent count) —\n     *   deliberately WITHOUT the result value (see {@link WorkflowResultInfo}).\n     * @mode emit\n     */\n    'workflow/end'(info: WorkflowRunInfo, result: WorkflowResultInfo): void\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    workflowEngine: WorkflowEngine\n  }\n\n  interface Events {\n    /**\n     * A workflow run started — the script's meta block validated, the body\n     * about to execute. Paired with {@link Events['workflow/end']}.\n     * @param info - the run's identity snapshot (id + meta).\n     * @mode emit\n     */\n    'workflow/start'(info: WorkflowRunInfo): void\n    /**\n     * The script entered a phase (a `phase(title)` call) — progress grouping\n     * for observers; no execution semantics.\n     * @param info - the run's identity snapshot.\n     * @param title - the phase title, verbatim.\n     * @mode emit\n     */\n    'workflow/phase'(info: WorkflowRunInfo, title: string): void\n    /**\n     * The script emitted a narration line (a `log(message)` call).\n     * @param info - the run's identity snapshot.\n     * @param message - the logged message, verbatim.\n     * @mode emit\n     */\n    'workflow/log'(info: WorkflowRunInfo, message: string): void\n    /**\n     * One `agent()` call established a published child run. Paired with\n     * {@link Events['workflow/agent-end']} by `agent.seq`. A call that never\n     * receives a published run from the provider emits neither\n     * event in this pair.\n     * @param info - the run's identity snapshot.\n     * @param agent - the call's sequence number, label, phase, and child id.\n     * @mode emit\n     */\n    'workflow/agent-start'(info: WorkflowRunInfo, agent: WorkflowAgentInfo): void\n    /**\n     * One `agent()` call settled (clean result, child failure, or run\n     * cancellation). Paired with {@link Events['workflow/agent-start']} by\n     * `agent.seq`, exactly once per started call on every stop path — on an\n     * engine termination path the end is\n     * engine-synthesized with outcome `'cancelled'`.\n     * @param info - the run's identity snapshot.\n     * @param agent - the call identity plus its outcome.\n     * @mode emit\n     */\n    'workflow/agent-end'(info: WorkflowRunInfo, agent: WorkflowAgentEndInfo): void\n    /**\n     * A workflow run settled (any stop reason). Fired when\n     * {@link WorkflowRun.result} resolves. Paired with\n     * {@link Events['workflow/start']}.\n     * @param info - the run's identity snapshot.\n     * @param result - the outcome data (stop reason, error, agent count) —\n     *   deliberately WITHOUT the result value (see {@link WorkflowResultInfo}).\n     * @mode emit\n     */\n    'workflow/end'(info: WorkflowRunInfo, result: WorkflowResultInfo): void\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkflowEventName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkflowEventName =\n  | 'workflow/start'\n  | 'workflow/phase'\n  | 'workflow/log'\n  | 'workflow/agent-start'\n  | 'workflow/agent-end'\n  | 'workflow/end'",
+          "aliasType": "| 'workflow/start'\n  | 'workflow/phase'\n  | 'workflow/log'\n  | 'workflow/agent-start'\n  | 'workflow/agent-end'\n  | 'workflow/end'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkflowErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkflowErrorCode =\n  | 'SCRIPT_PARSE'\n  | 'META_INVALID'\n  | 'INVALID_ARGUMENT'\n  | 'UNSUPPORTED_OPTION'\n  | 'UNSUPPORTED_SCHEMA'\n  | 'AGENT_CAP'\n  | 'ITEM_CAP'\n  | 'AGENT_START'\n  | 'AGENT_RESULT'\n  | 'RESULT_UNSERIALIZABLE'\n  | 'CANCELLED'\n  | 'RUN_FAILED'",
+          "aliasType": "| 'SCRIPT_PARSE'\n  | 'META_INVALID'\n  | 'INVALID_ARGUMENT'\n  | 'UNSUPPORTED_OPTION'\n  | 'UNSUPPORTED_SCHEMA'\n  | 'AGENT_CAP'\n  | 'ITEM_CAP'\n  | 'AGENT_START'\n  | 'AGENT_RESULT'\n  | 'RESULT_UNSERIALIZABLE'\n  | 'CANCELLED'\n  | 'RUN_FAILED'"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkflowError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class WorkflowError extends HarnessError {\n  override readonly code: WorkflowErrorCode\n  /** Whether combinators must propagate this error instead of nulling the item. */\n  readonly fatal: boolean\n\n  constructor(message: string, code: WorkflowErrorCode, options?: ErrorOptions & { fatal?: boolean }) {\n    super(message, code, options)\n    this.name = 'WorkflowError'\n    this.code = code\n    this.fatal = options?.fatal ?? true\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "WorkflowErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "fatal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "WorkflowErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ErrorOptions & { fatal?: boolean }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code, options)\n    this.name = 'WorkflowError'\n    this.code = code\n    this.fatal = options?.fatal ?? true\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isFatalWorkflowError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function isFatalWorkflowError(error: unknown): boolean {\n  return error instanceof WorkflowError && error.fatal\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  return error instanceof WorkflowError && error.fatal\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "WorkflowEngine",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "FirstContextualKeyword"
+          ],
+          "text": "export abstract class WorkflowEngine extends Service {\n  constructor(ctx: Context) {\n    super(ctx, 'workflowEngine')\n  }\n\n  /**\n   * Parse and execute a workflow script.\n   * @param request - the script, its `args`, the parent agent, and an\n   *   optional cancel signal.\n   * @returns the live run; its `result` resolves when the script settles.\n   */\n  abstract start(request: WorkflowStartRequest): WorkflowRun\n\n  /**\n   * Emit a lifecycle event while containing and logging each listener failure.\n   * @param name - the `workflow/*` event to dispatch.\n   * @param args - the event's payload, matching its declared signature.\n   */\n  protected emitWorkflowEvent(name: WorkflowEventName, ...args: unknown[]): void {\n    for (const callback of this.ctx.events.dispatch('emit', [name, ...args])) {\n      try {\n        const returned: unknown = (callback as (...payload: unknown[]) => unknown)(...args)\n        void Promise.resolve(returned).catch((error: unknown) => {\n          this.ctx.logger.warn(`workflow: ${name} listener rejected: ${renderListenerError(error)}`)\n        })\n      } catch (error: unknown) {\n        this.ctx.logger.warn(`workflow: ${name} listener threw: ${renderListenerError(error)}`)\n      }\n    }\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'workflowEngine')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "start",
+              "modifiers": [
+                "FirstContextualKeyword"
+              ],
+              "type": "WorkflowRun",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "WorkflowStartRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "WorkflowRun",
+              "body": null,
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "emitWorkflowEvent",
+              "modifiers": [
+                "ProtectedKeyword"
+              ],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "WorkflowEventName",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "args",
+                  "type": "unknown[]",
+                  "optional": false,
+                  "variadic": true,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    for (const callback of this.ctx.events.dispatch('emit', [name, ...args])) {\n      try {\n        const returned: unknown = (callback as (...payload: unknown[]) => unknown)(...args)\n        void Promise.resolve(returned).catch((error: unknown) => {\n          this.ctx.logger.warn(`workflow: ${name} listener rejected: ${renderListenerError(error)}`)\n        })\n      } catch (error: unknown) {\n        this.ctx.logger.warn(`workflow: ${name} listener threw: ${renderListenerError(error)}`)\n      }\n    }\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderListenerError",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderListenerError(error: unknown): string {\n  try {\n    return String(error)\n  } catch {\n    // String coercion itself may throw.\n    return '[unrenderable thrown value]'\n  }\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  try {\n    return String(error)\n  } catch {\n    // String coercion itself may throw.\n    return '[unrenderable thrown value]'\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default WorkflowEngine"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/workflow/workflow/src/runtime-types.ts",
+      "bytes": 1822,
+      "lines": 50,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkflowMeta",
+                "local": "WorkflowMeta"
+              },
+              {
+                "imported": "WorkflowResult",
+                "local": "WorkflowResult"
+              },
+              {
+                "imported": "WorkflowRunId",
+                "local": "WorkflowRunId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkflowStartRequest",
+        "WorkflowRun"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowStartRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowStartRequest {\n  /** The plain-JS script body (top-level await allowed; ends with `return <json-value>`). */\n  script: string\n  /** The workflow's identity block, as plain JSON data (shape-validated by the engine). */\n  meta: WorkflowMeta\n  /** Optional input exposed verbatim to the script as the `args` global. */\n  args?: unknown\n  /** Optional engine-wide child-provider override for this run. */\n  subagentProvider?: string\n  /** Optional per-run total-child ceiling. */\n  maxTotalAgents?: number\n  /** The agent on whose behalf the run executes (parent of every child). */\n  parent: Agent\n  /** Cancels the run when aborted. */\n  signal?: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "script",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "meta",
+              "modifiers": [],
+              "type": "WorkflowMeta",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "args",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subagentProvider",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "maxTotalAgents",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "parent",
+              "modifiers": [],
+              "type": "Agent",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowRun",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowRun {\n  readonly id: WorkflowRunId\n  /** The validated meta block available before the script body runs. */\n  readonly meta: WorkflowMeta\n  readonly result: Promise<WorkflowResult>\n  /** Cancel the run and its children. */\n  cancel(reason?: string): void\n  /** Cancel if needed and await script and child cleanup. */\n  dispose(): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "WorkflowRunId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "meta",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "WorkflowMeta",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "result",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Promise<WorkflowResult>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "cancel",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/workflow/workflow/src/types.ts",
+      "bytes": 5629,
+      "lines": 140,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./index.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkflowErrorCode",
+                "local": "WorkflowErrorCode"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkflowRunId",
+        "WorkflowRunId",
+        "WorkflowPhase",
+        "WorkflowMeta",
+        "WorkflowStopReason",
+        "WorkflowResult",
+        "WorkflowRunInfo",
+        "WorkflowAgentInfo",
+        "WorkflowAgentOutcome",
+        "WorkflowAgentEndInfo",
+        "WorkflowResultInfo"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkflowRunId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkflowRunId = Branded<'WorkflowRunId'>",
+          "aliasType": "Branded<'WorkflowRunId'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "WorkflowRunId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function WorkflowRunId(id: string): WorkflowRunId {\n  return id as WorkflowRunId\n}",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkflowRunId",
+          "body": "{\n  return id as WorkflowRunId\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowPhase",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowPhase {\n  /** The phase title; `phase()` calls match against it by exact string. */\n  title: string\n  /** Optional one-line description of what the phase does. */\n  detail?: string\n  /** Optional provider override this phase is expected to use (informational). */\n  provider?: string\n  /** Optional model override this phase is expected to use (informational). */\n  model?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "detail",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "provider",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "model",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowMeta",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowMeta {\n  /** Short kebab-case workflow name (display + persistence key). */\n  name: string\n  /** One-line description of what the workflow does. */\n  description: string\n  /** Optional guidance on when this workflow applies (shown in listings). */\n  whenToUse?: string\n  /** Optional phase declarations matched by `phase()` calls. */\n  phases?: WorkflowPhase[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "whenToUse",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "phases",
+              "modifiers": [],
+              "type": "WorkflowPhase[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkflowStopReason",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkflowStopReason = 'completed' | 'cancelled' | 'error'",
+          "aliasType": "'completed' | 'cancelled' | 'error'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowResult {\n  /** The script's return value (host JSON data; `null` for no return). */\n  value: unknown\n  /** Why the run settled. */\n  stopReason: WorkflowStopReason\n  /** The failure message (present iff `stopReason` is not `completed`). */\n  error?: string\n  /**\n   * The code of the fatal {@link WorkflowError} that ended an `error` run;\n   * absent when the script's own exception or the engine runtime ended it.\n   */\n  errorCode?: WorkflowErrorCode\n  /**\n   * How many `agent()` calls the run accepted over its whole lifetime. On a\n   * graceful settlement this is the script-side count (calls still queued for\n   * a concurrency slot included); on a termination path (cancellation or\n   * process failure) it degrades to the host-observed count — calls queued\n   * inside a terminated script are unknowable then.\n   */\n  agentsStarted: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "value",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stopReason",
+              "modifiers": [],
+              "type": "WorkflowStopReason",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "errorCode",
+              "modifiers": [],
+              "type": "WorkflowErrorCode",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "agentsStarted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowRunInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowRunInfo {\n  /** The run's id. */\n  id: WorkflowRunId\n  /** The run's validated meta block. */\n  meta: WorkflowMeta\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [],
+              "type": "WorkflowRunId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "meta",
+              "modifiers": [],
+              "type": "WorkflowMeta",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowAgentInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowAgentInfo {\n  /** 1-based sequence number of this `agent()` call within the run. */\n  seq: number\n  /** The display label (the `label` option, or a prompt snippet). */\n  label: string\n  /** The phase this agent belongs to (the `phase` option, else the current `phase()` title). */\n  phase?: string\n  /** The child agent's id on the subagent seam. */\n  childId: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "phase",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "childId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkflowAgentOutcome",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkflowAgentOutcome = 'completed' | 'failed' | 'cancelled'",
+          "aliasType": "'completed' | 'failed' | 'cancelled'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowAgentEndInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowAgentEndInfo extends WorkflowAgentInfo {\n  /** How the call settled. */\n  outcome: WorkflowAgentOutcome\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends WorkflowAgentInfo"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "outcome",
+              "modifiers": [],
+              "type": "WorkflowAgentOutcome",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkflowResultInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkflowResultInfo {\n  /** Why the run settled. */\n  stopReason: WorkflowStopReason\n  /** The failure message (present iff `stopReason` is not `completed`). */\n  error?: string\n  /** The fatal code that ended an `error` run (see {@link WorkflowResult.errorCode}). */\n  errorCode?: WorkflowErrorCode\n  /** How many `agent()` calls the run accepted (see {@link WorkflowResult.agentsStarted}). */\n  agentsStarted: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stopReason",
+              "modifiers": [],
+              "type": "WorkflowStopReason",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "errorCode",
+              "modifiers": [],
+              "type": "WorkflowErrorCode",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "agentsStarted",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

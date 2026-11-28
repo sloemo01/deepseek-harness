@@ -1,0 +1,155 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:14:25.411Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/util/chunked-list/src/index.ts",
+      "bytes": 2237,
+      "lines": 59,
+      "imports": [
+        {
+          "module": "zod",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "z",
+                "local": "z"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ChunkedList",
+        "appendChunkedList",
+        "iterateChunkedList",
+        "chunkedListSchema"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CHUNK_CAPACITY = 64",
+          "variables": [
+            {
+              "name": "CHUNK_CAPACITY",
+              "type": null,
+              "initializer": "64"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ChunkedList",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ChunkedList<T> {\n  readonly values: readonly T[]\n  readonly previous?: ChunkedList<T> | undefined\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "values",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly T[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "previous",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ChunkedList<T> | undefined",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "appendChunkedList",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function appendChunkedList<T>(head: ChunkedList<T> | undefined, value: T): ChunkedList<T> {\n  if (head === undefined || head.values.length === CHUNK_CAPACITY) {\n    return { values: [value], ...head === undefined ? {} : { previous: head } }\n  }\n  return {\n    values: [...head.values, value],\n    ...head.previous === undefined ? {} : { previous: head.previous },\n  }\n}",
+          "params": [
+            {
+              "name": "head",
+              "type": "ChunkedList<T> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ChunkedList<T>",
+          "body": "{\n  if (head === undefined || head.values.length === CHUNK_CAPACITY) {\n    return { values: [value], ...head === undefined ? {} : { previous: head } }\n  }\n  return {\n    values: [...head.values, value],\n    ...head.previous === undefined ? {} : { previous: head.previous },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "iterateChunkedList",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function* iterateChunkedList<T>(head: ChunkedList<T> | undefined): Generator<T> {\n  const chunks: ChunkedList<T>[] = []\n  for (let chunk = head; chunk !== undefined; chunk = chunk.previous) chunks.push(chunk)\n  for (const chunk of chunks.reverse()) yield* chunk.values\n}",
+          "params": [
+            {
+              "name": "head",
+              "type": "ChunkedList<T> | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Generator<T>",
+          "body": "{\n  const chunks: ChunkedList<T>[] = []\n  for (let chunk = head; chunk !== undefined; chunk = chunk.previous) chunks.push(chunk)\n  for (const chunk of chunks.reverse()) yield* chunk.values\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "chunkedListSchema",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function chunkedListSchema<T>(valueSchema: z.ZodType<T>): z.ZodType<ChunkedList<T>> {\n  const schema: z.ZodType<ChunkedList<T>> = z.lazy(() => z.object({\n    values: z.array(valueSchema).min(1).max(CHUNK_CAPACITY),\n    previous: schema.optional(),\n  }).strict())\n  return schema\n}",
+          "params": [
+            {
+              "name": "valueSchema",
+              "type": "z.ZodType<T>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "z.ZodType<ChunkedList<T>>",
+          "body": "{\n  const schema: z.ZodType<ChunkedList<T>> = z.lazy(() => z.object({\n    values: z.array(valueSchema).min(1).max(CHUNK_CAPACITY),\n    previous: schema.optional(),\n  }).strict())\n  return schema\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

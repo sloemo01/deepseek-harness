@@ -1,0 +1,205 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/shell/tool-bash-persistent/src/index.ts
+{
+  "type": "element",
+  "tag": "T",
+  "props": {},
+  "children": [
+    {
+      "type": "text",
+      "text": "=>"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "text",
+      "text": "const prior = queues.get(owner) ?? Promise.resolve() const run = prior.then(operation, operation) const tail = run.then(() => undefined, () => undefined) queues.set(owner, tail) try"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "text",
+      "text": "return await run } finally"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "text",
+      "text": "if (queues.get(owner) === tail) queues.delete(owner) } } ctx.tools.register(defineTool("
+    },
+    {
+      "type": "expression",
+      "text": "name"
+    },
+    {
+      "type": "text",
+      "text": ": 'bash', description: config.description, parameters:"
+    },
+    {
+      "type": "expression",
+      "text": "command"
+    },
+    {
+      "type": "text",
+      "text": ":"
+    },
+    {
+      "type": "expression",
+      "text": "type"
+    },
+    {
+      "type": "text",
+      "text": ": 'string', required: true, description: 'The bash command to run. Relative path is preferred in the command.', }, }, output:"
+    },
+    {
+      "type": "expression",
+      "text": "schema"
+    },
+    {
+      "type": "text",
+      "text": ":"
+    },
+    {
+      "type": "expression",
+      "text": "type"
+    },
+    {
+      "type": "text",
+      "text": ": 'string' }, render: (_args, value) => ["
+    },
+    {
+      "type": "expression",
+      "text": "type"
+    },
+    {
+      "type": "text",
+      "text": ": 'text', text: value }], }, async execute(args, exec)"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "text",
+      "text": "if (args.command.trim().length === 0) throw new ToolArgsError(['command must be a non-empty string']) const owner = exec.agent if (owner === undefined) throw new ToolContextUnavailableError('bash requires an owning agent session') return serialized(owner, async () =>"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "text",
+      "text": "if (exec.signal.aborted) return '' // ToolRuntime publishes ABORTED after settlement. return executeCommand(ctx, shells, owner, args.command, config, exec.signal) }) }, presentCall: args => ("
+    },
+    {
+      "type": "expression",
+      "text": "card"
+    },
+    {
+      "type": "text",
+      "text": ": 'terminal', title: args.command }), })) } export const name = 'tool-bash-persistent' export const inject = ['tools', 'terminals', 'workingDirectory'] /** Configuration for the persistent Bash tool. */ export interface Config"
+    },
+    {
+      "type": "expression",
+      "text": "backendType?: string"
+    },
+    {
+      "type": "text",
+      "text": "/** Wall-clock limit for one command (default 300000). */ timeoutMs?: number /** Maximum returned command-output characters before clipping (default 16000). */ maxOutputChars?: number /** Model-facing tool description; deployments may describe their environment. */ description?: string } /** Runtime configuration schema for the persistent Bash tool. */ export const Config: z"
+    },
+    {
+      "type": "element",
+      "tag": "Config",
+      "props": {},
+      "children": [
+        {
+          "type": "text",
+          "text": "= z.object("
+        },
+        {
+          "type": "expression",
+          "text": "backendType"
+        },
+        {
+          "type": "text",
+          "text": ": z.string().default('shell'), timeoutMs: z.number().default(300_000), maxOutputChars: z.number().default(16_000), description: z.string().default(DEFAULT_DESCRIPTION), }) /** Register one owner-scoped persistent `bash` tool. */ export function apply(ctx: Context, config: Config): void"
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "text",
+          "text": "const resolved: ResolvedConfig ="
+        },
+        {
+          "type": "expression",
+          "text": "backendType"
+        },
+        {
+          "type": "text",
+          "text": ": config.backendType ?? 'shell', timeoutMs: config.timeoutMs ?? 300_000, maxOutputChars: config.maxOutputChars ?? 16_000, description: config.description ?? DEFAULT_DESCRIPTION, } if (resolved.backendType.trim().length === 0)"
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "text",
+          "text": "throw new Error('tool-bash-persistent: backendType must be non-empty') } if (!Number.isSafeInteger(resolved.timeoutMs) || resolved.timeoutMs"
+        },
+        {
+          "type": "element",
+          "tag": "",
+          "props": {},
+          "children": []
+        },
+        {
+          "type": "text",
+          "text": "= 0)"
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "text",
+          "text": "throw new Error('tool-bash-persistent: timeoutMs must be a positive safe integer') } if (!Number.isSafeInteger(resolved.maxOutputChars) || resolved.maxOutputChars"
+        },
+        {
+          "type": "element",
+          "tag": "",
+          "props": {},
+          "children": []
+        },
+        {
+          "type": "text",
+          "text": "= 0)"
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "text",
+          "text": "throw new Error('tool-bash-persistent: maxOutputChars must be a positive safe integer') } if (resolved.description.trim().length === 0)"
+        },
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "text",
+          "text": "throw new Error('tool-bash-persistent: description must be non-empty') } registerPersistentBash(ctx, resolved) }"
+        }
+      ]
+    }
+  ]
+}

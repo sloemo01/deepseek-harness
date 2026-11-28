@@ -1,0 +1,71 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/test-support/session-snapshot/src/normalize.ts",
+      "lines": 695,
+      "bytes": 31440
+    },
+    {
+      "path": "packages/test-support/session-snapshot/src/session-files.ts",
+      "lines": 254,
+      "bytes": 10097
+    }
+  ],
+  "interfaces": [
+    "NormalizeContext",
+    "NormalizeOptions",
+    "SessionSnapshotComparisonOptions",
+    "ModelRequestScrubOptions",
+    "SessionFixtureFile",
+    "PersistedSessionFile"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "CwdPathMode"
+  ],
+  "functions": [
+    "isPackedFixtureRow",
+    "omitFixtureEnvelope",
+    "extractSnapshotSpillPaths",
+    "canonicalizeEmbeddedPaths",
+    "cwdSpellings",
+    "isCwdMatch",
+    "replaceCwdSpelling",
+    "replaceCwd",
+    "scrubString",
+    "scrubValue",
+    "escapeRegExp",
+    "tokenizeFixtureString",
+    "tokenizeFixtureValue",
+    "tokenizeSessionFixtureCwd",
+    "normalizeStdout",
+    "normalizeSessionLog",
+    "projectSessionSnapshot",
+    "normalizeSessionSnapshot",
+    "normalizeSessionSnapshots",
+    "normalizeSessionFormatMetadata",
+    "hasSessionFormatVersion",
+    "scrubSystemPrompts",
+    "scrubToolSchemas",
+    "scrubModelRequestBulk",
+    "scrubSessionSnapshot",
+    "normalizeFeedbackClocks",
+    "normalizeTimelineClocks",
+    "scrubSystemPrompt",
+    "scrubModelRequestContent",
+    "nonNegativeSafeInteger",
+    "sessionFixtureName",
+    "writerSnapshotName",
+    "parseSessionFixtureName",
+    "sessionFixtureFiles",
+    "sessionFixtureNames",
+    "sessionHeaderVersion",
+    "assertSessionFixtureVersion",
+    "persistedSessionFilename",
+    "parsePersistedSessionFilename",
+    "latestPersistedSessionPaths",
+    "assertPersistedSessionVersion"
+  ],
+  "jsxRoots": 0
+}

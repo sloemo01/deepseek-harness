@@ -1749,14 +1749,42 @@ dependencies = [
 name = "dsh-app-desktop-publisher"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "base64 0.22.1",
  "dsh-prelude",
+ "hmac",
+ "md-5",
+ "percent-encoding",
+ "regex",
+ "reqwest",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-util",
+ "url",
 ]
 
 [[package]]
 name = "dsh-app-plugin-market-generator"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "base64 0.22.1",
  "dsh-prelude",
+ "flate2",
+ "hex",
+ "regex",
+ "reqwest",
+ "semver",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "tempfile",
+ "tokio",
+ "url",
 ]
 
 [[package]]
@@ -1841,7 +1869,9 @@ dependencies = [
  "dsh-boot-hmr",
  "dsh-cordis",
  "dsh-prelude",
+ "dsh-util-atomic-write",
  "dsh-vendor-include",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.21",
  "yaml-edit",
@@ -1879,13 +1909,16 @@ dependencies = [
 name = "dsh-boot-plugin-market"
 version = "0.0.0"
 dependencies = [
- "dsh-boot-app-boot",
  "dsh-prelude",
+ "hex",
+ "percent-encoding",
+ "regex",
+ "reqwest",
  "semver",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
+ "sha2 0.10.9",
+ "tokio",
  "unicode-normalization",
+ "unicode-script",
  "url",
 ]
 
@@ -1905,7 +1938,10 @@ dependencies = [
 name = "dsh-bundle-acp-app"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-cmdline",
+ "dsh-cordis",
  "dsh-prelude",
+ "dsh-vendor-loader",
 ]
 
 [[package]]
@@ -1926,7 +1962,13 @@ dependencies = [
 name = "dsh-bundle-sdk-app"
 version = "0.0.0"
 dependencies = [
+ "dsh-boot-cmdline",
+ "dsh-cordis",
  "dsh-prelude",
+ "dsh-vendor-loader",
+ "libc",
+ "serde",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2150,6 +2192,10 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "image",
+ "resvg",
+ "smallvec",
+ "usvg",
 ]
 
 [[package]]
@@ -2359,6 +2405,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-ui-prelude",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -2393,8 +2440,10 @@ dependencies = [
 name = "dsh-client-ui-reference"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-primitives",
  "dsh-prelude",
  "dsh-ui-prelude",
+ "dsh-util-workspace-path",
 ]
 
 [[package]]
@@ -3718,9 +3767,11 @@ name = "dsh-extensions-ui-cordis"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "dsh-ui-prelude",
  "gpui",
  "serde",
  "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -4187,11 +4238,10 @@ dependencies = [
 name = "dsh-jobs-jobs"
 version = "0.0.0"
 dependencies = [
- "async-trait",
+ "dsh-cordis",
+ "dsh-core",
  "dsh-prelude",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
+ "dsh-util-error",
 ]
 
 [[package]]
@@ -5237,14 +5287,12 @@ dependencies = [
 name = "dsh-subagent-subagent"
 version = "0.0.0"
 dependencies = [
- "async-trait",
+ "dsh-attachment-attachment",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-llm-llm",
  "dsh-prelude",
- "futures",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "uuid",
+ "dsh-util-chunked-list",
 ]
 
 [[package]]
@@ -5408,14 +5456,29 @@ dependencies = [
 name = "dsh-test-support-agent-loop-testkit"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "dsh-cordis",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "tokio",
 ]
 
 [[package]]
 name = "dsh-test-support-client-runtime"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-trait",
+ "dsh-api-gateway",
+ "dsh-api-session-controller",
+ "dsh-cordis",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -5436,14 +5499,27 @@ dependencies = [
 name = "dsh-test-support-llm-replay"
 version = "0.0.0"
 dependencies = [
+ "async-stream",
+ "dsh-cordis",
+ "dsh-core",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "futures",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
 name = "dsh-test-support-loader-smoke"
 version = "0.0.0"
 dependencies = [
+ "dsh-llm-llm",
  "dsh-prelude",
+ "tempfile",
 ]
 
 [[package]]
@@ -5457,14 +5533,24 @@ dependencies = [
 name = "dsh-test-support-session-snapshot"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
+ "dsh-cordis",
+ "dsh-core",
  "dsh-prelude",
+ "regex",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
 ]
 
 [[package]]
 name = "dsh-test-support-tool-testkit"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
+ "dsh-llm-llm",
  "dsh-prelude",
+ "tokio-util",
 ]
 
 [[package]]
@@ -5610,6 +5696,8 @@ name = "dsh-util-http-proxy"
 version = "0.0.0"
 dependencies = [
  "dsh-prelude",
+ "reqwest",
+ "tokio",
 ]
 
 [[package]]
@@ -5672,8 +5760,7 @@ version = "0.0.0"
 dependencies = [
  "dsh-prelude",
  "dsh-util-package-manifest",
- "serde",
- "serde_json",
+ "url",
 ]
 
 [[package]]
@@ -5745,9 +5832,9 @@ dependencies = [
 name = "dsh-vendor-group"
 version = "0.0.0"
 dependencies = [
+ "dsh-cordis",
  "dsh-prelude",
- "dsh-vendor-loader",
- "tokio",
+ "serde_json",
 ]
 
 [[package]]

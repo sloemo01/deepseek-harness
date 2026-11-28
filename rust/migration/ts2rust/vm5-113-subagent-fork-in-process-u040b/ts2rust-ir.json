@@ -1,0 +1,292 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:16:27.850Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/subagent/subagent-fork-in-process/src/index.ts",
+      "bytes": 3584,
+      "lines": 84,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContinuableCreateRequest",
+                "local": "ContinuableCreateRequest"
+              },
+              {
+                "imported": "ContinuableCreateSpec",
+                "local": "ContinuableCreateSpec"
+              },
+              {
+                "imported": "SubagentCapabilities",
+                "local": "SubagentCapabilities"
+              },
+              {
+                "imported": "SubagentProvider",
+                "local": "SubagentProvider"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'subagent-fork-in-process'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'subagent-fork-in-process'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['subagents']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['subagents']"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Provider name on `ctx.subagents` (default `fork`). */\n  providerName: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "providerName",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  providerName: z.string().default('fork'),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  providerName: z.string().default('fork'),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "completedTurnPrefix",
+          "exported": false,
+          "modifiers": [],
+          "text": "function completedTurnPrefix(parent: Agent): SessionEvent[] {\n  // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n  const events = parent.session.snapshotEvents()\n  const lastEnd = events.findLast(e => e.type === 'turn/end')\n  if (lastEnd === undefined) return []\n  // seq === array index (the append contract), so slice up to and including it.\n  return events.slice(0, lastEnd.seq + 1)\n}",
+          "params": [
+            {
+              "name": "parent",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionEvent[]",
+          "body": "{\n  // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n  const events = parent.session.snapshotEvents()\n  const lastEnd = events.findLast(e => e.type === 'turn/end')\n  if (lastEnd === undefined) return []\n  // seq === array index (the append contract), so slice up to and including it.\n  return events.slice(0, lastEnd.seq + 1)\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ForkInProcessProvider",
+          "exported": false,
+          "modifiers": [],
+          "text": "class ForkInProcessProvider implements SubagentProvider {\n  readonly capabilities: SubagentCapabilities = {\n    agentOptions: true,\n    agentPreset: false,\n    outputSchema: true,\n    depthLimit: true,\n  }\n  // Context contract: a forked child IS seeded with the parent's completed-turn prefix.\n  readonly inheritsParentContext = true\n\n  constructor(readonly name: string) {}\n\n  prepareContinuable(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec> {\n    // The fork prefix is captured ONCE, at creation: it becomes part of the\n    // child's own durable transcript, so a later cold resume replays that\n    // prefix instead of re-forking the parent's newer history.\n    const seed = completedTurnPrefix(request.parent)\n    return Promise.resolve(seed.length > 0 ? { seed } : {})\n  }\n}",
+          "heritage": [
+            "implements SubagentProvider"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "capabilities",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SubagentCapabilities",
+              "optional": false,
+              "readonly": true,
+              "initializer": "{\n    agentOptions: true,\n    agentPreset: false,\n    outputSchema: true,\n    depthLimit: true,\n  }"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "inheritsParentContext",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "true"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{}",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prepareContinuable",
+              "modifiers": [],
+              "type": "Promise<ContinuableCreateSpec>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "ContinuableCreateRequest",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ContinuableCreateSpec>",
+              "body": "{\n    // The fork prefix is captured ONCE, at creation: it becomes part of the\n    // child's own durable transcript, so a later cold resume replays that\n    // prefix instead of re-forking the parent's newer history.\n    const seed = completedTurnPrefix(request.parent)\n    return Promise.resolve(seed.length > 0 ? { seed } : {})\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config): void {\n  ctx.subagents.registerProvider(new ForkInProcessProvider(config.providerName))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.subagents.registerProvider(new ForkInProcessProvider(config.providerName))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

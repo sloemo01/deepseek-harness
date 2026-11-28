@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/boot/config-editor/src/index.ts",
+      "lines": 156,
+      "bytes": 8580
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [
+    "flatten"
+  ],
+  "jsxRoots": 0
+}

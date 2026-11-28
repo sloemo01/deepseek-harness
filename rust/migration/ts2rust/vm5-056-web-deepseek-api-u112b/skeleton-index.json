@@ -1,0 +1,74 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/web/web-deepseek-api/src/fetch.ts",
+      "lines": 61,
+      "bytes": 3506
+    },
+    {
+      "path": "packages/web/web-deepseek-api/src/index.ts",
+      "lines": 345,
+      "bytes": 19688
+    },
+    {
+      "path": "packages/web/web-deepseek-api/src/search.ts",
+      "lines": 168,
+      "bytes": 7650
+    },
+    {
+      "path": "packages/web/web-deepseek-api/src/transport.ts",
+      "lines": 373,
+      "bytes": 16525
+    }
+  ],
+  "interfaces": [
+    "DeepSeekFetchApiOptions",
+    "Config",
+    "DeepSeekSearchApiOptions",
+    "DeepSeekWebAuth",
+    "DeepSeekWebGuidance",
+    "DeepSeekWebRequest"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Capability",
+    "Billing",
+    "Rule",
+    "DeepSeekWebAuthSource"
+  ],
+  "functions": [
+    "latestUserQuestion",
+    "apply",
+    "resolveTarget",
+    "isCandidate",
+    "unresolved",
+    "misconfigured",
+    "misconfiguredDeployment",
+    "unresolvedSource",
+    "missingMessage",
+    "errorMessage",
+    "nonEmpty",
+    "assertNever",
+    "mapSearchResponse",
+    "abortableDelay",
+    "boundedQuestion",
+    "isPositiveInteger",
+    "hasDeepSeekWebCredential",
+    "isDeepSeekWebAuthReady",
+    "isRecord",
+    "invalidResponse",
+    "dispatchDeepSeekWeb",
+    "requestSignal",
+    "credentialWithdrawnError",
+    "accountRejectedError",
+    "searchEndpointError",
+    "authorize",
+    "resolveCredential",
+    "abortable",
+    "throwIfSearchAborted",
+    "searchAborted",
+    "isAbortError"
+  ],
+  "jsxRoots": 0
+}

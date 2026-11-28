@@ -1,0 +1,38 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-011-desktop-publisher-u017a",
+  "file_count": 24,
+  "files": [
+    "apps/desktop-publisher/src/cos-operation.ts",
+    "apps/desktop-publisher/src/desktop-auto-update-environment.mjs",
+    "apps/desktop-publisher/src/desktop-cos.ts",
+    "apps/desktop-publisher/src/desktop-publication-failure.ts",
+    "apps/desktop-publisher/src/desktop-publish-config.ts",
+    "apps/desktop-publisher/src/desktop-publish-cos.ts",
+    "apps/desktop-publisher/src/desktop-publish-qualification.mjs",
+    "apps/desktop-publisher/src/desktop-publish-record.ts",
+    "apps/desktop-publisher/src/desktop-publish-route.ts",
+    "apps/desktop-publisher/src/desktop-publish-targets.ts",
+    "apps/desktop-publisher/src/desktop-publish.ts",
+    "apps/desktop-publisher/src/desktop-purge-recovery.ts",
+    "apps/desktop-publisher/src/desktop-purge-types.ts",
+    "apps/desktop-publisher/src/desktop-release-store.ts",
+    "apps/desktop-publisher/src/desktop-releases-root.ts",
+    "apps/desktop-publisher/src/desktop-rollout.ts",
+    "apps/desktop-publisher/src/desktop-upload-types.ts",
+    "apps/desktop-publisher/src/desktop-website-installer.ts",
+    "apps/desktop-publisher/src/preflight-desktop-publish-local.mjs",
+    "apps/desktop-publisher/src/preflight-desktop-publish.mjs",
+    "apps/desktop-publisher/src/publish-desktop-rollout-ci.ts",
+    "apps/desktop-publisher/src/publish-website-ci.ts",
+    "apps/desktop-publisher/src/resolve-desktop-publish-ci.ts",
+    "apps/desktop-publisher/src/resolve-retained-desktop-publish-ci.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

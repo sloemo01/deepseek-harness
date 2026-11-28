@@ -1,6 +1,7 @@
 //! Human-authorized creation, installation and recovery of personalized pages.
 
 mod bundle;
+pub mod prompt;
 #[cfg(test)]
 mod tests;
 pub use bundle::{NativeEntries, RESERVED_PREFIX, ValidatedBundle, validate};

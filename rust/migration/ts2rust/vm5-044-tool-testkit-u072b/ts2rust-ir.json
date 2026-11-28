@@ -1,0 +1,237 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:02:43.358Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/test-support/tool-testkit/src/index.ts",
+      "bytes": 4134,
+      "lines": 93,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools/pipeline",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolExecutionPipeline",
+                "local": "ToolExecutionPipeline"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContentBlock",
+                "local": "ContentBlock"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DefineToolOptions",
+                "local": "DefineToolOptions"
+              },
+              {
+                "imported": "InferArgs",
+                "local": "InferArgs"
+              },
+              {
+                "imported": "ParameterSchemaSpec",
+                "local": "ParameterSchemaSpec"
+              },
+              {
+                "imported": "ToolDefinition",
+                "local": "ToolDefinition"
+              },
+              {
+                "imported": "ToolExecutionInput",
+                "local": "ToolExecutionInput"
+              },
+              {
+                "imported": "ToolExecutionResult",
+                "local": "ToolExecutionResult"
+              },
+              {
+                "imported": "ToolRunContext",
+                "local": "ToolRunContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ContentToolFixtureOptions",
+        "defineContentToolFixture",
+        "executeToolFixture",
+        "executeModelToolFixture"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "JsonFields",
+          "exported": false,
+          "modifiers": [],
+          "text": "type JsonFields<T> = T extends string | number | boolean | null | undefined ? T\n  : T extends (...args: never[]) => unknown ? T\n    : { [K in keyof T]: JsonFields<T[K]> }",
+          "aliasType": "T extends string | number | boolean | null | undefined ? T\n  : T extends (...args: never[]) => unknown ? T\n    : { [K in keyof T]: JsonFields<T[K]> }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ContentValue",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ContentValue = JsonFields<ContentBlock>",
+          "aliasType": "JsonFields<ContentBlock>"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const CONTENT_VALUE_SCHEMA = { type: 'array', items: { type: 'json' } } as const",
+          "variables": [
+            {
+              "name": "CONTENT_VALUE_SCHEMA",
+              "type": null,
+              "initializer": "{ type: 'array', items: { type: 'json' } } as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ContentToolFixtureOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ContentToolFixtureOptions<S extends ParameterSchemaSpec> = Omit<\n  DefineToolOptions<S, typeof CONTENT_VALUE_SCHEMA>,\n  'output' | 'execute'\n> & {\n  /** Produce the fixture's content blocks as its canonical test value. */\n  execute(args: InferArgs<S>, exec: ToolRunContext): Promise<ContentBlock[]>\n}",
+          "aliasType": "Omit<\n  DefineToolOptions<S, typeof CONTENT_VALUE_SCHEMA>,\n  'output' | 'execute'\n> & {\n  /** Produce the fixture's content blocks as its canonical test value. */\n  execute(args: InferArgs<S>, exec: ToolRunContext): Promise<ContentBlock[]>\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "defineContentToolFixture",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function defineContentToolFixture<const S extends ParameterSchemaSpec>(\n  options: ContentToolFixtureOptions<S>,\n): ToolDefinition {\n  // oxlint-disable-next-line typescript/unbound-method\n  const execute = options.execute\n  return defineTool({\n    ...options,\n    output: {\n      schema: CONTENT_VALUE_SCHEMA,\n      render: (_args, value) => value as ContentValue[],\n    },\n    async execute(args, exec) {\n      const value: ContentValue[] = await execute(args, exec)\n      return value\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": "ContentToolFixtureOptions<S>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ToolDefinition",
+          "body": "{\n  // oxlint-disable-next-line typescript/unbound-method\n  const execute = options.execute\n  return defineTool({\n    ...options,\n    output: {\n      schema: CONTENT_VALUE_SCHEMA,\n      render: (_args, value) => value as ContentValue[],\n    },\n    async execute(args, exec) {\n      const value: ContentValue[] = await execute(args, exec)\n      return value\n    },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "executeToolFixture",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function executeToolFixture(ctx: Context, input: ToolExecutionInput): Promise<ToolExecutionResult> {\n  const pipeline = new ToolExecutionPipeline(ctx)\n  const prepared = await pipeline.prepare(input)\n  const outcome = prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared\n  return pipeline.complete(prepared.exec, outcome)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "input",
+              "type": "ToolExecutionInput",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<ToolExecutionResult>",
+          "body": "{\n  const pipeline = new ToolExecutionPipeline(ctx)\n  const prepared = await pipeline.prepare(input)\n  const outcome = prepared.kind === 'dispatch' ? await pipeline.dispatch(prepared.exec) : prepared\n  return pipeline.complete(prepared.exec, outcome)\n}",
+          "async": true
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "executeModelToolFixture",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function executeModelToolFixture(\n  ctx: Context,\n  input: Pick<ToolExecutionInput, 'callId' | 'name' | 'arguments' | 'signal' | 'agent' | 'toolSet'>,\n): Promise<ToolExecutionResult> {\n  const args = JSON.stringify(input.arguments)\n  // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for non-JSON fixture arguments\n  if (args === undefined) throw new TypeError('Model tool fixture arguments must encode as JSON')\n  const batch = await ctx.tools.execute({\n    calls: [{ type: 'tool-call', id: input.callId, name: input.name, arguments: args }],\n    signal: input.signal,\n    ...input.agent === undefined ? {} : { agent: input.agent },\n    ...input.toolSet === undefined ? {} : { toolSet: input.toolSet },\n  })\n  const outcome = batch.results[0]\n  if (outcome === undefined) throw new Error('Executor omitted the model tool fixture result')\n  return outcome.result\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "input",
+              "type": "Pick<ToolExecutionInput, 'callId' | 'name' | 'arguments' | 'signal' | 'agent' | 'toolSet'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<ToolExecutionResult>",
+          "body": "{\n  const args = JSON.stringify(input.arguments)\n  // oxlint-disable-next-line typescript/no-unnecessary-condition -- JSON.stringify returns undefined for non-JSON fixture arguments\n  if (args === undefined) throw new TypeError('Model tool fixture arguments must encode as JSON')\n  const batch = await ctx.tools.execute({\n    calls: [{ type: 'tool-call', id: input.callId, name: input.name, arguments: args }],\n    signal: input.signal,\n    ...input.agent === undefined ? {} : { agent: input.agent },\n    ...input.toolSet === undefined ? {} : { toolSet: input.toolSet },\n  })\n  const outcome = batch.results[0]\n  if (outcome === undefined) throw new Error('Executor omitted the model tool fixture result')\n  return outcome.result\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

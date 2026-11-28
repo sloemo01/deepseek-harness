@@ -14,7 +14,8 @@ use dsh_ui_prelude::{
 
 use super::{
     Browser, DRAFT_PREVIEW_MS, Entry, Listing, PARENT_WAIT_MS, Request, SLOW_SCAN_MS, Step, Ticket,
-    copy::message, visible_entries,
+    copy::{create_in, message},
+    visible_entries,
 };
 
 pub enum Selection {
@@ -22,11 +23,30 @@ pub enum Selection {
     Cancel,
 }
 
+/// One host folder creation the adapter performs: the ticket echoes back
+/// through `settle_created`, the parent and name go to the host verbatim.
+pub struct Creation {
+    pub ticket: u64,
+    pub parent: String,
+    pub name: String,
+}
+
 struct Editor {
     input: Entity<ComposerInput>,
     _events: Subscription,
-    previous: String,
     value: String,
+}
+
+/// The nested create dialog: names one folder inside the creation target.
+/// While it is up every parent control is inert, and an in-flight creation
+/// pins it open until the host settles.
+struct Create {
+    input: Entity<ComposerInput>,
+    _events: Subscription,
+    target: String,
+    ticket: u64,
+    creating: bool,
+    error: Option<String>,
 }
 
 pub struct DirectoryDialog {
@@ -35,6 +55,8 @@ pub struct DirectoryDialog {
     focus: FocusHandle,
     return_focus: Option<FocusHandle>,
     editor: Option<Editor>,
+    create: Option<Create>,
+    create_epoch: u64,
     preview_timer: Option<Task<()>>,
     scan_timer: Option<Task<()>>,
     parent_timer: Option<Task<()>>,
@@ -44,6 +66,7 @@ pub struct DirectoryDialog {
 
 impl EventEmitter<Request> for DirectoryDialog {}
 impl EventEmitter<Selection> for DirectoryDialog {}
+impl EventEmitter<Creation> for DirectoryDialog {}
 
 impl DirectoryDialog {
     pub fn new(locale: Locale, cx: &mut Context<Self>) -> Self {
@@ -53,6 +76,8 @@ impl DirectoryDialog {
             focus: cx.focus_handle(),
             return_focus: None,
             editor: None,
+            create: None,
+            create_epoch: 0,
             preview_timer: None,
             scan_timer: None,
             parent_timer: None,
@@ -78,6 +103,10 @@ impl DirectoryDialog {
     pub fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.browser.close();
         self.editor = None;
+        self.create = None;
+        // Invalidate an in-flight creation: its late settlement must not
+        // touch a reopened dialog.
+        self.create_epoch += 1;
         self.preview_timer = None;
         self.scan_timer = None;
         self.parent_timer = None;
@@ -99,6 +128,11 @@ impl DirectoryDialog {
                 self.scan_timer = None;
                 self.parent_timer = None;
                 self.slow = false;
+            }
+            Step::LoadChildren { request } => {
+                // The chained pick scan restarts the silence window like any
+                // other listing call.
+                self.request(Some(request), cx);
             }
             Step::LoadParent {
                 request,
@@ -176,14 +210,37 @@ impl DirectoryDialog {
     }
 
     fn edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.busy || self.editor.is_some() {
+        if self.busy || self.editor.is_some() || self.create.is_some() {
             return;
         }
-        let Some(path) = self.browser.target().map(str::to_owned) else {
-            return;
+        // Opening the editor supersedes any pending listing: a settlement
+        // landing before the first keystroke would otherwise close over the
+        // view the draft is about to walk away from.
+        self.browser.supersede();
+        self.scan_timer = None;
+        self.parent_timer = None;
+        self.slow = false;
+        // Seed with a trailing separator so typing immediately continues into
+        // child names. With no listed level (a failed home listing) the editor
+        // is the recovery path and opens empty.
+        let listing = self.browser.left.as_deref();
+        let seed = match (self.browser.target(), listing) {
+            (Some(base), Some(listing)) => {
+                let sep = if listing.home.contains('\\') {
+                    '\\'
+                } else {
+                    '/'
+                };
+                if base.ends_with(sep) {
+                    base.to_owned()
+                } else {
+                    format!("{base}{sep}")
+                }
+            }
+            _ => String::new(),
         };
         let input = cx
-            .new(|cx| ComposerInput::new(Draft::new(&path), message(self.locale, "editPath"), cx));
+            .new(|cx| ComposerInput::new(Draft::new(&seed), message(self.locale, "editPath"), cx));
         let events = cx.subscribe_in(&input, window, |this, input, event, window, cx| {
             let Some(editor) = &mut this.editor else {
                 return;
@@ -192,26 +249,41 @@ impl DirectoryDialog {
             match event {
                 ComposerInputEvent::DraftChanged => {
                     editor.value = draft;
-                    this.preview_timer = None;
-                    if let Some(path) = this
-                        .browser
-                        .right
-                        .as_deref()
-                        .or(this.browser.left.as_deref())
-                        .and_then(|listing| listing.draft_directory(&editor.value))
-                        .map(str::to_owned)
-                    {
-                        let timer = cx
-                            .background_executor()
-                            .timer(Duration::from_millis(DRAFT_PREVIEW_MS));
-                        this.preview_timer = Some(cx.spawn(async move |this, cx| {
-                            timer.await;
-                            let _ = this.update(cx, |this, cx| {
-                                let request = this.browser.navigate(Some(path), true);
-                                this.request(request, cx);
-                            });
-                        }));
-                    }
+                    // Every keystroke re-arms the debounce; the target is
+                    // decided when it fires, off the panes as they stand then.
+                    let timer = cx
+                        .background_executor()
+                        .timer(Duration::from_millis(DRAFT_PREVIEW_MS));
+                    this.preview_timer = Some(cx.spawn(async move |this, cx| {
+                        timer.await;
+                        let _ = this.update(cx, |this, cx| {
+                            let Some(editor) = &this.editor else {
+                                return;
+                            };
+                            let draft = editor.value.clone();
+                            let Some(listing) = this
+                                .browser
+                                .right
+                                .as_deref()
+                                .or(this.browser.left.as_deref())
+                            else {
+                                return;
+                            };
+                            let Some(directory) =
+                                listing.draft_directory(&draft).map(str::to_owned)
+                            else {
+                                return;
+                            };
+                            // A level answering the draft's directory part is
+                            // already there: its tail prefix-filters in place
+                            // and no scan follows the keystroke.
+                            if this.browser.prefix(listing, &draft).is_some() {
+                                return;
+                            }
+                            let request = this.browser.navigate(Some(directory), true);
+                            this.request(request, cx);
+                        });
+                    }));
                     cx.notify();
                 }
                 ComposerInputEvent::Submit { .. } if !draft.trim().is_empty() => {
@@ -224,8 +296,7 @@ impl DirectoryDialog {
         self.editor = Some(Editor {
             input,
             _events: events,
-            previous: path.clone(),
-            value: path,
+            value: seed,
         });
         cx.notify();
     }
@@ -234,13 +305,126 @@ impl DirectoryDialog {
         if self.busy {
             return;
         }
-        if let Some(editor) = self.editor.take() {
-            self.navigate(editor.previous, window, cx);
+        if self.create.is_some() {
+            self.close_create(window, cx);
+            return;
+        }
+        if self.editor.take().is_some() {
+            // Abandoning the draft keeps the panes it walked to; only the
+            // pending scan it launched is withdrawn.
+            self.preview_timer = None;
+            let request = self.browser.cancel_draft();
+            self.request(request, cx);
             window.focus(&self.focus);
         } else {
             self.dismiss(window, cx);
             cx.emit(Selection::Cancel);
         }
+    }
+
+    /// Open the nested create dialog against the current target folder.
+    fn open_create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.busy
+            || self.create.is_some()
+            || self.editor.is_some()
+            || self.browser.loading()
+            || self.browser.left.is_none()
+        {
+            return;
+        }
+        let Some(target) = self.browser.target().map(str::to_owned) else {
+            return;
+        };
+        let input = cx.new(|cx| {
+            ComposerInput::new(Draft::new(""), message(self.locale, "untitledFolder"), cx)
+        });
+        let events = cx.subscribe_in(&input, window, |this, _input, event, window, cx| {
+            if let ComposerInputEvent::Submit { .. } = event {
+                this.confirm_create(window, cx);
+            }
+        });
+        window.focus(&input.read(cx).focus_handle(cx));
+        self.create = Some(Create {
+            input,
+            _events: events,
+            target,
+            ticket: 0,
+            creating: false,
+            error: None,
+        });
+        cx.notify();
+    }
+
+    fn close_create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.create.as_ref().is_some_and(|create| create.creating) {
+            return;
+        }
+        if self.create.take().is_some() {
+            window.focus(&self.focus);
+            cx.notify();
+        }
+    }
+
+    /// Confirm the nested dialog: the host gets the draft verbatim — only an
+    /// all-whitespace name is rejected client-side.
+    fn confirm_create(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        let Some(create) = &mut self.create else {
+            return;
+        };
+        if create.creating {
+            return;
+        }
+        let name = create.input.read(cx).draft().text().to_owned();
+        if name.trim().is_empty() {
+            return;
+        }
+        create.creating = true;
+        create.error = None;
+        self.create_epoch += 1;
+        create.ticket = self.create_epoch;
+        cx.emit(Creation {
+            ticket: create.ticket,
+            parent: create.target.clone(),
+            name,
+        });
+        cx.notify();
+    }
+
+    /// Settle one host creation. Success closes the nested dialog and lands
+    /// like a pick of the new folder's row: the creation target re-lists and
+    /// the created folder becomes its selection. Failure stays inside the
+    /// nested dialog's own alert surface.
+    pub fn settle_created(
+        &mut self,
+        ticket: u64,
+        result: Result<String, String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(create) = &mut self.create else {
+            return;
+        };
+        if create.ticket != ticket || !create.creating {
+            return;
+        }
+        match result {
+            Err(failure) => {
+                create.creating = false;
+                create.error = Some(failure);
+            }
+            Ok(created_path) => {
+                let name = create.input.read(cx).draft().text().to_owned();
+                let target = create.target.clone();
+                self.create = None;
+                let created = Entry {
+                    name,
+                    path: created_path,
+                    hidden: false,
+                };
+                let request = self.browser.relist_for_create(target, created);
+                self.request(request, cx);
+            }
+        }
+        cx.notify();
     }
 
     fn act(
@@ -336,7 +520,7 @@ impl DirectoryDialog {
                                         .child(icon("chevron-right-outline").size(14.)),
                                 ),
                             SharedString::from(entry.path.clone()),
-                            self.busy,
+                            self.busy || self.create.is_some(),
                             cx,
                             move |this, window, cx| this.choose(entry.clone(), right, window, cx),
                         )
@@ -386,7 +570,7 @@ impl Render for DirectoryDialog {
                                     .text_size(px(13.))
                                     .child(truncated(crumb.name)),
                                 ("directory-crumb", index),
-                                self.busy,
+                                self.busy || self.create.is_some(),
                                 cx,
                                 move |this, window, cx| this.navigate(path.clone(), window, cx),
                             ))
@@ -418,7 +602,10 @@ impl Render for DirectoryDialog {
                         .justify_center()
                         .child(icon("edit-outline").size(14.)),
                     "directory-edit-path",
-                    active.is_none() || self.busy,
+                    // Stays available with no listed level: when the home
+                    // listing itself fails, typing an absolute path is the one
+                    // remaining way forward.
+                    self.busy || self.create.is_some(),
                     cx,
                     Self::edit,
                 ))
@@ -458,10 +645,15 @@ impl Render for DirectoryDialog {
                 .items_center()
                 .child(label(name))
         };
-        let open_disabled = self.busy
+        // The nested create dialog owns the interaction while open: every
+        // parent control goes inert underneath it.
+        let inert = self.busy || self.create.is_some();
+        let open_disabled = inert
             || self.browser.loading()
             || self.browser.target().is_none()
             || self.editor.is_some();
+        let create_disabled =
+            inert || self.browser.left.is_none() || self.browser.loading() || self.editor.is_some();
         let panel = div()
             .id("directory-dialog")
             .track_focus(&self.focus)
@@ -481,6 +673,10 @@ impl Render for DirectoryDialog {
                         .editor
                         .as_ref()
                         .is_some_and(|editor| editor.input.read(cx).draft().is_composing())
+                        || this
+                            .create
+                            .as_ref()
+                            .is_some_and(|create| create.input.read(cx).draft().is_composing())
                     {
                         return;
                     }
@@ -520,15 +716,23 @@ impl Render for DirectoryDialog {
                         .child(label("loading")),
                 )
             })
-            .when(active.is_some_and(|listing| listing.truncated), |panel| {
-                panel.child(
-                    div()
-                        .px(px(24.))
-                        .text_size(px(12.))
-                        .text_color(p.alias_label_tertiary)
-                        .child(label("truncated")),
-                )
-            })
+            .when(
+                active.is_some_and(|listing| listing.truncated)
+                    || self
+                        .browser
+                        .left
+                        .as_deref()
+                        .is_some_and(|listing| listing.truncated),
+                |panel| {
+                    panel.child(
+                        div()
+                            .px(px(24.))
+                            .text_size(px(12.))
+                            .text_color(p.alias_label_tertiary)
+                            .child(label("truncated")),
+                    )
+                },
+            )
             .children(self.browser.error.as_ref().map(|error| {
                 truncated(error.clone())
                     .px(px(24.))
@@ -552,6 +756,23 @@ impl Render for DirectoryDialog {
                             .flex()
                             .items_center()
                             .gap(px(4.))
+                            .h(px(28.))
+                            .px(px(8.))
+                            .rounded(px(8.))
+                            .border_1()
+                            .border_color(p.alias_border_l3)
+                            .child(icon("plus-outline").size(14.))
+                            .child(label("newFolder")),
+                        "directory-new-folder",
+                        create_disabled,
+                        cx,
+                        |this, window, cx| this.open_create(window, cx),
+                    ))
+                    .child(Self::act(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(4.))
                             .px(px(4.))
                             .rounded(px(6.))
                             .child(label("showHidden"))
@@ -559,7 +780,7 @@ impl Render for DirectoryDialog {
                                 row.child(icon("check-outline").size(14.))
                             })),
                         "directory-show-hidden",
-                        self.busy,
+                        inert,
                         cx,
                         |this, _, cx| {
                             this.browser.show_hidden = !this.browser.show_hidden;
@@ -572,7 +793,7 @@ impl Render for DirectoryDialog {
                             .border_1()
                             .border_color(p.alias_border_l3),
                         "directory-cancel",
-                        self.busy,
+                        inert,
                         cx,
                         |this, window, cx| {
                             this.dismiss(window, cx);
@@ -595,6 +816,105 @@ impl Render for DirectoryDialog {
                         },
                     )),
             );
-        div().child(panel)
+        // Nested create dialog (figma 813:23278): names one folder inside the
+        // target. The mask owns the interaction while it is up.
+        let overlay = self.create.as_ref().map(|create| {
+            let creating = create.creating;
+            let blank = create.input.read(cx).draft().text().trim().is_empty();
+            let target_name = self
+                .browser
+                .selected
+                .as_ref()
+                .map(|entry| entry.name.clone())
+                .or_else(|| {
+                    self.browser.left.as_deref().and_then(|listing| {
+                        listing
+                            .display_crumbs(label("home"))
+                            .last()
+                            .map(|crumb| crumb.name.clone())
+                            .or_else(|| Some(listing.path.clone()))
+                    })
+                })
+                .unwrap_or_default();
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(dsh_ui_prelude::gpui::black().opacity(0.35))
+                .child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(12.))
+                        .w(px(380.))
+                        .max_w_full()
+                        .pt(px(22.))
+                        .px(px(24.))
+                        .pb(px(20.))
+                        .rounded(px(16.))
+                        .bg(p.alias_bg_base)
+                        .text_color(p.alias_label_primary)
+                        .shadow(theme.elevation_panel(p.alias_border_l1))
+                        .child(
+                            div()
+                                .text_size(px(16.))
+                                .line_height(px(24.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(label("newFolder")),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(14.))
+                                .line_height(px(22.))
+                                .child(create_in(self.locale, &target_name)),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .h(px(44.))
+                                .px(px(14.))
+                                .py(px(7.))
+                                .rounded(px(12.))
+                                .border_1()
+                                .border_color(p.alias_border_l4)
+                                .text_size(px(14.))
+                                .child(create.input.clone()),
+                        )
+                        .children(create.error.as_ref().map(|error| {
+                            truncated(error.clone())
+                                .text_size(px(12.))
+                                .text_color(p.alias_state_error_primary)
+                        }))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_end()
+                                .gap(px(8.))
+                                .mt(px(8.))
+                                .child(Self::act(
+                                    footer_action("cancel")
+                                        .border_1()
+                                        .border_color(p.alias_border_l3),
+                                    "directory-create-cancel",
+                                    creating,
+                                    cx,
+                                    |this, window, cx| this.close_create(window, cx),
+                                ))
+                                .child(Self::act(
+                                    footer_action("create")
+                                        .bg(p.alias_button_primary_fill)
+                                        .text_color(p.alias_label_primary_foreground),
+                                    "directory-create-confirm",
+                                    creating || blank,
+                                    cx,
+                                    |this, window, cx| this.confirm_create(window, cx),
+                                )),
+                        ),
+                )
+        });
+        div().relative().child(panel).children(overlay)
     }
 }

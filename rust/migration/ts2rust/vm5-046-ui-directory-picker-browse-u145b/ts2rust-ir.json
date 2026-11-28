@@ -1,0 +1,1199 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:42:12.174Z",
+  "fileCount": 6,
+  "files": [
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/client/DirectoryBrowser.tsx",
+      "bytes": 51936,
+      "lines": 1053,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useCallback",
+                "local": "useCallback"
+              },
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconCheckOutlineRegular",
+                "local": "IconCheckOutlineRegular"
+              },
+              {
+                "imported": "IconChevronRightOutlineRegular",
+                "local": "IconChevronRightOutlineRegular"
+              },
+              {
+                "imported": "IconEditOutlineRegular",
+                "local": "IconEditOutlineRegular"
+              },
+              {
+                "imported": "IconFolderCloseRegular",
+                "local": "IconFolderCloseRegular"
+              },
+              {
+                "imported": "IconFolderOpenRegular",
+                "local": "IconFolderOpenRegular"
+              },
+              {
+                "imported": "IconPlusOutlineRegular",
+                "local": "IconPlusOutlineRegular"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DirectoryEntry",
+                "local": "DirectoryEntry"
+              },
+              {
+                "imported": "DirectoryListing",
+                "local": "DirectoryListing"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Translate",
+                "local": "Translate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./DirectoryBrowser.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DirectoryBrowserProps",
+        "DirectoryBrowser"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DirectoryBrowserProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DirectoryBrowserProps {\n  /** Dialog visibility (owner-local; closed unmounts nothing but resets on reopen). */\n  open: boolean\n  /**\n   * List one directory level (absent path = the Host home directory); the\n   * signal aborts a superseded scan on the wire. A rejection may carry\n   * `{ rpcError: { message: string } }`; the dialog prefers that Host\n   * business message over the ordinary Error text.\n   */\n  listDirectory: (path?: string, signal?: AbortSignal) => Promise<DirectoryListing>\n  /**\n   * Create one child directory under an existing parent. A rejection may\n   * carry `{ rpcError: { message: string } }`; the dialog prefers that Host\n   * business message over the ordinary Error text.\n   */\n  createDirectory: (path: string, name: string) => Promise<string>\n  /** The operator confirmed a directory (the selection, else the listed level). */\n  onOpen: (path: string) => void\n  /** Close without picking (mask, Escape, Cancel). */\n  onClose: () => void\n  /** The owner's confirm is in flight: Open disables, the view freezes. */\n  busy: boolean\n  /** Localized copy. */\n  t: Translate\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "open",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "listDirectory",
+              "modifiers": [],
+              "type": "(path?: string, signal?: AbortSignal) => Promise<DirectoryListing>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createDirectory",
+              "modifiers": [],
+              "type": "(path: string, name: string) => Promise<string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onOpen",
+              "modifiers": [],
+              "type": "(path: string) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onClose",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "busy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "type": "Translate",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "failureText",
+          "exported": false,
+          "modifiers": [],
+          "text": "function failureText(error: unknown): string {\n  if (error !== null && typeof error === 'object' && 'rpcError' in error) {\n    const rpcError = error.rpcError\n    if (rpcError !== null && typeof rpcError === 'object' && 'message' in rpcError\n      && typeof rpcError.message === 'string') return rpcError.message\n  }\n  return error instanceof Error ? error.message : String(error)\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  if (error !== null && typeof error === 'object' && 'rpcError' in error) {\n    const rpcError = error.rpcError\n    if (rpcError !== null && typeof rpcError === 'object' && 'message' in rpcError\n      && typeof rpcError.message === 'string') return rpcError.message\n  }\n  return error instanceof Error ? error.message : String(error)\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SLOW_SCAN_DELAY_MS = 300",
+          "variables": [
+            {
+              "name": "SLOW_SCAN_DELAY_MS",
+              "type": null,
+              "initializer": "300"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const PARENT_LEG_WAIT_MS = 200",
+          "variables": [
+            {
+              "name": "PARENT_LEG_WAIT_MS",
+              "type": null,
+              "initializer": "200"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DRAFT_PREVIEW_DEBOUNCE_MS = 250",
+          "variables": [
+            {
+              "name": "DRAFT_PREVIEW_DEBOUNCE_MS",
+              "type": null,
+              "initializer": "250"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "displayCrumbs",
+          "exported": false,
+          "modifiers": [],
+          "text": "function displayCrumbs(listing: DirectoryListing, homeLabel: string): DirectoryEntry[] {\n  const homeIndex = listing.crumbs.findIndex(crumb => crumb.path === listing.home)\n  if (homeIndex === -1) return listing.crumbs\n  const tail = listing.crumbs.slice(homeIndex + 1)\n  return [{ name: homeLabel, path: listing.home, hidden: false }, ...tail]\n}",
+          "params": [
+            {
+              "name": "listing",
+              "type": "DirectoryListing",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "homeLabel",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DirectoryEntry[]",
+          "body": "{\n  const homeIndex = listing.crumbs.findIndex(crumb => crumb.path === listing.home)\n  if (homeIndex === -1) return listing.crumbs\n  const tail = listing.crumbs.slice(homeIndex + 1)\n  return [{ name: homeLabel, path: listing.home, hidden: false }, ...tail]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "separatorOf",
+          "exported": false,
+          "modifiers": [],
+          "text": "function separatorOf(listing: DirectoryListing): '\\\\' | '/' {\n  return listing.home.includes('\\\\') ? '\\\\' : '/'\n}",
+          "params": [
+            {
+              "name": "listing",
+              "type": "DirectoryListing",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "'\\\\' | '/'",
+          "body": "{\n  return listing.home.includes('\\\\') ? '\\\\' : '/'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "levelDirectory",
+          "exported": false,
+          "modifiers": [],
+          "text": "function levelDirectory(listing: DirectoryListing): string {\n  const sep = separatorOf(listing)\n  return listing.path.endsWith(sep) ? listing.path : `${listing.path}${sep}`\n}",
+          "params": [
+            {
+              "name": "listing",
+              "type": "DirectoryListing",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const sep = separatorOf(listing)\n  return listing.path.endsWith(sep) ? listing.path : `${listing.path}${sep}`\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ScannedDirectory",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ScannedDirectory {\n  /** The draft's directory part, verbatim as it went to the host. */\n  readonly directory: string\n  /** `path` of the listing that came back. */\n  readonly landed: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "directory",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "landed",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "draftDirectory",
+          "exported": false,
+          "modifiers": [],
+          "text": "function draftDirectory(listing: DirectoryListing, draft: string): string | null {\n  const cut = separatorOf(listing) === '\\\\'\n    ? Math.max(draft.lastIndexOf('\\\\'), draft.lastIndexOf('/'))\n    : draft.lastIndexOf('/')\n  return cut === -1 ? null : draft.slice(0, cut + 1)\n}",
+          "params": [
+            {
+              "name": "listing",
+              "type": "DirectoryListing",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "draft",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  const cut = separatorOf(listing) === '\\\\'\n    ? Math.max(draft.lastIndexOf('\\\\'), draft.lastIndexOf('/'))\n    : draft.lastIndexOf('/')\n  return cut === -1 ? null : draft.slice(0, cut + 1)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readDraft",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readDraft(\n  listing: DirectoryListing,\n  draft: string,\n  scanned: ScannedDirectory | null,\n): { directory: string | null; tail: string | null } {\n  const directory = draftDirectory(listing, draft)\n  if (directory === null) return { directory: null, tail: null }\n  const answers = directory === levelDirectory(listing)\n    || (scanned !== null && scanned.directory === directory && scanned.landed === listing.path)\n  return { directory, tail: answers ? draft.slice(directory.length) : null }\n}",
+          "params": [
+            {
+              "name": "listing",
+              "type": "DirectoryListing",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "draft",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "scanned",
+              "type": "ScannedDirectory | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ directory: string | null; tail: string | null }",
+          "body": "{\n  const directory = draftDirectory(listing, draft)\n  if (directory === null) return { directory: null, tail: null }\n  const answers = directory === levelDirectory(listing)\n    || (scanned !== null && scanned.directory === directory && scanned.landed === listing.path)\n  return { directory, tail: answers ? draft.slice(directory.length) : null }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "visibleEntries",
+          "exported": false,
+          "modifiers": [],
+          "text": "function visibleEntries(\n  entries: readonly DirectoryEntry[],\n  selectedPath: string | null,\n  showHidden: boolean,\n  filterPrefix: string | null,\n): readonly DirectoryEntry[] {\n  const needle = filterPrefix === null ? '' : filterPrefix.toLowerCase()\n  // A dot-led prefix names hidden entries explicitly, so matching ones\n  // surface even while the toggle keeps the rest hidden.\n  const displayable = (entry: DirectoryEntry): boolean => showHidden || !entry.hidden || needle.startsWith('.')\n  const matches = (entry: DirectoryEntry): boolean => displayable(entry) && entry.name.toLowerCase().startsWith(needle)\n  const narrowing = needle !== '' && entries.some(matches)\n  return entries.filter((entry) => {\n    if (entry.path === selectedPath) return true\n    if (narrowing) return matches(entry)\n    return showHidden || !entry.hidden\n  })\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "readonly DirectoryEntry[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "selectedPath",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "showHidden",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "filterPrefix",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly DirectoryEntry[]",
+          "body": "{\n  const needle = filterPrefix === null ? '' : filterPrefix.toLowerCase()\n  // A dot-led prefix names hidden entries explicitly, so matching ones\n  // surface even while the toggle keeps the rest hidden.\n  const displayable = (entry: DirectoryEntry): boolean => showHidden || !entry.hidden || needle.startsWith('.')\n  const matches = (entry: DirectoryEntry): boolean => displayable(entry) && entry.name.toLowerCase().startsWith(needle)\n  const narrowing = needle !== '' && entries.some(matches)\n  return entries.filter((entry) => {\n    if (entry.path === selectedPath) return true\n    if (narrowing) return matches(entry)\n    return showHidden || !entry.hidden\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "LevelColumn",
+          "exported": false,
+          "modifiers": [],
+          "text": "function LevelColumn({ entries, selectedPath, busy, onPick, showHidden, filterPrefix, pathEditing }: {\n  entries: readonly DirectoryEntry[]\n  selectedPath: string | null\n  busy: boolean\n  onPick: (entry: DirectoryEntry) => void\n  showHidden: boolean\n  filterPrefix: string | null\n  pathEditing: boolean\n}) {\n  const visible = visibleEntries(entries, selectedPath, showHidden, filterPrefix)\n  return (\n    <div className={css.column} role=\"list\">\n      {visible.map((entry) => {\n        const selected = entry.path === selectedPath\n        return (\n          // The wrapper carries the list semantics; the row keeps its NATIVE\n          // button role so assistive technology exposes an actionable control.\n          <span key={entry.path} role=\"listitem\" className={css.rowSeat}>\n            <button\n              type=\"button\"\n              aria-current={selected || undefined}\n              className={clsx(css.row, selected && css.rowSelected)}\n              disabled={busy}\n              // While the path editor is open, keep focus in it: a focus\n              // steal on mousedown would blur the editor and (in engines\n              // where the blur lands before our guards) drop this click.\n              // Outside editing, rows keep native focus behavior.\n              onMouseDown={pathEditing ? (event) => { event.preventDefault() } : undefined}\n              // Editing-time focus parking happens after commit (the\n              // DirectoryBrowser refocus effect): a right-pane pick replaces\n              // this very column, so focusing the clicked node here would\n              // still fall to body.\n              onClick={() => { onPick(entry) }}\n            >\n              {selected\n                ? <IconFolderOpenRegular size={16} className={css.rowIconSelected} />\n                : <IconFolderCloseRegular size={16} className={css.rowIcon} />}\n              <span className={css.rowName}>{entry.name}</span>\n              <IconChevronRightOutlineRegular size={12} className={css.rowChevron} />\n            </button>\n          </span>\n        )\n      })}\n    </div>\n  )\n}",
+          "params": [
+            {
+              "name": "{ entries, selectedPath, busy, onPick, showHidden, filterPrefix, pathEditing }",
+              "type": "{\n  entries: readonly DirectoryEntry[]\n  selectedPath: string | null\n  busy: boolean\n  onPick: (entry: DirectoryEntry) => void\n  showHidden: boolean\n  filterPrefix: string | null\n  pathEditing: boolean\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const visible = visibleEntries(entries, selectedPath, showHidden, filterPrefix)\n  return (\n    <div className={css.column} role=\"list\">\n      {visible.map((entry) => {\n        const selected = entry.path === selectedPath\n        return (\n          // The wrapper carries the list semantics; the row keeps its NATIVE\n          // button role so assistive technology exposes an actionable control.\n          <span key={entry.path} role=\"listitem\" className={css.rowSeat}>\n            <button\n              type=\"button\"\n              aria-current={selected || undefined}\n              className={clsx(css.row, selected && css.rowSelected)}\n              disabled={busy}\n              // While the path editor is open, keep focus in it: a focus\n              // steal on mousedown would blur the editor and (in engines\n              // where the blur lands before our guards) drop this click.\n              // Outside editing, rows keep native focus behavior.\n              onMouseDown={pathEditing ? (event) => { event.preventDefault() } : undefined}\n              // Editing-time focus parking happens after commit (the\n              // DirectoryBrowser refocus effect): a right-pane pick replaces\n              // this very column, so focusing the clicked node here would\n              // still fall to body.\n              onClick={() => { onPick(entry) }}\n            >\n              {selected\n                ? <IconFolderOpenRegular size={16} className={css.rowIconSelected} />\n                : <IconFolderCloseRegular size={16} className={css.rowIcon} />}\n              <span className={css.rowName}>{entry.name}</span>\n              <IconChevronRightOutlineRegular size={12} className={css.rowChevron} />\n            </button>\n          </span>\n        )\n      })}\n    </div>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "DirectoryBrowser",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function DirectoryBrowser({ open, listDirectory, createDirectory, onOpen, onClose, busy, t }: DirectoryBrowserProps) {\n  // Miller state: the listed level, the selected row in it, and the selected\n  // folder's own listing (the right column; null while nothing is selected).\n  const [parent, setParent] = useState<DirectoryListing | null>(null)\n  const [selected, setSelected] = useState<DirectoryEntry | null>(null)\n  const [child, setChild] = useState<DirectoryListing | null>(null)\n  const [loading, setLoading] = useState(false)\n  // Derived from `loading` and `scanWindow` by the slow-scan effect below:\n  // true only once the current listing call has been in flight for\n  // SLOW_SCAN_DELAY_MS, so fast listings never render the indicator at all.\n  const [slowScan, setSlowScan] = useState(false)\n  // Every listing call owns a fresh silence window. `loading` may stay true\n  // across a superseding row pick or across a navigation's target and parent\n  // legs, so its boolean edge cannot identify the start of each scan.\n  const [scanWindow, setScanWindow] = useState(0)\n  const [error, setError] = useState<string | null>(null)\n  // Path-edit state: null = breadcrumb mode; a string = the draft being typed.\n  const [pathDraft, setPathDraft] = useState<string | null>(null)\n  // Show-hidden toggle state (pure client-side filter, reset on each open).\n  const [showHidden, setShowHidden] = useState(false)\n  const [folderDraft, setFolderDraft] = useState<string | null>(null)\n  const [creatingFolder, setCreatingFolder] = useState(false)\n  const [createError, setCreateError] = useState<string | null>(null)\n  const requestSeq = useRef(0)\n  // The in-flight listing's controller: superseding intent aborts the wire\n  // request too — the Host stops scanning — instead of only discarding the\n  // eventual result while the scan keeps consuming host resources.\n  const scanController = useRef<AbortController | null>(null)\n  // Bumped on every open/close edge: settlements from a previous open (a\n  // pending creation included) must never mutate a reopened dialog.\n  const openGeneration = useRef(0)\n  // Deep ancestry overflows the trail; keep its tail (the current directory\n  // and the edit zone beside it) in view whenever the chain changes.\n  const crumbTrailRef = useRef<HTMLSpanElement | null>(null)\n  // IME confirmation (Enter selecting a candidate) must not submit either\n  // text input; the same guard the workspace-name inputs carry, shared by\n  // the path editor and the folder-name input.\n  const composingRef = useRef(false)\n  // HMR/unmount invalidation: a completion from a disposed flow must not\n  // update state or issue follow-up requests from a dead component.\n  useEffect(() => () => {\n    requestSeq.current += 1\n    openGeneration.current += 1\n    scanController.current?.abort()\n  }, [])\n  const compositionGuard = {\n    onCompositionStart: () => { composingRef.current = true },\n    onCompositionEnd: () => { composingRef.current = false },\n  }\n\n  /** Newer intent wins: invalidate the pending listing's settlement AND abort its wire request. */\n  const supersede = useCallback((): number => {\n    scanController.current?.abort()\n    scanController.current = null\n    return ++requestSeq.current\n  }, [])\n\n  /** Hide any prior indicator and start a fresh silence window for one listing call. */\n  const restartSlowScanWindow = useCallback((): void => {\n    setSlowScan(false)\n    setScanWindow(value => value + 1)\n  }, [])\n\n  /** Launch one listing under a fresh controller so a later supersession can abort it. */\n  const launchListing = useCallback((path: string | undefined): { seq: number; scan: Promise<DirectoryListing> } => {\n    const seq = supersede()\n    const controller = new AbortController()\n    scanController.current = controller\n    restartSlowScanWindow()\n    return { seq, scan: listDirectory(path, controller.signal) }\n  }, [supersede, restartSlowScanWindow, listDirectory])\n\n  /**\n   * Launch a follow-up listing under the CURRENT supersession seq: a newer\n   * intent aborts it like the leg it continues, and it supersedes nothing.\n   */\n  const continueScan = useCallback((path: string): Promise<DirectoryListing> => {\n    const controller = new AbortController()\n    scanController.current = controller\n    restartSlowScanWindow()\n    return listDirectory(path, controller.signal)\n  }, [restartSlowScanWindow, listDirectory])\n\n  /**\n   * Enter owns the view from submission until its navigation lands, so the\n   * debounce timer the same keystrokes armed must not supersede it. Cleared\n   * by the next edit (and by opening the editor); a failed submission leaves\n   * it set until the operator edits again, so the rejected path is not\n   * immediately re-scanned as a preview.\n   */\n  const previewSuspended = useRef(false)\n\n  // The panes as the draft-following scan must read them when its wait\n  // fires: current, but NOT a dependency of the wait (see the effect below).\n  const viewRef = useRef<{ parent: DirectoryListing | null; child: DirectoryListing | null }>({ parent: null, child: null })\n  useEffect(() => { viewRef.current = { parent, child } }, [parent, child])\n\n  // What the last draft-following scan asked for and what came back, so a\n  // level still answers the text that produced it after the host respelled\n  // it. Stale entries are harmless: a match needs both the directory text and\n  // that level's own path, which together already mean the same directory.\n  const scanned = useRef<ScannedDirectory | null>(null)\n\n  /**\n   * A landed preview replaced the pane a keyboard operator may have Tabbed\n   * onto, so the focus it drops is re-parked on the still-open editor (the\n   * Modal has no focus trap). Consumed by the refocus effect below.\n   */\n  const refocusPathInput = useRef(false)\n\n  /**\n   * Replace the whole view with a freshly scanned level. Away from the\n   * display root — the same collapse the crumb header renders, so crumbs and\n   * pane shape never disagree — the landing is two-pane: the target's ACTUAL\n   * parent-level entry re-selected (left pane = parent, right pane = the\n   * target), so a crumb jump reads as stepping back one pane. Both legs land\n   * as one frame when the parent leg settles within\n   * {@link PARENT_LEG_WAIT_MS}; past that bound (or at the display root) the\n   * target commits alone — single wide level, loading ends — and a late\n   * parent leg still upgrades the landing in place. A failed parent leg, or a\n   * truncated parent window that lacks the target, leaves the single-pane\n   * landing — the upgrade must never orphan the selection it exists to\n   * anchor. Until whichever commit comes first, the previous view keeps\n   * rendering: a landing swaps the panes, it never blanks them.\n   *\n   * Two callers, one landing shape. A submitted path (Enter, a crumb) closes\n   * the editor on arrival, announces its failure, and takes the wait bound —\n   * it is answering a gesture, so it may not hang on a stalled parent. The\n   * editor's own draft-following scan keeps all three to itself: it is\n   * speculative, nothing waits on it, and the stale view keeps rendering, so\n   * it waits for BOTH legs rather than flashing a single pane it would then\n   * upgrade — one keystroke must move the view once. A failure leaves the\n   * last readable panes standing and says nothing, while an arrival clears\n   * the stale message and re-parks focus the swap dropped.\n   * @param path - the level to list; absent lists the Host home directory.\n   * @param options - `closeEditor` retires the path draft on arrival and\n   * bounds the wait for the parent leg; `announce` surfaces a failure as the\n   * dialog's alert.\n   */\n  const land = useCallback((path: string | undefined, options: { closeEditor: boolean; announce: boolean }) => {\n    const { seq, scan } = launchListing(path)\n    setLoading(true)\n    if (options.announce) setError(null)\n    // What every landing does once its panes are committed, whichever shape\n    // committed them.\n    const settle = (): void => {\n      setLoading(false)\n      if (options.closeEditor) {\n        setPathDraft(null)\n        return\n      }\n      setError(null)\n      refocusPathInput.current = true\n    }\n    scan.then((target) => {\n      if (seq !== requestSeq.current) return\n      // The level the panes will present as current answers this exact\n      // directory text, however the host respelled it (`..`, a Windows\n      // forward slash): the tail filters, and the same text asks for no\n      // second scan.\n      if (!options.closeEditor && path !== undefined) scanned.current = { directory: path, landed: target.path }\n      // The single-pane landing; `landed` makes it first-commit-only, while\n      // the two-pane commit below may still upgrade an already-landed view.\n      let landed = false\n      const landSingle = (): void => {\n        if (landed || seq !== requestSeq.current) return\n        landed = true\n        setParent(target)\n        setSelected(null)\n        setChild(null)\n        settle()\n      }\n      // Arity is label-independent: only the collapsed chain's depth decides.\n      if (displayCrumbs(target, '').length < 2) { landSingle(); return }\n      const parentCrumb = target.crumbs.at(-2)\n      /* v8 ignore next -- narrowing: a two-deep display chain implies a parent crumb (root-to-target inclusive). */\n      if (parentCrumb === undefined) { landSingle(); return }\n      continueScan(parentCrumb.path).then((parentLevel) => {\n        if (seq !== requestSeq.current) return\n        // Windows resolves a typed path preserving its case; anchor on the\n        // parent level's actual entry so selection comparisons hold.\n        const sep = separatorOf(parentLevel)\n        const fold = (value: string): string => (sep === '\\\\' ? value.toLowerCase() : value)\n        const match = parentLevel.entries.find(entry => fold(entry.path) === fold(target.path))\n        if (match === undefined) { landSingle(); return }\n        landed = true\n        setParent(parentLevel)\n        setSelected(match)\n        setChild(target)\n        // Idempotent on a late upgrade of a timed-out landing: reopening the\n        // editor or starting a newer scan supersedes this seq, so reaching\n        // here means the settlement is still this landing's own.\n        settle()\n      }, () => {\n        // The parent-leg failure (its abort included) never surfaces: the\n        // target listed fine, and nobody asked to see the parent level.\n        landSingle()\n      })\n      // Only a submitted navigation is bounded: the walk waits both legs out\n      // (see the contract above), and a keystroke aborts it if the operator\n      // moves on first.\n      if (options.closeEditor) window.setTimeout(landSingle, PARENT_LEG_WAIT_MS)\n    }, (reason: unknown) => {\n      if (seq !== requestSeq.current) return\n      setLoading(false)\n      if (options.announce) setError(failureText(reason))\n    })\n  }, [launchListing, continueScan])\n\n  /** Commit a submitted path (Enter, a crumb, the initial home listing): the editor closes, failures surface. */\n  const navigate = useCallback((path?: string) => {\n    land(path, { closeEditor: true, announce: true })\n  }, [land])\n\n  // Editor-close focus parking (consumed by the refocus effect below the\n  // miller-row ref): a pick parks on the selection's row, Enter and an\n  // input-focused Escape park on the crumb edit zone that replaces the\n  // input. Pointer-out cancels never set (or clear) these — yanking focus\n  // back from wherever the user clicked would be worse than the fall.\n  const refocusPick = useRef(false)\n  const refocusEditZone = useRef(false)\n  const pathInputRef = useRef<HTMLInputElement | null>(null)\n  const editZoneRef = useRef<HTMLButtonElement | null>(null)\n\n  /**\n   * Select a row of the listed level and preview its children on the right.\n   * Deliberately NOT one-frame like navigate(): a pick's first duty is the\n   * immediate selected state on the clicked row, and the pane split IS that\n   * feedback (aria-current pill, crumbs following the selection) — holding\n   * it back for the child listing would make clicks feel dropped. The quiet\n   * rule governs whole-view replacement, where nothing acknowledges the\n   * click but the swap itself.\n   */\n  const select = useCallback((entry: DirectoryEntry) => {\n    const { seq, scan } = launchListing(entry.path)\n    // A pick while the path editor is open adopts the (filtered) row and\n    // closes the editor — the draft served its purpose. Focus re-parks on\n    // the selection after commit (see the refocus effect below).\n    if (pathDraft !== null) refocusPick.current = true\n    setPathDraft(null)\n    setSelected(entry)\n    setChild(null)\n    setLoading(true)\n    setError(null)\n    scan.then((next) => {\n      if (seq !== requestSeq.current) return\n      setChild(next)\n      setLoading(false)\n    }, (reason: unknown) => {\n      if (seq !== requestSeq.current) return\n      setLoading(false)\n      setError(failureText(reason))\n      // An unreadable selection cannot be the committing target while the\n      // breadcrumb still names the level: fall back to the single pane.\n      setSelected(null)\n      // Clearing the selection can unmount the very row the pick parked\n      // focus on (a dot-revealed hidden row re-hides); the refocus effect\n      // re-parks on the edit zone only if focus actually fell to body.\n      refocusEditZone.current = true\n    })\n  }, [launchListing, pathDraft])\n\n  /**\n   * Walk the panes to the directory the draft addresses, WITHOUT closing the\n   * editor. The landing is an ordinary one — selection-anchored and two-pane\n   * away from the display root — so typing a path moves the Miller view\n   * exactly as a crumb jump does, and the draft's final segment\n   * prefix-filters the arrival from the next render on.\n   */\n  const previewDraftLevel = useCallback((directory: string) => {\n    land(directory, { closeEditor: false, announce: false })\n  }, [land])\n\n  /** Abandon path editing (Escape or clicking away) and restore the crumb view. */\n  const cancelPathEdit = useCallback(() => {\n    // Cancel also withdraws a navigation the editor already launched: its\n    // late success must not jump to the cancelled path, so the pending\n    // request is superseded and the view leaves the loading state.\n    supersede()\n    setLoading(false)\n    setPathDraft(null)\n    setError(null)\n    // Editing may have superseded the selection's preview request; a\n    // selection with no preview would render a half-empty two-pane view, so\n    // cancel falls back to the single-pane level.\n    if (child === null) setSelected(null)\n    // With no level listed yet (the editor superseded the initial home\n    // listing), plain cancellation would leave a permanently blank picker:\n    // restart the home listing.\n    if (parent === null) navigate()\n  }, [supersede, child, parent, navigate])\n\n  /** A right-column pick advances the view one level: child becomes the level. */\n  const advance = useCallback((entry: DirectoryEntry) => {\n    /* v8 ignore next -- narrowing guard: the right column only renders with a child listing. */\n    if (child === null) return\n    setParent(child)\n    select(entry)\n  }, [child, select])\n\n  // Every open starts fresh at the Host home directory; closing invalidates\n  // any in-flight response so a late arrival cannot repopulate a closed dialog.\n  useEffect(() => {\n    openGeneration.current += 1\n    if (open) {\n      setParent(null)\n      setSelected(null)\n      setChild(null)\n      setCreatingFolder(false)\n      setShowHidden(false)\n      navigate()\n      return\n    }\n    supersede()\n    // Closing mid-scan leaves nothing to load: without this edge the\n    // slow-scan effect keeps arming while hidden and the reopened dialog\n    // would show the indicator on its first frame instead of waiting out a\n    // fresh silence window (reopen's navigate() produces no loading edge).\n    setLoading(false)\n    setError(null)\n    setPathDraft(null)\n    setFolderDraft(null)\n    setCreateError(null)\n    // A close mid-flight (failed Enter, then Cancel) may leave refocus\n    // flags armed; retire them so a later render cannot consume them.\n    refocusPick.current = false\n    refocusEditZone.current = false\n  }, [open, navigate, supersede])\n\n  /** The folder a create or Open acts on: the selection, else the listed level. */\n  const targetPath = selected?.path ?? parent?.path ?? null\n  const targetName = selected?.name\n    ?? (parent === null ? '' : (displayCrumbs(parent, t('browser.home')).at(-1)?.name ?? parent.path))\n\n  const confirmCreate = (): void => {\n    /* v8 ignore next -- reentry fence: the nested dialog only renders with a target and disables while creating. */\n    if (targetPath === null || folderDraft === null || creatingFolder) return\n    // Trim only rejects an all-whitespace draft; the Host gets the original\n    // spelling — the backend accepts any non-blank single segment verbatim,\n    // and trimming here would create (and select) a different sibling.\n    const name = folderDraft\n    if (name.trim() === '') return\n    setCreatingFolder(true)\n    setCreateError(null)\n    const generation = openGeneration.current\n    createDirectory(targetPath, name).then((createdPath) => {\n      // A settlement from a closed (possibly reopened) flow must not touch\n      // the fresh dialog or issue a relist against the stale target.\n      if (generation !== openGeneration.current) return\n      setCreatingFolder(false)\n      setFolderDraft(null)\n      // Land like a right-column pick (figma 802:57446 → 813:23278 flow): the\n      // create target becomes the listed level and the new folder its selection.\n      const { seq, scan } = launchListing(targetPath)\n      setLoading(true)\n      // Symmetric with navigate/select: a launched scan clears the stale\n      // failure text (and keeps the floating indicator's corner the only\n      // occupant of the content's right edge while it shows).\n      setError(null)\n      scan.then((level) => {\n        /* v8 ignore next -- same fence as navigate/select; the modal blocks superseding input */\n        if (seq !== requestSeq.current) return\n        setParent(level)\n        setLoading(false)\n        select({ name, path: createdPath, hidden: false })\n      }, (reason: unknown) => {\n        /* v8 ignore next -- same fence as navigate/select; the modal blocks superseding input */\n        if (seq !== requestSeq.current) return\n        setLoading(false)\n        setError(failureText(reason))\n      })\n    }, (reason: unknown) => {\n      if (generation !== openGeneration.current) return\n      setCreatingFolder(false)\n      setCreateError(failureText(reason))\n    })\n  }\n\n  // The slow-scan gate for the loading indicator: each listing call restarts\n  // the timer even when a superseding scan or a navigation's parent leg keeps\n  // `loading` continuously true. A settle inside its own window means the swap\n  // happened with nothing shown.\n  useEffect(() => {\n    if (!loading) {\n      setSlowScan(false)\n      return\n    }\n    const timer = window.setTimeout(() => { setSlowScan(true) }, SLOW_SCAN_DELAY_MS)\n    return () => { window.clearTimeout(timer) }\n  }, [loading, scanWindow])\n\n  // The panes follow the draft: EVERY keystroke replaces the pending timer,\n  // and the target is decided when it fires, off the panes as they stand\n  // then. Keying the wait on the draft (not on the directory part it names)\n  // is what makes a keystroke that superseded an in-flight scan re-arm one,\n  // and what lets an edit after a rejected submission release the hold the\n  // submission took. The panes are read through a ref for the converse\n  // reason: were they dependencies, the landing this commits would re-arm the\n  // wait, and a host answering with a differently spelled path would scan\n  // forever.\n  useEffect(() => {\n    if (pathDraft === null) return\n    const timer = window.setTimeout(() => {\n      if (previewSuspended.current) return\n      // The level the panes present as current: it alone may answer the\n      // draft, so anything else it names is a level to walk to.\n      const current = viewRef.current.child ?? viewRef.current.parent\n      if (current === null) return\n      const { directory, tail } = readDraft(current, pathDraft, scanned.current)\n      if (directory === null || tail !== null) return\n      previewDraftLevel(directory)\n    }, DRAFT_PREVIEW_DEBOUNCE_MS)\n    return () => { window.clearTimeout(timer) }\n  }, [pathDraft, previewDraftLevel])\n\n  // After the hooks: a closed dialog renders nothing and evaluates no copy.\n  const crumbSource = child ?? parent\n  // The draft's tail filters the level it names, which by the pane invariant\n  // is the LAST pane — never a pane the draft has already walked away from.\n  // Narrowing that stale pane would move the view twice for one keystroke:\n  // once as it narrows, again as its landing replaces it. It holds still\n  // instead, and the filter arrives with the level it belongs to.\n  const typedPrefix = crumbSource === null || pathDraft === null\n    ? null\n    : readDraft(crumbSource, pathDraft, scanned.current).tail\n  const crumbs = crumbSource === null ? [] : displayCrumbs(crumbSource, t('browser.home'))\n  const crumbTail = crumbs.at(-1)?.path\n  useEffect(() => {\n    const trail = crumbTrailRef.current\n    if (trail !== null) trail.scrollLeft = trail.scrollWidth\n  }, [crumbTail])\n  // On viewports too narrow for both fixed panes the Miller row scrolls;\n  // whenever a child preview lands, pin it into view the way the crumb tail\n  // pins — otherwise descent is unreachable on a phone-width window.\n  const millerRowRef = useRef<HTMLDivElement | null>(null)\n  const childPath = child?.path\n  useEffect(() => {\n    const row = millerRowRef.current\n    if (row !== null && childPath !== undefined) row.scrollLeft = row.scrollWidth\n  }, [childPath])\n  // Every editor exit that would drop focus to body re-parks it after\n  // commit, so keyboard traversal stays inside the dialog (the Modal has no\n  // focus trap): a pick lands on the selection's row — aria-current in the\n  // freshly rendered left pane, which survives even a right-pane advance\n  // replacing the picked button's column — while Enter and an input-focused\n  // Escape land on the crumb edit zone that replaces the input.\n  useEffect(() => {\n    if (refocusPathInput.current) {\n      refocusPathInput.current = false\n      // Only when the swap actually dropped focus to body: focus the operator\n      // still holds (the input itself, a surviving row) stays theirs.\n      if (document.activeElement === document.body) pathInputRef.current?.focus()\n    }\n    if (pathDraft !== null) return\n    if (refocusPick.current) {\n      refocusPick.current = false\n      refocusEditZone.current = false\n      const rowHost = millerRowRef.current\n      /* v8 ignore next -- narrowing guard: the miller row is mounted whenever a pick just committed. */\n      if (rowHost === null) return\n      const row = rowHost.querySelector<HTMLButtonElement>('button[aria-current=\"true\"]')\n      /* v8 ignore next -- narrowing guard: the pick that set the flag just rendered its aria-current row. */\n      if (row === null) return\n      row.focus()\n      return\n    }\n    if (refocusEditZone.current) {\n      refocusEditZone.current = false\n      // Re-park only when the close actually dropped focus to body; focus\n      // the user parked elsewhere (a surviving row) stays theirs.\n      if (document.activeElement !== document.body) return\n      const zone = editZoneRef.current\n      /* v8 ignore next -- narrowing guard: crumb mode renders the edit zone whenever the editor just closed. */\n      if (zone === null) return\n      zone.focus()\n    }\n  })\n\n  if (!open) return null\n  const twoPane = selected !== null\n  // The nested create dialog owns the interaction while open: Modal has no\n  // focus trap, so every parent control goes inert (Shift-Tab or AT must not\n  // close, adopt, or retarget underneath the child).\n  const parentInert = busy || folderDraft !== null\n  // An uncommitted path draft makes targetPath stale relative to the header:\n  // committing actions must not act on the previous selection/listing while\n  // a different path is displayed.\n  const draftPending = pathDraft !== null\n\n  return (\n    <Modal\n      open={open}\n      // Escape and mask reach every mounted Modal's document listener; while\n      // the nested create dialog is up only that topmost dialog may close\n      // (its own guard keeps an in-flight creation open), and an in-flight\n      // adoption pins the flow — dismissing it would leave the owner's\n      // createWorkspace to land after an apparent cancel.\n      onClose={() => { if (folderDraft === null && !busy) onClose() }}\n      title={t('browser.title')}\n      className={clsx(css.dialog)}\n      headless\n    >\n      {/* Path-edit cancellation is observed at the card scope, not the\n        * input: once Tab parks focus on a filtered row the input is off the\n        * event path, yet Escape must still collapse the editor (not the\n        * dialog) and a further focus move out of the card must still\n        * cancel. display:contents keeps header/content/footer as direct\n        * flex children of the Modal card. */}\n      <div\n        className={css.editorScope}\n        onKeyDown={(event) => {\n          if (event.key !== 'Escape' || pathDraft === null) return\n          // stopPropagation keeps the card-scope Escape from the Modal's\n          // document listener.\n          event.stopPropagation()\n          // Escape while the input holds focus is about to unmount it; with\n          // focus already parked on a row, that row survives the cancel and\n          // keeps focus naturally. Assignment (not a conditional set) also\n          // retires a stale flag a failed or still-upgrading Enter left.\n          refocusEditZone.current = document.activeElement === pathInputRef.current\n          cancelPathEdit()\n        }}\n        // Focus leaving THIS dialog card while editing cancels like Escape.\n        // Guarded non-cancel paths: window/tab focus loss (document no\n        // longer focused); a focus move that stays inside the card (Tab\n        // onto the filtered rows or the footer toggle); and pointer paths,\n        // where rows and the toggle suppress focus steal on mousedown while\n        // editing so their click lands first. Enter keeps focus in the\n        // input while its navigation is in flight, so a submitted path is\n        // never withdrawn here. Anchored to this card via closest, not any\n        // [role=\"dialog\"], so focus escaping into a sibling overlay cancels.\n        onBlur={(event) => {\n          if (pathDraft === null) return\n          if (!document.hasFocus()) return\n          const card = event.currentTarget.closest('[role=\"dialog\"]')\n          /* v8 ignore next -- narrowing guard: this scope always renders inside the Modal card. */\n          if (card === null) return\n          if (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)) return\n          // The user moved focus out of the card themselves: cancel without\n          // re-parking (a lingering Enter-failure flag must not yank focus\n          // back either).\n          refocusEditZone.current = false\n          cancelPathEdit()\n        }}\n      >\n        <div className={css.header}>\n          <h2 className={css.title}>{t('browser.title')}</h2>\n          <div className={css.crumbBar}>\n            {pathDraft === null\n              ? (\n                <>\n                  <span className={css.crumbTrail} role=\"navigation\" ref={crumbTrailRef}>\n                    {crumbs.map((crumb, index) => (\n                      <span key={crumb.path} className={css.crumbSeat}>\n                        {index > 0 && <IconChevronRightOutlineRegular size={12} className={css.crumbChevron} />}\n                        <button\n                          type=\"button\"\n                          className={css.crumb}\n                          disabled={parentInert}\n                          onClick={() => { navigate(crumb.path) }}\n                        >\n                          {crumb.name}\n                        </button>\n                      </span>\n                    ))}\n                  </span>\n                  {/* The empty zone right of the crumbs is the path-edit\n                    * affordance: the whole remainder of the bar clicks into\n                    * the editor, and the pencil glyph parked at its right\n                    * edge (with the same tooltip) is what says so — an\n                    * invisible target the operator must guess at is the one\n                    * way into typing a path. */}\n                  <button\n                    type=\"button\"\n                    className={css.crumbEditZone}\n                    aria-label={t('browser.editPath')}\n                    title={t('browser.editPath')}\n                    // Stays available with no listed level: when the home\n                    // listing itself fails, typing an absolute path is the one\n                    // remaining way forward.\n                    disabled={parentInert}\n                    ref={editZoneRef}\n                    onClick={() => {\n                    // Opening the editor supersedes any pending listing: a\n                    // settlement landing before the first keystroke would\n                    // otherwise close the editor via navigate's draft reset.\n                      supersede()\n                      setLoading(false)\n                      previewSuspended.current = false\n                      // Seed with a trailing separator so typing immediately\n                      // continues into child names (and prefix-filters below).\n                      // No listed level means nothing to seed from (the editor\n                      // is the recovery path for a failed home listing).\n                      if (parent === null) {\n                        setPathDraft('')\n                        return\n                      }\n                      const base = selected?.path ?? parent.path\n                      const sep = separatorOf(parent)\n                      setPathDraft(base.endsWith(sep) ? base : `${base}${sep}`)\n                    }}\n                  >\n                    <IconEditOutlineRegular size={14} className={css.crumbEditGlyph} />\n                  </button>\n                </>\n              )\n              : (\n                <input\n                  className={css.pathInput}\n                  value={pathDraft}\n                  aria-label={t('browser.editPath')}\n                  autoFocus\n                  ref={pathInputRef}\n                  disabled={parentInert}\n                  onChange={(event) => {\n                  // Editing the draft supersedes any in-flight navigation:\n                  // its completion must neither clear the newer text nor\n                  // repopulate the view with the older path.\n                    supersede()\n                    setLoading(false)\n                    // A fresh edit releases the submission hold: the panes\n                    // may follow the new text wherever it points.\n                    previewSuspended.current = false\n                    setPathDraft(event.target.value)\n                  }}\n                  {...compositionGuard}\n                  // Escape and focus-leave cancellation live on the card-scope\n                  // wrapper above (they must work after focus Tabs onto the\n                  // rows); this handler owns only submission.\n                  onKeyDown={(event) => {\n                    if (event.key === 'Enter' && !composingRef.current) {\n                      event.preventDefault()\n                      // Trim only detects a blank draft; the Host gets the\n                      // original text — a real directory name may end in\n                      // whitespace, and trimming would list its sibling.\n                      if (pathDraft.trim() !== '') {\n                        // Success will unmount the still-focused input; park\n                        // focus on the returning crumb edit zone (a failure\n                        // keeps the editor, so the flag waits until close).\n                        refocusEditZone.current = true\n                        // The submitted path owns the view now: a debounce\n                        // timer still pending from these keystrokes would\n                        // otherwise supersede this navigation and land the\n                        // draft's parent directory instead.\n                        previewSuspended.current = true\n                        navigate(pathDraft)\n                      }\n                    }\n                  }}\n                />\n              )}\n          </div>\n        </div>\n        <div className={css.content}>\n          <div className={css.millerRow} ref={millerRowRef}>\n            {parent !== null && (\n              <LevelColumn\n                entries={parent.entries}\n                selectedPath={selected?.path ?? null}\n                busy={parentInert}\n                onPick={select}\n                showHidden={showHidden}\n                filterPrefix={child === null ? typedPrefix : null}\n                pathEditing={draftPending}\n              />\n            )}\n            {twoPane && <span className={css.divider} />}\n            {twoPane && child !== null && (\n              <LevelColumn\n                entries={child.entries}\n                selectedPath={null}\n                busy={parentInert}\n                onPick={advance}\n                showHidden={showHidden}\n                filterPrefix={typedPrefix}\n                pathEditing={draftPending}\n              />\n            )}\n          </div>\n          {loading && slowScan\n          && <div className={clsx(css.status, css.loadingFloat)} role=\"status\">{t('browser.loading')}</div>}\n          {/* The backend bounds a level at its complete-result limit; say so\n          * whenever a visible pane was cut instead of letting the tail of a\n          * huge directory go silently missing. The note describes the panes\n          * on screen, so an in-flight scan leaves it alone — hiding it while\n          * the stale view still shows the cut level would shift the columns\n          * on every navigation away from it. */}\n          {(parent?.truncated === true || child?.truncated === true)\n          && <div className={css.status} role=\"status\">{t('browser.truncated')}</div>}\n          {error !== null && <div className={css.error} role=\"alert\">{error}</div>}\n        </div>\n        <div className={css.footerBar}>\n          <Button\n            variant=\"outline\"\n            icon={<IconPlusOutlineRegular size={14} />}\n            disabled={parent === null || loading || parentInert || draftPending}\n            onClick={() => {\n              setFolderDraft('')\n              setCreateError(null)\n            }}\n          >\n            {t('browser.newFolder')}\n          </Button>\n          <button\n            type=\"button\"\n            className={clsx(css.showHiddenToggle, showHidden && css.showHiddenToggleActive)}\n            aria-pressed={showHidden}\n            disabled={parentInert}\n            // The toggle composes with the path editor (dot-led prefixes and\n            // this filter interleave): while editing, don't steal focus, so\n            // toggling never blur-cancels a draft mid-thought. Outside editing\n            // it keeps native focus behavior.\n            onMouseDown={draftPending ? (event) => { event.preventDefault() } : undefined}\n            onClick={() => { setShowHidden(prev => !prev) }}\n          >\n            {t('browser.showHidden')}\n            {/* Trailing check (Menu's selected vocabulary): the label never\n              * shifts when the pressed state toggles. */}\n            {showHidden && <IconCheckOutlineRegular size={14} />}\n          </button>\n          <span className={css.footerGap} />\n          <Button variant=\"outline\" className={clsx(css.footerAction)} disabled={parentInert} onClick={onClose}>{t('browser.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            className={clsx(css.footerAction)}\n            disabled={targetPath === null || loading || parentInert || draftPending}\n            /* v8 ignore next -- narrowing guard: Open disables while no target exists. */\n            onClick={() => { if (targetPath !== null) onOpen(targetPath) }}\n          >\n            {t('browser.open')}\n          </Button>\n        </div>\n      </div>\n      {/* Nested create dialog (figma 813:23278): names one folder inside the target. */}\n      <Modal\n        open={folderDraft !== null}\n        onClose={() => { if (!creatingFolder) setFolderDraft(null) }}\n        title={t('browser.newFolder')}\n        className={clsx(css.createDialog)}\n        headless\n      >\n        <div className={css.createBody}>\n          <h3 className={css.createTitle}>{t('browser.newFolder')}</h3>\n          <p className={css.createIn}>{t('browser.createIn', { name: targetName })}</p>\n          <input\n            className={css.createInput}\n            value={folderDraft ?? ''}\n            aria-label={t('browser.folderName')}\n            placeholder={t('browser.untitledFolder')}\n            data-modal-autofocus\n            disabled={creatingFolder}\n            onChange={(event) => { setFolderDraft(event.target.value) }}\n            {...compositionGuard}\n            onKeyDown={(event) => {\n              if (event.key === 'Enter' && !composingRef.current) {\n                event.preventDefault()\n                confirmCreate()\n              }\n              if (event.key === 'Escape') {\n                event.stopPropagation()\n                if (!creatingFolder) setFolderDraft(null)\n              }\n            }}\n          />\n          {createError !== null && <div className={css.error} role=\"alert\">{createError}</div>}\n          <div className={css.createActions}>\n            <Button variant=\"outline\" disabled={creatingFolder} onClick={() => { setFolderDraft(null) }}>{t('browser.cancel')}</Button>\n            <Button\n              variant=\"primary\"\n              disabled={creatingFolder || folderDraft === null || folderDraft.trim() === ''}\n              onClick={confirmCreate}\n            >\n              {t('browser.create')}\n            </Button>\n          </div>\n        </div>\n      </Modal>\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "{ open, listDirectory, createDirectory, onOpen, onClose, busy, t }",
+              "type": "DirectoryBrowserProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  // Miller state: the listed level, the selected row in it, and the selected\n  // folder's own listing (the right column; null while nothing is selected).\n  const [parent, setParent] = useState<DirectoryListing | null>(null)\n  const [selected, setSelected] = useState<DirectoryEntry | null>(null)\n  const [child, setChild] = useState<DirectoryListing | null>(null)\n  const [loading, setLoading] = useState(false)\n  // Derived from `loading` and `scanWindow` by the slow-scan effect below:\n  // true only once the current listing call has been in flight for\n  // SLOW_SCAN_DELAY_MS, so fast listings never render the indicator at all.\n  const [slowScan, setSlowScan] = useState(false)\n  // Every listing call owns a fresh silence window. `loading` may stay true\n  // across a superseding row pick or across a navigation's target and parent\n  // legs, so its boolean edge cannot identify the start of each scan.\n  const [scanWindow, setScanWindow] = useState(0)\n  const [error, setError] = useState<string | null>(null)\n  // Path-edit state: null = breadcrumb mode; a string = the draft being typed.\n  const [pathDraft, setPathDraft] = useState<string | null>(null)\n  // Show-hidden toggle state (pure client-side filter, reset on each open).\n  const [showHidden, setShowHidden] = useState(false)\n  const [folderDraft, setFolderDraft] = useState<string | null>(null)\n  const [creatingFolder, setCreatingFolder] = useState(false)\n  const [createError, setCreateError] = useState<string | null>(null)\n  const requestSeq = useRef(0)\n  // The in-flight listing's controller: superseding intent aborts the wire\n  // request too — the Host stops scanning — instead of only discarding the\n  // eventual result while the scan keeps consuming host resources.\n  const scanController = useRef<AbortController | null>(null)\n  // Bumped on every open/close edge: settlements from a previous open (a\n  // pending creation included) must never mutate a reopened dialog.\n  const openGeneration = useRef(0)\n  // Deep ancestry overflows the trail; keep its tail (the current directory\n  // and the edit zone beside it) in view whenever the chain changes.\n  const crumbTrailRef = useRef<HTMLSpanElement | null>(null)\n  // IME confirmation (Enter selecting a candidate) must not submit either\n  // text input; the same guard the workspace-name inputs carry, shared by\n  // the path editor and the folder-name input.\n  const composingRef = useRef(false)\n  // HMR/unmount invalidation: a completion from a disposed flow must not\n  // update state or issue follow-up requests from a dead component.\n  useEffect(() => () => {\n    requestSeq.current += 1\n    openGeneration.current += 1\n    scanController.current?.abort()\n  }, [])\n  const compositionGuard = {\n    onCompositionStart: () => { composingRef.current = true },\n    onCompositionEnd: () => { composingRef.current = false },\n  }\n\n  /** Newer intent wins: invalidate the pending listing's settlement AND abort its wire request. */\n  const supersede = useCallback((): number => {\n    scanController.current?.abort()\n    scanController.current = null\n    return ++requestSeq.current\n  }, [])\n\n  /** Hide any prior indicator and start a fresh silence window for one listing call. */\n  const restartSlowScanWindow = useCallback((): void => {\n    setSlowScan(false)\n    setScanWindow(value => value + 1)\n  }, [])\n\n  /** Launch one listing under a fresh controller so a later supersession can abort it. */\n  const launchListing = useCallback((path: string | undefined): { seq: number; scan: Promise<DirectoryListing> } => {\n    const seq = supersede()\n    const controller = new AbortController()\n    scanController.current = controller\n    restartSlowScanWindow()\n    return { seq, scan: listDirectory(path, controller.signal) }\n  }, [supersede, restartSlowScanWindow, listDirectory])\n\n  /**\n   * Launch a follow-up listing under the CURRENT supersession seq: a newer\n   * intent aborts it like the leg it continues, and it supersedes nothing.\n   */\n  const continueScan = useCallback((path: string): Promise<DirectoryListing> => {\n    const controller = new AbortController()\n    scanController.current = controller\n    restartSlowScanWindow()\n    return listDirectory(path, controller.signal)\n  }, [restartSlowScanWindow, listDirectory])\n\n  /**\n   * Enter owns the view from submission until its navigation lands, so the\n   * debounce timer the same keystrokes armed must not supersede it. Cleared\n   * by the next edit (and by opening the editor); a failed submission leaves\n   * it set until the operator edits again, so the rejected path is not\n   * immediately re-scanned as a preview.\n   */\n  const previewSuspended = useRef(false)\n\n  // The panes as the draft-following scan must read them when its wait\n  // fires: current, but NOT a dependency of the wait (see the effect below).\n  const viewRef = useRef<{ parent: DirectoryListing | null; child: DirectoryListing | null }>({ parent: null, child: null })\n  useEffect(() => { viewRef.current = { parent, child } }, [parent, child])\n\n  // What the last draft-following scan asked for and what came back, so a\n  // level still answers the text that produced it after the host respelled\n  // it. Stale entries are harmless: a match needs both the directory text and\n  // that level's own path, which together already mean the same directory.\n  const scanned = useRef<ScannedDirectory | null>(null)\n\n  /**\n   * A landed preview replaced the pane a keyboard operator may have Tabbed\n   * onto, so the focus it drops is re-parked on the still-open editor (the\n   * Modal has no focus trap). Consumed by the refocus effect below.\n   */\n  const refocusPathInput = useRef(false)\n\n  /**\n   * Replace the whole view with a freshly scanned level. Away from the\n   * display root — the same collapse the crumb header renders, so crumbs and\n   * pane shape never disagree — the landing is two-pane: the target's ACTUAL\n   * parent-level entry re-selected (left pane = parent, right pane = the\n   * target), so a crumb jump reads as stepping back one pane. Both legs land\n   * as one frame when the parent leg settles within\n   * {@link PARENT_LEG_WAIT_MS}; past that bound (or at the display root) the\n   * target commits alone — single wide level, loading ends — and a late\n   * parent leg still upgrades the landing in place. A failed parent leg, or a\n   * truncated parent window that lacks the target, leaves the single-pane\n   * landing — the upgrade must never orphan the selection it exists to\n   * anchor. Until whichever commit comes first, the previous view keeps\n   * rendering: a landing swaps the panes, it never blanks them.\n   *\n   * Two callers, one landing shape. A submitted path (Enter, a crumb) closes\n   * the editor on arrival, announces its failure, and takes the wait bound —\n   * it is answering a gesture, so it may not hang on a stalled parent. The\n   * editor's own draft-following scan keeps all three to itself: it is\n   * speculative, nothing waits on it, and the stale view keeps rendering, so\n   * it waits for BOTH legs rather than flashing a single pane it would then\n   * upgrade — one keystroke must move the view once. A failure leaves the\n   * last readable panes standing and says nothing, while an arrival clears\n   * the stale message and re-parks focus the swap dropped.\n   * @param path - the level to list; absent lists the Host home directory.\n   * @param options - `closeEditor` retires the path draft on arrival and\n   * bounds the wait for the parent leg; `announce` surfaces a failure as the\n   * dialog's alert.\n   */\n  const land = useCallback((path: string | undefined, options: { closeEditor: boolean; announce: boolean }) => {\n    const { seq, scan } = launchListing(path)\n    setLoading(true)\n    if (options.announce) setError(null)\n    // What every landing does once its panes are committed, whichever shape\n    // committed them.\n    const settle = (): void => {\n      setLoading(false)\n      if (options.closeEditor) {\n        setPathDraft(null)\n        return\n      }\n      setError(null)\n      refocusPathInput.current = true\n    }\n    scan.then((target) => {\n      if (seq !== requestSeq.current) return\n      // The level the panes will present as current answers this exact\n      // directory text, however the host respelled it (`..`, a Windows\n      // forward slash): the tail filters, and the same text asks for no\n      // second scan.\n      if (!options.closeEditor && path !== undefined) scanned.current = { directory: path, landed: target.path }\n      // The single-pane landing; `landed` makes it first-commit-only, while\n      // the two-pane commit below may still upgrade an already-landed view.\n      let landed = false\n      const landSingle = (): void => {\n        if (landed || seq !== requestSeq.current) return\n        landed = true\n        setParent(target)\n        setSelected(null)\n        setChild(null)\n        settle()\n      }\n      // Arity is label-independent: only the collapsed chain's depth decides.\n      if (displayCrumbs(target, '').length < 2) { landSingle(); return }\n      const parentCrumb = target.crumbs.at(-2)\n      /* v8 ignore next -- narrowing: a two-deep display chain implies a parent crumb (root-to-target inclusive). */\n      if (parentCrumb === undefined) { landSingle(); return }\n      continueScan(parentCrumb.path).then((parentLevel) => {\n        if (seq !== requestSeq.current) return\n        // Windows resolves a typed path preserving its case; anchor on the\n        // parent level's actual entry so selection comparisons hold.\n        const sep = separatorOf(parentLevel)\n        const fold = (value: string): string => (sep === '\\\\' ? value.toLowerCase() : value)\n        const match = parentLevel.entries.find(entry => fold(entry.path) === fold(target.path))\n        if (match === undefined) { landSingle(); return }\n        landed = true\n        setParent(parentLevel)\n        setSelected(match)\n        setChild(target)\n        // Idempotent on a late upgrade of a timed-out landing: reopening the\n        // editor or starting a newer scan supersedes this seq, so reaching\n        // here means the settlement is still this landing's own.\n        settle()\n      }, () => {\n        // The parent-leg failure (its abort included) never surfaces: the\n        // target listed fine, and nobody asked to see the parent level.\n        landSingle()\n      })\n      // Only a submitted navigation is bounded: the walk waits both legs out\n      // (see the contract above), and a keystroke aborts it if the operator\n      // moves on first.\n      if (options.closeEditor) window.setTimeout(landSingle, PARENT_LEG_WAIT_MS)\n    }, (reason: unknown) => {\n      if (seq !== requestSeq.current) return\n      setLoading(false)\n      if (options.announce) setError(failureText(reason))\n    })\n  }, [launchListing, continueScan])\n\n  /** Commit a submitted path (Enter, a crumb, the initial home listing): the editor closes, failures surface. */\n  const navigate = useCallback((path?: string) => {\n    land(path, { closeEditor: true, announce: true })\n  }, [land])\n\n  // Editor-close focus parking (consumed by the refocus effect below the\n  // miller-row ref): a pick parks on the selection's row, Enter and an\n  // input-focused Escape park on the crumb edit zone that replaces the\n  // input. Pointer-out cancels never set (or clear) these — yanking focus\n  // back from wherever the user clicked would be worse than the fall.\n  const refocusPick = useRef(false)\n  const refocusEditZone = useRef(false)\n  const pathInputRef = useRef<HTMLInputElement | null>(null)\n  const editZoneRef = useRef<HTMLButtonElement | null>(null)\n\n  /**\n   * Select a row of the listed level and preview its children on the right.\n   * Deliberately NOT one-frame like navigate(): a pick's first duty is the\n   * immediate selected state on the clicked row, and the pane split IS that\n   * feedback (aria-current pill, crumbs following the selection) — holding\n   * it back for the child listing would make clicks feel dropped. The quiet\n   * rule governs whole-view replacement, where nothing acknowledges the\n   * click but the swap itself.\n   */\n  const select = useCallback((entry: DirectoryEntry) => {\n    const { seq, scan } = launchListing(entry.path)\n    // A pick while the path editor is open adopts the (filtered) row and\n    // closes the editor — the draft served its purpose. Focus re-parks on\n    // the selection after commit (see the refocus effect below).\n    if (pathDraft !== null) refocusPick.current = true\n    setPathDraft(null)\n    setSelected(entry)\n    setChild(null)\n    setLoading(true)\n    setError(null)\n    scan.then((next) => {\n      if (seq !== requestSeq.current) return\n      setChild(next)\n      setLoading(false)\n    }, (reason: unknown) => {\n      if (seq !== requestSeq.current) return\n      setLoading(false)\n      setError(failureText(reason))\n      // An unreadable selection cannot be the committing target while the\n      // breadcrumb still names the level: fall back to the single pane.\n      setSelected(null)\n      // Clearing the selection can unmount the very row the pick parked\n      // focus on (a dot-revealed hidden row re-hides); the refocus effect\n      // re-parks on the edit zone only if focus actually fell to body.\n      refocusEditZone.current = true\n    })\n  }, [launchListing, pathDraft])\n\n  /**\n   * Walk the panes to the directory the draft addresses, WITHOUT closing the\n   * editor. The landing is an ordinary one — selection-anchored and two-pane\n   * away from the display root — so typing a path moves the Miller view\n   * exactly as a crumb jump does, and the draft's final segment\n   * prefix-filters the arrival from the next render on.\n   */\n  const previewDraftLevel = useCallback((directory: string) => {\n    land(directory, { closeEditor: false, announce: false })\n  }, [land])\n\n  /** Abandon path editing (Escape or clicking away) and restore the crumb view. */\n  const cancelPathEdit = useCallback(() => {\n    // Cancel also withdraws a navigation the editor already launched: its\n    // late success must not jump to the cancelled path, so the pending\n    // request is superseded and the view leaves the loading state.\n    supersede()\n    setLoading(false)\n    setPathDraft(null)\n    setError(null)\n    // Editing may have superseded the selection's preview request; a\n    // selection with no preview would render a half-empty two-pane view, so\n    // cancel falls back to the single-pane level.\n    if (child === null) setSelected(null)\n    // With no level listed yet (the editor superseded the initial home\n    // listing), plain cancellation would leave a permanently blank picker:\n    // restart the home listing.\n    if (parent === null) navigate()\n  }, [supersede, child, parent, navigate])\n\n  /** A right-column pick advances the view one level: child becomes the level. */\n  const advance = useCallback((entry: DirectoryEntry) => {\n    /* v8 ignore next -- narrowing guard: the right column only renders with a child listing. */\n    if (child === null) return\n    setParent(child)\n    select(entry)\n  }, [child, select])\n\n  // Every open starts fresh at the Host home directory; closing invalidates\n  // any in-flight response so a late arrival cannot repopulate a closed dialog.\n  useEffect(() => {\n    openGeneration.current += 1\n    if (open) {\n      setParent(null)\n      setSelected(null)\n      setChild(null)\n      setCreatingFolder(false)\n      setShowHidden(false)\n      navigate()\n      return\n    }\n    supersede()\n    // Closing mid-scan leaves nothing to load: without this edge the\n    // slow-scan effect keeps arming while hidden and the reopened dialog\n    // would show the indicator on its first frame instead of waiting out a\n    // fresh silence window (reopen's navigate() produces no loading edge).\n    setLoading(false)\n    setError(null)\n    setPathDraft(null)\n    setFolderDraft(null)\n    setCreateError(null)\n    // A close mid-flight (failed Enter, then Cancel) may leave refocus\n    // flags armed; retire them so a later render cannot consume them.\n    refocusPick.current = false\n    refocusEditZone.current = false\n  }, [open, navigate, supersede])\n\n  /** The folder a create or Open acts on: the selection, else the listed level. */\n  const targetPath = selected?.path ?? parent?.path ?? null\n  const targetName = selected?.name\n    ?? (parent === null ? '' : (displayCrumbs(parent, t('browser.home')).at(-1)?.name ?? parent.path))\n\n  const confirmCreate = (): void => {\n    /* v8 ignore next -- reentry fence: the nested dialog only renders with a target and disables while creating. */\n    if (targetPath === null || folderDraft === null || creatingFolder) return\n    // Trim only rejects an all-whitespace draft; the Host gets the original\n    // spelling — the backend accepts any non-blank single segment verbatim,\n    // and trimming here would create (and select) a different sibling.\n    const name = folderDraft\n    if (name.trim() === '') return\n    setCreatingFolder(true)\n    setCreateError(null)\n    const generation = openGeneration.current\n    createDirectory(targetPath, name).then((createdPath) => {\n      // A settlement from a closed (possibly reopened) flow must not touch\n      // the fresh dialog or issue a relist against the stale target.\n      if (generation !== openGeneration.current) return\n      setCreatingFolder(false)\n      setFolderDraft(null)\n      // Land like a right-column pick (figma 802:57446 → 813:23278 flow): the\n      // create target becomes the listed level and the new folder its selection.\n      const { seq, scan } = launchListing(targetPath)\n      setLoading(true)\n      // Symmetric with navigate/select: a launched scan clears the stale\n      // failure text (and keeps the floating indicator's corner the only\n      // occupant of the content's right edge while it shows).\n      setError(null)\n      scan.then((level) => {\n        /* v8 ignore next -- same fence as navigate/select; the modal blocks superseding input */\n        if (seq !== requestSeq.current) return\n        setParent(level)\n        setLoading(false)\n        select({ name, path: createdPath, hidden: false })\n      }, (reason: unknown) => {\n        /* v8 ignore next -- same fence as navigate/select; the modal blocks superseding input */\n        if (seq !== requestSeq.current) return\n        setLoading(false)\n        setError(failureText(reason))\n      })\n    }, (reason: unknown) => {\n      if (generation !== openGeneration.current) return\n      setCreatingFolder(false)\n      setCreateError(failureText(reason))\n    })\n  }\n\n  // The slow-scan gate for the loading indicator: each listing call restarts\n  // the timer even when a superseding scan or a navigation's parent leg keeps\n  // `loading` continuously true. A settle inside its own window means the swap\n  // happened with nothing shown.\n  useEffect(() => {\n    if (!loading) {\n      setSlowScan(false)\n      return\n    }\n    const timer = window.setTimeout(() => { setSlowScan(true) }, SLOW_SCAN_DELAY_MS)\n    return () => { window.clearTimeout(timer) }\n  }, [loading, scanWindow])\n\n  // The panes follow the draft: EVERY keystroke replaces the pending timer,\n  // and the target is decided when it fires, off the panes as they stand\n  // then. Keying the wait on the draft (not on the directory part it names)\n  // is what makes a keystroke that superseded an in-flight scan re-arm one,\n  // and what lets an edit after a rejected submission release the hold the\n  // submission took. The panes are read through a ref for the converse\n  // reason: were they dependencies, the landing this commits would re-arm the\n  // wait, and a host answering with a differently spelled path would scan\n  // forever.\n  useEffect(() => {\n    if (pathDraft === null) return\n    const timer = window.setTimeout(() => {\n      if (previewSuspended.current) return\n      // The level the panes present as current: it alone may answer the\n      // draft, so anything else it names is a level to walk to.\n      const current = viewRef.current.child ?? viewRef.current.parent\n      if (current === null) return\n      const { directory, tail } = readDraft(current, pathDraft, scanned.current)\n      if (directory === null || tail !== null) return\n      previewDraftLevel(directory)\n    }, DRAFT_PREVIEW_DEBOUNCE_MS)\n    return () => { window.clearTimeout(timer) }\n  }, [pathDraft, previewDraftLevel])\n\n  // After the hooks: a closed dialog renders nothing and evaluates no copy.\n  const crumbSource = child ?? parent\n  // The draft's tail filters the level it names, which by the pane invariant\n  // is the LAST pane — never a pane the draft has already walked away from.\n  // Narrowing that stale pane would move the view twice for one keystroke:\n  // once as it narrows, again as its landing replaces it. It holds still\n  // instead, and the filter arrives with the level it belongs to.\n  const typedPrefix = crumbSource === null || pathDraft === null\n    ? null\n    : readDraft(crumbSource, pathDraft, scanned.current).tail\n  const crumbs = crumbSource === null ? [] : displayCrumbs(crumbSource, t('browser.home'))\n  const crumbTail = crumbs.at(-1)?.path\n  useEffect(() => {\n    const trail = crumbTrailRef.current\n    if (trail !== null) trail.scrollLeft = trail.scrollWidth\n  }, [crumbTail])\n  // On viewports too narrow for both fixed panes the Miller row scrolls;\n  // whenever a child preview lands, pin it into view the way the crumb tail\n  // pins — otherwise descent is unreachable on a phone-width window.\n  const millerRowRef = useRef<HTMLDivElement | null>(null)\n  const childPath = child?.path\n  useEffect(() => {\n    const row = millerRowRef.current\n    if (row !== null && childPath !== undefined) row.scrollLeft = row.scrollWidth\n  }, [childPath])\n  // Every editor exit that would drop focus to body re-parks it after\n  // commit, so keyboard traversal stays inside the dialog (the Modal has no\n  // focus trap): a pick lands on the selection's row — aria-current in the\n  // freshly rendered left pane, which survives even a right-pane advance\n  // replacing the picked button's column — while Enter and an input-focused\n  // Escape land on the crumb edit zone that replaces the input.\n  useEffect(() => {\n    if (refocusPathInput.current) {\n      refocusPathInput.current = false\n      // Only when the swap actually dropped focus to body: focus the operator\n      // still holds (the input itself, a surviving row) stays theirs.\n      if (document.activeElement === document.body) pathInputRef.current?.focus()\n    }\n    if (pathDraft !== null) return\n    if (refocusPick.current) {\n      refocusPick.current = false\n      refocusEditZone.current = false\n      const rowHost = millerRowRef.current\n      /* v8 ignore next -- narrowing guard: the miller row is mounted whenever a pick just committed. */\n      if (rowHost === null) return\n      const row = rowHost.querySelector<HTMLButtonElement>('button[aria-current=\"true\"]')\n      /* v8 ignore next -- narrowing guard: the pick that set the flag just rendered its aria-current row. */\n      if (row === null) return\n      row.focus()\n      return\n    }\n    if (refocusEditZone.current) {\n      refocusEditZone.current = false\n      // Re-park only when the close actually dropped focus to body; focus\n      // the user parked elsewhere (a surviving row) stays theirs.\n      if (document.activeElement !== document.body) return\n      const zone = editZoneRef.current\n      /* v8 ignore next -- narrowing guard: crumb mode renders the edit zone whenever the editor just closed. */\n      if (zone === null) return\n      zone.focus()\n    }\n  })\n\n  if (!open) return null\n  const twoPane = selected !== null\n  // The nested create dialog owns the interaction while open: Modal has no\n  // focus trap, so every parent control goes inert (Shift-Tab or AT must not\n  // close, adopt, or retarget underneath the child).\n  const parentInert = busy || folderDraft !== null\n  // An uncommitted path draft makes targetPath stale relative to the header:\n  // committing actions must not act on the previous selection/listing while\n  // a different path is displayed.\n  const draftPending = pathDraft !== null\n\n  return (\n    <Modal\n      open={open}\n      // Escape and mask reach every mounted Modal's document listener; while\n      // the nested create dialog is up only that topmost dialog may close\n      // (its own guard keeps an in-flight creation open), and an in-flight\n      // adoption pins the flow — dismissing it would leave the owner's\n      // createWorkspace to land after an apparent cancel.\n      onClose={() => { if (folderDraft === null && !busy) onClose() }}\n      title={t('browser.title')}\n      className={clsx(css.dialog)}\n      headless\n    >\n      {/* Path-edit cancellation is observed at the card scope, not the\n        * input: once Tab parks focus on a filtered row the input is off the\n        * event path, yet Escape must still collapse the editor (not the\n        * dialog) and a further focus move out of the card must still\n        * cancel. display:contents keeps header/content/footer as direct\n        * flex children of the Modal card. */}\n      <div\n        className={css.editorScope}\n        onKeyDown={(event) => {\n          if (event.key !== 'Escape' || pathDraft === null) return\n          // stopPropagation keeps the card-scope Escape from the Modal's\n          // document listener.\n          event.stopPropagation()\n          // Escape while the input holds focus is about to unmount it; with\n          // focus already parked on a row, that row survives the cancel and\n          // keeps focus naturally. Assignment (not a conditional set) also\n          // retires a stale flag a failed or still-upgrading Enter left.\n          refocusEditZone.current = document.activeElement === pathInputRef.current\n          cancelPathEdit()\n        }}\n        // Focus leaving THIS dialog card while editing cancels like Escape.\n        // Guarded non-cancel paths: window/tab focus loss (document no\n        // longer focused); a focus move that stays inside the card (Tab\n        // onto the filtered rows or the footer toggle); and pointer paths,\n        // where rows and the toggle suppress focus steal on mousedown while\n        // editing so their click lands first. Enter keeps focus in the\n        // input while its navigation is in flight, so a submitted path is\n        // never withdrawn here. Anchored to this card via closest, not any\n        // [role=\"dialog\"], so focus escaping into a sibling overlay cancels.\n        onBlur={(event) => {\n          if (pathDraft === null) return\n          if (!document.hasFocus()) return\n          const card = event.currentTarget.closest('[role=\"dialog\"]')\n          /* v8 ignore next -- narrowing guard: this scope always renders inside the Modal card. */\n          if (card === null) return\n          if (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)) return\n          // The user moved focus out of the card themselves: cancel without\n          // re-parking (a lingering Enter-failure flag must not yank focus\n          // back either).\n          refocusEditZone.current = false\n          cancelPathEdit()\n        }}\n      >\n        <div className={css.header}>\n          <h2 className={css.title}>{t('browser.title')}</h2>\n          <div className={css.crumbBar}>\n            {pathDraft === null\n              ? (\n                <>\n                  <span className={css.crumbTrail} role=\"navigation\" ref={crumbTrailRef}>\n                    {crumbs.map((crumb, index) => (\n                      <span key={crumb.path} className={css.crumbSeat}>\n                        {index > 0 && <IconChevronRightOutlineRegular size={12} className={css.crumbChevron} />}\n                        <button\n                          type=\"button\"\n                          className={css.crumb}\n                          disabled={parentInert}\n                          onClick={() => { navigate(crumb.path) }}\n                        >\n                          {crumb.name}\n                        </button>\n                      </span>\n                    ))}\n                  </span>\n                  {/* The empty zone right of the crumbs is the path-edit\n                    * affordance: the whole remainder of the bar clicks into\n                    * the editor, and the pencil glyph parked at its right\n                    * edge (with the same tooltip) is what says so — an\n                    * invisible target the operator must guess at is the one\n                    * way into typing a path. */}\n                  <button\n                    type=\"button\"\n                    className={css.crumbEditZone}\n                    aria-label={t('browser.editPath')}\n                    title={t('browser.editPath')}\n                    // Stays available with no listed level: when the home\n                    // listing itself fails, typing an absolute path is the one\n                    // remaining way forward.\n                    disabled={parentInert}\n                    ref={editZoneRef}\n                    onClick={() => {\n                    // Opening the editor supersedes any pending listing: a\n                    // settlement landing before the first keystroke would\n                    // otherwise close the editor via navigate's draft reset.\n                      supersede()\n                      setLoading(false)\n                      previewSuspended.current = false\n                      // Seed with a trailing separator so typing immediately\n                      // continues into child names (and prefix-filters below).\n                      // No listed level means nothing to seed from (the editor\n                      // is the recovery path for a failed home listing).\n                      if (parent === null) {\n                        setPathDraft('')\n                        return\n                      }\n                      const base = selected?.path ?? parent.path\n                      const sep = separatorOf(parent)\n                      setPathDraft(base.endsWith(sep) ? base : `${base}${sep}`)\n                    }}\n                  >\n                    <IconEditOutlineRegular size={14} className={css.crumbEditGlyph} />\n                  </button>\n                </>\n              )\n              : (\n                <input\n                  className={css.pathInput}\n                  value={pathDraft}\n                  aria-label={t('browser.editPath')}\n                  autoFocus\n                  ref={pathInputRef}\n                  disabled={parentInert}\n                  onChange={(event) => {\n                  // Editing the draft supersedes any in-flight navigation:\n                  // its completion must neither clear the newer text nor\n                  // repopulate the view with the older path.\n                    supersede()\n                    setLoading(false)\n                    // A fresh edit releases the submission hold: the panes\n                    // may follow the new text wherever it points.\n                    previewSuspended.current = false\n                    setPathDraft(event.target.value)\n                  }}\n                  {...compositionGuard}\n                  // Escape and focus-leave cancellation live on the card-scope\n                  // wrapper above (they must work after focus Tabs onto the\n                  // rows); this handler owns only submission.\n                  onKeyDown={(event) => {\n                    if (event.key === 'Enter' && !composingRef.current) {\n                      event.preventDefault()\n                      // Trim only detects a blank draft; the Host gets the\n                      // original text — a real directory name may end in\n                      // whitespace, and trimming would list its sibling.\n                      if (pathDraft.trim() !== '') {\n                        // Success will unmount the still-focused input; park\n                        // focus on the returning crumb edit zone (a failure\n                        // keeps the editor, so the flag waits until close).\n                        refocusEditZone.current = true\n                        // The submitted path owns the view now: a debounce\n                        // timer still pending from these keystrokes would\n                        // otherwise supersede this navigation and land the\n                        // draft's parent directory instead.\n                        previewSuspended.current = true\n                        navigate(pathDraft)\n                      }\n                    }\n                  }}\n                />\n              )}\n          </div>\n        </div>\n        <div className={css.content}>\n          <div className={css.millerRow} ref={millerRowRef}>\n            {parent !== null && (\n              <LevelColumn\n                entries={parent.entries}\n                selectedPath={selected?.path ?? null}\n                busy={parentInert}\n                onPick={select}\n                showHidden={showHidden}\n                filterPrefix={child === null ? typedPrefix : null}\n                pathEditing={draftPending}\n              />\n            )}\n            {twoPane && <span className={css.divider} />}\n            {twoPane && child !== null && (\n              <LevelColumn\n                entries={child.entries}\n                selectedPath={null}\n                busy={parentInert}\n                onPick={advance}\n                showHidden={showHidden}\n                filterPrefix={typedPrefix}\n                pathEditing={draftPending}\n              />\n            )}\n          </div>\n          {loading && slowScan\n          && <div className={clsx(css.status, css.loadingFloat)} role=\"status\">{t('browser.loading')}</div>}\n          {/* The backend bounds a level at its complete-result limit; say so\n          * whenever a visible pane was cut instead of letting the tail of a\n          * huge directory go silently missing. The note describes the panes\n          * on screen, so an in-flight scan leaves it alone — hiding it while\n          * the stale view still shows the cut level would shift the columns\n          * on every navigation away from it. */}\n          {(parent?.truncated === true || child?.truncated === true)\n          && <div className={css.status} role=\"status\">{t('browser.truncated')}</div>}\n          {error !== null && <div className={css.error} role=\"alert\">{error}</div>}\n        </div>\n        <div className={css.footerBar}>\n          <Button\n            variant=\"outline\"\n            icon={<IconPlusOutlineRegular size={14} />}\n            disabled={parent === null || loading || parentInert || draftPending}\n            onClick={() => {\n              setFolderDraft('')\n              setCreateError(null)\n            }}\n          >\n            {t('browser.newFolder')}\n          </Button>\n          <button\n            type=\"button\"\n            className={clsx(css.showHiddenToggle, showHidden && css.showHiddenToggleActive)}\n            aria-pressed={showHidden}\n            disabled={parentInert}\n            // The toggle composes with the path editor (dot-led prefixes and\n            // this filter interleave): while editing, don't steal focus, so\n            // toggling never blur-cancels a draft mid-thought. Outside editing\n            // it keeps native focus behavior.\n            onMouseDown={draftPending ? (event) => { event.preventDefault() } : undefined}\n            onClick={() => { setShowHidden(prev => !prev) }}\n          >\n            {t('browser.showHidden')}\n            {/* Trailing check (Menu's selected vocabulary): the label never\n              * shifts when the pressed state toggles. */}\n            {showHidden && <IconCheckOutlineRegular size={14} />}\n          </button>\n          <span className={css.footerGap} />\n          <Button variant=\"outline\" className={clsx(css.footerAction)} disabled={parentInert} onClick={onClose}>{t('browser.cancel')}</Button>\n          <Button\n            variant=\"primary\"\n            className={clsx(css.footerAction)}\n            disabled={targetPath === null || loading || parentInert || draftPending}\n            /* v8 ignore next -- narrowing guard: Open disables while no target exists. */\n            onClick={() => { if (targetPath !== null) onOpen(targetPath) }}\n          >\n            {t('browser.open')}\n          </Button>\n        </div>\n      </div>\n      {/* Nested create dialog (figma 813:23278): names one folder inside the target. */}\n      <Modal\n        open={folderDraft !== null}\n        onClose={() => { if (!creatingFolder) setFolderDraft(null) }}\n        title={t('browser.newFolder')}\n        className={clsx(css.createDialog)}\n        headless\n      >\n        <div className={css.createBody}>\n          <h3 className={css.createTitle}>{t('browser.newFolder')}</h3>\n          <p className={css.createIn}>{t('browser.createIn', { name: targetName })}</p>\n          <input\n            className={css.createInput}\n            value={folderDraft ?? ''}\n            aria-label={t('browser.folderName')}\n            placeholder={t('browser.untitledFolder')}\n            data-modal-autofocus\n            disabled={creatingFolder}\n            onChange={(event) => { setFolderDraft(event.target.value) }}\n            {...compositionGuard}\n            onKeyDown={(event) => {\n              if (event.key === 'Enter' && !composingRef.current) {\n                event.preventDefault()\n                confirmCreate()\n              }\n              if (event.key === 'Escape') {\n                event.stopPropagation()\n                if (!creatingFolder) setFolderDraft(null)\n              }\n            }}\n          />\n          {createError !== null && <div className={css.error} role=\"alert\">{createError}</div>}\n          <div className={css.createActions}>\n            <Button variant=\"outline\" disabled={creatingFolder} onClick={() => { setFolderDraft(null) }}>{t('browser.cancel')}</Button>\n            <Button\n              variant=\"primary\"\n              disabled={creatingFolder || folderDraft === null || folderDraft.trim() === ''}\n              onClick={confirmCreate}\n            >\n              {t('browser.create')}\n            </Button>\n          </div>\n        </div>\n      </Modal>\n    </Modal>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.column}",
+            "role": "\"list\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "visible.map((entry) => {\n        const selected = entry.path === selectedPath\n        return (\n          // The wrapper carries the list semantics; the row keeps its NATIVE\n          // button role so assistive technology exposes an actionable control.\n          <span key={entry.path} role=\"listitem\" className={css.rowSeat}>\n            <button\n              type=\"button\"\n              aria-current={selected || undefined}\n              className={clsx(css.row, selected && css.rowSelected)}\n              disabled={busy}\n              // While the path editor is open, keep focus in it: a focus\n              // steal on mousedown would blur the editor and (in engines\n              // where the blur lands before our guards) drop this click.\n              // Outside editing, rows keep native focus behavior.\n              onMouseDown={pathEditing ? (event) => { event.preventDefault() } : undefined}\n              // Editing-time focus parking happens after commit (the\n              // DirectoryBrowser refocus effect): a right-pane pick replaces\n              // this very column, so focusing the clicked node here would\n              // still fall to body.\n              onClick={() => { onPick(entry) }}\n            >\n              {selected\n                ? <IconFolderOpenRegular size={16} className={css.rowIconSelected} />\n                : <IconFolderCloseRegular size={16} className={css.rowIcon} />}\n              <span className={css.rowName}>{entry.name}</span>\n              <IconChevronRightOutlineRegular size={12} className={css.rowChevron} />\n            </button>\n          </span>\n        )\n      })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "{open}",
+            "onClose": "{() => { if (folderDraft === null && !busy) onClose() }}",
+            "title": "{t('browser.title')}",
+            "className": "{clsx(css.dialog)}",
+            "headless": "true"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.editorScope}",
+                "onKeyDown": "{(event) => {\n          if (event.key !== 'Escape' || pathDraft === null) return\n          // stopPropagation keeps the card-scope Escape from the Modal's\n          // document listener.\n          event.stopPropagation()\n          // Escape while the input holds focus is about to unmount it; with\n          // focus already parked on a row, that row survives the cancel and\n          // keeps focus naturally. Assignment (not a conditional set) also\n          // retires a stale flag a failed or still-upgrading Enter left.\n          refocusEditZone.current = document.activeElement === pathInputRef.current\n          cancelPathEdit()\n        }}",
+                "onBlur": "{(event) => {\n          if (pathDraft === null) return\n          if (!document.hasFocus()) return\n          const card = event.currentTarget.closest('[role=\"dialog\"]')\n          /* v8 ignore next -- narrowing guard: this scope always renders inside the Modal card. */\n          if (card === null) return\n          if (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)) return\n          // The user moved focus out of the card themselves: cancel without\n          // re-parking (a lingering Enter-failure flag must not yank focus\n          // back either).\n          refocusEditZone.current = false\n          cancelPathEdit()\n        }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.header}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "h2",
+                      "props": {
+                        "className": "{css.title}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.title')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.crumbBar}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "pathDraft === null\n              ? (\n                <>\n                  <span className={css.crumbTrail} role=\"navigation\" ref={crumbTrailRef}>\n                    {crumbs.map((crumb, index) => (\n                      <span key={crumb.path} className={css.crumbSeat}>\n                        {index > 0 && <IconChevronRightOutlineRegular size={12} className={css.crumbChevron} />}\n                        <button\n                          type=\"button\"\n                          className={css.crumb}\n                          disabled={parentInert}\n                          onClick={() => { navigate(crumb.path) }}\n                        >\n                          {crumb.name}\n                        </button>\n                      </span>\n                    ))}\n                  </span>\n                  {/* The empty zone right of the crumbs is the path-edit\n                    * affordance: the whole remainder of the bar clicks into\n                    * the editor, and the pencil glyph parked at its right\n                    * edge (with the same tooltip) is what says so — an\n                    * invisible target the operator must guess at is the one\n                    * way into typing a path. */}\n                  <button\n                    type=\"button\"\n                    className={css.crumbEditZone}\n                    aria-label={t('browser.editPath')}\n                    title={t('browser.editPath')}\n                    // Stays available with no listed level: when the home\n                    // listing itself fails, typing an absolute path is the one\n                    // remaining way forward.\n                    disabled={parentInert}\n                    ref={editZoneRef}\n                    onClick={() => {\n                    // Opening the editor supersedes any pending listing: a\n                    // settlement landing before the first keystroke would\n                    // otherwise close the editor via navigate's draft reset.\n                      supersede()\n                      setLoading(false)\n                      previewSuspended.current = false\n                      // Seed with a trailing separator so typing immediately\n                      // continues into child names (and prefix-filters below).\n                      // No listed level means nothing to seed from (the editor\n                      // is the recovery path for a failed home listing).\n                      if (parent === null) {\n                        setPathDraft('')\n                        return\n                      }\n                      const base = selected?.path ?? parent.path\n                      const sep = separatorOf(parent)\n                      setPathDraft(base.endsWith(sep) ? base : `${base}${sep}`)\n                    }}\n                  >\n                    <IconEditOutlineRegular size={14} className={css.crumbEditGlyph} />\n                  </button>\n                </>\n              )\n              : (\n                <input\n                  className={css.pathInput}\n                  value={pathDraft}\n                  aria-label={t('browser.editPath')}\n                  autoFocus\n                  ref={pathInputRef}\n                  disabled={parentInert}\n                  onChange={(event) => {\n                  // Editing the draft supersedes any in-flight navigation:\n                  // its completion must neither clear the newer text nor\n                  // repopulate the view with the older path.\n                    supersede()\n                    setLoading(false)\n                    // A fresh edit releases the submission hold: the panes\n                    // may follow the new text wherever it points.\n                    previewSuspended.current = false\n                    setPathDraft(event.target.value)\n                  }}\n                  {...compositionGuard}\n                  // Escape and focus-leave cancellation live on the card-scope\n                  // wrapper above (they must work after focus Tabs onto the\n                  // rows); this handler owns only submission.\n                  onKeyDown={(event) => {\n                    if (event.key === 'Enter' && !composingRef.current) {\n                      event.preventDefault()\n                      // Trim only detects a blank draft; the Host gets the\n                      // original text — a real directory name may end in\n                      // whitespace, and trimming would list its sibling.\n                      if (pathDraft.trim() !== '') {\n                        // Success will unmount the still-focused input; park\n                        // focus on the returning crumb edit zone (a failure\n                        // keeps the editor, so the flag waits until close).\n                        refocusEditZone.current = true\n                        // The submitted path owns the view now: a debounce\n                        // timer still pending from these keystrokes would\n                        // otherwise supersede this navigation and land the\n                        // draft's parent directory instead.\n                        previewSuspended.current = true\n                        navigate(pathDraft)\n                      }\n                    }\n                  }}\n                />\n              )"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.content}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.millerRow}",
+                        "ref": "{millerRowRef}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "parent !== null && (\n              <LevelColumn\n                entries={parent.entries}\n                selectedPath={selected?.path ?? null}\n                busy={parentInert}\n                onPick={select}\n                showHidden={showHidden}\n                filterPrefix={child === null ? typedPrefix : null}\n                pathEditing={draftPending}\n              />\n            )"
+                        },
+                        {
+                          "type": "expression",
+                          "text": "twoPane && <span className={css.divider} />"
+                        },
+                        {
+                          "type": "expression",
+                          "text": "twoPane && child !== null && (\n              <LevelColumn\n                entries={child.entries}\n                selectedPath={null}\n                busy={parentInert}\n                onPick={advance}\n                showHidden={showHidden}\n                filterPrefix={typedPrefix}\n                pathEditing={draftPending}\n              />\n            )"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "text": "loading && slowScan\n          && <div className={clsx(css.status, css.loadingFloat)} role=\"status\">{t('browser.loading')}</div>"
+                    },
+                    {
+                      "type": "expression",
+                      "text": ""
+                    },
+                    {
+                      "type": "expression",
+                      "text": "(parent?.truncated === true || child?.truncated === true)\n          && <div className={css.status} role=\"status\">{t('browser.truncated')}</div>"
+                    },
+                    {
+                      "type": "expression",
+                      "text": "error !== null && <div className={css.error} role=\"alert\">{error}</div>"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.footerBar}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "icon": "{<IconPlusOutlineRegular size={14} />}",
+                        "disabled": "{parent === null || loading || parentInert || draftPending}",
+                        "onClick": "{() => {\n              setFolderDraft('')\n              setCreateError(null)\n            }}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.newFolder')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "button",
+                      "props": {
+                        "type": "\"button\"",
+                        "className": "{clsx(css.showHiddenToggle, showHidden && css.showHiddenToggleActive)}",
+                        "aria-pressed": "{showHidden}",
+                        "disabled": "{parentInert}",
+                        "onMouseDown": "{draftPending ? (event) => { event.preventDefault() } : undefined}",
+                        "onClick": "{() => { setShowHidden(prev => !prev) }}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.showHidden')"
+                        },
+                        {
+                          "type": "expression",
+                          "text": ""
+                        },
+                        {
+                          "type": "expression",
+                          "text": "showHidden && <IconCheckOutlineRegular size={14} />"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.footerGap}"
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "className": "{clsx(css.footerAction)}",
+                        "disabled": "{parentInert}",
+                        "onClick": "{onClose}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.cancel')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"primary\"",
+                        "className": "{clsx(css.footerAction)}",
+                        "disabled": "{targetPath === null || loading || parentInert || draftPending}",
+                        "onClick": "{() => { if (targetPath !== null) onOpen(targetPath) }}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.open')"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": ""
+            },
+            {
+              "type": "element",
+              "tag": "Modal",
+              "props": {
+                "open": "{folderDraft !== null}",
+                "onClose": "{() => { if (!creatingFolder) setFolderDraft(null) }}",
+                "title": "{t('browser.newFolder')}",
+                "className": "{clsx(css.createDialog)}",
+                "headless": "true"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.createBody}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "h3",
+                      "props": {
+                        "className": "{css.createTitle}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.newFolder')"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "p",
+                      "props": {
+                        "className": "{css.createIn}"
+                      },
+                      "children": [
+                        {
+                          "type": "expression",
+                          "text": "t('browser.createIn', { name: targetName })"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "input",
+                      "props": {
+                        "className": "{css.createInput}",
+                        "value": "{folderDraft ?? ''}",
+                        "aria-label": "{t('browser.folderName')}",
+                        "placeholder": "{t('browser.untitledFolder')}",
+                        "data-modal-autofocus": "true",
+                        "disabled": "{creatingFolder}",
+                        "onChange": "{(event) => { setFolderDraft(event.target.value) }}",
+                        "...compositionGuard": "spread",
+                        "onKeyDown": "{(event) => {\n              if (event.key === 'Enter' && !composingRef.current) {\n                event.preventDefault()\n                confirmCreate()\n              }\n              if (event.key === 'Escape') {\n                event.stopPropagation()\n                if (!creatingFolder) setFolderDraft(null)\n              }\n            }}"
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "expression",
+                      "text": "createError !== null && <div className={css.error} role=\"alert\">{createError}</div>"
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.createActions}"
+                      },
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "variant": "\"outline\"",
+                            "disabled": "{creatingFolder}",
+                            "onClick": "{() => { setFolderDraft(null) }}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "t('browser.cancel')"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "Button",
+                          "props": {
+                            "variant": "\"primary\"",
+                            "disabled": "{creatingFolder || folderDraft === null || folderDraft.trim() === ''}",
+                            "onClick": "{confirmCreate}"
+                          },
+                          "children": [
+                            {
+                              "type": "expression",
+                              "text": "t('browser.create')"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/client/flow.ts",
+      "bytes": 1986,
+      "lines": 44,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createElement",
+                "local": "createElement"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ReactElement",
+                "local": "ReactElement"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DirectoryListing",
+                "local": "DirectoryListing"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Translate",
+                "local": "Translate"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-workspace/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DirectoryFlowOwnerProps",
+                "local": "DirectoryFlowOwnerProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./DirectoryBrowser.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DirectoryBrowser",
+                "local": "DirectoryBrowser"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "BrowseFlowInjected",
+        "BrowseDirectoryFlow"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BrowseFlowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface BrowseFlowInjected {\n  /** List one directory level (absent path = the Host home directory); the signal aborts a superseded scan. */\n  listDirectory: (path?: string, signal?: AbortSignal) => Promise<DirectoryListing>\n  /** Create one child directory under an existing parent. */\n  createDirectory: (path: string, name: string) => Promise<string>\n  /** Localized dialog copy (this package's namespace). */\n  t: Translate\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "listDirectory",
+              "modifiers": [],
+              "type": "(path?: string, signal?: AbortSignal) => Promise<DirectoryListing>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "createDirectory",
+              "modifiers": [],
+              "type": "(path: string, name: string) => Promise<string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "type": "Translate",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "BrowseDirectoryFlow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function BrowseDirectoryFlow(props: DirectoryFlowOwnerProps & BrowseFlowInjected): ReactElement {\n  return createElement(DirectoryBrowser, {\n    open: props.open,\n    busy: props.busy,\n    listDirectory: props.listDirectory,\n    createDirectory: props.createDirectory,\n    t: props.t,\n    onOpen: props.onPicked,\n    onClose: props.onCancel,\n  })\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "DirectoryFlowOwnerProps & BrowseFlowInjected",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReactElement",
+          "body": "{\n  return createElement(DirectoryBrowser, {\n    open: props.open,\n    busy: props.busy,\n    listDirectory: props.listDirectory,\n    createDirectory: props.createDirectory,\n    t: props.t,\n    onOpen: props.onPicked,\n    onClose: props.onCancel,\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/client/index.ts",
+      "bytes": 8961,
+      "lines": 190,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-workspace/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./flow.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BrowseFlowInjected",
+                "local": "BrowseFlowInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./flow.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BrowseDirectoryFlow",
+                "local": "BrowseDirectoryFlow"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const LOCALE_NS = 'directory-browser'",
+          "variables": [
+            {
+              "name": "LOCALE_NS",
+              "type": null,
+              "initializer": "'directory-browser'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['slots', 'uiWorkspace', 'locale']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'uiWorkspace', 'locale']"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.effect(() => {\n    // The dictionaries land as a unit: if the second registration hits a\n    // rival owner of the namespace, the first rolls back before the throw —\n    // a failed activation must not squat the namespace's other locale.\n    const disposers: (() => void)[] = []\n    const dictionaries: [locale: string, dict: Record<string, string>][] = [\n      ['zh', {\n        'browser.title': '选择工作区目录',\n        'browser.home': '主目录',\n        'browser.newFolder': '新建文件夹',\n        'browser.folderName': '文件夹名称',\n        'browser.createIn': '在\"{name}\"中新建文件夹',\n        'browser.untitledFolder': '未命名文件夹',\n        'browser.create': '创建',\n        'browser.cancel': '取消',\n        'browser.open': '打开',\n        'browser.editPath': '编辑路径',\n        'browser.loading': '加载中…',\n        'browser.truncated': '文件夹过多，仅显示开头部分。',\n        'browser.showHidden': '显示隐藏文件',\n      }],\n      ['en', {\n        'browser.title': 'Select Workspace Directory',\n        'browser.home': 'Home',\n        'browser.newFolder': 'New folder',\n        'browser.folderName': 'Folder name',\n        'browser.createIn': 'New folder in \"{name}\"',\n        'browser.untitledFolder': 'Untitled folder',\n        'browser.create': 'Create',\n        'browser.cancel': 'Cancel',\n        'browser.open': 'Open',\n        'browser.editPath': 'Edit path',\n        'browser.loading': 'Loading…',\n        'browser.truncated': 'Too many folders to list; only the beginning is shown.',\n        'browser.showHidden': 'Show hidden files',\n      }],\n      ['ja', {\n        'browser.title': 'ワークスペースディレクトリを選択',\n        'browser.home': 'ホーム',\n        'browser.newFolder': '新しいフォルダ',\n        'browser.folderName': 'フォルダ名',\n        'browser.createIn': '「{name}」内に新しいフォルダ',\n        'browser.untitledFolder': '名称未設定フォルダ',\n        'browser.create': '作成',\n        'browser.cancel': 'キャンセル',\n        'browser.open': '開く',\n        'browser.editPath': 'パスを編集',\n        'browser.loading': '読み込み中…',\n        'browser.truncated': 'フォルダが多すぎて一覧表示できません。先頭のみ表示しています。',\n        'browser.showHidden': '隠しファイルを表示',\n      }],\n      ['es', {\n        'browser.title': 'Seleccionar carpeta de trabajo',\n        'browser.home': 'Inicio',\n        'browser.newFolder': 'Nueva carpeta',\n        'browser.folderName': 'Nombre de la carpeta',\n        'browser.createIn': 'Nueva carpeta en \"{name}\"',\n        'browser.untitledFolder': 'Carpeta sin título',\n        'browser.create': 'Crear',\n        'browser.cancel': 'Cancelar',\n        'browser.open': 'Abrir',\n        'browser.editPath': 'Editar ruta',\n        'browser.loading': 'Cargando…',\n        'browser.truncated': 'Hay demasiadas carpetas; solo se muestra el principio.',\n        'browser.showHidden': 'Mostrar archivos ocultos',\n      }],\n      ['fr', {\n        'browser.title': 'Choisir le dossier de travail',\n        'browser.home': 'Dossier personnel',\n        'browser.newFolder': 'Nouveau dossier',\n        'browser.folderName': 'Nom du dossier',\n        'browser.createIn': 'Nouveau dossier dans « {name} »',\n        'browser.untitledFolder': 'Dossier sans titre',\n        'browser.create': 'Créer',\n        'browser.cancel': 'Annuler',\n        'browser.open': 'Ouvrir',\n        'browser.editPath': 'Modifier le chemin',\n        'browser.loading': 'Chargement…',\n        'browser.truncated': 'Trop de dossiers à afficher ; seul le début est affiché.',\n        'browser.showHidden': 'Afficher les fichiers cachés',\n      }],\n      ['de', {\n        'browser.title': 'Arbeitsverzeichnis auswählen',\n        'browser.home': 'Persönlicher Ordner',\n        'browser.newFolder': 'Neuer Ordner',\n        'browser.folderName': 'Ordnername',\n        'browser.createIn': 'Neuer Ordner in „{name}“',\n        'browser.untitledFolder': 'Unbenannter Ordner',\n        'browser.create': 'Erstellen',\n        'browser.cancel': 'Abbrechen',\n        'browser.open': 'Öffnen',\n        'browser.editPath': 'Pfad bearbeiten',\n        'browser.loading': 'Laden…',\n        'browser.truncated': 'Zu viele Ordner; nur der Anfang wird angezeigt.',\n        'browser.showHidden': 'Versteckte Dateien anzeigen',\n      }],\n      ['ru', {\n        'browser.title': 'Выбрать рабочую папку',\n        'browser.home': 'Домашняя папка',\n        'browser.newFolder': 'Новая папка',\n        'browser.folderName': 'Имя папки',\n        'browser.createIn': 'Новая папка в «{name}»',\n        'browser.untitledFolder': 'Папка без названия',\n        'browser.create': 'Создать',\n        'browser.cancel': 'Отмена',\n        'browser.open': 'Открыть',\n        'browser.editPath': 'Изменить путь',\n        'browser.loading': 'Загрузка…',\n        'browser.truncated': 'Папок слишком много; показана только начальная часть списка.',\n        'browser.showHidden': 'Показать скрытые файлы',\n      }],\n      ['pt', {\n        'browser.title': 'Selecionar pasta de trabalho',\n        'browser.home': 'Pasta pessoal',\n        'browser.newFolder': 'Nova pasta',\n        'browser.folderName': 'Nome da pasta',\n        'browser.createIn': 'Nova pasta em \"{name}\"',\n        'browser.untitledFolder': 'Pasta sem nome',\n        'browser.create': 'Criar',\n        'browser.cancel': 'Cancelar',\n        'browser.open': 'Abrir',\n        'browser.editPath': 'Editar caminho',\n        'browser.loading': 'Carregando…',\n        'browser.truncated': 'Há pastas demais; apenas o início é exibido.',\n        'browser.showHidden': 'Mostrar arquivos ocultos',\n      }],\n    ]\n    try {\n      for (const [locale, dict] of dictionaries) disposers.push(ctx.locale.register(LOCALE_NS, locale, dict))\n    } catch (error) {\n      for (const dispose of disposers.reverse()) dispose()\n      throw error\n    }\n    return () => { for (const dispose of disposers) dispose() }\n  }, 'directory-picker-browse: dialog dictionaries')\n\n  const injected = (): BrowseFlowInjected => ({\n    listDirectory: (path, signal) => ctx.uiWorkspace.listDirectory(path, signal),\n    createDirectory: (path, name) => ctx.uiWorkspace.createDirectory(path, name),\n    t: ctx.locale.bind(LOCALE_NS),\n  })\n  // Every declaration lifetime must be live before the set installs; the\n  // generator makes the three registrations one transactional effect. The\n  // nesting order is arbitrary; no hole has precedence.\n  ctx.slots.inject('conversation.hero.workspace.directoryFlow', () =>\n    ctx.slots.inject('sidebar.workspaces.directoryFlow', () =>\n      ctx.slots.inject('workspace.picker.directoryFlow', function* () {\n        yield ctx.slots.register({\n          name: 'conversation.hero.workspace.directoryFlow', inject: injected,\n        }, BrowseDirectoryFlow)\n        yield ctx.slots.register({\n          name: 'sidebar.workspaces.directoryFlow', inject: injected,\n        }, BrowseDirectoryFlow)\n        yield ctx.slots.register({\n          name: 'workspace.picker.directoryFlow', inject: injected,\n        }, BrowseDirectoryFlow)\n      })))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.effect(() => {\n    // The dictionaries land as a unit: if the second registration hits a\n    // rival owner of the namespace, the first rolls back before the throw —\n    // a failed activation must not squat the namespace's other locale.\n    const disposers: (() => void)[] = []\n    const dictionaries: [locale: string, dict: Record<string, string>][] = [\n      ['zh', {\n        'browser.title': '选择工作区目录',\n        'browser.home': '主目录',\n        'browser.newFolder': '新建文件夹',\n        'browser.folderName': '文件夹名称',\n        'browser.createIn': '在\"{name}\"中新建文件夹',\n        'browser.untitledFolder': '未命名文件夹',\n        'browser.create': '创建',\n        'browser.cancel': '取消',\n        'browser.open': '打开',\n        'browser.editPath': '编辑路径',\n        'browser.loading': '加载中…',\n        'browser.truncated': '文件夹过多，仅显示开头部分。',\n        'browser.showHidden': '显示隐藏文件',\n      }],\n      ['en', {\n        'browser.title': 'Select Workspace Directory',\n        'browser.home': 'Home',\n        'browser.newFolder': 'New folder',\n        'browser.folderName': 'Folder name',\n        'browser.createIn': 'New folder in \"{name}\"',\n        'browser.untitledFolder': 'Untitled folder',\n        'browser.create': 'Create',\n        'browser.cancel': 'Cancel',\n        'browser.open': 'Open',\n        'browser.editPath': 'Edit path',\n        'browser.loading': 'Loading…',\n        'browser.truncated': 'Too many folders to list; only the beginning is shown.',\n        'browser.showHidden': 'Show hidden files',\n      }],\n      ['ja', {\n        'browser.title': 'ワークスペースディレクトリを選択',\n        'browser.home': 'ホーム',\n        'browser.newFolder': '新しいフォルダ',\n        'browser.folderName': 'フォルダ名',\n        'browser.createIn': '「{name}」内に新しいフォルダ',\n        'browser.untitledFolder': '名称未設定フォルダ',\n        'browser.create': '作成',\n        'browser.cancel': 'キャンセル',\n        'browser.open': '開く',\n        'browser.editPath': 'パスを編集',\n        'browser.loading': '読み込み中…',\n        'browser.truncated': 'フォルダが多すぎて一覧表示できません。先頭のみ表示しています。',\n        'browser.showHidden': '隠しファイルを表示',\n      }],\n      ['es', {\n        'browser.title': 'Seleccionar carpeta de trabajo',\n        'browser.home': 'Inicio',\n        'browser.newFolder': 'Nueva carpeta',\n        'browser.folderName': 'Nombre de la carpeta',\n        'browser.createIn': 'Nueva carpeta en \"{name}\"',\n        'browser.untitledFolder': 'Carpeta sin título',\n        'browser.create': 'Crear',\n        'browser.cancel': 'Cancelar',\n        'browser.open': 'Abrir',\n        'browser.editPath': 'Editar ruta',\n        'browser.loading': 'Cargando…',\n        'browser.truncated': 'Hay demasiadas carpetas; solo se muestra el principio.',\n        'browser.showHidden': 'Mostrar archivos ocultos',\n      }],\n      ['fr', {\n        'browser.title': 'Choisir le dossier de travail',\n        'browser.home': 'Dossier personnel',\n        'browser.newFolder': 'Nouveau dossier',\n        'browser.folderName': 'Nom du dossier',\n        'browser.createIn': 'Nouveau dossier dans « {name} »',\n        'browser.untitledFolder': 'Dossier sans titre',\n        'browser.create': 'Créer',\n        'browser.cancel': 'Annuler',\n        'browser.open': 'Ouvrir',\n        'browser.editPath': 'Modifier le chemin',\n        'browser.loading': 'Chargement…',\n        'browser.truncated': 'Trop de dossiers à afficher ; seul le début est affiché.',\n        'browser.showHidden': 'Afficher les fichiers cachés',\n      }],\n      ['de', {\n        'browser.title': 'Arbeitsverzeichnis auswählen',\n        'browser.home': 'Persönlicher Ordner',\n        'browser.newFolder': 'Neuer Ordner',\n        'browser.folderName': 'Ordnername',\n        'browser.createIn': 'Neuer Ordner in „{name}“',\n        'browser.untitledFolder': 'Unbenannter Ordner',\n        'browser.create': 'Erstellen',\n        'browser.cancel': 'Abbrechen',\n        'browser.open': 'Öffnen',\n        'browser.editPath': 'Pfad bearbeiten',\n        'browser.loading': 'Laden…',\n        'browser.truncated': 'Zu viele Ordner; nur der Anfang wird angezeigt.',\n        'browser.showHidden': 'Versteckte Dateien anzeigen',\n      }],\n      ['ru', {\n        'browser.title': 'Выбрать рабочую папку',\n        'browser.home': 'Домашняя папка',\n        'browser.newFolder': 'Новая папка',\n        'browser.folderName': 'Имя папки',\n        'browser.createIn': 'Новая папка в «{name}»',\n        'browser.untitledFolder': 'Папка без названия',\n        'browser.create': 'Создать',\n        'browser.cancel': 'Отмена',\n        'browser.open': 'Открыть',\n        'browser.editPath': 'Изменить путь',\n        'browser.loading': 'Загрузка…',\n        'browser.truncated': 'Папок слишком много; показана только начальная часть списка.',\n        'browser.showHidden': 'Показать скрытые файлы',\n      }],\n      ['pt', {\n        'browser.title': 'Selecionar pasta de trabalho',\n        'browser.home': 'Pasta pessoal',\n        'browser.newFolder': 'Nova pasta',\n        'browser.folderName': 'Nome da pasta',\n        'browser.createIn': 'Nova pasta em \"{name}\"',\n        'browser.untitledFolder': 'Pasta sem nome',\n        'browser.create': 'Criar',\n        'browser.cancel': 'Cancelar',\n        'browser.open': 'Abrir',\n        'browser.editPath': 'Editar caminho',\n        'browser.loading': 'Carregando…',\n        'browser.truncated': 'Há pastas demais; apenas o início é exibido.',\n        'browser.showHidden': 'Mostrar arquivos ocultos',\n      }],\n    ]\n    try {\n      for (const [locale, dict] of dictionaries) disposers.push(ctx.locale.register(LOCALE_NS, locale, dict))\n    } catch (error) {\n      for (const dispose of disposers.reverse()) dispose()\n      throw error\n    }\n    return () => { for (const dispose of disposers) dispose() }\n  }, 'directory-picker-browse: dialog dictionaries')\n\n  const injected = (): BrowseFlowInjected => ({\n    listDirectory: (path, signal) => ctx.uiWorkspace.listDirectory(path, signal),\n    createDirectory: (path, name) => ctx.uiWorkspace.createDirectory(path, name),\n    t: ctx.locale.bind(LOCALE_NS),\n  })\n  // Every declaration lifetime must be live before the set installs; the\n  // generator makes the three registrations one transactional effect. The\n  // nesting order is arbitrary; no hole has precedence.\n  ctx.slots.inject('conversation.hero.workspace.directoryFlow', () =>\n    ctx.slots.inject('sidebar.workspaces.directoryFlow', () =>\n      ctx.slots.inject('workspace.picker.directoryFlow', function* () {\n        yield ctx.slots.register({\n          name: 'conversation.hero.workspace.directoryFlow', inject: injected,\n        }, BrowseDirectoryFlow)\n        yield ctx.slots.register({\n          name: 'sidebar.workspaces.directoryFlow', inject: injected,\n        }, BrowseDirectoryFlow)\n        yield ctx.slots.register({\n          name: 'workspace.picker.directoryFlow', inject: injected,\n        }, BrowseDirectoryFlow)\n      })))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/css-modules.d.ts",
+      "bytes": 123,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.module.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.module.css' {\n  const classes: Record<string, string>\n  export default classes\n}",
+          "moduleBody": "{\n  const classes: Record<string, string>\n  export default classes\n}"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/src/index.ts",
+      "bytes": 483,
+      "lines": 11,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-directory-picker-browse/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/extensions/plugin-recommendations/src/index.ts",
+      "lines": 164,
+      "bytes": 8903
+    },
+    {
+      "path": "packages/extensions/plugin-recommendations/src/skill.ts",
+      "lines": 35,
+      "bytes": 2367
+    },
+    {
+      "path": "packages/extensions/plugin-recommendations/src/types.ts",
+      "lines": 30,
+      "bytes": 1649
+    },
+    {
+      "path": "packages/extensions/plugin-recommendations/tsdown.config.ts",
+      "lines": 16,
+      "bytes": 319
+    }
+  ],
+  "interfaces": [
+    "PluginDetails",
+    "PluginData"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PluginProposal",
+    "PluginPhase",
+    "RecommendationDetails"
+  ],
+  "functions": [
+    "ownEntry",
+    "settled",
+    "refused",
+    "apply",
+    "eligible",
+    "registerOfficialPluginsSkill"
+  ],
+  "jsxRoots": 0
+}

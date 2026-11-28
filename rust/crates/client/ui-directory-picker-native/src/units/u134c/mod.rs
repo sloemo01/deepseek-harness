@@ -1,101 +1,41 @@
-//! Single-directory native picker.
+//! Single-directory native picker surface.
+//!
+//! This unit mirrors both published halves of
+//! `packages/client/ui-directory-picker-native`:
+//!
+//! - the root/node half is the inert [`apply`] loader seat;
+//! - the browser/Desktop half is the renderless flow in [`client`], backed by
+//!   GPUI's native platform chooser rather than Electron or a WebView.
 
-use std::{path::PathBuf, rc::Rc};
+mod composition;
+mod flow;
+mod local;
 
-use dsh_ui_prelude::gpui::{App, PathPromptOptions, SharedString};
-
-pub const ACCESS_ENDPOINT: &str = "directoryPicker/pick";
-pub const SLOTS: [&str; 3] = [
-    "conversation.hero.workspace.directoryFlow",
-    "sidebar.workspaces.directoryFlow",
-    "workspace.picker.directoryFlow",
-];
-
-pub fn pick_local(
-    cx: &App,
-    prompt: Option<SharedString>,
-) -> impl Future<Output = Result<Option<PathBuf>, String>> + use<> {
-    let reply = cx.prompt_for_paths(PathPromptOptions {
-        files: false,
-        directories: true,
-        multiple: false,
-        prompt,
-    });
-    async move {
-        reply
-            .await
-            .map_err(|error| error.to_string())?
-            .map(|paths| paths.and_then(|paths| paths.into_iter().next()))
-            .map_err(|error| error.to_string())
-    }
+/// Client-surface namespace, matching the source package's `./client` export.
+pub mod client {
+    pub use super::composition::{
+        ACCESS_ENDPOINT, AccessChange, AccessComposition, DirectoryFlowRegistration,
+        DirectoryFlowSlots, INJECT, RegistrationSet, SLOTS, SlotContribution, apply,
+        install_directory_flows, select_picker,
+    };
+    pub use super::flow::{
+        DirectoryFlowOwnerProps, DirectoryPath, Flow, NativeDirectoryFlow, NativeFlowInjected,
+        Outcome, PickFuture, PickResult, Request,
+    };
+    pub use super::local::{LocalDirectoryPicker, local_injected, pick_local};
 }
 
-pub struct Request(Rc<()>);
+pub use client::{
+    ACCESS_ENDPOINT, AccessChange, AccessComposition, DirectoryFlowOwnerProps,
+    DirectoryFlowRegistration, DirectoryFlowSlots, DirectoryPath, Flow, INJECT,
+    LocalDirectoryPicker, NativeDirectoryFlow, NativeFlowInjected, Outcome, PickFuture, PickResult,
+    RegistrationSet, Request, SLOTS, SlotContribution, install_directory_flows, local_injected,
+    pick_local, select_picker,
+};
 
-#[derive(Debug, PartialEq, Eq)]
-pub enum Outcome {
-    Picked(PathBuf),
-    Cancelled,
-    Failed(String),
-}
-
-#[derive(Default)]
-pub struct Flow {
-    armed: bool,
-    pending: Vec<Rc<()>>,
-}
-
-impl Flow {
-    pub fn update(&mut self, open: bool) -> Option<Request> {
-        if !open {
-            self.armed = false;
-            return None;
-        }
-        if self.armed {
-            return None;
-        }
-        self.armed = true;
-        let request = Rc::new(());
-        self.pending.push(request.clone());
-        Some(Request(request))
-    }
-
-    pub fn settle(
-        &mut self,
-        request: Request,
-        result: Result<Option<PathBuf>, String>,
-    ) -> Option<Outcome> {
-        let index = self
-            .pending
-            .iter()
-            .position(|pending| Rc::ptr_eq(pending, &request.0))?;
-        self.pending.swap_remove(index);
-        Some(match result {
-            Ok(Some(path)) => Outcome::Picked(path),
-            Ok(None) => Outcome::Cancelled,
-            Err(error) => Outcome::Failed(error),
-        })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn each_open_edge_launches_once_and_replacement_drops_the_old_answer() {
-        let mut original = Flow::default();
-        let request = original.update(true).unwrap();
-        assert!(original.update(true).is_none());
-        let mut replacement = Flow::default();
-        let valid = replacement.update(true).unwrap();
-        assert!(replacement.settle(request, Ok(None)).is_none());
-        assert_eq!(
-            replacement.settle(valid, Ok(Some("folder".into()))),
-            Some(Outcome::Picked("folder".into()))
-        );
-        assert!(replacement.update(true).is_none());
-        replacement.update(false);
-        assert!(replacement.update(true).is_some());
-    }
-}
+/// Host plugin body — no host-side behavior for this surface plugin.
+///
+/// This is intentionally inert, exactly like `src/index.ts`; it exists so the
+/// plugin keeps a host loader seat while the native client half performs the
+/// actual composition.
+pub fn apply() {}

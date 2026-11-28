@@ -1,0 +1,488 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:07:06.435Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/client/script-realm/src/client/index.ts",
+      "bytes": 3112,
+      "lines": 81,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ScriptRealm",
+                "local": "ScriptRealm"
+              },
+              {
+                "imported": "ScriptRealmCreateOptions",
+                "local": "ScriptRealmCreateOptions"
+              },
+              {
+                "imported": "ScriptRealmFactory",
+                "local": "ScriptRealmFactory"
+              },
+              {
+                "imported": "ScriptRealmId",
+                "local": "ScriptRealmId"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ScriptRealmError",
+        "ScriptRealmRegistry"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { ScriptRealm, ScriptRealmCreateOptions, ScriptRealmFactory, ScriptRealmId, ScriptRealmScript } from './types.ts'"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ScriptRealmError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ScriptRealmError extends Error {\n  /** Realm operation that failed. */\n  readonly stage: 'create' | 'expose' | 'execute' | 'dispose'\n  /** Environment in which the operation failed. */\n  readonly realmId: ScriptRealmId\n  /** Requested script URL when the failure concerns script execution. */\n  readonly url?: string\n\n  constructor(options: {\n    readonly stage: ScriptRealmError['stage']\n    readonly realmId: ScriptRealmId\n    readonly message: string\n    readonly url?: string\n    readonly cause?: unknown\n  }) {\n    super(options.message, { cause: options.cause })\n    this.name = 'ScriptRealmError'\n    this.stage = options.stage\n    this.realmId = options.realmId\n    if (options.url !== undefined) this.url = options.url\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "stage",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'create' | 'expose' | 'execute' | 'dispose'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "realmId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ScriptRealmId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "options",
+                  "type": "{\n    readonly stage: ScriptRealmError['stage']\n    readonly realmId: ScriptRealmId\n    readonly message: string\n    readonly url?: string\n    readonly cause?: unknown\n  }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(options.message, { cause: options.cause })\n    this.name = 'ScriptRealmError'\n    this.stage = options.stage\n    this.realmId = options.realmId\n    if (options.url !== undefined) this.url = options.url\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Registered execution-environment providers; instances belong to their creators. */\n    scriptRealms: ScriptRealmRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Registered execution-environment providers; instances belong to their creators. */\n    scriptRealms: ScriptRealmRegistry\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ScriptRealmRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ScriptRealmRegistry extends Service {\n  private readonly factories = new Map<string, ScriptRealmFactory>()\n\n  constructor(ctx: Context) {\n    super(ctx, 'scriptRealms')\n  }\n\n  /**\n   * Register one provider without creating any environment.\n   * @param name - Exact provider name.\n   * @param factory - Environment factory retained until the registration is disposed.\n   * @returns The caller-owned registration disposer; duplicate names reject.\n   */\n  register(name: string, factory: ScriptRealmFactory): () => Promise<void> {\n    return this.ctx.effect(() => {\n      if (this.factories.has(name)) throw new Error(`script-realms: provider ${JSON.stringify(name)} is already registered`)\n      this.factories.set(name, factory)\n      return () => {\n        this.factories.delete(name)\n      }\n    }, `scriptRealms.register(${JSON.stringify(name)})`)\n  }\n\n  /**\n   * Create an environment through an already registered provider.\n   * @param name - Exact provider name.\n   * @param options - Instance identity and cancellation; the caller owns the returned instance.\n   * @returns The provider's ready environment; unknown providers reject.\n   */\n  async create(name: string, options: ScriptRealmCreateOptions): Promise<ScriptRealm> {\n    const factory = this.factories.get(name)\n    if (factory === undefined) {\n      throw new ScriptRealmError({ stage: 'create', realmId: options.id,\n        message: `script-realms: provider ${JSON.stringify(name)} is not registered` })\n    }\n    options.signal.throwIfAborted()\n    return await factory.create(options)\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "factories",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, ScriptRealmFactory>()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'scriptRealms')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "factory",
+                  "type": "ScriptRealmFactory",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => Promise<void>",
+              "body": "{\n    return this.ctx.effect(() => {\n      if (this.factories.has(name)) throw new Error(`script-realms: provider ${JSON.stringify(name)} is already registered`)\n      this.factories.set(name, factory)\n      return () => {\n        this.factories.delete(name)\n      }\n    }, `scriptRealms.register(${JSON.stringify(name)})`)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "create",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<ScriptRealm>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "ScriptRealmCreateOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<ScriptRealm>",
+              "body": "{\n    const factory = this.factories.get(name)\n    if (factory === undefined) {\n      throw new ScriptRealmError({ stage: 'create', realmId: options.id,\n        message: `script-realms: provider ${JSON.stringify(name)} is not registered` })\n    }\n    options.signal.throwIfAborted()\n    return await factory.create(options)\n  }",
+              "async": true
+            }
+          ]
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default ScriptRealmRegistry"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/script-realm/src/client/types.ts",
+      "bytes": 1895,
+      "lines": 49,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-brand",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Branded",
+                "local": "Branded"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ScriptRealmId",
+        "ScriptRealmScript",
+        "ScriptRealm",
+        "ScriptRealmCreateOptions",
+        "ScriptRealmFactory"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ScriptRealmId",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ScriptRealmId = Branded<'ScriptRealmId'>",
+          "aliasType": "Branded<'ScriptRealmId'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ScriptRealmScript",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ScriptRealmScript {\n  readonly url: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "url",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ScriptRealm",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ScriptRealm {\n  readonly id: ScriptRealmId\n  /**\n   * Expose named values without cloning them or replacing different existing bindings.\n   * @param bindings - Global names and their shared values.\n   * @returns After the bindings are installed; incompatible names reject before installation.\n   */\n  expose(bindings: Readonly<Record<string, unknown>>): Promise<void>\n  /**\n   * Execute an external classic script in this environment.\n   * @param script - Script URL.\n   * @returns After script loading; failure or environment disposal rejects.\n   */\n  execute(script: ScriptRealmScript): Promise<void>\n  /**\n   * Release environment-owned resources without revoking references already handed out.\n   * @returns After cleanup; repeated calls share the same result.\n   */\n  dispose(): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ScriptRealmId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "expose",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "execute",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ScriptRealmCreateOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ScriptRealmCreateOptions {\n  readonly id: ScriptRealmId\n  readonly signal: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "id",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ScriptRealmId",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "AbortSignal",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ScriptRealmFactory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ScriptRealmFactory<R extends ScriptRealm = ScriptRealm> {\n  /**\n   * Create an execution environment; the caller owns its disposal.\n   * @param options - Instance identity and lifetime cancellation.\n   * @returns A ready environment.\n   */\n  create(options: ScriptRealmCreateOptions): Promise<R>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "create",
+              "modifiers": [],
+              "type": "Promise<R>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/script-realm/src/index.ts",
+      "bytes": 110,
+      "lines": 3,
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/script-realm/tsdown.config.ts",
+      "bytes": 125,
+      "lines": 4,
+      "imports": [
+        {
+          "module": "../tsdown.client.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "clientBundle",
+                "local": "clientBundle"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default clientBundle(import.meta.dirname, ['lib/types/index.js'])"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

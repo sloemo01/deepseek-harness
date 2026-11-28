@@ -1,0 +1,657 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T03:50:19.711Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/skill/tool-skill/src/index.ts",
+      "bytes": 20627,
+      "lines": 461,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-working-directory",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createHash",
+                "local": "createHash"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Agent",
+                "local": "Agent"
+              },
+              {
+                "imported": "PreStepDecision",
+                "local": "PreStepDecision"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "defineTool",
+                "local": "defineTool"
+              },
+              {
+                "imported": "ToolArgsError",
+                "local": "ToolArgsError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-llm",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createUserMessage",
+                "local": "createUserMessage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-session",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              },
+              {
+                "imported": "UserMessage",
+                "local": "UserMessage"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-skill",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "escapeText",
+                "local": "escapeText"
+              },
+              {
+                "imported": "isModelInvocable",
+                "local": "isModelInvocable"
+              },
+              {
+                "imported": "isSkillName",
+                "local": "isSkillName"
+              },
+              {
+                "imported": "isUserInvocable",
+                "local": "isUserInvocable"
+              },
+              {
+                "imported": "renderSkillContent",
+                "local": "renderSkillContent"
+              },
+              {
+                "imported": "SkillError",
+                "local": "SkillError"
+              },
+              {
+                "imported": "SkillInvocationSource",
+                "local": "SkillInvocationSource"
+              },
+              {
+                "imported": "SkillSummary",
+                "local": "SkillSummary"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "SkillCatalogSource",
+        "Config",
+        "FirstStatement",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'tool-skill'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'tool-skill'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject = ['agents', 'tools', 'skills', 'workingDirectory']",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['agents', 'tools', 'skills', 'workingDirectory']"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH = 500",
+          "variables": [
+            {
+              "name": "DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH",
+              "type": null,
+              "initializer": "500"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SkillCatalogSource",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SkillCatalogSource {\n  readonly kind: 'skill-catalog'\n  readonly form: 'catalog'\n  /** Marks a replacement catalog rather than this session's first publication. */\n  readonly update?: true\n  /** Some discovery failed; entries contain only skills found in this observation. Absence means complete. */\n  readonly incomplete?: true\n  /** Exactly the entries this message published, in catalog order. */\n  readonly entries: readonly { readonly name: string; readonly description: string }[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "kind",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'skill-catalog'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "form",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'catalog'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "update",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "true",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "incomplete",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "true",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "entries",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly { readonly name: string; readonly description: string }[]",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-llm'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-llm' {\n  interface MessageSourceMap {\n    'skill-catalog': SkillCatalogSource\n  }\n}",
+          "moduleBody": "{\n  interface MessageSourceMap {\n    'skill-catalog': SkillCatalogSource\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "catalogSourceEntries",
+          "exported": false,
+          "modifiers": [],
+          "text": "function catalogSourceEntries(\n  skills: SkillSummary[],\n  descriptionMaxLength: number,\n): SkillCatalogSource['entries'] {\n  return skills.map(skill => ({\n    name: skill.name,\n    description: catalogDescription(skill.description, descriptionMaxLength),\n  }))\n}",
+          "params": [
+            {
+              "name": "skills",
+              "type": "SkillSummary[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "descriptionMaxLength",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SkillCatalogSource['entries']",
+          "body": "{\n  return skills.map(skill => ({\n    name: skill.name,\n    description: catalogDescription(skill.description, descriptionMaxLength),\n  }))\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** Maximum normalized description length rendered in the session catalog; minimum 3. */\n  catalogDescriptionMaxLength?: number\n  /** Exact skill names omitted from this tool's catalog, named loads and user invocations. */\n  excludedSkills?: string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "catalogDescriptionMaxLength",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "excludedSkills",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  catalogDescriptionMaxLength: z.number().default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),\n  excludedSkills: z.array(z.string()).default([]),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  catalogDescriptionMaxLength: z.number().default(DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH),\n  excludedSkills: z.array(z.string()).default([]),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config = {}): void {\n  const catalogDescriptionMaxLength = config.catalogDescriptionMaxLength ?? DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH\n  assertPositiveInteger('catalogDescriptionMaxLength', catalogDescriptionMaxLength, 3)\n\n  const excludedSkills = new Set(config.excludedSkills)\n  for (const name of excludedSkills) {\n    if (!isSkillName(name)) throw new RangeError(`invalid excluded skill name \"${name}\"`)\n  }\n\n  const skillTool = defineTool({\n    name: 'skill',\n    description: 'Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.',\n    parameters: {\n      name: { type: 'string', required: true, description: 'The exact skill name from the available skills list.' },\n    },\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          name: { type: 'string', required: true },\n          provider: { type: 'string', required: true },\n          resourceBase: {\n            oneOf: [\n              {\n                type: 'object',\n                additionalProperties: false,\n                properties: {\n                  kind: { type: 'string', required: true, const: 'directory' },\n                  path: { type: 'string', required: true },\n                },\n              },\n              {\n                type: 'object',\n                additionalProperties: false,\n                properties: {\n                  kind: { type: 'string', required: true, const: 'url' },\n                  url: { type: 'string', required: true },\n                },\n              },\n              {\n                type: 'object',\n                additionalProperties: false,\n                properties: {\n                  kind: { type: 'string', required: true, const: 'opaque' },\n                  description: { type: 'string', required: true },\n                },\n              },\n            ],\n          },\n          content: { type: 'string', required: true },\n        },\n      },\n      render: (_args, value) => [{ type: 'text', text: renderSkillContent(value) }],\n    },\n    async execute(args, exec) {\n      if (!isSkillName(args.name)) {\n        throw new ToolArgsError([`invalid skill name \"${args.name}\"`])\n      }\n      // The agent is its own scope key, so the lookup resolves the layered\n      // registry exactly as this agent's composition sees it.\n      const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)\n      const lookup = { cwd, signal: exec.signal, scope: exec.agent }\n      const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name)\n      if (!summary || excludedSkills.has(args.name)) {\n        throw new SkillError(`skill \"${args.name}\" is unknown or no longer available`, 'SKILL_NOT_FOUND')\n      }\n      if (!isModelInvocable(summary)) {\n        throw new SkillError(`skill \"${args.name}\" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')\n      }\n      const skill = await ctx.skills.get(args.name, lookup)\n      if (!skill) {\n        throw new SkillError(`skill \"${args.name}\" is unknown or no longer available`, 'SKILL_NOT_FOUND')\n      }\n      if (!isModelInvocable(skill)) {\n        throw new SkillError(`skill \"${args.name}\" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')\n      }\n      return {\n        name: skill.name,\n        provider: skill.provider,\n        ...skill.resourceBase !== undefined ? {\n          resourceBase: { ...skill.resourceBase },\n        } : {},\n        content: skill.content,\n      }\n    },\n    presentCall(args) {\n      return { card: 'generic', title: `Load skill ${args.name}`, kind: 'read', rawInput: args.name }\n    },\n  })\n  ctx.tools.register(skillTool)\n\n  // User-explicit skill invocation: a claimed user message whose first line\n  // starts with `/<name>` naming a user-invocable skill is a deterministic\n  // load gesture. The rendered body enters this step as injected\n  // instructions context appended after every other injection — background\n  // first (workspace rules, runtime policy, the catalog), the material the\n  // model must act on last, closest to its answer. Registration order makes\n  // that placement deterministic: this listener registers before the catalog\n  // listener, so the waterfall hands it the catalog-bearing list to extend.\n  // Only `source.kind === 'user'` messages are scanned — external text\n  // cannot forge the gesture — and a token naming no user-invocable skill\n  // stays ordinary prose (the command registry is a different closed\n  // namespace, resolved client-side before a line ever becomes a prompt).\n  // This is the only entry point for `disable-model-invocation` skills; the\n  // catalog and the `skill` tool below never see them.\n  ctx.on('agent/pre-step', async (\n    { agent, messages, signal },\n    next,\n  ): Promise<PreStepDecision> => {\n    const decision = await next()\n    if (decision.kind === 'reject') return decision\n    const names = invokedSkillNames(messages).filter(name => !excludedSkills.has(name))\n    if (names.length === 0) return decision\n    signal.throwIfAborted()\n    const lookup = { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }\n    const injections: UserMessage[] = []\n    for (const name of names) {\n      const skill = await ctx.skills.get(name, lookup)\n      signal.throwIfAborted()\n      // Unknown names and user-disabled skills stay plain prose: the\n      // gesture was never a claim this boundary recognizes. The check sits\n      // on the loaded definition — the single lookup that produces what is\n      // actually injected.\n      if (skill === undefined || !isUserInvocable(skill)) continue\n      const source: SkillInvocationSource = { kind: 'skill-invocation', name, form: 'instructions' }\n      injections.push(createUserMessage({\n        content: [{ type: 'text', text: renderSkillContent(skill) }],\n        source,\n      }))\n    }\n    if (injections.length === 0) return decision\n    return { ...decision, messages: [...decision.messages, ...injections] }\n  })\n\n  // Register after the tool so reverse teardown removes guidance first. Exact definition\n  // identity prevents a scoped shadow merely named `skill` from inheriting this catalog.\n  //\n  // The comparison is against the definition this plugin registered, not against\n  // a lookup of its own name: `register()` files into the CALLING context's\n  // scope, so a plugin mounted inside an agent preset registers for that agent\n  // alone and an unscoped lookup correctly finds nothing.\n  ctx.on('agent/pre-step', async (\n    { agent, signal },\n    next,\n  ): Promise<PreStepDecision> => {\n    const decision = await next()\n    if (decision.kind === 'reject') return decision\n    signal.throwIfAborted()\n    const toolVisible = ctx.tools.get(skillTool.name, agent) === skillTool\n    const snapshot = toolVisible\n      ? await ctx.skills.snapshot({ cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent })\n      : { skills: [], complete: true }\n    signal.throwIfAborted()\n    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && !excludedSkills.has(skill.name))\n    const entries = catalogSourceEntries(skills, catalogDescriptionMaxLength)\n    const incomplete = !snapshot.complete\n    const digest = digestCatalogEntries(entries, incomplete)\n    const history = catalogHistory(agent)\n    const existing = catalogMessage(decision.messages)\n    if (history.visibleDigest === digest) {\n      return existing === undefined\n        ? decision\n        : { ...decision, messages: decision.messages.filter(message => message.id !== existing.message.id) }\n    }\n    if (existing !== undefined && digestCatalogEntries(existing.entries, existing.incomplete) === digest) return decision\n    if (!history.published && skills.length === 0 && !incomplete) {\n      return existing === undefined\n        ? decision\n        : { ...decision, messages: decision.messages.filter(message => message.id !== existing.message.id) }\n    }\n    const catalog = history.published\n      ? renderCatalogUpdate(entries, incomplete)\n      : renderCatalogMessage(entries, incomplete)\n    return {\n      ...decision,\n      messages: existing === undefined\n        ? [...decision.messages, catalog]\n        : decision.messages.map(message => message.id === existing.message.id ? catalog : message),\n    }\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const catalogDescriptionMaxLength = config.catalogDescriptionMaxLength ?? DEFAULT_CATALOG_DESCRIPTION_MAX_LENGTH\n  assertPositiveInteger('catalogDescriptionMaxLength', catalogDescriptionMaxLength, 3)\n\n  const excludedSkills = new Set(config.excludedSkills)\n  for (const name of excludedSkills) {\n    if (!isSkillName(name)) throw new RangeError(`invalid excluded skill name \"${name}\"`)\n  }\n\n  const skillTool = defineTool({\n    name: 'skill',\n    description: 'Load the full instructions for a skill. Call it before acting on a task that names or clearly matches a skill in the session skill catalog.',\n    parameters: {\n      name: { type: 'string', required: true, description: 'The exact skill name from the available skills list.' },\n    },\n    output: {\n      schema: {\n        type: 'object',\n        additionalProperties: false,\n        properties: {\n          name: { type: 'string', required: true },\n          provider: { type: 'string', required: true },\n          resourceBase: {\n            oneOf: [\n              {\n                type: 'object',\n                additionalProperties: false,\n                properties: {\n                  kind: { type: 'string', required: true, const: 'directory' },\n                  path: { type: 'string', required: true },\n                },\n              },\n              {\n                type: 'object',\n                additionalProperties: false,\n                properties: {\n                  kind: { type: 'string', required: true, const: 'url' },\n                  url: { type: 'string', required: true },\n                },\n              },\n              {\n                type: 'object',\n                additionalProperties: false,\n                properties: {\n                  kind: { type: 'string', required: true, const: 'opaque' },\n                  description: { type: 'string', required: true },\n                },\n              },\n            ],\n          },\n          content: { type: 'string', required: true },\n        },\n      },\n      render: (_args, value) => [{ type: 'text', text: renderSkillContent(value) }],\n    },\n    async execute(args, exec) {\n      if (!isSkillName(args.name)) {\n        throw new ToolArgsError([`invalid skill name \"${args.name}\"`])\n      }\n      // The agent is its own scope key, so the lookup resolves the layered\n      // registry exactly as this agent's composition sees it.\n      const cwd = exec.agent === undefined ? undefined : await ctx.workingDirectory.ensure(exec.agent, exec.signal)\n      const lookup = { cwd, signal: exec.signal, scope: exec.agent }\n      const summary = (await ctx.skills.list(lookup)).find(skill => skill.name === args.name)\n      if (!summary || excludedSkills.has(args.name)) {\n        throw new SkillError(`skill \"${args.name}\" is unknown or no longer available`, 'SKILL_NOT_FOUND')\n      }\n      if (!isModelInvocable(summary)) {\n        throw new SkillError(`skill \"${args.name}\" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')\n      }\n      const skill = await ctx.skills.get(args.name, lookup)\n      if (!skill) {\n        throw new SkillError(`skill \"${args.name}\" is unknown or no longer available`, 'SKILL_NOT_FOUND')\n      }\n      if (!isModelInvocable(skill)) {\n        throw new SkillError(`skill \"${args.name}\" is not available for model invocation`, 'SKILL_NOT_MODEL_INVOCABLE')\n      }\n      return {\n        name: skill.name,\n        provider: skill.provider,\n        ...skill.resourceBase !== undefined ? {\n          resourceBase: { ...skill.resourceBase },\n        } : {},\n        content: skill.content,\n      }\n    },\n    presentCall(args) {\n      return { card: 'generic', title: `Load skill ${args.name}`, kind: 'read', rawInput: args.name }\n    },\n  })\n  ctx.tools.register(skillTool)\n\n  // User-explicit skill invocation: a claimed user message whose first line\n  // starts with `/<name>` naming a user-invocable skill is a deterministic\n  // load gesture. The rendered body enters this step as injected\n  // instructions context appended after every other injection — background\n  // first (workspace rules, runtime policy, the catalog), the material the\n  // model must act on last, closest to its answer. Registration order makes\n  // that placement deterministic: this listener registers before the catalog\n  // listener, so the waterfall hands it the catalog-bearing list to extend.\n  // Only `source.kind === 'user'` messages are scanned — external text\n  // cannot forge the gesture — and a token naming no user-invocable skill\n  // stays ordinary prose (the command registry is a different closed\n  // namespace, resolved client-side before a line ever becomes a prompt).\n  // This is the only entry point for `disable-model-invocation` skills; the\n  // catalog and the `skill` tool below never see them.\n  ctx.on('agent/pre-step', async (\n    { agent, messages, signal },\n    next,\n  ): Promise<PreStepDecision> => {\n    const decision = await next()\n    if (decision.kind === 'reject') return decision\n    const names = invokedSkillNames(messages).filter(name => !excludedSkills.has(name))\n    if (names.length === 0) return decision\n    signal.throwIfAborted()\n    const lookup = { cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent }\n    const injections: UserMessage[] = []\n    for (const name of names) {\n      const skill = await ctx.skills.get(name, lookup)\n      signal.throwIfAborted()\n      // Unknown names and user-disabled skills stay plain prose: the\n      // gesture was never a claim this boundary recognizes. The check sits\n      // on the loaded definition — the single lookup that produces what is\n      // actually injected.\n      if (skill === undefined || !isUserInvocable(skill)) continue\n      const source: SkillInvocationSource = { kind: 'skill-invocation', name, form: 'instructions' }\n      injections.push(createUserMessage({\n        content: [{ type: 'text', text: renderSkillContent(skill) }],\n        source,\n      }))\n    }\n    if (injections.length === 0) return decision\n    return { ...decision, messages: [...decision.messages, ...injections] }\n  })\n\n  // Register after the tool so reverse teardown removes guidance first. Exact definition\n  // identity prevents a scoped shadow merely named `skill` from inheriting this catalog.\n  //\n  // The comparison is against the definition this plugin registered, not against\n  // a lookup of its own name: `register()` files into the CALLING context's\n  // scope, so a plugin mounted inside an agent preset registers for that agent\n  // alone and an unscoped lookup correctly finds nothing.\n  ctx.on('agent/pre-step', async (\n    { agent, signal },\n    next,\n  ): Promise<PreStepDecision> => {\n    const decision = await next()\n    if (decision.kind === 'reject') return decision\n    signal.throwIfAborted()\n    const toolVisible = ctx.tools.get(skillTool.name, agent) === skillTool\n    const snapshot = toolVisible\n      ? await ctx.skills.snapshot({ cwd: await ctx.workingDirectory.ensure(agent, signal), signal, scope: agent })\n      : { skills: [], complete: true }\n    signal.throwIfAborted()\n    const skills = snapshot.skills.filter(skill => isModelInvocable(skill) && !excludedSkills.has(skill.name))\n    const entries = catalogSourceEntries(skills, catalogDescriptionMaxLength)\n    const incomplete = !snapshot.complete\n    const digest = digestCatalogEntries(entries, incomplete)\n    const history = catalogHistory(agent)\n    const existing = catalogMessage(decision.messages)\n    if (history.visibleDigest === digest) {\n      return existing === undefined\n        ? decision\n        : { ...decision, messages: decision.messages.filter(message => message.id !== existing.message.id) }\n    }\n    if (existing !== undefined && digestCatalogEntries(existing.entries, existing.incomplete) === digest) return decision\n    if (!history.published && skills.length === 0 && !incomplete) {\n      return existing === undefined\n        ? decision\n        : { ...decision, messages: decision.messages.filter(message => message.id !== existing.message.id) }\n    }\n    const catalog = history.published\n      ? renderCatalogUpdate(entries, incomplete)\n      : renderCatalogMessage(entries, incomplete)\n    return {\n      ...decision,\n      messages: existing === undefined\n        ? [...decision.messages, catalog]\n        : decision.messages.map(message => message.id === existing.message.id ? catalog : message),\n    }\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderCatalogMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderCatalogMessage(entries: SkillCatalogSource['entries'], incomplete: boolean): UserMessage {\n  return createUserMessage({\n    content: [{\n      type: 'text',\n      text: [\n        '<system-reminder>',\n        entries.length === 0\n          ? 'No skills could be confirmed in this discovery attempt.'\n          : 'A skill is a reusable set of task-specific instructions. The following skills are available in this session:',\n        '',\n        '<available_skills>',\n        ...renderCatalogEntries(entries),\n        '</available_skills>',\n        '',\n        ...incomplete ? [incompleteCatalogNotice(), ''] : [],\n        entries.length === 0\n          ? 'Wait for an updated catalog before calling the `skill` tool. Do not infer skill instructions from an empty catalog.'\n          : \"If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.\",\n        'A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.',\n        '</system-reminder>',\n      ].join('\\n'),\n    }],\n    source: {\n      kind: 'skill-catalog',\n      form: 'catalog',\n      entries,\n      ...incomplete ? { incomplete: true } : {},\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "SkillCatalogSource['entries']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "incomplete",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "UserMessage",
+          "body": "{\n  return createUserMessage({\n    content: [{\n      type: 'text',\n      text: [\n        '<system-reminder>',\n        entries.length === 0\n          ? 'No skills could be confirmed in this discovery attempt.'\n          : 'A skill is a reusable set of task-specific instructions. The following skills are available in this session:',\n        '',\n        '<available_skills>',\n        ...renderCatalogEntries(entries),\n        '</available_skills>',\n        '',\n        ...incomplete ? [incompleteCatalogNotice(), ''] : [],\n        entries.length === 0\n          ? 'Wait for an updated catalog before calling the `skill` tool. Do not infer skill instructions from an empty catalog.'\n          : \"If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.\",\n        'A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.',\n        '</system-reminder>',\n      ].join('\\n'),\n    }],\n    source: {\n      kind: 'skill-catalog',\n      form: 'catalog',\n      entries,\n      ...incomplete ? { incomplete: true } : {},\n    },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderCatalogUpdate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderCatalogUpdate(entries: SkillCatalogSource['entries'], incomplete: boolean): UserMessage {\n  const availability = entries.length === 0\n    ? [\n      incomplete\n        ? 'No skills could be confirmed in this discovery attempt. Do not use names from earlier skill catalogs.'\n        : 'No skills are currently available through the `skill` tool. Do not use names from earlier skill catalogs.',\n      'A user may still invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool for it.',\n    ]\n    : [\n      'Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description, call the `skill` tool with the exact name before acting.',\n      'A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.',\n    ]\n  return createUserMessage({\n    content: [{\n      type: 'text',\n      text: [\n        '<system-reminder>',\n        incomplete\n          ? 'Skill discovery is incomplete. This catalog of currently available skills replaces every earlier available-skills list in this session:'\n          : 'The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:',\n        '',\n        '<available_skills>',\n        ...renderCatalogEntries(entries),\n        '</available_skills>',\n        '',\n        ...incomplete ? [incompleteCatalogNotice(), ''] : [],\n        ...availability,\n        '</system-reminder>',\n      ].join('\\n'),\n    }],\n    source: {\n      kind: 'skill-catalog',\n      form: 'catalog',\n      update: true,\n      entries,\n      ...incomplete ? { incomplete: true } : {},\n    },\n  })\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "SkillCatalogSource['entries']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "incomplete",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "UserMessage",
+          "body": "{\n  const availability = entries.length === 0\n    ? [\n      incomplete\n        ? 'No skills could be confirmed in this discovery attempt. Do not use names from earlier skill catalogs.'\n        : 'No skills are currently available through the `skill` tool. Do not use names from earlier skill catalogs.',\n      'A user may still invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool for it.',\n    ]\n    : [\n      'Use only names in this replacement catalog. If the user names a listed skill, or the task clearly matches its description, call the `skill` tool with the exact name before acting.',\n      'A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.',\n    ]\n  return createUserMessage({\n    content: [{\n      type: 'text',\n      text: [\n        '<system-reminder>',\n        incomplete\n          ? 'Skill discovery is incomplete. This catalog of currently available skills replaces every earlier available-skills list in this session:'\n          : 'The available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:',\n        '',\n        '<available_skills>',\n        ...renderCatalogEntries(entries),\n        '</available_skills>',\n        '',\n        ...incomplete ? [incompleteCatalogNotice(), ''] : [],\n        ...availability,\n        '</system-reminder>',\n      ].join('\\n'),\n    }],\n    source: {\n      kind: 'skill-catalog',\n      form: 'catalog',\n      update: true,\n      entries,\n      ...incomplete ? { incomplete: true } : {},\n    },\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "incompleteCatalogNotice",
+          "exported": false,
+          "modifiers": [],
+          "text": "function incompleteCatalogNotice(): string {\n  return 'Some skills could not be checked. Only confirmed skills are listed; a lower-priority definition of the same name may be selected when a preferred source is unavailable. Discovery will be retried on the next request.'\n}",
+          "params": [],
+          "returnType": "string",
+          "body": "{\n  return 'Some skills could not be checked. Only confirmed skills are listed; a lower-priority definition of the same name may be selected when a preferred source is unavailable. Discovery will be retried on the next request.'\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "renderCatalogEntries",
+          "exported": false,
+          "modifiers": [],
+          "text": "function renderCatalogEntries(entries: SkillCatalogSource['entries']): string[] {\n  return entries.map(entry => `- \\`${entry.name}\\`: ${escapeText(entry.description)}`)\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "SkillCatalogSource['entries']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  return entries.map(entry => `- \\`${entry.name}\\`: ${escapeText(entry.description)}`)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "digestCatalogEntries",
+          "exported": false,
+          "modifiers": [],
+          "text": "function digestCatalogEntries(entries: SkillCatalogSource['entries'], incomplete = false): string {\n  // JSON per entry rather than a separator character: every separator is itself\n  // a legal description character, so only quoting makes the boundary exact.\n  const canonical = entries.map(entry => JSON.stringify([entry.name, entry.description])).join('\\n')\n  return createHash('sha256')\n    .update(incomplete ? 'incomplete\\n' : '')\n    .update(canonical)\n    .digest('hex')\n}",
+          "params": [
+            {
+              "name": "entries",
+              "type": "SkillCatalogSource['entries']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "incomplete",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "false"
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  // JSON per entry rather than a separator character: every separator is itself\n  // a legal description character, so only quoting makes the boundary exact.\n  const canonical = entries.map(entry => JSON.stringify([entry.name, entry.description])).join('\\n')\n  return createHash('sha256')\n    .update(incomplete ? 'incomplete\\n' : '')\n    .update(canonical)\n    .digest('hex')\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readCatalogEntries",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readCatalogEntries(source: unknown): SkillCatalogSource['entries'] | undefined {\n  const entries = (source as { entries?: unknown }).entries\n  if (!Array.isArray(entries)) return undefined\n  const readable: { name: string; description: string }[] = []\n  for (const entry of entries as readonly unknown[]) {\n    if (typeof entry !== 'object' || entry === null) return undefined\n    const { name, description } = entry as { name?: unknown; description?: unknown }\n    if (typeof name !== 'string' || name === '' || typeof description !== 'string') return undefined\n    readable.push({ name, description })\n  }\n  return readable\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SkillCatalogSource['entries'] | undefined",
+          "body": "{\n  const entries = (source as { entries?: unknown }).entries\n  if (!Array.isArray(entries)) return undefined\n  const readable: { name: string; description: string }[] = []\n  for (const entry of entries as readonly unknown[]) {\n    if (typeof entry !== 'object' || entry === null) return undefined\n    const { name, description } = entry as { name?: unknown; description?: unknown }\n    if (typeof name !== 'string' || name === '' || typeof description !== 'string') return undefined\n    readable.push({ name, description })\n  }\n  return readable\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "catalogHistory",
+          "exported": false,
+          "modifiers": [],
+          "text": "function catalogHistory(agent: Agent): { visibleDigest?: string; published: boolean } {\n  const visible = new Set(agent.session.surface.nodes)\n  let published = false\n  for (let index = agent.session.seq - 1; index >= 0; index -= 1) {\n    // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n    const event = agent.session.eventAt(SessionSeq(index))\n    if (event === undefined) {\n      throw new Error(`skill catalog cannot read seq ${String(index)} below the current Session length`)\n    }\n    if (event.type !== 'user/message' || event.data.source.kind !== 'skill-catalog') continue\n    const entries = readCatalogEntries(event.data.source)\n    if (entries === undefined) continue\n    const digest = digestCatalogEntries(entries, event.data.source.incomplete === true)\n    published = true\n    if (visible.has(event.seq)) return { visibleDigest: digest, published }\n  }\n  return { published }\n}",
+          "params": [
+            {
+              "name": "agent",
+              "type": "Agent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ visibleDigest?: string; published: boolean }",
+          "body": "{\n  const visible = new Set(agent.session.surface.nodes)\n  let published = false\n  for (let index = agent.session.seq - 1; index >= 0; index -= 1) {\n    // oxlint-disable-next-line typescript/no-deprecated -- Existing Session history read; migration deferred.\n    const event = agent.session.eventAt(SessionSeq(index))\n    if (event === undefined) {\n      throw new Error(`skill catalog cannot read seq ${String(index)} below the current Session length`)\n    }\n    if (event.type !== 'user/message' || event.data.source.kind !== 'skill-catalog') continue\n    const entries = readCatalogEntries(event.data.source)\n    if (entries === undefined) continue\n    const digest = digestCatalogEntries(entries, event.data.source.incomplete === true)\n    published = true\n    if (visible.has(event.seq)) return { visibleDigest: digest, published }\n  }\n  return { published }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "catalogMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function catalogMessage(\n  messages: readonly UserMessage[],\n): { message: UserMessage; entries: SkillCatalogSource['entries']; incomplete: boolean } | undefined {\n  for (const message of messages) {\n    if (message.source.kind !== 'skill-catalog') continue\n    const entries = readCatalogEntries(message.source)\n    if (entries !== undefined) return { message, entries, incomplete: message.source.incomplete === true }\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "messages",
+              "type": "readonly UserMessage[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ message: UserMessage; entries: SkillCatalogSource['entries']; incomplete: boolean } | undefined",
+          "body": "{\n  for (const message of messages) {\n    if (message.source.kind !== 'skill-catalog') continue\n    const entries = readCatalogEntries(message.source)\n    if (entries !== undefined) return { message, entries, incomplete: message.source.incomplete === true }\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "catalogDescription",
+          "exported": false,
+          "modifiers": [],
+          "text": "function catalogDescription(value: string, maxLength: number): string {\n  const normalized = value.replaceAll(/\\s+/g, ' ').trim()\n  return normalized.length <= maxLength ? normalized : `${normalized.slice(0, maxLength - 3)}...`\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "maxLength",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const normalized = value.replaceAll(/\\s+/g, ' ').trim()\n  return normalized.length <= maxLength ? normalized : `${normalized.slice(0, maxLength - 3)}...`\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "assertPositiveInteger",
+          "exported": false,
+          "modifiers": [],
+          "text": "function assertPositiveInteger(name: string, value: number, minimum = 1): void {\n  if (!Number.isInteger(value) || value < minimum) {\n    throw new Error(`tool-skill: ${name} must be an integer greater than or equal to ${minimum}`)\n  }\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "minimum",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "1"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (!Number.isInteger(value) || value < minimum) {\n    throw new Error(`tool-skill: ${name} must be an integer greater than or equal to ${minimum}`)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const SKILL_GESTURE = /(^|\\s)\\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\\s|$)/g",
+          "variables": [
+            {
+              "name": "SKILL_GESTURE",
+              "type": null,
+              "initializer": "/(^|\\s)\\/([a-z0-9]+(?:-[a-z0-9]+)*)(?=\\s|$)/g"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "invokedSkillNames",
+          "exported": false,
+          "modifiers": [],
+          "text": "function invokedSkillNames(messages: readonly UserMessage[]): string[] {\n  const names: string[] = []\n  for (const message of messages) {\n    if ((message.source as { kind?: unknown }).kind !== 'user') continue\n    for (const block of message.content) {\n      if (block.type !== 'text') continue\n      for (const match of block.text.matchAll(SKILL_GESTURE)) {\n        const name = match[2]\n        if (name !== undefined && !names.includes(name)) names.push(name)\n      }\n    }\n  }\n  return names\n}",
+          "params": [
+            {
+              "name": "messages",
+              "type": "readonly UserMessage[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const names: string[] = []\n  for (const message of messages) {\n    if ((message.source as { kind?: unknown }).kind !== 'user') continue\n    for (const block of message.content) {\n      if (block.type !== 'text') continue\n      for (const match of block.text.matchAll(SKILL_GESTURE)) {\n        const name = match[2]\n        if (name !== undefined && !names.includes(name)) names.push(name)\n      }\n    }\n  }\n  return names\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
