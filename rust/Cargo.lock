@@ -2426,7 +2426,14 @@ dependencies = [
 name = "dsh-compaction-compaction-basic"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -3705,7 +3712,14 @@ dependencies = [
 name = "dsh-schedule-schedule"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "chrono",
  "dsh-prelude",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -3747,14 +3761,26 @@ dependencies = [
 name = "dsh-session-query-session-log-export"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
 name = "dsh-session-query-session-query"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
 ]
 
 [[package]]
@@ -4150,7 +4176,14 @@ dependencies = [
 name = "dsh-subagent-subagent"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "dsh-prelude",
+ "futures",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

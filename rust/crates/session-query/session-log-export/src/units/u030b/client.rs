@@ -7,6 +7,12 @@ use std::sync::Arc;
 pub enum ExportLocale {
     En,
     ZhCn,
+    Ja,
+    Es,
+    Fr,
+    De,
+    Ru,
+    Pt,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExportDialogCopy {
