@@ -1,0 +1,80 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/legacy-links.ts",
+      "lines": 34,
+      "bytes": 1405
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
+      "lines": 1073,
+      "bytes": 48859
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/service.ts",
+      "lines": 149,
+      "bytes": 6215
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/worker-bootstrap.ts",
+      "lines": 13,
+      "bytes": 478
+    }
+  ],
+  "interfaces": [
+    "CommonJsParent",
+    "CommonJsOptions",
+    "CommonJsModule",
+    "InternalModules",
+    "ResolutionRouteState",
+    "CommonJsLookup",
+    "LayerPositions",
+    "ParentRoutes",
+    "CompiledEntry",
+    "CompiledResolution",
+    "RuntimeInterception",
+    "PluginPackage",
+    "PluginPackagesConfig"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "EsmResolve",
+    "ResolutionRoute",
+    "InterceptionLayer",
+    "ResolutionRoutes"
+  ],
+  "functions": [
+    "isPackagedExecutable",
+    "realModuleDirectory",
+    "realModuleFile",
+    "barePackageName",
+    "realSpellings",
+    "canonicalPath",
+    "prefixes",
+    "compileResolution",
+    "computeProfileLayer",
+    "findInterceptionLayer",
+    "readPeerNames",
+    "startsWithin",
+    "profileChild",
+    "nativePackageDir",
+    "localPackageCandidate",
+    "selfReferenceName",
+    "packageImportsTarget",
+    "packageSearchPaths",
+    "localCandidateOwnsResolution",
+    "isUnselectedPackageMiss",
+    "sameResolution",
+    "spellings",
+    "internalModules",
+    "replaceErrorMessage",
+    "throwWithImporter",
+    "throwWithoutCjsAnchor",
+    "installRuntimeInterception",
+    "registerWorkerResolution",
+    "readPackage",
+    "packageDirFromParent"
+  ],
+  "jsxRoots": 0
+}

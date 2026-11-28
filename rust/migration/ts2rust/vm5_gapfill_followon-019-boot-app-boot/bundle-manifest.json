@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-019-boot-app-boot",
+  "file_count": 4,
+  "files": [
+    "packages/boot/app-boot/src/profile-resolution/legacy-links.ts",
+    "packages/boot/app-boot/src/profile-resolution/resolver.ts",
+    "packages/boot/app-boot/src/profile-resolution/service.ts",
+    "packages/boot/app-boot/src/profile-resolution/worker-bootstrap.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

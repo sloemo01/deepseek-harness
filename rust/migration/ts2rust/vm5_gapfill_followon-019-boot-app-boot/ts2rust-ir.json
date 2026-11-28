@@ -1,0 +1,2581 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:41:52.469Z",
+  "fileCount": 4,
+  "files": [
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/legacy-links.ts",
+      "bytes": 1405,
+      "lines": 34,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "lstatSync",
+                "local": "lstatSync"
+              },
+              {
+                "imported": "realpathSync",
+                "local": "realpathSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "basename",
+                "local": "basename"
+              },
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "realModuleDirectory",
+        "realModuleFile"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isPackagedExecutable",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isPackagedExecutable(): boolean {\n  return (process as NodeJS.Process & { pkg?: unknown }).pkg !== undefined\n}",
+          "params": [],
+          "returnType": "boolean",
+          "body": "{\n  return (process as NodeJS.Process & { pkg?: unknown }).pkg !== undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "realModuleDirectory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function realModuleDirectory(path: string): string {\n  return isPackagedExecutable() ? realpathSync(path) : realpathSync.native(path)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return isPackagedExecutable() ? realpathSync(path) : realpathSync.native(path)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "realModuleFile",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function realModuleFile(path: string): string {\n  return !isPackagedExecutable() || lstatSync(path).isSymbolicLink()\n    ? realpathSync(path)\n    : join(realModuleDirectory(dirname(path)), basename(path))\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return !isPackagedExecutable() || lstatSync(path).isSymbolicLink()\n    ? realpathSync(path)\n    : join(realModuleDirectory(dirname(path)), basename(path))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/resolver.ts",
+      "bytes": 48859,
+      "lines": 1073,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "existsSync",
+                "local": "existsSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              },
+              {
+                "imported": "realpathSync",
+                "local": "realpathSync"
+              },
+              {
+                "imported": "statSync",
+                "local": "statSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              },
+              {
+                "imported": "isBuiltin",
+                "local": "isBuiltin"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "basename",
+                "local": "basename"
+              },
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "isAbsolute",
+                "local": "isAbsolute"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              },
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              },
+              {
+                "imported": "sep",
+                "local": "sep"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              },
+              {
+                "imported": "pathToFileURL",
+                "local": "pathToFileURL"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:worker_threads",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "getEnvironmentData",
+                "local": "getEnvironmentData"
+              },
+              {
+                "imported": "setEnvironmentData",
+                "local": "setEnvironmentData"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis-plugin-loader",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ModuleLoaderV1",
+                "local": "ModuleLoaderV1"
+              },
+              {
+                "imported": "ModuleLoaderV2",
+                "local": "ModuleLoaderV2"
+              },
+              {
+                "imported": "ResolveResult",
+                "local": "ResolveResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "resolve.exports",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "imports",
+                "local": "resolvePackageImports"
+              },
+              {
+                "imported": "Package",
+                "local": "ResolvePackageManifest"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../profile.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RuntimeResolutionEntry",
+                "local": "RuntimeResolutionEntry"
+              },
+              {
+                "imported": "RuntimeResolution",
+                "local": "RuntimeResolution"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ResolutionRestartRequired",
+        "RuntimeInterception",
+        "barePackageName",
+        "installRuntimeInterception",
+        "registerWorkerResolution"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const WORKER_RESOLUTION_KEY = '@deepseek-ai/dsh-app-boot/profile-resolution'",
+          "variables": [
+            {
+              "name": "WORKER_RESOLUTION_KEY",
+              "type": null,
+              "initializer": "'@deepseek-ai/dsh-app-boot/profile-resolution'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const EMPTY_ATTRIBUTES: ImportAttributes = Object.freeze({})",
+          "variables": [
+            {
+              "name": "EMPTY_ATTRIBUTES",
+              "type": "ImportAttributes",
+              "initializer": "Object.freeze({})"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CommonJsParent",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CommonJsParent {\n  filename?: string | null\n  parent?: CommonJsParent | null\n  paths?: string[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "filename",
+              "modifiers": [],
+              "type": "string | null",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "parent",
+              "modifiers": [],
+              "type": "CommonJsParent | null",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "paths",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CommonJsOptions",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CommonJsOptions {\n  paths?: string[]\n  conditions?: ReadonlySet<string>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "paths",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "conditions",
+              "modifiers": [],
+              "type": "ReadonlySet<string>",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CommonJsModule",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CommonJsModule {\n  new(id?: string, parent?: CommonJsParent): CommonJsParent\n  _nodeModulePaths(path: string): string[]\n  _resolveFilename(\n    request: string, parent: CommonJsParent | null | undefined, isMain: boolean, options?: CommonJsOptions,\n  ): string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "ConstructSignature",
+              "name": null,
+              "modifiers": [],
+              "type": "CommonJsParent",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "_nodeModulePaths",
+              "modifiers": [],
+              "type": "string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "_resolveFilename",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "InternalModules",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface InternalModules {\n  esm: ModuleLoaderV1 | ModuleLoaderV2\n  esmDefaultResolve: (\n    specifier: string,\n    context: { parentURL?: string; conditions?: readonly string[] },\n  ) => ResolveResult\n  esmConditions: readonly string[]\n  cjs: CommonJsModule\n  cjsConditions: ReadonlySet<string>\n  modern: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "esm",
+              "modifiers": [],
+              "type": "ModuleLoaderV1 | ModuleLoaderV2",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "esmDefaultResolve",
+              "modifiers": [],
+              "type": "(\n    specifier: string,\n    context: { parentURL?: string; conditions?: readonly string[] },\n  ) => ResolveResult",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "esmConditions",
+              "modifiers": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cjs",
+              "modifiers": [],
+              "type": "CommonJsModule",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cjsConditions",
+              "modifiers": [],
+              "type": "ReadonlySet<string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "modern",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "EsmResolve",
+          "exported": false,
+          "modifiers": [],
+          "text": "type EsmResolve = (\n  request: string, parent: string | undefined, attributes: ImportAttributes,\n) => ResolveResult | Promise<ResolveResult>",
+          "aliasType": "(\n  request: string, parent: string | undefined, attributes: ImportAttributes,\n) => ResolveResult | Promise<ResolveResult>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ResolutionRoute",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ResolutionRoute =\n  | { readonly kind: 'interception'; readonly entry: RuntimeResolutionEntry; readonly after: string }\n  | { readonly kind: 'native-after-interception'; readonly parent: string }\n  | { readonly kind: 'native'; readonly packageDir?: string }",
+          "aliasType": "| { readonly kind: 'interception'; readonly entry: RuntimeResolutionEntry; readonly after: string }\n  | { readonly kind: 'native-after-interception'; readonly parent: string }\n  | { readonly kind: 'native'; readonly packageDir?: string }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ResolutionRouteState",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ResolutionRouteState {\n  readonly route: ResolutionRoute\n  packageDir?: string\n  esm?: ResolveResult\n  cjs?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "route",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ResolutionRoute",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "packageDir",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "esm",
+              "modifiers": [],
+              "type": "ResolveResult",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cjs",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CommonJsLookup",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CommonJsLookup {\n  readonly cacheable: boolean\n  resolveNative(searchPaths: readonly string[]): string\n  resolveEntry(entry: RuntimeResolutionEntry, after: string): string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "cacheable",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolveNative",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolveEntry",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "LayerPositions",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface LayerPositions {\n  /** Search paths with this prefix lie below the layer and are answered by their physical content. */\n  readonly localPrefix: string\n  /** Manifest anchoring Node's lookup at the layer's physical directory. */\n  readonly nativeAfter: string\n  /** Manifest anchoring Node's lookup above the layer after a CommonJS subpath miss. */\n  readonly after: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "localPrefix",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "nativeAfter",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "after",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "InterceptionLayer",
+          "exported": false,
+          "modifiers": [],
+          "text": "type InterceptionLayer =\n  | LayerPositions & { readonly kind: 'profile'; readonly active: boolean }\n  | { readonly kind: 'linked' }",
+          "aliasType": "| LayerPositions & { readonly kind: 'profile'; readonly active: boolean }\n  | { readonly kind: 'linked' }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ParentRoutes",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface ParentRoutes {\n  readonly parent: string\n  readonly layer: InterceptionLayer\n  readonly requests: Map<string, ResolutionRouteState>\n  selfReferenceName?: string | false | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "parent",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "layer",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "InterceptionLayer",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "requests",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Map<string, ResolutionRouteState>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "selfReferenceName",
+              "modifiers": [],
+              "type": "string | false | null",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ResolutionRoutes",
+          "exported": false,
+          "modifiers": [],
+          "text": "type ResolutionRoutes = Map<string, ParentRoutes | false>",
+          "aliasType": "Map<string, ParentRoutes | false>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompiledEntry",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CompiledEntry extends RuntimeResolutionEntry {\n  readonly realDir: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends RuntimeResolutionEntry"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "realDir",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "CompiledResolution",
+          "exported": false,
+          "modifiers": [],
+          "text": "interface CompiledResolution {\n  readonly entries: ReadonlyMap<string, CompiledEntry>\n  readonly profilesDir: string\n  readonly profileDir: string | undefined\n  readonly profilePaths: readonly string[]\n  readonly profile: readonly string[]\n  readonly installationPaths: readonly string[]\n  readonly linkedPaths: readonly string[]\n  readonly localPackageNames: ReadonlySet<string>\n  readonly esmRoutes: ResolutionRoutes\n  readonly cjsRoutes: ResolutionRoutes\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "entries",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReadonlyMap<string, CompiledEntry>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "profilesDir",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "profileDir",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "profilePaths",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "profile",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "installationPaths",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "linkedPaths",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "localPackageNames",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ReadonlySet<string>",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "esmRoutes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ResolutionRoutes",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cjsRoutes",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "ResolutionRoutes",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ResolutionRestartRequired",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ResolutionRestartRequired extends Error {\n  /** @param message Diagnostic naming the rejected changes. */\n  constructor(message: string) {\n    super(message)\n    this.name = 'ResolutionRestartRequired'\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message)\n    this.name = 'ResolutionRestartRequired'\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RuntimeInterception",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RuntimeInterception {\n  /**\n   * Locate a bare package without requiring one of its exports.\n   * A package subpath selects its package directory without resolving or validating the requested file.\n   * @param specifier - bare package or package-subpath specifier.\n   * @param parentURL - file URL whose lookup order applies.\n   * @returns selected package directory, or undefined when it is absent.\n   */\n  packageDir(specifier: string, parentURL: string): string | undefined\n  /**\n   * Atomically publish a complete successor and fresh caches. Profile-scoped mappings, local names, and linked\n   * roots may be removed; removed roots stop intercepting uncovered directories. A retained profile mapping may\n   * change its version and declarer when its normalized directory and scope stay unchanged, as when a package is\n   * upgraded in place. Existing modules and Node caches remain intact: callers remove a package only after its\n   * plugins stop, and replace the loaded modules of a package upgraded in place separately.\n   * A previously published link name may point to another real directory; callers stop the plugins of its previous\n   * target first, as removing and installing the package again does.\n   * @param successor - fully constructed generation retaining the installation mappings.\n   * @throws when the profile scope changes; and `ResolutionRestartRequired` when a retained profile mapping's real\n   * directory or scope, or an installation version or declarer changes; an installation mapping is removed; or a new\n   * local name overrides an existing mapping.\n   */\n  replace(successor: RuntimeResolution): void\n  /** Restore the native resolver methods. Interceptions dispose in reverse order. */\n  dispose(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "packageDir",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "replace",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dispose",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "barePackageName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function barePackageName(request: string): string | undefined {\n  if (!request || request[0] === '.' || request[0] === '/' || request[0] === '\\\\'\n    || request[0] === '#' || request.includes(':') || isBuiltin(request)) return\n  const first = request.indexOf('/')\n  if (request[0] !== '@') return first < 0 ? request : request.slice(0, first)\n  if (first < 0) return\n  const second = request.indexOf('/', first + 1)\n  return second < 0 ? request : request.slice(0, second)\n}",
+          "params": [
+            {
+              "name": "request",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  if (!request || request[0] === '.' || request[0] === '/' || request[0] === '\\\\'\n    || request[0] === '#' || request.includes(':') || isBuiltin(request)) return\n  const first = request.indexOf('/')\n  if (request[0] !== '@') return first < 0 ? request : request.slice(0, first)\n  if (first < 0) return\n  const second = request.indexOf('/', first + 1)\n  return second < 0 ? request : request.slice(0, second)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "realSpellings",
+          "exported": false,
+          "modifiers": [],
+          "text": "function realSpellings(path: string): string[] {\n  try {\n    // A packed worker's file system has no native realpath.\n    const native: unknown = Reflect.get(realpathSync, 'native')\n    return [realpathSync(path), ...typeof native === 'function' ? [String(Reflect.apply(native, realpathSync, [path]))] : []]\n  } catch (_error) {\n    // A removed previous directory keeps only its recorded spelling.\n    return []\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  try {\n    // A packed worker's file system has no native realpath.\n    const native: unknown = Reflect.get(realpathSync, 'native')\n    return [realpathSync(path), ...typeof native === 'function' ? [String(Reflect.apply(native, realpathSync, [path]))] : []]\n  } catch (_error) {\n    // A removed previous directory keeps only its recorded spelling.\n    return []\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "canonicalPath",
+          "exported": false,
+          "modifiers": [],
+          "text": "function canonicalPath(path: string): string {\n  try {\n    return realpathSync(path)\n  } catch {\n    // A runtime resolution may name a profile scope before that directory is materialized.\n    return resolve(path)\n  }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  try {\n    return realpathSync(path)\n  } catch {\n    // A runtime resolution may name a profile scope before that directory is materialized.\n    return resolve(path)\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prefixes",
+          "exported": false,
+          "modifiers": [],
+          "text": "function prefixes(path: string): readonly string[] {\n  const configured = resolve(path) + sep\n  const canonical = canonicalPath(path) + sep\n  return canonical === configured ? [configured] : [configured, canonical]\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "readonly string[]",
+          "body": "{\n  const configured = resolve(path) + sep\n  const canonical = canonicalPath(path) + sep\n  return canonical === configured ? [configured] : [configured, canonical]\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "compileResolution",
+          "exported": false,
+          "modifiers": [],
+          "text": "function compileResolution(resolution: RuntimeResolution): CompiledResolution {\n  return {\n    entries: new Map(resolution.entries.map(entry => [entry.name, { ...entry, realDir: canonicalPath(entry.packageDir) }])),\n    profilesDir: resolution.profilesDir,\n    profileDir: resolution.profileDir,\n    profilePaths: prefixes(resolution.profilesDir),\n    profile: resolution.profileDir === undefined ? [] : prefixes(resolution.profileDir),\n    installationPaths: [...new Set(resolution.entries\n      .filter(entry => entry.scope === 'installation')\n      .flatMap(entry => prefixes(entry.packageDir)))],\n    linkedPaths: resolution.linkedRoots.flatMap(root => prefixes(root.realPath)),\n    localPackageNames: new Set(resolution.localPackageNames),\n    esmRoutes: new Map(),\n    cjsRoutes: new Map(),\n  }\n}",
+          "params": [
+            {
+              "name": "resolution",
+              "type": "RuntimeResolution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "CompiledResolution",
+          "body": "{\n  return {\n    entries: new Map(resolution.entries.map(entry => [entry.name, { ...entry, realDir: canonicalPath(entry.packageDir) }])),\n    profilesDir: resolution.profilesDir,\n    profileDir: resolution.profileDir,\n    profilePaths: prefixes(resolution.profilesDir),\n    profile: resolution.profileDir === undefined ? [] : prefixes(resolution.profileDir),\n    installationPaths: [...new Set(resolution.entries\n      .filter(entry => entry.scope === 'installation')\n      .flatMap(entry => prefixes(entry.packageDir)))],\n    linkedPaths: resolution.linkedRoots.flatMap(root => prefixes(root.realPath)),\n    localPackageNames: new Set(resolution.localPackageNames),\n    esmRoutes: new Map(),\n    cjsRoutes: new Map(),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "computeProfileLayer",
+          "exported": false,
+          "modifiers": [],
+          "text": "function computeProfileLayer(dir: string, active: boolean): InterceptionLayer {\n  const profileParent = dirname(dir)\n  return {\n    kind: 'profile', active,\n    localPrefix: dir + sep,\n    nativeAfter: join(profileParent, 'package.json'),\n    after: join(dirname(profileParent), 'package.json'),\n  }\n}",
+          "params": [
+            {
+              "name": "dir",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "active",
+              "type": "boolean",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "InterceptionLayer",
+          "body": "{\n  const profileParent = dirname(dir)\n  return {\n    kind: 'profile', active,\n    localPrefix: dir + sep,\n    nativeAfter: join(profileParent, 'package.json'),\n    after: join(dirname(profileParent), 'package.json'),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "findInterceptionLayer",
+          "exported": false,
+          "modifiers": [],
+          "text": "function findInterceptionLayer(path: string, resolution: CompiledResolution): InterceptionLayer | undefined {\n  const treeRoot = resolution.profilePaths.find(prefix => path.startsWith(prefix))\n  const activeProfile = resolution.profile.find(prefix => path.startsWith(prefix))\n  const dir = treeRoot !== undefined ? profileChild(path, treeRoot) : activeProfile?.slice(0, -1)\n  if (dir !== undefined) return computeProfileLayer(dir, activeProfile !== undefined)\n  if (!startsWithin(path, resolution.linkedPaths)) return undefined\n  if (startsWithin(path, resolution.installationPaths)) return undefined\n  return { kind: 'linked' }\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "resolution",
+              "type": "CompiledResolution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "InterceptionLayer | undefined",
+          "body": "{\n  const treeRoot = resolution.profilePaths.find(prefix => path.startsWith(prefix))\n  const activeProfile = resolution.profile.find(prefix => path.startsWith(prefix))\n  const dir = treeRoot !== undefined ? profileChild(path, treeRoot) : activeProfile?.slice(0, -1)\n  if (dir !== undefined) return computeProfileLayer(dir, activeProfile !== undefined)\n  if (!startsWithin(path, resolution.linkedPaths)) return undefined\n  if (startsWithin(path, resolution.installationPaths)) return undefined\n  return { kind: 'linked' }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readPeerNames",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readPeerNames(directory: string): ReadonlySet<string> {\n  try {\n    const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as {\n      peerDependencies?: unknown\n    }\n    const peers = manifest.peerDependencies\n    return new Set(peers !== null && typeof peers === 'object' ? Object.keys(peers) : [])\n  } catch (_error) {\n    // Node reports the unreadable or invalid manifest itself when it resolves the package's own imports.\n    return new Set()\n  }\n}",
+          "params": [
+            {
+              "name": "directory",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ReadonlySet<string>",
+          "body": "{\n  try {\n    const manifest = JSON.parse(readFileSync(join(directory, 'package.json'), 'utf8')) as {\n      peerDependencies?: unknown\n    }\n    const peers = manifest.peerDependencies\n    return new Set(peers !== null && typeof peers === 'object' ? Object.keys(peers) : [])\n  } catch (_error) {\n    // Node reports the unreadable or invalid manifest itself when it resolves the package's own imports.\n    return new Set()\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "startsWithin",
+          "exported": false,
+          "modifiers": [],
+          "text": "function startsWithin(path: string, roots: readonly string[]): boolean {\n  for (const root of roots) {\n    if (path.startsWith(root)) return true\n  }\n  return false\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "roots",
+              "type": "readonly string[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  for (const root of roots) {\n    if (path.startsWith(root)) return true\n  }\n  return false\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "profileChild",
+          "exported": false,
+          "modifiers": [],
+          "text": "function profileChild(path: string, treePrefix: string): string {\n  const rest = path.slice(treePrefix.length)\n  const end = rest.indexOf(sep)\n  return treePrefix + (end < 0 ? rest : rest.slice(0, end))\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "treePrefix",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const rest = path.slice(treePrefix.length)\n  const end = rest.indexOf(sep)\n  return treePrefix + (end < 0 ? rest : rest.slice(0, end))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "nativePackageDir",
+          "exported": false,
+          "modifiers": [],
+          "text": "function nativePackageDir(parent: string, name: string): string | undefined {\n  for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {\n    const candidate = join(searchPath, name)\n    if (existsSync(join(candidate, 'package.json'))) return candidate\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "parent",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {\n    const candidate = join(searchPath, name)\n    if (existsSync(join(candidate, 'package.json'))) return candidate\n  }\n  return undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "localPackageCandidate",
+          "exported": false,
+          "modifiers": [],
+          "text": "function localPackageCandidate(searchPath: string, name: string, flavor: 'esm' | 'cjs'): string | undefined {\n  const candidate = join(searchPath, name)\n  const stat = statSync(candidate, { throwIfNoEntry: false })\n  const found = flavor === 'esm'\n    ? stat?.isDirectory() === true\n    : stat !== undefined\n      || ['.js', '.json', '.node'].some(extension => existsSync(candidate + extension))\n  return found ? candidate : undefined\n}",
+          "params": [
+            {
+              "name": "searchPath",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "flavor",
+              "type": "'esm' | 'cjs'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  const candidate = join(searchPath, name)\n  const stat = statSync(candidate, { throwIfNoEntry: false })\n  const found = flavor === 'esm'\n    ? stat?.isDirectory() === true\n    : stat !== undefined\n      || ['.js', '.json', '.node'].some(extension => existsSync(candidate + extension))\n  return found ? candidate : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "selfReferenceName",
+          "exported": false,
+          "modifiers": [],
+          "text": "function selfReferenceName(parent: string): string | false | null {\n  let current = dirname(parent)\n  while (true) {\n    const manifestPath = join(current, 'package.json')\n    if (existsSync(manifestPath)) {\n      let manifest: Record<string, unknown>\n      try {\n        manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>\n      } catch (_error) {\n        // Only Node decides whether this request consumes an invalid package manifest.\n        return null\n      }\n      return typeof manifest.name === 'string' && manifest.exports != null\n        ? manifest.name\n        : false\n    }\n    /* v8 ignore next -- scoped module requests normally find an owning manifest before node_modules. */\n    if (basename(current) === 'node_modules') return false\n    const next = dirname(current)\n    if (next === current) return false\n    current = next\n  }\n}",
+          "params": [
+            {
+              "name": "parent",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | false | null",
+          "body": "{\n  let current = dirname(parent)\n  while (true) {\n    const manifestPath = join(current, 'package.json')\n    if (existsSync(manifestPath)) {\n      let manifest: Record<string, unknown>\n      try {\n        manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>\n      } catch (_error) {\n        // Only Node decides whether this request consumes an invalid package manifest.\n        return null\n      }\n      return typeof manifest.name === 'string' && manifest.exports != null\n        ? manifest.name\n        : false\n    }\n    /* v8 ignore next -- scoped module requests normally find an owning manifest before node_modules. */\n    if (basename(current) === 'node_modules') return false\n    const next = dirname(current)\n    if (next === current) return false\n    current = next\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "packageImportsTarget",
+          "exported": false,
+          "modifiers": [],
+          "text": "function packageImportsTarget(\n  parent: string, request: string, conditions: Iterable<string>,\n): { specifier: string; parentURL: string } | undefined {\n  let current = dirname(parent)\n  while (true) {\n    const manifestPath = join(current, 'package.json')\n    if (existsSync(manifestPath)) {\n      let manifest: ResolvePackageManifest\n      try {\n        manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ResolvePackageManifest\n      } catch (_error) {\n        // The native resolver retains invalid package-target and manifest diagnostics.\n        /* v8 ignore next -- native resolution cannot report MODULE_NOT_FOUND after an invalid scope manifest */\n        return undefined\n      }\n      try {\n        const target = resolvePackageImports(manifest, request, {\n          conditions: [...conditions],\n          unsafe: true,\n        })?.[0]\n        return target !== undefined && barePackageName(target) !== undefined\n          ? { specifier: target, parentURL: pathToFileURL(manifestPath).href }\n          : undefined\n      } catch (_error) {\n        // The native resolver retains missing mappings and unmatched-condition diagnostics.\n        /* v8 ignore next -- native resolution cannot report MODULE_NOT_FOUND before selecting a valid mapping */\n        return undefined\n      }\n    }\n    if (basename(current) === 'node_modules') return undefined\n    const next = dirname(current)\n    /* v8 ignore next -- a MODULE_NOT_FOUND package-import target always has an owning package scope */\n    if (next === current) return undefined\n    current = next\n  }\n}",
+          "params": [
+            {
+              "name": "parent",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "conditions",
+              "type": "Iterable<string>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ specifier: string; parentURL: string } | undefined",
+          "body": "{\n  let current = dirname(parent)\n  while (true) {\n    const manifestPath = join(current, 'package.json')\n    if (existsSync(manifestPath)) {\n      let manifest: ResolvePackageManifest\n      try {\n        manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ResolvePackageManifest\n      } catch (_error) {\n        // The native resolver retains invalid package-target and manifest diagnostics.\n        /* v8 ignore next -- native resolution cannot report MODULE_NOT_FOUND after an invalid scope manifest */\n        return undefined\n      }\n      try {\n        const target = resolvePackageImports(manifest, request, {\n          conditions: [...conditions],\n          unsafe: true,\n        })?.[0]\n        return target !== undefined && barePackageName(target) !== undefined\n          ? { specifier: target, parentURL: pathToFileURL(manifestPath).href }\n          : undefined\n      } catch (_error) {\n        // The native resolver retains missing mappings and unmatched-condition diagnostics.\n        /* v8 ignore next -- native resolution cannot report MODULE_NOT_FOUND before selecting a valid mapping */\n        return undefined\n      }\n    }\n    if (basename(current) === 'node_modules') return undefined\n    const next = dirname(current)\n    /* v8 ignore next -- a MODULE_NOT_FOUND package-import target always has an owning package scope */\n    if (next === current) return undefined\n    current = next\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "packageSearchPaths",
+          "exported": false,
+          "modifiers": [],
+          "text": "function packageSearchPaths(\n  entry: RuntimeResolutionEntry, request: string, cjs: CommonJsModule,\n): string[] {\n  const name = barePackageName(request)\n  /* v8 ignore next -- interception routes are created only for bare package requests */\n  if (name === undefined) return cjs._nodeModulePaths(dirname(entry.declarer))\n  const suffix = sep + name.split('/').join(sep)\n  return entry.packageDir.endsWith(suffix)\n    ? [entry.packageDir.slice(0, -suffix.length)]\n    : cjs._nodeModulePaths(dirname(entry.declarer))\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "RuntimeResolutionEntry",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "cjs",
+              "type": "CommonJsModule",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const name = barePackageName(request)\n  /* v8 ignore next -- interception routes are created only for bare package requests */\n  if (name === undefined) return cjs._nodeModulePaths(dirname(entry.declarer))\n  const suffix = sep + name.split('/').join(sep)\n  return entry.packageDir.endsWith(suffix)\n    ? [entry.packageDir.slice(0, -suffix.length)]\n    : cjs._nodeModulePaths(dirname(entry.declarer))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "localCandidateOwnsResolution",
+          "exported": false,
+          "modifiers": [],
+          "text": "function localCandidateOwnsResolution(candidate: string, resolved: string, request: string, name: string): boolean {\n  if (startsWithin(resolved, prefixes(candidate))) return true\n  if (sameResolution(candidate, resolved)) return true\n  if (['.js', '.json', '.node'].some(extension => sameResolution(candidate + extension, resolved))) return true\n  /* v8 ignore next -- a bounded native lookup can escape a candidate only through its root legacy main */\n  if (request !== name) return false\n  try {\n    const manifest = JSON.parse(readFileSync(join(candidate, 'package.json'), 'utf8')) as Record<string, unknown>\n    /* v8 ignore next -- a bounded native lookup outside the package directory requires a legacy main */\n    if (typeof manifest.main !== 'string') return false\n    const main = createRequire(join(candidate, 'package.json')).resolve(resolve(candidate, manifest.main))\n    return sameResolution(main, resolved)\n  } catch (_error) {\n    // Native resolution already owns malformed manifests and missing legacy entries.\n    /* v8 ignore next -- this helper runs only after the same native resolution succeeded */\n    return false\n  }\n}",
+          "params": [
+            {
+              "name": "candidate",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "resolved",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "request",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (startsWithin(resolved, prefixes(candidate))) return true\n  if (sameResolution(candidate, resolved)) return true\n  if (['.js', '.json', '.node'].some(extension => sameResolution(candidate + extension, resolved))) return true\n  /* v8 ignore next -- a bounded native lookup can escape a candidate only through its root legacy main */\n  if (request !== name) return false\n  try {\n    const manifest = JSON.parse(readFileSync(join(candidate, 'package.json'), 'utf8')) as Record<string, unknown>\n    /* v8 ignore next -- a bounded native lookup outside the package directory requires a legacy main */\n    if (typeof manifest.main !== 'string') return false\n    const main = createRequire(join(candidate, 'package.json')).resolve(resolve(candidate, manifest.main))\n    return sameResolution(main, resolved)\n  } catch (_error) {\n    // Native resolution already owns malformed manifests and missing legacy entries.\n    /* v8 ignore next -- this helper runs only after the same native resolution succeeded */\n    return false\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "isUnselectedPackageMiss",
+          "exported": false,
+          "modifiers": [],
+          "text": "function isUnselectedPackageMiss(error: unknown): boolean {\n  const failure = error as NodeJS.ErrnoException & { path?: unknown }\n  return failure.code === 'MODULE_NOT_FOUND' && failure.path === undefined\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  const failure = error as NodeJS.ErrnoException & { path?: unknown }\n  return failure.code === 'MODULE_NOT_FOUND' && failure.path === undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sameResolution",
+          "exported": false,
+          "modifiers": [],
+          "text": "function sameResolution(left: string, right: string): boolean {\n  if (left === right) return true\n  return canonicalPath(left) === canonicalPath(right)\n}",
+          "params": [
+            {
+              "name": "left",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "right",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (left === right) return true\n  return canonicalPath(left) === canonicalPath(right)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "spellings",
+          "exported": false,
+          "modifiers": [],
+          "text": "function spellings(dir: string): string[] {\n  const result = new Set([dir + sep])\n  for (const real of realSpellings(dir)) result.add(real + sep)\n  return [...result]\n}",
+          "params": [
+            {
+              "name": "dir",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string[]",
+          "body": "{\n  const result = new Set([dir + sep])\n  for (const real of realSpellings(dir)) result.add(real + sep)\n  return [...result]\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "MovedDirectories",
+          "exported": false,
+          "modifiers": [],
+          "text": "class MovedDirectories {\n  /** Previous directory to current directory, both with a trailing separator. */\n  private readonly targets = new Map<string, string>()\n\n  /**\n   * Record that a package moved from one directory to another. Every spelling of the previous directory leads to the\n   * current one. A directory that an earlier move led to the previous one now leads to the current one as well, since\n   * Node still selects files below the earliest target.\n   * @param from Previous real directory.\n   * @param to Current real directory.\n   */\n  record(from: string, to: string): void {\n    const previous = spellings(from)\n    const current = to + sep\n    for (const [key, value] of this.targets) {\n      if (previous.includes(value)) this.targets.set(key, current)\n    }\n    for (const key of previous) this.targets.set(key, current)\n  }\n\n  /**\n   * Forget the previous directories that are current again, in any spelling, and records that lead to themselves.\n   * @param current The real directories the published resolution maps.\n   */\n  forget(current: readonly string[]): void {\n    const active = new Set<string>()\n    for (const dir of current) for (const spelling of spellings(dir)) active.add(spelling)\n    for (const [key, value] of [...this.targets]) {\n      if (active.has(key) || key === value) this.targets.delete(key)\n    }\n  }\n\n  /**\n   * The same file below the current directory when it exists, for a file below a previous directory that an importer\n   * outside that directory selected. An importer inside the previous directory keeps its own package's files. The\n   * innermost previous directory decides.\n   * @param filename Selected file.\n   * @param parent Importer path.\n   * @returns The file to load.\n   */\n  relocate(filename: string, parent: string | undefined): string {\n    let from = ''\n    for (const dir of this.targets.keys()) {\n      if (filename.startsWith(dir) && dir.length > from.length) from = dir\n    }\n    if (from === '' || parent?.startsWith(from) === true) return filename\n    const relocated = (this.targets.get(from) as string) + filename.slice(from.length)\n    return existsSync(relocated) ? relocated : filename\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "targets",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, string>()"
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "record",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "from",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "to",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const previous = spellings(from)\n    const current = to + sep\n    for (const [key, value] of this.targets) {\n      if (previous.includes(value)) this.targets.set(key, current)\n    }\n    for (const key of previous) this.targets.set(key, current)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "forget",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "current",
+                  "type": "readonly string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const active = new Set<string>()\n    for (const dir of current) for (const spelling of spellings(dir)) active.add(spelling)\n    for (const [key, value] of [...this.targets]) {\n      if (active.has(key) || key === value) this.targets.delete(key)\n    }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "relocate",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "filename",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parent",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    let from = ''\n    for (const dir of this.targets.keys()) {\n      if (filename.startsWith(dir) && dir.length > from.length) from = dir\n    }\n    if (from === '' || parent?.startsWith(from) === true) return filename\n    const relocated = (this.targets.get(from) as string) + filename.slice(from.length)\n    return existsSync(relocated) ? relocated : filename\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ResolutionRouter",
+          "exported": false,
+          "modifiers": [],
+          "text": "class ResolutionRouter {\n  private current: CompiledResolution\n  private linkedTargets: Map<string, string>\n  private readonly moved = new MovedDirectories()\n\n  constructor(resolution: RuntimeResolution, private readonly nodeModulePaths: (directory: string) => string[]) {\n    this.current = compileResolution(resolution)\n    this.linkedTargets = new Map(resolution.linkedRoots.map(root => [root.name, root.realPath]))\n  }\n\n  replace(successor: RuntimeResolution): void {\n    const entries = new Map(successor.entries.map(entry => [entry.name, entry]))\n    if (successor.profilesDir !== this.current.profilesDir\n      || successor.profileDir !== this.current.profileDir) {\n      throw new Error('profile resolution: a successor cannot change its profile scope')\n    }\n    const rejected: string[] = []\n    const moves: [string, string][] = []\n    for (const [name, current] of this.current.entries) {\n      const next = entries.get(name)\n      if (next === undefined && current.scope === 'profile') continue\n      if (next !== undefined && current.scope === 'profile' && next.scope === 'profile') {\n        // Real directories are compared: a link keeps its path when its target changes.\n        if (current.realDir === canonicalPath(next.packageDir)) continue\n        rejected.push(`profile resolution: replacing ${JSON.stringify(name)} requires a process restart`)\n        continue\n      }\n      if (next === undefined\n        || !sameResolution(current.packageDir, next.packageDir)\n        || (current.scope === 'installation' && !sameResolution(current.declarer, next.declarer))\n        || (current.scope === 'installation' && current.version !== next.version)\n        || current.scope !== next.scope) {\n        rejected.push(`profile resolution: replacing ${JSON.stringify(name)} requires a process restart`)\n      }\n    }\n    const localPackageNames = new Set(successor.localPackageNames)\n    for (const name of localPackageNames) {\n      if (!this.current.localPackageNames.has(name) && this.current.entries.has(name)) {\n        rejected.push(`profile resolution: overriding ${JSON.stringify(name)} locally requires a process restart`)\n      }\n    }\n    // A link name pointing elsewhere, or installed again as a directory, moves its package. Names whose link and mapping\n    // are gone stay recorded, so the package that returns under the name is compared with its last target.\n    const targets = new Map(this.linkedTargets)\n    for (const [name, previous] of this.linkedTargets) {\n      const root = successor.linkedRoots.find(candidate => candidate.name === name)\n      const entry = entries.get(name)\n      const target = root?.realPath ?? (entry?.scope === 'profile' ? canonicalPath(entry.packageDir) : undefined)\n      if (target === undefined || sameResolution(previous, target)) continue\n      moves.push([previous, target])\n      targets.set(name, target)\n    }\n    if (rejected.length > 0) throw new ResolutionRestartRequired(rejected.join('; '))\n    const next = compileResolution(successor)\n    for (const { name, realPath } of successor.linkedRoots) targets.set(name, realPath)\n    this.linkedTargets = targets\n    for (const [from, to] of moves) this.moved.record(from, to)\n    const current: string[] = []\n    for (const entry of next.entries.values()) current.push(entry.realDir)\n    for (const root of successor.linkedRoots) current.push(root.realPath)\n    this.moved.forget(current)\n    this.current = next\n  }\n\n  /**\n   * The file to load instead of one Node selected through a link that has moved since; see {@link MovedDirectories}.\n   * @param filename Selected file.\n   * @param parent Importer path.\n   * @returns The file to load.\n   */\n  relocate(filename: string, parent: string | undefined): string {\n    return this.moved.relocate(filename, parent)\n  }\n\n  /** Whether a module path has an interception layer: it lies in the profiles tree, the active profile, or a linked root. */\n  hasInterceptionLayerForPath(path: string): boolean {\n    return findInterceptionLayer(path, this.current) !== undefined\n  }\n\n  /** Whether an importer URL is scoped; the answer is memoized with the importer's routes. */\n  hasInterceptionLayerForUrl(parentURL: string): boolean {\n    return this.getOrCreateParentRoutesForUrl(parentURL) !== false\n  }\n\n  private createParentRoutes(parent: string, resolution: CompiledResolution): ParentRoutes | undefined {\n    const layer = findInterceptionLayer(parent, resolution)\n    return layer === undefined ? undefined : { parent, layer, requests: new Map() }\n  }\n\n  private getOrCreateParentRoutesForUrl(parentURL: string): ParentRoutes | false {\n    const resolution = this.current\n    let parentRoutes = resolution.esmRoutes.get(parentURL)\n    if (parentRoutes !== undefined) return parentRoutes\n    let parent: string | undefined\n    try {\n      parent = fileURLToPath(parentURL)\n    } catch {\n      // Only file URLs can lie inside a profile tree or linked root.\n      parent = undefined\n    }\n    parentRoutes = parent === undefined ? false : this.createParentRoutes(parent, resolution) ?? false\n    resolution.esmRoutes.set(parentURL, parentRoutes)\n    return parentRoutes\n  }\n\n  private routeScoped(\n    request: string,\n    parentRoutes: ParentRoutes,\n    resolution: CompiledResolution,\n    flavor: 'esm' | 'cjs',\n    cjs?: CommonJsLookup,\n  ): ResolutionRouteState | undefined {\n    const { parent, layer, requests } = parentRoutes\n    const memo = layer.kind === 'profile' && (cjs === undefined || cjs.cacheable)\n    const name = barePackageName(request)\n    if (name === undefined) return undefined\n\n    if (parentRoutes.selfReferenceName === undefined || !memo) {\n      parentRoutes.selfReferenceName = selfReferenceName(parent)\n    }\n    if (parentRoutes.selfReferenceName === name || parentRoutes.selfReferenceName === null) {\n      const state = { route: { kind: 'native' as const } }\n      if (memo) requests.set(request, state)\n      return state\n    }\n\n    if (layer.kind === 'linked') return this.routeLinked(request, name, parent, resolution, flavor, cjs)\n\n    const target = resolution.entries.get(name)\n    const candidates: string[] = []\n    const localSearchPaths: string[] = []\n    for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {\n      if (!searchPath.startsWith(layer.localPrefix)) break\n      localSearchPaths.push(searchPath)\n      const candidate = localPackageCandidate(searchPath, name, flavor)\n      if (candidate !== undefined) candidates.push(candidate)\n    }\n    if (candidates.length > 0) {\n      if (cjs !== undefined) {\n        try {\n          const resolved = cjs.resolveNative(localSearchPaths)\n          const selected = candidates.find(candidate => (\n            localCandidateOwnsResolution(candidate, resolved, request, name)\n          ))\n          if (selected !== undefined) {\n            const state = {\n              route: { kind: 'native' as const, packageDir: selected },\n              packageDir: selected,\n              cjs: resolved,\n            }\n            if (memo) requests.set(request, state)\n            return state\n          }\n        } catch (error) {\n          if (!isUnselectedPackageMiss(error)) throw error\n        }\n      } else {\n        const selected = candidates[0] as string\n        const state = {\n          route: { kind: 'native' as const, packageDir: selected },\n          packageDir: selected,\n        }\n        requests.set(request, state)\n        return state\n      }\n    }\n\n    const route: ResolutionRoute = target !== undefined\n      && (target.scope === 'installation' || layer.active)\n      ? { kind: 'interception', entry: target, after: layer.after }\n      : { kind: 'native-after-interception', parent: layer.nativeAfter }\n    const state: ResolutionRouteState = { route }\n    if (route.kind === 'interception' && memo) requests.set(request, state)\n    return state\n  }\n\n  private routeLinked(\n    request: string, name: string, parent: string, resolution: CompiledResolution,\n    flavor: 'esm' | 'cjs', cjs: CommonJsLookup | undefined,\n  ): ResolutionRouteState {\n    const target = resolution.entries.get(name)\n    if (target === undefined) return { route: { kind: 'native' } }\n    const ancestors = this.nodeModulePaths(dirname(parent))\n    const ancestorSet = new Set(ancestors)\n    const searchPaths = flavor === 'esm' ? ancestors : createRequire(parent).resolve.paths(name) as string[]\n    for (const searchPath of searchPaths) {\n      const directory = dirname(searchPath)\n      if (ancestorSet.has(searchPath) && readPeerNames(directory).has(name)) {\n        const route: ResolutionRoute = { kind: 'interception', entry: target, after: join(dirname(directory), 'package.json') }\n        if (cjs === undefined) return { route }\n        try {\n          const resolved = cjs.resolveEntry(target, route.after)\n          if (localCandidateOwnsResolution(target.packageDir, resolved, request, name)) {\n            return { route, packageDir: target.packageDir, cjs: resolved }\n          }\n        } catch (error) {\n          if (!isUnselectedPackageMiss(error)) throw error\n        }\n        // This position is occupied even when a legacy CommonJS subpath is absent from the supplied package.\n        continue\n      }\n      const candidate = localPackageCandidate(searchPath, name, flavor)\n      if (candidate === undefined) continue\n      if (cjs === undefined) return { route: { kind: 'native', packageDir: candidate }, packageDir: candidate }\n      try {\n        const resolved = cjs.resolveNative([searchPath])\n        if (localCandidateOwnsResolution(candidate, resolved, request, name)) {\n          return { route: { kind: 'native', packageDir: candidate }, packageDir: candidate, cjs: resolved }\n        }\n      } catch (error) {\n        if (!isUnselectedPackageMiss(error)) throw error\n      }\n    }\n    // An exhausted CommonJS lookup must not retry the physical copies at occupied peer positions.\n    return cjs === undefined ? { route: { kind: 'native' } } : { route: { kind: 'native' }, cjs: cjs.resolveNative([]) }\n  }\n\n  private routeLocalPackage(\n    request: string, parentRoutes: ParentRoutes, resolution: CompiledResolution,\n  ): ResolutionRouteState | undefined {\n    const name = barePackageName(request)\n    const { layer } = parentRoutes\n    if (name === undefined || layer.kind !== 'profile' || !layer.active || !resolution.localPackageNames.has(name)) return undefined\n    const state = { route: { kind: 'native' as const } }\n    parentRoutes.requests.set(request, state)\n    return state\n  }\n\n  routeUrl(request: string, parentURL: string): ResolutionRouteState | undefined {\n    const resolution = this.current\n    const parentRoutes = this.getOrCreateParentRoutesForUrl(parentURL)\n    if (parentRoutes === false) return undefined\n    const cached = parentRoutes.requests.get(request)\n    if (cached !== undefined) return cached\n    const local = this.routeLocalPackage(request, parentRoutes, resolution)\n    if (local !== undefined) return local\n    return this.routeScoped(request, parentRoutes, resolution, 'esm')\n  }\n\n  routePath(\n    request: string, parent: string, cjs: CommonJsLookup,\n  ): ResolutionRouteState | undefined {\n    const resolution = this.current\n    let parentRoutes = resolution.cjsRoutes.get(parent)\n    if (parentRoutes === false) return undefined\n    const cached = cjs.cacheable ? parentRoutes?.requests.get(request) : undefined\n    if (cached !== undefined) return cached\n    if (parentRoutes === undefined) {\n      parentRoutes = this.createParentRoutes(parent, resolution) ?? false\n      resolution.cjsRoutes.set(parent, parentRoutes)\n      if (parentRoutes === false) return undefined\n    }\n    return this.routeScoped(request, parentRoutes, resolution, 'cjs', cjs)\n  }\n\n  packageDir(specifier: string, parentURL: string): string | undefined {\n    const name = barePackageName(specifier)\n    if (name === undefined) return undefined\n    const state = this.routeUrl(name, parentURL)\n    if (state?.route.kind === 'interception') return state.route.entry.packageDir\n    if (state?.packageDir !== undefined) return state.packageDir\n    let parent: string\n    try {\n      parent = state?.route.kind === 'native-after-interception' ? state.route.parent : fileURLToPath(parentURL)\n    } catch {\n      return undefined\n    }\n    const found = nativePackageDir(parent, name)\n    if (state !== undefined && found !== undefined) state.packageDir = found\n    return found\n  }\n}",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "current",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "CompiledResolution",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "linkedTargets",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "Map<string, string>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "moved",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new MovedDirectories()"
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "resolution",
+                  "type": "RuntimeResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "nodeModulePaths",
+                  "type": "(directory: string) => string[]",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    this.current = compileResolution(resolution)\n    this.linkedTargets = new Map(resolution.linkedRoots.map(root => [root.name, root.realPath]))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replace",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "successor",
+                  "type": "RuntimeResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const entries = new Map(successor.entries.map(entry => [entry.name, entry]))\n    if (successor.profilesDir !== this.current.profilesDir\n      || successor.profileDir !== this.current.profileDir) {\n      throw new Error('profile resolution: a successor cannot change its profile scope')\n    }\n    const rejected: string[] = []\n    const moves: [string, string][] = []\n    for (const [name, current] of this.current.entries) {\n      const next = entries.get(name)\n      if (next === undefined && current.scope === 'profile') continue\n      if (next !== undefined && current.scope === 'profile' && next.scope === 'profile') {\n        // Real directories are compared: a link keeps its path when its target changes.\n        if (current.realDir === canonicalPath(next.packageDir)) continue\n        rejected.push(`profile resolution: replacing ${JSON.stringify(name)} requires a process restart`)\n        continue\n      }\n      if (next === undefined\n        || !sameResolution(current.packageDir, next.packageDir)\n        || (current.scope === 'installation' && !sameResolution(current.declarer, next.declarer))\n        || (current.scope === 'installation' && current.version !== next.version)\n        || current.scope !== next.scope) {\n        rejected.push(`profile resolution: replacing ${JSON.stringify(name)} requires a process restart`)\n      }\n    }\n    const localPackageNames = new Set(successor.localPackageNames)\n    for (const name of localPackageNames) {\n      if (!this.current.localPackageNames.has(name) && this.current.entries.has(name)) {\n        rejected.push(`profile resolution: overriding ${JSON.stringify(name)} locally requires a process restart`)\n      }\n    }\n    // A link name pointing elsewhere, or installed again as a directory, moves its package. Names whose link and mapping\n    // are gone stay recorded, so the package that returns under the name is compared with its last target.\n    const targets = new Map(this.linkedTargets)\n    for (const [name, previous] of this.linkedTargets) {\n      const root = successor.linkedRoots.find(candidate => candidate.name === name)\n      const entry = entries.get(name)\n      const target = root?.realPath ?? (entry?.scope === 'profile' ? canonicalPath(entry.packageDir) : undefined)\n      if (target === undefined || sameResolution(previous, target)) continue\n      moves.push([previous, target])\n      targets.set(name, target)\n    }\n    if (rejected.length > 0) throw new ResolutionRestartRequired(rejected.join('; '))\n    const next = compileResolution(successor)\n    for (const { name, realPath } of successor.linkedRoots) targets.set(name, realPath)\n    this.linkedTargets = targets\n    for (const [from, to] of moves) this.moved.record(from, to)\n    const current: string[] = []\n    for (const entry of next.entries.values()) current.push(entry.realDir)\n    for (const root of successor.linkedRoots) current.push(root.realPath)\n    this.moved.forget(current)\n    this.current = next\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "relocate",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "filename",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parent",
+                  "type": "string | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string",
+              "body": "{\n    return this.moved.relocate(filename, parent)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "hasInterceptionLayerForPath",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    return findInterceptionLayer(path, this.current) !== undefined\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "hasInterceptionLayerForUrl",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "parentURL",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "boolean",
+              "body": "{\n    return this.getOrCreateParentRoutesForUrl(parentURL) !== false\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "createParentRoutes",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ParentRoutes | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "parent",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "resolution",
+                  "type": "CompiledResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ParentRoutes | undefined",
+              "body": "{\n    const layer = findInterceptionLayer(parent, resolution)\n    return layer === undefined ? undefined : { parent, layer, requests: new Map() }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "getOrCreateParentRoutesForUrl",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ParentRoutes | false",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "parentURL",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ParentRoutes | false",
+              "body": "{\n    const resolution = this.current\n    let parentRoutes = resolution.esmRoutes.get(parentURL)\n    if (parentRoutes !== undefined) return parentRoutes\n    let parent: string | undefined\n    try {\n      parent = fileURLToPath(parentURL)\n    } catch {\n      // Only file URLs can lie inside a profile tree or linked root.\n      parent = undefined\n    }\n    parentRoutes = parent === undefined ? false : this.createParentRoutes(parent, resolution) ?? false\n    resolution.esmRoutes.set(parentURL, parentRoutes)\n    return parentRoutes\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "routeScoped",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ResolutionRouteState | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parentRoutes",
+                  "type": "ParentRoutes",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "resolution",
+                  "type": "CompiledResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "flavor",
+                  "type": "'esm' | 'cjs'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cjs",
+                  "type": "CommonJsLookup",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolutionRouteState | undefined",
+              "body": "{\n    const { parent, layer, requests } = parentRoutes\n    const memo = layer.kind === 'profile' && (cjs === undefined || cjs.cacheable)\n    const name = barePackageName(request)\n    if (name === undefined) return undefined\n\n    if (parentRoutes.selfReferenceName === undefined || !memo) {\n      parentRoutes.selfReferenceName = selfReferenceName(parent)\n    }\n    if (parentRoutes.selfReferenceName === name || parentRoutes.selfReferenceName === null) {\n      const state = { route: { kind: 'native' as const } }\n      if (memo) requests.set(request, state)\n      return state\n    }\n\n    if (layer.kind === 'linked') return this.routeLinked(request, name, parent, resolution, flavor, cjs)\n\n    const target = resolution.entries.get(name)\n    const candidates: string[] = []\n    const localSearchPaths: string[] = []\n    for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {\n      if (!searchPath.startsWith(layer.localPrefix)) break\n      localSearchPaths.push(searchPath)\n      const candidate = localPackageCandidate(searchPath, name, flavor)\n      if (candidate !== undefined) candidates.push(candidate)\n    }\n    if (candidates.length > 0) {\n      if (cjs !== undefined) {\n        try {\n          const resolved = cjs.resolveNative(localSearchPaths)\n          const selected = candidates.find(candidate => (\n            localCandidateOwnsResolution(candidate, resolved, request, name)\n          ))\n          if (selected !== undefined) {\n            const state = {\n              route: { kind: 'native' as const, packageDir: selected },\n              packageDir: selected,\n              cjs: resolved,\n            }\n            if (memo) requests.set(request, state)\n            return state\n          }\n        } catch (error) {\n          if (!isUnselectedPackageMiss(error)) throw error\n        }\n      } else {\n        const selected = candidates[0] as string\n        const state = {\n          route: { kind: 'native' as const, packageDir: selected },\n          packageDir: selected,\n        }\n        requests.set(request, state)\n        return state\n      }\n    }\n\n    const route: ResolutionRoute = target !== undefined\n      && (target.scope === 'installation' || layer.active)\n      ? { kind: 'interception', entry: target, after: layer.after }\n      : { kind: 'native-after-interception', parent: layer.nativeAfter }\n    const state: ResolutionRouteState = { route }\n    if (route.kind === 'interception' && memo) requests.set(request, state)\n    return state\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "routeLinked",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ResolutionRouteState",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parent",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "resolution",
+                  "type": "CompiledResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "flavor",
+                  "type": "'esm' | 'cjs'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cjs",
+                  "type": "CommonJsLookup | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolutionRouteState",
+              "body": "{\n    const target = resolution.entries.get(name)\n    if (target === undefined) return { route: { kind: 'native' } }\n    const ancestors = this.nodeModulePaths(dirname(parent))\n    const ancestorSet = new Set(ancestors)\n    const searchPaths = flavor === 'esm' ? ancestors : createRequire(parent).resolve.paths(name) as string[]\n    for (const searchPath of searchPaths) {\n      const directory = dirname(searchPath)\n      if (ancestorSet.has(searchPath) && readPeerNames(directory).has(name)) {\n        const route: ResolutionRoute = { kind: 'interception', entry: target, after: join(dirname(directory), 'package.json') }\n        if (cjs === undefined) return { route }\n        try {\n          const resolved = cjs.resolveEntry(target, route.after)\n          if (localCandidateOwnsResolution(target.packageDir, resolved, request, name)) {\n            return { route, packageDir: target.packageDir, cjs: resolved }\n          }\n        } catch (error) {\n          if (!isUnselectedPackageMiss(error)) throw error\n        }\n        // This position is occupied even when a legacy CommonJS subpath is absent from the supplied package.\n        continue\n      }\n      const candidate = localPackageCandidate(searchPath, name, flavor)\n      if (candidate === undefined) continue\n      if (cjs === undefined) return { route: { kind: 'native', packageDir: candidate }, packageDir: candidate }\n      try {\n        const resolved = cjs.resolveNative([searchPath])\n        if (localCandidateOwnsResolution(candidate, resolved, request, name)) {\n          return { route: { kind: 'native', packageDir: candidate }, packageDir: candidate, cjs: resolved }\n        }\n      } catch (error) {\n        if (!isUnselectedPackageMiss(error)) throw error\n      }\n    }\n    // An exhausted CommonJS lookup must not retry the physical copies at occupied peer positions.\n    return cjs === undefined ? { route: { kind: 'native' } } : { route: { kind: 'native' }, cjs: cjs.resolveNative([]) }\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "routeLocalPackage",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "ResolutionRouteState | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parentRoutes",
+                  "type": "ParentRoutes",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "resolution",
+                  "type": "CompiledResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolutionRouteState | undefined",
+              "body": "{\n    const name = barePackageName(request)\n    const { layer } = parentRoutes\n    if (name === undefined || layer.kind !== 'profile' || !layer.active || !resolution.localPackageNames.has(name)) return undefined\n    const state = { route: { kind: 'native' as const } }\n    parentRoutes.requests.set(request, state)\n    return state\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "routeUrl",
+              "modifiers": [],
+              "type": "ResolutionRouteState | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parentURL",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolutionRouteState | undefined",
+              "body": "{\n    const resolution = this.current\n    const parentRoutes = this.getOrCreateParentRoutesForUrl(parentURL)\n    if (parentRoutes === false) return undefined\n    const cached = parentRoutes.requests.get(request)\n    if (cached !== undefined) return cached\n    const local = this.routeLocalPackage(request, parentRoutes, resolution)\n    if (local !== undefined) return local\n    return this.routeScoped(request, parentRoutes, resolution, 'esm')\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "routePath",
+              "modifiers": [],
+              "type": "ResolutionRouteState | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parent",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "cjs",
+                  "type": "CommonJsLookup",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "ResolutionRouteState | undefined",
+              "body": "{\n    const resolution = this.current\n    let parentRoutes = resolution.cjsRoutes.get(parent)\n    if (parentRoutes === false) return undefined\n    const cached = cjs.cacheable ? parentRoutes?.requests.get(request) : undefined\n    if (cached !== undefined) return cached\n    if (parentRoutes === undefined) {\n      parentRoutes = this.createParentRoutes(parent, resolution) ?? false\n      resolution.cjsRoutes.set(parent, parentRoutes)\n      if (parentRoutes === false) return undefined\n    }\n    return this.routeScoped(request, parentRoutes, resolution, 'cjs', cjs)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "packageDir",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "specifier",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parentURL",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "string | undefined",
+              "body": "{\n    const name = barePackageName(specifier)\n    if (name === undefined) return undefined\n    const state = this.routeUrl(name, parentURL)\n    if (state?.route.kind === 'interception') return state.route.entry.packageDir\n    if (state?.packageDir !== undefined) return state.packageDir\n    let parent: string\n    try {\n      parent = state?.route.kind === 'native-after-interception' ? state.route.parent : fileURLToPath(parentURL)\n    } catch {\n      return undefined\n    }\n    const found = nativePackageDir(parent, name)\n    if (state !== undefined && found !== undefined) state.packageDir = found\n    return found\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "internalModules",
+          "exported": false,
+          "modifiers": [],
+          "text": "function internalModules(): InternalModules {\n  const require = createRequire(import.meta.url)\n  const addon = require('node-addon-require-builtin') as { requireBuiltin(moduleId: string): unknown }\n  const esmModule = addon.requireBuiltin('internal/modules/esm/loader') as {\n    getOrInitializeCascadedLoader(): ModuleLoaderV1 | ModuleLoaderV2\n  }\n  const cjsModule = addon.requireBuiltin('internal/modules/cjs/loader') as { Module: CommonJsModule }\n  const cjsHelpers = addon.requireBuiltin('internal/modules/helpers') as {\n    getCjsConditions(): ReadonlySet<string>\n  }\n  const esmUtils = addon.requireBuiltin('internal/modules/esm/utils') as {\n    getDefaultConditions(): readonly string[]\n  }\n  const esmResolve = addon.requireBuiltin('internal/modules/esm/resolve') as {\n    defaultResolve(\n      specifier: string,\n      context: { parentURL?: string; conditions?: readonly string[] },\n    ): ResolveResult\n  }\n  const esm = esmModule.getOrInitializeCascadedLoader()\n  const modern = 'getOrCreateModuleJob' in esm\n  /* v8 ignore start -- the supported Node 24/26 matrix validates each available Internal interface */\n  if (typeof esm.resolveSync !== 'function'\n    || typeof Reflect.get(esm, modern ? 'getOrCreateModuleJob' : 'getModuleJobForImport') !== 'function'\n    || (!modern && typeof Reflect.get(esm, 'resolve') !== 'function')\n    || typeof cjsModule.Module._resolveFilename !== 'function'\n    || typeof cjsHelpers.getCjsConditions !== 'function'\n    || typeof esmUtils.getDefaultConditions !== 'function'\n    || typeof esmResolve.defaultResolve !== 'function') {\n    throw new Error('profile resolution: unsupported Node module loader')\n  }\n  /* v8 ignore stop */\n  return {\n    esm,\n    esmDefaultResolve: (specifier, context) => esmResolve.defaultResolve(specifier, context),\n    esmConditions: esmUtils.getDefaultConditions(),\n    cjs: cjsModule.Module,\n    cjsConditions: cjsHelpers.getCjsConditions(),\n    modern,\n  }\n}",
+          "params": [],
+          "returnType": "InternalModules",
+          "body": "{\n  const require = createRequire(import.meta.url)\n  const addon = require('node-addon-require-builtin') as { requireBuiltin(moduleId: string): unknown }\n  const esmModule = addon.requireBuiltin('internal/modules/esm/loader') as {\n    getOrInitializeCascadedLoader(): ModuleLoaderV1 | ModuleLoaderV2\n  }\n  const cjsModule = addon.requireBuiltin('internal/modules/cjs/loader') as { Module: CommonJsModule }\n  const cjsHelpers = addon.requireBuiltin('internal/modules/helpers') as {\n    getCjsConditions(): ReadonlySet<string>\n  }\n  const esmUtils = addon.requireBuiltin('internal/modules/esm/utils') as {\n    getDefaultConditions(): readonly string[]\n  }\n  const esmResolve = addon.requireBuiltin('internal/modules/esm/resolve') as {\n    defaultResolve(\n      specifier: string,\n      context: { parentURL?: string; conditions?: readonly string[] },\n    ): ResolveResult\n  }\n  const esm = esmModule.getOrInitializeCascadedLoader()\n  const modern = 'getOrCreateModuleJob' in esm\n  /* v8 ignore start -- the supported Node 24/26 matrix validates each available Internal interface */\n  if (typeof esm.resolveSync !== 'function'\n    || typeof Reflect.get(esm, modern ? 'getOrCreateModuleJob' : 'getModuleJobForImport') !== 'function'\n    || (!modern && typeof Reflect.get(esm, 'resolve') !== 'function')\n    || typeof cjsModule.Module._resolveFilename !== 'function'\n    || typeof cjsHelpers.getCjsConditions !== 'function'\n    || typeof esmUtils.getDefaultConditions !== 'function'\n    || typeof esmResolve.defaultResolve !== 'function') {\n    throw new Error('profile resolution: unsupported Node module loader')\n  }\n  /* v8 ignore stop */\n  return {\n    esm,\n    esmDefaultResolve: (specifier, context) => esmResolve.defaultResolve(specifier, context),\n    esmConditions: esmUtils.getDefaultConditions(),\n    cjs: cjsModule.Module,\n    cjsConditions: cjsHelpers.getCjsConditions(),\n    modern,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "replaceErrorMessage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function replaceErrorMessage(error: Error, message: string): void {\n  const { message: originalMessage, stack } = error\n  error.message = message\n  /* v8 ignore next -- Node's resolver errors always carry a stack */\n  if (stack === undefined) return\n  const replaced = stack.replace(originalMessage, message)\n  if (!Reflect.set(error, 'stack', replaced)) Object.defineProperty(error, 'stack', { value: replaced })\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "Error",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const { message: originalMessage, stack } = error\n  error.message = message\n  /* v8 ignore next -- Node's resolver errors always carry a stack */\n  if (stack === undefined) return\n  const replaced = stack.replace(originalMessage, message)\n  if (!Reflect.set(error, 'stack', replaced)) Object.defineProperty(error, 'stack', { value: replaced })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwWithImporter",
+          "exported": false,
+          "modifiers": [],
+          "text": "function throwWithImporter(error: unknown, routedParent: string, parent: string): never {\n  const code = (error as NodeJS.ErrnoException).code\n  if (error instanceof Error && (code === 'ERR_MODULE_NOT_FOUND' || code === 'ERR_PACKAGE_PATH_NOT_EXPORTED')) {\n    const routedPath = fileURLToPath(routedParent)\n    const parentPath = fileURLToPath(parent)\n    replaceErrorMessage(error, error.message.replaceAll(routedParent, parent).replaceAll(routedPath, parentPath))\n  }\n  throw error\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "routedParent",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "parent",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  const code = (error as NodeJS.ErrnoException).code\n  if (error instanceof Error && (code === 'ERR_MODULE_NOT_FOUND' || code === 'ERR_PACKAGE_PATH_NOT_EXPORTED')) {\n    const routedPath = fileURLToPath(routedParent)\n    const parentPath = fileURLToPath(parent)\n    replaceErrorMessage(error, error.message.replaceAll(routedParent, parent).replaceAll(routedPath, parentPath))\n  }\n  throw error\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "throwWithoutCjsAnchor",
+          "exported": false,
+          "modifiers": [],
+          "text": "function throwWithoutCjsAnchor(error: unknown, anchor: string): never {\n  const resolved = error as NodeJS.ErrnoException & { requireStack?: string[] }\n  const requireStack = resolved.requireStack\n  if (error instanceof Error\n    && resolved.code === 'MODULE_NOT_FOUND'\n    && requireStack?.[0] !== undefined\n    && sameResolution(requireStack[0], anchor)) {\n    const originalMessage = error.message\n    const originalBlock = `\\nRequire stack:\\n${requireStack.map(path => `- ${path}`).join('\\n')}`\n    const remaining = requireStack.slice(1)\n    /* v8 ignore next -- routed calls always retain the original importing module */\n    const replacement = remaining.length === 0\n      ? ''\n      : `\\nRequire stack:\\n${remaining.map(path => `- ${path}`).join('\\n')}`\n    error.message = originalMessage.replace(originalBlock, replacement)\n    resolved.requireStack = remaining\n    const stack = error.stack\n    /* v8 ignore next -- Node's resolver errors always carry a stack */\n    if (stack !== undefined) error.stack = stack.replace(originalMessage, error.message)\n  }\n  throw error\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "anchor",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "never",
+          "body": "{\n  const resolved = error as NodeJS.ErrnoException & { requireStack?: string[] }\n  const requireStack = resolved.requireStack\n  if (error instanceof Error\n    && resolved.code === 'MODULE_NOT_FOUND'\n    && requireStack?.[0] !== undefined\n    && sameResolution(requireStack[0], anchor)) {\n    const originalMessage = error.message\n    const originalBlock = `\\nRequire stack:\\n${requireStack.map(path => `- ${path}`).join('\\n')}`\n    const remaining = requireStack.slice(1)\n    /* v8 ignore next -- routed calls always retain the original importing module */\n    const replacement = remaining.length === 0\n      ? ''\n      : `\\nRequire stack:\\n${remaining.map(path => `- ${path}`).join('\\n')}`\n    error.message = originalMessage.replace(originalBlock, replacement)\n    resolved.requireStack = remaining\n    const stack = error.stack\n    /* v8 ignore next -- Node's resolver errors always carry a stack */\n    if (stack !== undefined) error.stack = stack.replace(originalMessage, error.message)\n  }\n  throw error\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installRuntimeInterception",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function installRuntimeInterception(\n  resolution: RuntimeResolution,\n): RuntimeInterception {\n  const { esm, esmDefaultResolve, esmConditions, cjs, cjsConditions, modern } = internalModules()\n  const router = new ResolutionRouter(resolution, directory => cjs._nodeModulePaths(directory))\n  let delegatedEsm: { parent: string | undefined; request: string } | undefined\n\n  const adaptEsm = (native: EsmResolve): EsmResolve => {\n    const adapted: EsmResolve = (request, parent, attributes) => {\n      const delegated = delegatedEsm\n      /* v8 ignore next -- reentry requires a separate synchronous Node hook; supported launches install none */\n      if (delegated !== undefined && delegated.parent === parent && delegated.request === request) {\n        return native(request, parent, attributes)\n      }\n      if (parent === undefined || !router.hasInterceptionLayerForUrl(parent)) return native(request, parent, attributes)\n      const state = router.routeUrl(request, parent)\n      if (state === undefined) {\n        const target = request[0] === '#'\n          ? packageImportsTarget(fileURLToPath(parent), request, esmConditions)\n          : undefined\n        if (target === undefined) return native(request, parent, attributes)\n        const restoreImporter = (error: unknown): never => throwWithImporter(error, target.parentURL, parent)\n        let expected: ResolveResult | Promise<ResolveResult>\n        try {\n          expected = adapted(target.specifier, target.parentURL, attributes)\n          /* v8 ignore next -- the current loader resolves synchronously; the private interface also permits Promise results */\n          if (expected instanceof Promise) expected = expected.catch(restoreImporter)\n        } catch (error) {\n          return restoreImporter(error)\n        }\n        return expected\n      }\n      const cacheable = attributes === EMPTY_ATTRIBUTES || Object.keys(attributes).length === 0\n      if (cacheable && state.esm !== undefined) return state.esm\n      const route = state.route\n      if (route.kind === 'native') {\n        const result = native(request, parent, attributes)\n        if (cacheable && !(result instanceof Promise)) state.esm = result\n        return result\n      }\n      const routedParent = pathToFileURL(route.kind === 'interception' ? route.entry.declarer : route.parent).href\n      const previous = delegatedEsm\n      delegatedEsm = { parent: routedParent, request }\n      const restoreImporter = (error: unknown): never => throwWithImporter(error, routedParent, parent)\n      try {\n        let result: ResolveResult | Promise<ResolveResult>\n        try {\n          result = native(request, routedParent, attributes)\n        } catch (error) {\n          return restoreImporter(error)\n        }\n        /* v8 ignore next -- the current loader resolves synchronously; the private interface also permits Promise results */\n        if (result instanceof Promise) return result.catch(restoreImporter)\n        if (cacheable) state.esm = result\n        return result\n      } finally {\n        delegatedEsm = previous\n      }\n    }\n    // Node's last real-path step, for routed and native requests alike, may follow a link it resolved earlier.\n    const relocate = (result: ResolveResult, parent: string | undefined): ResolveResult => {\n      if (!result.url.startsWith('file:')) return result\n      const url = new URL(result.url)\n      const filename = fileURLToPath(url)\n      const relocated = router.relocate(filename, parent?.startsWith('file:') === true ? fileURLToPath(parent) : undefined)\n      if (relocated === filename) return result\n      url.pathname = pathToFileURL(relocated).pathname\n      return { ...result, url: url.href }\n    }\n    return (request, parent, attributes) => {\n      const result = adapted(request, parent, attributes)\n      /* v8 ignore next -- the current loader resolves synchronously; the private interface also permits Promise results */\n      return result instanceof Promise ? result.then(resolved => relocate(resolved, parent)) : relocate(result, parent)\n    }\n  }\n\n  let restoreEsm: () => void\n  /* v8 ignore else -- supported Node releases use v2; the v1 adapter serves Node before 24.12, below the supported floor */\n  if (modern) {\n    const loader = esm as ModuleLoaderV2\n    const original = Reflect.get(loader, 'resolveSync')\n    const resolveRequest = adaptEsm((request, parent, attributes) => original.call(\n      loader, parent as string, { specifier: request, attributes },\n    ))\n    // Node 24.12+ adds skipSyncHooks after request. Its presence marks hook\n    // delegation whose outer call already selected a route.\n    const wrapped = (parent: string, request: { specifier: string; attributes?: ImportAttributes }, ...rest: unknown[]): ResolveResult => (\n      rest.length\n        ? Reflect.apply(original, loader, [parent, request, ...rest]) as ResolveResult\n        : resolveRequest(request.specifier, parent, request.attributes ?? EMPTY_ATTRIBUTES) as ResolveResult\n    )\n    loader.resolveSync = wrapped\n    restoreEsm = () => {\n      /* v8 ignore else -- interceptions are disposed in reverse installation order */\n      if (loader.resolveSync === wrapped) loader.resolveSync = original\n    }\n  } else {\n    const loader = esm as ModuleLoaderV1\n    const original = Reflect.get(loader, 'resolve')\n    const originalSync = Reflect.get(loader, 'resolveSync')\n    const resolveRequest = adaptEsm((request, parent, attributes) => original.call(loader, request, parent as string, attributes))\n    const resolveRequestSync = adaptEsm((request, parent, attributes) => originalSync.call(loader, request, parent as string, attributes))\n    const wrapped = (request: string, parent: string, attributes: ImportAttributes = EMPTY_ATTRIBUTES): Promise<ResolveResult> => (\n      resolveRequest(request, parent, attributes) as Promise<ResolveResult>\n    )\n    const wrappedSync = (request: string, parent: string, attributes: ImportAttributes = EMPTY_ATTRIBUTES): ResolveResult => (\n      resolveRequestSync(request, parent, attributes) as ResolveResult\n    )\n    loader.resolve = wrapped\n    loader.resolveSync = wrappedSync\n    restoreEsm = () => {\n      if (loader.resolve === wrapped) loader.resolve = original\n      if (loader.resolveSync === wrappedSync) loader.resolveSync = originalSync\n    }\n  }\n\n  const originalFilename = Reflect.get(cjs, '_resolveFilename')\n  let delegatedCjs = 0\n  const resolveRoutedCjs = (\n    request: string, routed: Exclude<ResolutionRoute, { kind: 'native' }>,\n    parent: CommonJsParent, main: boolean, options?: CommonJsOptions,\n  ): string => {\n    const anchor = routed.kind === 'interception' ? routed.entry.declarer : routed.parent\n    const synthetic = new cjs(anchor)\n    // Late parent assignment preserves Node's require stack without publishing this routing anchor in parent.children.\n    synthetic.parent = parent\n    synthetic.filename = anchor\n    synthetic.paths = routed.kind === 'interception'\n      ? packageSearchPaths(routed.entry, request, cjs)\n      : cjs._nodeModulePaths(dirname(anchor))\n    try {\n      return originalFilename.call(cjs, request, synthetic, main, options)\n    } catch (error) {\n      return throwWithoutCjsAnchor(error, anchor)\n    }\n  }\n  const resolveNativeCjs = (\n    request: string, searchPaths: readonly string[], parent: CommonJsParent,\n    parentFilename: string, main: boolean, conditions: ReadonlySet<string> | undefined,\n  ): string => {\n    const synthetic = new cjs(parentFilename)\n    if (parent.parent !== undefined) synthetic.parent = parent.parent\n    synthetic.filename = parentFilename\n    synthetic.paths = [...searchPaths]\n    const options = conditions === undefined ? undefined : { conditions }\n    return originalFilename.call(cjs, request, synthetic, main, options)\n  }\n  const resolvePackageImportCjs = (\n    target: { specifier: string; parentURL: string }, conditions: Iterable<string>,\n  ): string => {\n    const state = router.routeUrl(target.specifier, target.parentURL)\n    const resolveFrom = (parentURL: string): string => fileURLToPath(esmDefaultResolve(\n      target.specifier, { parentURL, conditions: [...conditions] },\n    ).url)\n    /* v8 ignore next -- the target manifest was found inside the established profile scope */\n    if (state === undefined) return resolveFrom(target.parentURL)\n    if (state.route.kind === 'native') return resolveFrom(target.parentURL)\n    const route = state.route\n    if (route.kind === 'native-after-interception') return resolveFrom(pathToFileURL(route.parent).href)\n    return resolveFrom(pathToFileURL(route.entry.declarer).href)\n  }\n  const wrappedFilename: CommonJsModule['_resolveFilename'] = (request, parent, main, options) => {\n    if (delegatedCjs || !parent?.filename || options?.paths !== undefined) {\n      return originalFilename.call(cjs, request, parent, main, options)\n    }\n    const parentFilename = parent.filename\n    const cacheable = options?.conditions === undefined\n    const routedOptions = options?.conditions === undefined ? undefined : { conditions: options.conditions }\n    const state = router.routePath(request, parentFilename, {\n      cacheable,\n      resolveNative: searchPaths => resolveNativeCjs(request, searchPaths, parent, parentFilename, main, options?.conditions),\n      resolveEntry: (entry, after) => {\n        delegatedCjs++\n        try {\n          return resolveRoutedCjs(request, { kind: 'interception', entry, after }, parent, main, routedOptions)\n        } finally {\n          delegatedCjs--\n        }\n      },\n    })\n    if (state === undefined) {\n      const scoped = router.hasInterceptionLayerForPath(parentFilename)\n      const conditions = options?.conditions ?? cjsConditions\n      const target = request[0] === '#' && scoped\n        ? packageImportsTarget(parentFilename, request, conditions)\n        : undefined\n      if (target === undefined) return originalFilename.call(cjs, request, parent, main, options)\n      return resolvePackageImportCjs(target, conditions)\n    }\n    if (state.cjs !== undefined) return state.cjs\n    const route = state.route\n    if (route.kind === 'native') {\n      const result = originalFilename.call(cjs, request, parent, main, options)\n      if (cacheable) state.cjs = result\n      return result\n    }\n    delegatedCjs++\n    try {\n      let expected: string\n      try {\n        expected = resolveRoutedCjs(request, route, parent, main, routedOptions)\n      } catch (error) {\n        if (route.kind !== 'interception' || !isUnselectedPackageMiss(error)) throw error\n        expected = resolveRoutedCjs(\n          request, { kind: 'native-after-interception', parent: route.after }, parent, main, routedOptions,\n        )\n      }\n      if (cacheable) state.cjs = expected\n      return expected\n    } finally {\n      delegatedCjs--\n    }\n  }\n  const relocatedFilename: CommonJsModule['_resolveFilename'] = (request, parent, main, options) => {\n    const filename = wrappedFilename(request, parent, main, options)\n    return isAbsolute(filename) ? router.relocate(filename, parent?.filename ?? undefined) : filename\n  }\n  cjs._resolveFilename = relocatedFilename\n\n  return {\n    packageDir(specifier, parentURL) {\n      return router.packageDir(specifier, parentURL)\n    },\n    replace(next) { router.replace(next) },\n    dispose() {\n      /* v8 ignore else -- interceptions are disposed in reverse installation order */\n      if (cjs._resolveFilename === relocatedFilename) cjs._resolveFilename = originalFilename\n      restoreEsm()\n    },\n  }\n}",
+          "params": [
+            {
+              "name": "resolution",
+              "type": "RuntimeResolution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "RuntimeInterception",
+          "body": "{\n  const { esm, esmDefaultResolve, esmConditions, cjs, cjsConditions, modern } = internalModules()\n  const router = new ResolutionRouter(resolution, directory => cjs._nodeModulePaths(directory))\n  let delegatedEsm: { parent: string | undefined; request: string } | undefined\n\n  const adaptEsm = (native: EsmResolve): EsmResolve => {\n    const adapted: EsmResolve = (request, parent, attributes) => {\n      const delegated = delegatedEsm\n      /* v8 ignore next -- reentry requires a separate synchronous Node hook; supported launches install none */\n      if (delegated !== undefined && delegated.parent === parent && delegated.request === request) {\n        return native(request, parent, attributes)\n      }\n      if (parent === undefined || !router.hasInterceptionLayerForUrl(parent)) return native(request, parent, attributes)\n      const state = router.routeUrl(request, parent)\n      if (state === undefined) {\n        const target = request[0] === '#'\n          ? packageImportsTarget(fileURLToPath(parent), request, esmConditions)\n          : undefined\n        if (target === undefined) return native(request, parent, attributes)\n        const restoreImporter = (error: unknown): never => throwWithImporter(error, target.parentURL, parent)\n        let expected: ResolveResult | Promise<ResolveResult>\n        try {\n          expected = adapted(target.specifier, target.parentURL, attributes)\n          /* v8 ignore next -- the current loader resolves synchronously; the private interface also permits Promise results */\n          if (expected instanceof Promise) expected = expected.catch(restoreImporter)\n        } catch (error) {\n          return restoreImporter(error)\n        }\n        return expected\n      }\n      const cacheable = attributes === EMPTY_ATTRIBUTES || Object.keys(attributes).length === 0\n      if (cacheable && state.esm !== undefined) return state.esm\n      const route = state.route\n      if (route.kind === 'native') {\n        const result = native(request, parent, attributes)\n        if (cacheable && !(result instanceof Promise)) state.esm = result\n        return result\n      }\n      const routedParent = pathToFileURL(route.kind === 'interception' ? route.entry.declarer : route.parent).href\n      const previous = delegatedEsm\n      delegatedEsm = { parent: routedParent, request }\n      const restoreImporter = (error: unknown): never => throwWithImporter(error, routedParent, parent)\n      try {\n        let result: ResolveResult | Promise<ResolveResult>\n        try {\n          result = native(request, routedParent, attributes)\n        } catch (error) {\n          return restoreImporter(error)\n        }\n        /* v8 ignore next -- the current loader resolves synchronously; the private interface also permits Promise results */\n        if (result instanceof Promise) return result.catch(restoreImporter)\n        if (cacheable) state.esm = result\n        return result\n      } finally {\n        delegatedEsm = previous\n      }\n    }\n    // Node's last real-path step, for routed and native requests alike, may follow a link it resolved earlier.\n    const relocate = (result: ResolveResult, parent: string | undefined): ResolveResult => {\n      if (!result.url.startsWith('file:')) return result\n      const url = new URL(result.url)\n      const filename = fileURLToPath(url)\n      const relocated = router.relocate(filename, parent?.startsWith('file:') === true ? fileURLToPath(parent) : undefined)\n      if (relocated === filename) return result\n      url.pathname = pathToFileURL(relocated).pathname\n      return { ...result, url: url.href }\n    }\n    return (request, parent, attributes) => {\n      const result = adapted(request, parent, attributes)\n      /* v8 ignore next -- the current loader resolves synchronously; the private interface also permits Promise results */\n      return result instanceof Promise ? result.then(resolved => relocate(resolved, parent)) : relocate(result, parent)\n    }\n  }\n\n  let restoreEsm: () => void\n  /* v8 ignore else -- supported Node releases use v2; the v1 adapter serves Node before 24.12, below the supported floor */\n  if (modern) {\n    const loader = esm as ModuleLoaderV2\n    const original = Reflect.get(loader, 'resolveSync')\n    const resolveRequest = adaptEsm((request, parent, attributes) => original.call(\n      loader, parent as string, { specifier: request, attributes },\n    ))\n    // Node 24.12+ adds skipSyncHooks after request. Its presence marks hook\n    // delegation whose outer call already selected a route.\n    const wrapped = (parent: string, request: { specifier: string; attributes?: ImportAttributes }, ...rest: unknown[]): ResolveResult => (\n      rest.length\n        ? Reflect.apply(original, loader, [parent, request, ...rest]) as ResolveResult\n        : resolveRequest(request.specifier, parent, request.attributes ?? EMPTY_ATTRIBUTES) as ResolveResult\n    )\n    loader.resolveSync = wrapped\n    restoreEsm = () => {\n      /* v8 ignore else -- interceptions are disposed in reverse installation order */\n      if (loader.resolveSync === wrapped) loader.resolveSync = original\n    }\n  } else {\n    const loader = esm as ModuleLoaderV1\n    const original = Reflect.get(loader, 'resolve')\n    const originalSync = Reflect.get(loader, 'resolveSync')\n    const resolveRequest = adaptEsm((request, parent, attributes) => original.call(loader, request, parent as string, attributes))\n    const resolveRequestSync = adaptEsm((request, parent, attributes) => originalSync.call(loader, request, parent as string, attributes))\n    const wrapped = (request: string, parent: string, attributes: ImportAttributes = EMPTY_ATTRIBUTES): Promise<ResolveResult> => (\n      resolveRequest(request, parent, attributes) as Promise<ResolveResult>\n    )\n    const wrappedSync = (request: string, parent: string, attributes: ImportAttributes = EMPTY_ATTRIBUTES): ResolveResult => (\n      resolveRequestSync(request, parent, attributes) as ResolveResult\n    )\n    loader.resolve = wrapped\n    loader.resolveSync = wrappedSync\n    restoreEsm = () => {\n      if (loader.resolve === wrapped) loader.resolve = original\n      if (loader.resolveSync === wrappedSync) loader.resolveSync = originalSync\n    }\n  }\n\n  const originalFilename = Reflect.get(cjs, '_resolveFilename')\n  let delegatedCjs = 0\n  const resolveRoutedCjs = (\n    request: string, routed: Exclude<ResolutionRoute, { kind: 'native' }>,\n    parent: CommonJsParent, main: boolean, options?: CommonJsOptions,\n  ): string => {\n    const anchor = routed.kind === 'interception' ? routed.entry.declarer : routed.parent\n    const synthetic = new cjs(anchor)\n    // Late parent assignment preserves Node's require stack without publishing this routing anchor in parent.children.\n    synthetic.parent = parent\n    synthetic.filename = anchor\n    synthetic.paths = routed.kind === 'interception'\n      ? packageSearchPaths(routed.entry, request, cjs)\n      : cjs._nodeModulePaths(dirname(anchor))\n    try {\n      return originalFilename.call(cjs, request, synthetic, main, options)\n    } catch (error) {\n      return throwWithoutCjsAnchor(error, anchor)\n    }\n  }\n  const resolveNativeCjs = (\n    request: string, searchPaths: readonly string[], parent: CommonJsParent,\n    parentFilename: string, main: boolean, conditions: ReadonlySet<string> | undefined,\n  ): string => {\n    const synthetic = new cjs(parentFilename)\n    if (parent.parent !== undefined) synthetic.parent = parent.parent\n    synthetic.filename = parentFilename\n    synthetic.paths = [...searchPaths]\n    const options = conditions === undefined ? undefined : { conditions }\n    return originalFilename.call(cjs, request, synthetic, main, options)\n  }\n  const resolvePackageImportCjs = (\n    target: { specifier: string; parentURL: string }, conditions: Iterable<string>,\n  ): string => {\n    const state = router.routeUrl(target.specifier, target.parentURL)\n    const resolveFrom = (parentURL: string): string => fileURLToPath(esmDefaultResolve(\n      target.specifier, { parentURL, conditions: [...conditions] },\n    ).url)\n    /* v8 ignore next -- the target manifest was found inside the established profile scope */\n    if (state === undefined) return resolveFrom(target.parentURL)\n    if (state.route.kind === 'native') return resolveFrom(target.parentURL)\n    const route = state.route\n    if (route.kind === 'native-after-interception') return resolveFrom(pathToFileURL(route.parent).href)\n    return resolveFrom(pathToFileURL(route.entry.declarer).href)\n  }\n  const wrappedFilename: CommonJsModule['_resolveFilename'] = (request, parent, main, options) => {\n    if (delegatedCjs || !parent?.filename || options?.paths !== undefined) {\n      return originalFilename.call(cjs, request, parent, main, options)\n    }\n    const parentFilename = parent.filename\n    const cacheable = options?.conditions === undefined\n    const routedOptions = options?.conditions === undefined ? undefined : { conditions: options.conditions }\n    const state = router.routePath(request, parentFilename, {\n      cacheable,\n      resolveNative: searchPaths => resolveNativeCjs(request, searchPaths, parent, parentFilename, main, options?.conditions),\n      resolveEntry: (entry, after) => {\n        delegatedCjs++\n        try {\n          return resolveRoutedCjs(request, { kind: 'interception', entry, after }, parent, main, routedOptions)\n        } finally {\n          delegatedCjs--\n        }\n      },\n    })\n    if (state === undefined) {\n      const scoped = router.hasInterceptionLayerForPath(parentFilename)\n      const conditions = options?.conditions ?? cjsConditions\n      const target = request[0] === '#' && scoped\n        ? packageImportsTarget(parentFilename, request, conditions)\n        : undefined\n      if (target === undefined) return originalFilename.call(cjs, request, parent, main, options)\n      return resolvePackageImportCjs(target, conditions)\n    }\n    if (state.cjs !== undefined) return state.cjs\n    const route = state.route\n    if (route.kind === 'native') {\n      const result = originalFilename.call(cjs, request, parent, main, options)\n      if (cacheable) state.cjs = result\n      return result\n    }\n    delegatedCjs++\n    try {\n      let expected: string\n      try {\n        expected = resolveRoutedCjs(request, route, parent, main, routedOptions)\n      } catch (error) {\n        if (route.kind !== 'interception' || !isUnselectedPackageMiss(error)) throw error\n        expected = resolveRoutedCjs(\n          request, { kind: 'native-after-interception', parent: route.after }, parent, main, routedOptions,\n        )\n      }\n      if (cacheable) state.cjs = expected\n      return expected\n    } finally {\n      delegatedCjs--\n    }\n  }\n  const relocatedFilename: CommonJsModule['_resolveFilename'] = (request, parent, main, options) => {\n    const filename = wrappedFilename(request, parent, main, options)\n    return isAbsolute(filename) ? router.relocate(filename, parent?.filename ?? undefined) : filename\n  }\n  cjs._resolveFilename = relocatedFilename\n\n  return {\n    packageDir(specifier, parentURL) {\n      return router.packageDir(specifier, parentURL)\n    },\n    replace(next) { router.replace(next) },\n    dispose() {\n      /* v8 ignore else -- interceptions are disposed in reverse installation order */\n      if (cjs._resolveFilename === relocatedFilename) cjs._resolveFilename = originalFilename\n      restoreEsm()\n    },\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerWorkerResolution",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerWorkerResolution(\n  resolution: RuntimeResolution,\n): () => void {\n  const previous = getEnvironmentData(WORKER_RESOLUTION_KEY)\n  setEnvironmentData(WORKER_RESOLUTION_KEY, { resolution })\n  return () => { setEnvironmentData(WORKER_RESOLUTION_KEY, previous) }\n}",
+          "params": [
+            {
+              "name": "resolution",
+              "type": "RuntimeResolution",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "() => void",
+          "body": "{\n  const previous = getEnvironmentData(WORKER_RESOLUTION_KEY)\n  setEnvironmentData(WORKER_RESOLUTION_KEY, { resolution })\n  return () => { setEnvironmentData(WORKER_RESOLUTION_KEY, previous) }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/service.ts",
+      "bytes": 6215,
+      "lines": 149,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "existsSync",
+                "local": "existsSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-package-manifest",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PluginLocalizedMeta",
+                "local": "PluginLocalizedMeta"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./resolver.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "barePackageName",
+                "local": "barePackageName"
+              },
+              {
+                "imported": "installRuntimeInterception",
+                "local": "installRuntimeInterception"
+              },
+              {
+                "imported": "registerWorkerResolution",
+                "local": "registerWorkerResolution"
+              },
+              {
+                "imported": "RuntimeInterception",
+                "local": "RuntimeInterception"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../profile.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ProfileRuntimeResolution",
+                "local": "ProfileRuntimeResolution"
+              },
+              {
+                "imported": "RuntimeResolution",
+                "local": "RuntimeResolution"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../package-meta.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readPluginMeta",
+                "local": "readPluginMeta"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PluginPackage",
+        "PluginPackagesConfig",
+        "PluginPackages"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Deterministic package lookup for configured plugin specifiers. */\n    pluginPackages: PluginPackages\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Deterministic package lookup for configured plugin specifiers. */\n    pluginPackages: PluginPackages\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PluginPackage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PluginPackage {\n  /** Manifest package name. */\n  name: string\n  /** Manifest version when declared. */\n  version: string | undefined\n  /** Absolute package directory. */\n  dir: string\n  /** Absolute package.json path. */\n  manifestPath: string\n  /** Parsed manifest shared by metadata readers. */\n  manifest: Record<string, unknown>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "version",
+              "modifiers": [],
+              "type": "string | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dir",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "manifestPath",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "manifest",
+              "modifiers": [],
+              "type": "Record<string, unknown>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PluginPackagesConfig",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PluginPackagesConfig {\n  /** Complete package table; omit it to expose native package lookup only. */\n  resolution?: RuntimeResolution\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "resolution",
+              "modifiers": [],
+              "type": "RuntimeResolution",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readPackage",
+          "exported": false,
+          "modifiers": [],
+          "text": "function readPackage(dir: string, fallbackName: string): PluginPackage | undefined {\n  const manifestPath = join(dir, 'package.json')\n  if (!existsSync(manifestPath)) return undefined\n  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>\n  const name = manifest.name\n  const version = manifest.version\n  return {\n    name: typeof name === 'string' ? name : fallbackName,\n    version: typeof version === 'string' ? version : undefined,\n    dir,\n    manifestPath,\n    manifest,\n  }\n}",
+          "params": [
+            {
+              "name": "dir",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallbackName",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PluginPackage | undefined",
+          "body": "{\n  const manifestPath = join(dir, 'package.json')\n  if (!existsSync(manifestPath)) return undefined\n  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>\n  const name = manifest.name\n  const version = manifest.version\n  return {\n    name: typeof name === 'string' ? name : fallbackName,\n    version: typeof version === 'string' ? version : undefined,\n    dir,\n    manifestPath,\n    manifest,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "PluginPackages",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class PluginPackages extends Service {\n  private packages = new Map<string, PluginPackage | undefined>()\n  private readonly interception: RuntimeInterception | undefined\n  private disposeWorkerResolution: (() => void) | undefined\n  private current: RuntimeResolution | undefined\n\n  constructor(ctx: Context, config: PluginPackagesConfig = {}) {\n    super(ctx, 'pluginPackages')\n    if (config.resolution === undefined) return\n    this.current = config.resolution\n    const interception = installRuntimeInterception(config.resolution)\n    this.disposeWorkerResolution = registerWorkerResolution(config.resolution)\n    this.interception = interception\n    ctx.effect(() => () => {\n      this.disposeWorkerResolution?.()\n      interception.dispose()\n    }, 'profile package resolution')\n  }\n\n  /** The published runtime resolution, or `undefined` when Node resolves packages alone. */\n  get resolution(): RuntimeResolution | undefined {\n    return this.current\n  }\n\n  /**\n   * Publish a complete successor generation for this process and subsequently created Workers.\n   * Profile mappings and local package names may be removed after their plugins stop; linked roots may also be removed.\n   * Retained profile mappings may change their declarer and version, but not their normalized directory or scope;\n   * installation mappings must remain unchanged. Publication does not unload modules or clear Node caches.\n   * @param successor - fully constructed generation accepted by {@link RuntimeInterception.replace}.\n   */\n  replace(successor: RuntimeResolution): void {\n    if (this.interception === undefined) throw new Error('plugin-packages: runtime resolution is not installed')\n    this.interception.replace(successor)\n    this.current = successor\n    this.packages = new Map()\n    this.disposeWorkerResolution?.()\n    this.disposeWorkerResolution = registerWorkerResolution(successor)\n  }\n\n  /**\n   * Publish the latest generation computed by the installed resolution through {@link replace}. Package contents\n   * and loaded modules are not reloaded.\n   * @throws when no resolution is installed, it is plain data rather than a {@link ProfileRuntimeResolution},\n   * reading the latest files fails, or the successor is rejected. A computed resolution without a profile can refresh.\n   */\n  async refresh(): Promise<void> {\n    if (!(this.current instanceof ProfileRuntimeResolution)) {\n      throw new Error('plugin-packages: the installed runtime resolution cannot be recomputed')\n    }\n    this.replace(await this.current.computeLatestResolution())\n  }\n\n  /**\n   * Locate the package named by a specifier without requiring a package export.\n   * @param specifier - module specifier whose package owns the requested module.\n   * @param parentURL - URL whose Node lookup order applies.\n   * @returns the parsed package, or undefined when no package owns the request.\n   */\n  packageOf(specifier: string, parentURL: string): PluginPackage | undefined {\n    const name = barePackageName(specifier)\n    if (name === undefined) return undefined\n    const dir = this.interception === undefined\n      ? packageDirFromParent(name, parentURL)\n      : this.interception.packageDir(name, parentURL)\n    if (dir === undefined) return undefined\n    const key = JSON.stringify({ dir, name })\n    if (!this.packages.has(key)) this.packages.set(key, readPackage(dir, name))\n    return this.packages.get(key)\n  }\n\n  /**\n   * Read display metadata without loading or activating the target plugin.\n   * @param specifier - configured package module, including package subpaths.\n   * @param parentURL - owning Loader tree's resolution base.\n   * @returns local display metadata or its diagnostic; undefined for non-package requests or absent metadata.\n   */\n  metaOf(specifier: string, parentURL: string): PluginLocalizedMeta | undefined {\n    return readPluginMeta(specifier, parentURL)\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "packages",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "initializer": "new Map<string, PluginPackage | undefined>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "interception",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "RuntimeInterception | undefined",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "disposeWorkerResolution",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "(() => void) | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "current",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "type": "RuntimeResolution | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "PluginPackagesConfig",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'pluginPackages')\n    if (config.resolution === undefined) return\n    this.current = config.resolution\n    const interception = installRuntimeInterception(config.resolution)\n    this.disposeWorkerResolution = registerWorkerResolution(config.resolution)\n    this.interception = interception\n    ctx.effect(() => () => {\n      this.disposeWorkerResolution?.()\n      interception.dispose()\n    }, 'profile package resolution')\n  }",
+              "async": false
+            },
+            {
+              "kind": "GetAccessor",
+              "name": "resolution",
+              "modifiers": [],
+              "type": "RuntimeResolution | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "RuntimeResolution | undefined",
+              "body": "{\n    return this.current\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replace",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "successor",
+                  "type": "RuntimeResolution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    if (this.interception === undefined) throw new Error('plugin-packages: runtime resolution is not installed')\n    this.interception.replace(successor)\n    this.current = successor\n    this.packages = new Map()\n    this.disposeWorkerResolution?.()\n    this.disposeWorkerResolution = registerWorkerResolution(successor)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "refresh",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<void>",
+              "body": "{\n    if (!(this.current instanceof ProfileRuntimeResolution)) {\n      throw new Error('plugin-packages: the installed runtime resolution cannot be recomputed')\n    }\n    this.replace(await this.current.computeLatestResolution())\n  }",
+              "async": true
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "packageOf",
+              "modifiers": [],
+              "type": "PluginPackage | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "specifier",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parentURL",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "PluginPackage | undefined",
+              "body": "{\n    const name = barePackageName(specifier)\n    if (name === undefined) return undefined\n    const dir = this.interception === undefined\n      ? packageDirFromParent(name, parentURL)\n      : this.interception.packageDir(name, parentURL)\n    if (dir === undefined) return undefined\n    const key = JSON.stringify({ dir, name })\n    if (!this.packages.has(key)) this.packages.set(key, readPackage(dir, name))\n    return this.packages.get(key)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "metaOf",
+              "modifiers": [],
+              "type": "PluginLocalizedMeta | undefined",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "specifier",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "parentURL",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "PluginLocalizedMeta | undefined",
+              "body": "{\n    return readPluginMeta(specifier, parentURL)\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "packageDirFromParent",
+          "exported": false,
+          "modifiers": [],
+          "text": "function packageDirFromParent(name: string, parentURL: string): string | undefined {\n  for (const searchPath of createRequire(parentURL).resolve.paths(name) as string[]) {\n    const candidate = join(searchPath, name)\n    if (existsSync(join(candidate, 'package.json'))) return candidate\n  }\n  return undefined\n}",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "parentURL",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | undefined",
+          "body": "{\n  for (const searchPath of createRequire(parentURL).resolve.paths(name) as string[]) {\n    const candidate = join(searchPath, name)\n    if (existsSync(join(candidate, 'package.json'))) return candidate\n  }\n  return undefined\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/boot/app-boot/src/profile-resolution/worker-bootstrap.ts",
+      "bytes": 478,
+      "lines": 13,
+      "imports": [
+        {
+          "module": "node:worker_threads",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "getEnvironmentData",
+                "local": "getEnvironmentData"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./resolver.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "installRuntimeInterception",
+                "local": "installRuntimeInterception"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../profile.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RuntimeResolution",
+                "local": "RuntimeResolution"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const registration = getEnvironmentData(\n  '@deepseek-ai/dsh-app-boot/profile-resolution',\n) as {\n  resolution: RuntimeResolution\n} | undefined",
+          "variables": [
+            {
+              "name": "registration",
+              "type": null,
+              "initializer": "getEnvironmentData(\n  '@deepseek-ai/dsh-app-boot/profile-resolution',\n) as {\n  resolution: RuntimeResolution\n} | undefined"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (registration !== undefined) installRuntimeInterception(registration.resolution)"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}
