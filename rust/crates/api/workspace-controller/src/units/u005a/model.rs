@@ -1,6 +1,7 @@
 //! Client-side Workspace projection, mutation echoes, and stream/unary race resolution.
 
 use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use dsh_prelude::async_trait;
@@ -92,6 +93,7 @@ struct MutableModel {
     pin_request_seq: u64,
     removed_ids: HashSet<WorkspaceId>,
     removed_id_order: VecDeque<WorkspaceId>,
+    removed_ids: VecDeque<WorkspaceId>,
     snapshot_dirty: bool,
 }
 
@@ -111,6 +113,7 @@ impl Default for MutableModel {
             pin_request_seq: 0,
             removed_ids: HashSet::new(),
             removed_id_order: VecDeque::new(),
+            removed_ids: VecDeque::new(),
             snapshot_dirty: true,
         }
     }
@@ -128,6 +131,10 @@ impl MutableModel {
         }
     }
 }
+/// Maximum removal tombstones retained for stream/unary resurrection protection.
+/// The queue is FIFO: newer removals preserve race protection while ancient
+/// deletions cannot grow memory without bound.
+const REMOVED_WORKSPACE_TOMBSTONE_CAP: usize = 1_024;
 
 /// State operations emitted by a decoded Workspace follow generation.
 pub trait WorkspaceFollowSink {
@@ -137,6 +144,23 @@ pub trait WorkspaceFollowSink {
     fn replace_order(&self, workspace_ids: Vec<WorkspaceId>);
     fn replace_archived(&self, session_ids: Vec<SessionId>);
     fn replace_pinned(&self, pinned_session_ids: Vec<SessionId>);
+}
+
+type WorkspaceListener = Arc<dyn Fn() + Send + Sync>;
+
+/// Owned workspace invalidation subscription. Dropping it unregisters the
+/// listener, so shell/controller generations cannot accumulate callbacks.
+pub struct WorkspaceSubscription {
+    listeners: Arc<Mutex<Vec<WorkspaceListener>>>,
+    listener: WorkspaceListener,
+}
+
+impl Drop for WorkspaceSubscription {
+    fn drop(&mut self) {
+        if let Ok(mut listeners) = self.listeners.lock() {
+            listeners.retain(|candidate| !Arc::ptr_eq(candidate, &self.listener));
+        }
+    }
 }
 
 /// Owns the Client Workspace projection, mutation echoes, and stream/unary race resolution.
@@ -149,6 +173,7 @@ pub struct ClientWorkspaceModel {
     mutable: Mutex<MutableModel>,
     listeners: Mutex<Vec<Arc<dyn Fn() + Send + Sync>>>,
     invalidations: watch::Sender<u64>,
+    listeners: Arc<Mutex<Vec<WorkspaceListener>>>,
 }
 
 impl ClientWorkspaceModel {
@@ -159,6 +184,7 @@ impl ClientWorkspaceModel {
             mutable: Mutex::new(MutableModel::default()),
             listeners: Mutex::new(Vec::new()),
             invalidations,
+            listeners: Arc::new(Mutex::new(Vec::new())),
         }
     }
 
@@ -197,6 +223,19 @@ impl ClientWorkspaceModel {
             state: state.state,
             phase: state.phase,
             error: state.error.clone(),
+        }
+    }
+
+    /// Subscribe to Workspace state invalidation for the lifetime of the
+    /// returned owned guard.
+    pub fn subscribe_owned(&self, listener: WorkspaceListener) -> WorkspaceSubscription {
+        self.listeners
+            .lock()
+            .expect("workspace listeners poisoned")
+            .push(listener.clone());
+        WorkspaceSubscription {
+            listeners: self.listeners.clone(),
+            listener,
         }
     }
 
@@ -521,7 +560,7 @@ impl ClientWorkspaceModel {
     fn upsert(&self, view: WorkspaceView) {
         let changed = {
             let mut state = self.lock();
-            if state.removed_ids.contains(&view.workspace_id) {
+            if state.removed_ids.iter().any(|id| id == &view.workspace_id) {
                 false
             } else {
                 let index = state
@@ -554,6 +593,12 @@ impl ClientWorkspaceModel {
         let changed = {
             let mut state = self.lock();
             state.remember_removed(workspace_id);
+            if !state.removed_ids.iter().any(|id| id == workspace_id) {
+                state.removed_ids.push_back(workspace_id.to_owned());
+            }
+            while state.removed_ids.len() > REMOVED_WORKSPACE_TOMBSTONE_CAP {
+                state.removed_ids.pop_front();
+            }
             state.committed_order.retain(|id| id != workspace_id);
             let before = state.items.len();
             state.items.retain(|item| item.workspace_id != workspace_id);
@@ -572,7 +617,7 @@ impl ClientWorkspaceModel {
         let mut state = self.lock();
         state.items = views
             .iter()
-            .filter(|view| !state.removed_ids.contains(&view.workspace_id))
+            .filter(|view| !state.removed_ids.iter().any(|id| id == &view.workspace_id))
             .cloned()
             .collect();
         state.committed_order = views.into_iter().map(|view| view.workspace_id).collect();
@@ -660,6 +705,79 @@ pub fn insert_id_before(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_prelude::async_trait;
+
+    struct NoopRemote;
+
+    #[async_trait]
+    impl WorkspaceRemote for NoopRemote {
+        async fn create(
+            &self,
+            _input: WorkspaceCreateRequest,
+        ) -> RemoteResult<WorkspaceCreateValue> {
+            todo!()
+        }
+
+        async fn initialize_default(
+            &self,
+            _signal: Option<CancellationToken>,
+        ) -> RemoteResult<Option<WorkspaceValue>> {
+            todo!()
+        }
+
+        async fn rename(&self, _input: WorkspaceRenameRequest) -> RemoteResult<WorkspaceValue> {
+            todo!()
+        }
+
+        async fn delete(
+            &self,
+            _input: WorkspaceDeleteRequest,
+        ) -> RemoteResult<WorkspaceDeleteValue> {
+            todo!()
+        }
+
+        async fn insert_before(
+            &self,
+            _input: WorkspaceInsertBeforeRequest,
+        ) -> RemoteResult<WorkspaceOrderValue> {
+            todo!()
+        }
+
+        async fn insert_session_before(
+            &self,
+            _input: WorkspaceInsertSessionBeforeRequest,
+        ) -> RemoteResult<WorkspaceValue> {
+            todo!()
+        }
+
+        async fn archive_session(
+            &self,
+            _input: WorkspaceArchiveSessionRequest,
+        ) -> RemoteResult<WorkspaceArchiveValue> {
+            todo!()
+        }
+
+        async fn unarchive_session(
+            &self,
+            _input: WorkspaceUnarchiveSessionRequest,
+        ) -> RemoteResult<WorkspaceArchiveValue> {
+            todo!()
+        }
+
+        async fn pin_session(
+            &self,
+            _input: WorkspacePinSessionRequest,
+        ) -> RemoteResult<WorkspacePinValue> {
+            todo!()
+        }
+
+        async fn unpin_session(
+            &self,
+            _input: WorkspaceUnpinSessionRequest,
+        ) -> RemoteResult<WorkspacePinValue> {
+            todo!()
+        }
+    }
 
     struct UnusedRemote;
 
@@ -793,5 +911,38 @@ mod tests {
         );
         assert!(!state.removed_ids.contains("workspace-0"));
         assert!(state.removed_ids.contains("workspace-1"));
+    #[test]
+    fn removal_tombstones_are_bounded_fifo() {
+        let model = ClientWorkspaceModel::new(Arc::new(NoopRemote));
+        for index in 0..REMOVED_WORKSPACE_TOMBSTONE_CAP + 8 {
+            model.remove_view(&format!("workspace-{index}"));
+        }
+        let state = model.lock();
+        assert_eq!(state.removed_ids.len(), REMOVED_WORKSPACE_TOMBSTONE_CAP);
+        assert!(!state.removed_ids.iter().any(|id| id == "workspace-0"));
+        assert!(
+            state
+                .removed_ids
+                .iter()
+                .any(|id| id == &format!("workspace-{}", REMOVED_WORKSPACE_TOMBSTONE_CAP + 7))
+        );
+    }
+
+    #[test]
+    fn owned_subscription_unregisters_on_drop() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let model = ClientWorkspaceModel::new(Arc::new(NoopRemote));
+        let calls = Arc::new(AtomicUsize::new(0));
+        let listener_calls = calls.clone();
+        {
+            let _subscription = model.subscribe_owned(Arc::new(move || {
+                listener_calls.fetch_add(1, Ordering::SeqCst);
+            }));
+            model.notify();
+            assert_eq!(calls.load(Ordering::SeqCst), 1);
+        }
+        model.notify();
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
 }

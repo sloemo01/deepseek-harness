@@ -395,10 +395,14 @@ impl WorkspaceBrowser {
     /// reveal target. Mirroring the during-render raise, this converges in one
     /// pass because raising never lowers a mark.
     fn sync_watermarks(&mut self) {
+        let tree = self.derive_tree();
+        let active_groups: HashSet<&str> =
+            tree.groups.iter().map(|group| group.key.as_str()).collect();
+        self.watermarks
+            .drop_matching(|key| !active_groups.contains(key));
         if self.snapshot.group_by == SessionGroupBy::Flat {
             return;
         }
-        let tree = self.derive_tree();
         let current = self.current_session();
         let reveal = self.chrome.reveal_session_id().cloned();
         let reveal_group = compute_reveal_group(

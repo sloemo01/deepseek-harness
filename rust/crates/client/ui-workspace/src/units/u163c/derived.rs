@@ -78,6 +78,7 @@ pub fn derive_by_value<S: PartialEq, T: Clone>(
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+    use std::rc::Rc;
 
     use super::*;
 
@@ -96,6 +97,17 @@ mod tests {
                 },
             )
         };
+        let generation = Rc::new(Cell::new(0u64));
+        let calls = Rc::new(Cell::new(0u32));
+        let source_generation = generation.clone();
+        let project_calls = calls.clone();
+        let derived = Derived::new(
+            move || (source_generation.get(), source_generation.get() * 10),
+            move |snapshot: &u64| {
+                project_calls.set(project_calls.get() + 1);
+                snapshot + 1
+            },
+        );
         assert_eq!(derived.get(), 1);
         assert_eq!(derived.get(), 1);
         assert_eq!(calls.get(), 1);
