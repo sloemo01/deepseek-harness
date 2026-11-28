@@ -953,3 +953,244 @@ pub use types::{
     AgentPresetRoster, AgentPresetRow, PROJECTION_KEY, PROJECTION_STATE_VERSION, projection_apply,
     projection_init,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_cordis::Runtime;
+    use dsh_prelude::serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering as AtomicOrdering};
+
+    struct CaptureContexts(Arc<Mutex<Vec<Context>>>);
+
+    #[async_trait]
+    impl Plugin for CaptureContexts {
+        fn name(&self) -> &'static str {
+            "capture-context"
+        }
+
+        async fn apply(&self, ctx: &Context) -> Result<()> {
+            self.0.lock().unwrap().push(ctx.clone());
+            Ok(())
+        }
+    }
+
+    struct TestMounter {
+        service: Arc<dyn Any + Send + Sync>,
+        mounted: AtomicUsize,
+        disposed: Arc<AtomicUsize>,
+    }
+
+    struct TestMount {
+        service: Arc<dyn Any + Send + Sync>,
+        disposed: Arc<AtomicUsize>,
+    }
+
+    #[async_trait]
+    impl PresetMounter for TestMounter {
+        async fn mount(
+            &self,
+            _ctx: &Context,
+            _definition: &Definition,
+        ) -> Result<Arc<dyn MountedPreset>> {
+            self.mounted.fetch_add(1, AtomicOrdering::Relaxed);
+            Ok(Arc::new(TestMount {
+                service: self.service.clone(),
+                disposed: self.disposed.clone(),
+            }))
+        }
+    }
+
+    #[async_trait]
+    impl MountedPreset for TestMount {
+        async fn diagnostic(&self) -> Option<String> {
+            None
+        }
+
+        fn bind(&self, _agent: &Context) -> Result<()> {
+            Ok(())
+        }
+
+        async fn dispose(&self) {
+            self.disposed.fetch_add(1, AtomicOrdering::Relaxed);
+        }
+
+        fn service(&self, key: &str) -> Option<Arc<dyn Any + Send + Sync>> {
+            (key == "test/service").then(|| self.service.clone())
+        }
+    }
+
+    struct TestAgent {
+        session_id: String,
+        context: Context,
+        open_turn_start_seq: Option<u64>,
+        last_turn: u64,
+        recorded: Mutex<Option<String>>,
+        appended: Mutex<Vec<Value>>,
+    }
+
+    #[async_trait]
+    impl AgentPresetAgent for TestAgent {
+        fn session_id(&self) -> String {
+            self.session_id.clone()
+        }
+
+        fn context(&self) -> Context {
+            self.context.clone()
+        }
+
+        fn open_turn_start_seq(&self) -> Option<u64> {
+            self.open_turn_start_seq
+        }
+
+        fn last_turn(&self) -> u64 {
+            self.last_turn
+        }
+
+        fn recorded_agent_preset(&self) -> Option<String> {
+            self.recorded.lock().unwrap().clone()
+        }
+
+        async fn append_event(&self, kind: &str, data: Value) -> Result<()> {
+            self.appended
+                .lock()
+                .unwrap()
+                .push(json!({"type":kind,"data":data}));
+            *self.recorded.lock().unwrap() = data.get("agentPreset").and_then(Value::as_str).map(str::to_owned);
+            Ok(())
+        }
+    }
+
+    fn definition(id: &str, order: Option<f64>) -> Definition {
+        Definition {
+            id: id.into(),
+            name: None,
+            description: None,
+            order,
+            plugins: json!([{"name":"tool"}]),
+        }
+    }
+
+    async fn runtime_contexts() -> (Runtime, Arc<Mutex<Vec<Context>>>) {
+        let mut runtime = Runtime::new();
+        let contexts = Arc::new(Mutex::new(Vec::new()));
+        runtime
+            .mount(&CaptureContexts(contexts.clone()))
+            .await
+            .unwrap();
+        runtime
+            .mount(&CaptureContexts(contexts.clone()))
+            .await
+            .unwrap();
+        (runtime, contexts)
+    }
+
+    async fn registry() -> (Arc<Registry>, Arc<Mutex<Vec<Context>>>, Runtime, Arc<AtomicUsize>) {
+        let (runtime, contexts) = runtime_contexts().await;
+        let host = contexts.lock().unwrap()[0].clone();
+        let disposed = Arc::new(AtomicUsize::new(0));
+        let registry = Arc::new(Registry::new(
+            Arc::new(TestMounter {
+                service: Arc::new(String::from("service")),
+                mounted: AtomicUsize::new(0),
+                disposed: disposed.clone(),
+            }),
+            "standard".into(),
+            None,
+        ));
+        registry
+            .register(&host, definition("z", None))
+            .await
+            .unwrap();
+        registry
+            .register(&host, definition("standard", Some(1.0)))
+            .await
+            .unwrap();
+        registry
+            .register(&host, definition("a", Some(1.0)))
+            .await
+            .unwrap();
+        (registry, contexts, runtime, disposed)
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn roster_sorting_and_duplicate_rejection_match_the_oracle() {
+        let (registry, _contexts, runtime, _disposed) = registry().await;
+        let ids = registry
+            .roster()
+            .await
+            .into_iter()
+            .map(|row| row.id)
+            .collect::<Vec<_>>();
+        assert_eq!(ids, ["a", "standard", "z"]);
+        let host = _contexts.lock().unwrap()[0].clone();
+        let error = registry
+            .register(&host, definition("a", None))
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("Duplicate agent preset: a"));
+        runtime.shutdown().await;
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn child_inherits_the_exact_parent_generation_and_services() {
+        let (registry, contexts, runtime, disposed) = registry().await;
+        let parent = contexts.lock().unwrap()[0].clone();
+        let child = contexts.lock().unwrap()[1].clone();
+        registry.bind(Some("standard"), &parent).await.unwrap();
+        assert_eq!(
+            registry.compose_from(&child, &parent).unwrap(),
+            Some("standard".to_owned())
+        );
+        assert_eq!(
+            registry.generation_key_of(&parent),
+            registry.generation_key_of(&child)
+        );
+        let service = registry
+            .service_for(&child, "test/service")
+            .unwrap()
+            .expect("inherited service");
+        assert_eq!(
+            service.downcast::<String>().unwrap().as_str(),
+            "service"
+        );
+        registry.recompose(&parent, "a").await.unwrap();
+        assert_eq!(registry.composed_preset(&child), Some("standard".into()));
+        assert!(registry.service_for(&child, "test/service").unwrap().is_some());
+        runtime.shutdown().await;
+        assert!(disposed.load(AtomicOrdering::Relaxed) >= 1);
+    }
+
+    #[dsh_prelude::tokio::test]
+    async fn blank_session_selection_recomposes_appends_and_fences_started_sessions() {
+        let (registry, contexts, runtime, _disposed) = registry().await;
+        let child = contexts.lock().unwrap()[1].clone();
+        registry.bind(Some("standard"), &child).await.unwrap();
+        let agent = TestAgent {
+            session_id: "session-1".into(),
+            context: child.clone(),
+            open_turn_start_seq: None,
+            last_turn: 0,
+            recorded: Mutex::new(Some("standard".into())),
+            appended: Mutex::new(Vec::new()),
+        };
+        assert_eq!(registry.select(&agent, "standard").await.unwrap(), "standard");
+        assert!(agent.appended.lock().unwrap().is_empty());
+        assert_eq!(registry.select(&agent, "a").await.unwrap(), "a");
+        assert_eq!(agent.appended.lock().unwrap().len(), 1);
+        assert_eq!(registry.composed_preset(&child), Some("a".into()));
+        let locked = TestAgent {
+            session_id: "session-2".into(),
+            context: child,
+            open_turn_start_seq: Some(1),
+            last_turn: 1,
+            recorded: Mutex::new(None),
+            appended: Mutex::new(Vec::new()),
+        };
+        let error = registry.select(&locked, "standard").await.unwrap_err();
+        assert_eq!(error.code.as_str(), "agent-preset/locked");
+        runtime.shutdown().await;
+    }
+}
+

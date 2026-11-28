@@ -5048,6 +5048,7 @@ dependencies = [
  "dsh-session-session-projection",
  "dsh-settings-settings",
  "serde",
+ "tokio",
 ]
 
 [[package]]
