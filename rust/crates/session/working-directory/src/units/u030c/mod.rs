@@ -1,50 +1,27 @@
-//! Session working directory projection (`working-directory/changed`).
+//! Migration unit `u030c`: Session working directories, durable changes, and
+//! model context — the native Rust port of `packages/session/working-directory`.
 //!
-//! Ported from `packages/session/working-directory/src/index.ts`.
+//! - [`error`]: `WorkingDirectoryError` codes and the `HarnessError` base shape.
+//! - [`cancel`]: `AbortSignal` analogue carrying the exact abort reason.
+//! - [`facades`]: narrow cross-lane facades (`fs`, core Agent/Session) consumed
+//!   by the service; each is documented for the integrator that adapts it.
+//! - [`projection`]: the `workingDirectory` projection fold this package owns,
+//!   including its registered schema and state version 3.
+//! - [`service`]: `WorkingDirectoryService` — `get`/`ensure`/`set`, per-session
+//!   serialization, the `working-directory/access` waterfall, disposal drain,
+//!   and system-prompt reconciliation.
 
-use std::path::PathBuf;
+pub mod cancel;
+pub mod error;
+pub mod facades;
+pub mod projection;
+pub mod service;
 
-use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::Value;
-
-pub const WORKING_DIRECTORY_CHANGED_EVENT: &str = "working-directory/changed";
-
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
-pub struct WorkingDirectoryState {
-    pub current_dir: Option<PathBuf>,
-    pub updated_at_seq: Option<u64>,
-}
-
-impl WorkingDirectoryState {
-    pub fn apply_event(&mut self, kind: &str, seq: u64, data: &Value) {
-        if kind == WORKING_DIRECTORY_CHANGED_EVENT
-            && let Some(dir) = data
-                .get("path")
-                .or_else(|| data.get("cwd"))
-                .and_then(Value::as_str)
-            && !dir.is_empty()
-        {
-            self.current_dir = Some(PathBuf::from(dir));
-            self.updated_at_seq = Some(seq);
-        }
-    }
-}
+pub use cancel::*;
+pub use error::*;
+pub use facades::*;
+pub use projection::*;
+pub use service::*;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use dsh_prelude::serde_json::json;
-
-    #[test]
-    fn tracks_working_directory_changes() {
-        let mut wd = WorkingDirectoryState::default();
-        wd.apply_event(
-            WORKING_DIRECTORY_CHANGED_EVENT,
-            2,
-            &json!({ "cwd": "/repo" }),
-        );
-        assert_eq!(wd.current_dir, Some(PathBuf::from("/repo")));
-        assert_eq!(wd.updated_at_seq, Some(2));
-    }
-}
+mod tests;
