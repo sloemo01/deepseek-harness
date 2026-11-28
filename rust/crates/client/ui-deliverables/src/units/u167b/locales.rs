@@ -27,7 +27,7 @@ mod tests {
 
     #[test]
     fn every_key_resolves_in_english() {
-        for key in KEYS {
+        for &key in KEYS {
             assert!(
                 lookup(Locale::En, key).is_some(),
                 "missing english copy for {key}"
