@@ -2,17 +2,19 @@
 //! rendering, and outcome mapping.
 
 use dsh_prelude::serde::{Deserialize, Serialize};
-use dsh_prelude::serde_json::{self, Map, Value, json};
+use dsh_prelude::serde_json::{self, Map, Number, Value, json};
 
 use crate::units::u035c::types::{
-    JobOutcome, JobOutcomeStatus, JsonValue, ResolvedConfig, WorkflowCallArgs, WorkflowError,
-    WorkflowResult, WorkflowStopReason,
+    Config, JobOutcome, JobOutcomeStatus, JsonValue, ResolvedConfig, WorkflowCallArgs,
+    WorkflowError, WorkflowResult, WorkflowStopReason, WorkflowToolError,
 };
 
 /// Cordis plugin export name.
 pub const NAME: &str = "tool-workflow";
 /// Cordis injected services, in declaration order.
 pub const INJECT: [&str; 3] = ["tools", "workflowEngine", "systemPrompt"];
+/// Job kind contributed to the job-kind map by this plugin.
+pub const JOB_KIND_WORKFLOW: &str = "workflow";
 
 /// The script-authoring contract embedded in the model-facing tool
 /// description. This text is model-visible and intentionally verbatim.
@@ -211,29 +213,13 @@ pub fn present_workflow_call(args: &WorkflowCallArgs) -> ToolCallView {
 /// Replay-safe presentation entry mirroring `defineTool`'s malformed-args
 /// behavior: an invalid logged shape produces no view instead of throwing.
 pub fn present_workflow_call_json(args: &Value) -> Option<ToolCallView> {
-    let script = args.get("script")?.as_str()?;
-    let meta = args.get("meta")?;
-    let name = meta.get("name")?.as_str()?;
-    let description = meta.get("description")?.as_str()?;
-    let mut call_args = WorkflowCallArgs {
-        script: script.to_string(),
-        meta: crate::units::u035c::types::WorkflowMeta {
-            name: name.to_string(),
-            description: description.to_string(),
-            when_to_use: None,
-            phases: None,
-        },
-        args: None,
-        run_in_background: None,
-    };
-    if let Some(when_to_use) = meta.get("whenToUse").and_then(Value::as_str) {
-        call_args.meta.when_to_use = Some(when_to_use.to_string());
-    }
+    let call_args = serde_json::from_value::<WorkflowCallArgs>(args.clone()).ok()?;
     Some(present_workflow_call(&call_args))
 }
 
-/// The completed-state card: the result keeps the generic card.
-pub fn present_workflow_result() -> ToolResultView {
+/// The completed-state card: keep the pending generic card and ignore both
+/// the original args and result, exactly as the TypeScript presenter does.
+pub fn present_workflow_result<R>(_args: &WorkflowCallArgs, _result: &R) -> ToolResultView {
     ToolResultView {
         card: "generic".to_string(),
     }
@@ -268,7 +254,7 @@ pub fn render_result(
     value: &JsonValue,
     max_chars: usize,
 ) -> String {
-    let rendered = serde_json::to_string_pretty(value).unwrap_or_else(|_| "null".to_string());
+    let rendered = js_json_stringify_pretty(value);
     let rendered_len = rendered.encode_utf16().count();
     let clipped = if rendered_len > max_chars {
         format!(
@@ -286,6 +272,163 @@ pub fn render_result(
         if agents_started == 1 { "" } else { "s" },
         clipped
     )
+}
+
+/// Serialize as `JSON.stringify(value, null, 2)`. Besides whitespace this
+/// preserves JavaScript number rendering (`1.0` as `1`, `-0` as `0`, and the
+/// ECMAScript exponent thresholds) and object-key ordering (array-index keys
+/// numerically first, then remaining string keys in iteration order). The
+/// final application enables `serde_json/preserve_order`, making that
+/// iteration order the original insertion order.
+pub fn js_json_stringify_pretty(value: &Value) -> String {
+    let mut out = String::new();
+    write_js_json_pretty(value, 0, &mut out);
+    out
+}
+
+fn write_js_json_pretty(value: &Value, level: usize, out: &mut String) {
+    match value {
+        Value::Null => out.push_str("null"),
+        Value::Bool(true) => out.push_str("true"),
+        Value::Bool(false) => out.push_str("false"),
+        Value::Number(number) => out.push_str(&js_number(number)),
+        Value::String(text) => write_js_string(text, out),
+        Value::Array(items) => {
+            if items.is_empty() {
+                out.push_str("[]");
+                return;
+            }
+            out.push('[');
+            for item in items {
+                out.push('\n');
+                indent(level + 1, out);
+                write_js_json_pretty(item, level + 1, out);
+                out.push(',');
+            }
+            out.pop();
+            out.push('\n');
+            indent(level, out);
+            out.push(']');
+        }
+        Value::Object(fields) => {
+            if fields.is_empty() {
+                out.push_str("{}");
+                return;
+            }
+            out.push('{');
+            for (key, item) in js_object_entries(fields) {
+                out.push('\n');
+                indent(level + 1, out);
+                write_js_string(key, out);
+                out.push_str(": ");
+                write_js_json_pretty(item, level + 1, out);
+                out.push(',');
+            }
+            out.pop();
+            out.push('\n');
+            indent(level, out);
+            out.push('}');
+        }
+    }
+}
+
+fn indent(level: usize, out: &mut String) {
+    out.extend(std::iter::repeat_n(' ', level * 2));
+}
+
+fn js_object_entries(fields: &Map<String, Value>) -> Vec<(&str, &Value)> {
+    let mut indexed: Vec<(u32, &str, &Value)> = Vec::new();
+    let mut ordinary: Vec<(&str, &Value)> = Vec::new();
+    for (key, value) in fields {
+        if let Some(index) = js_array_index_key(key) {
+            indexed.push((index, key, value));
+        } else {
+            ordinary.push((key, value));
+        }
+    }
+    indexed.sort_by_key(|(index, _, _)| *index);
+    indexed
+        .into_iter()
+        .map(|(_, key, value)| (key, value))
+        .chain(ordinary)
+        .collect()
+}
+
+fn js_array_index_key(key: &str) -> Option<u32> {
+    if key.is_empty() || key == "4294967295" || (key.len() > 1 && key.starts_with('0')) {
+        return None;
+    }
+    let index = key.parse::<u32>().ok()?;
+    if index.to_string() == key {
+        Some(index)
+    } else {
+        None
+    }
+}
+
+fn write_js_string(text: &str, out: &mut String) {
+    out.push_str(&serde_json::to_string(text).expect("string serialization is infallible"));
+}
+
+/// Number text as JavaScript renders the IEEE-754 double for this JSON number.
+fn js_number(number: &Number) -> String {
+    const SAFE: u64 = 1 << 53;
+    if let Some(value) = number.as_u64().filter(|value| *value <= SAFE) {
+        return value.to_string();
+    }
+    if let Some(value) = number.as_i64().filter(|value| value.unsigned_abs() <= SAFE) {
+        return value.to_string();
+    }
+    js_double(number.as_f64().unwrap_or(f64::NAN))
+}
+
+fn js_double(value: f64) -> String {
+    if !value.is_finite() {
+        return "null".to_string();
+    }
+    if value == 0.0 {
+        return "0".to_string();
+    }
+    let formatted = format!("{:e}", value.abs());
+    let (mantissa, exponent) = formatted
+        .split_once('e')
+        .expect("exponent formatting always contains 'e'");
+    let exponent: i32 = exponent.parse().expect("exponent is an integer");
+    let digits: String = mantissa
+        .chars()
+        .filter(|character| *character != '.')
+        .collect();
+    let digit_count = digits.len() as i32;
+    let decimal_position = exponent + 1;
+    let mut out = String::new();
+    if value < 0.0 {
+        out.push('-');
+    }
+    if digit_count <= decimal_position && decimal_position <= 21 {
+        out.push_str(&digits);
+        out.extend(std::iter::repeat_n(
+            '0',
+            (decimal_position - digit_count) as usize,
+        ));
+    } else if 0 < decimal_position && decimal_position <= 21 {
+        out.push_str(&digits[..decimal_position as usize]);
+        out.push('.');
+        out.push_str(&digits[decimal_position as usize..]);
+    } else if -6 < decimal_position && decimal_position <= 0 {
+        out.push_str("0.");
+        out.extend(std::iter::repeat_n('0', (-decimal_position) as usize));
+        out.push_str(&digits);
+    } else {
+        out.push_str(&digits[..1]);
+        if digit_count > 1 {
+            out.push('.');
+            out.push_str(&digits[1..]);
+        }
+        out.push('e');
+        out.push(if decimal_position > 0 { '+' } else { '-' });
+        out.push_str(&(decimal_position - 1).abs().to_string());
+    }
+    out
 }
 
 fn utf16_prefix(text: &str, max_units: usize) -> String {
@@ -312,6 +455,7 @@ pub fn job_outcome_of(result: &WorkflowResult, name: &str, max_chars: usize) -> 
                 result.agents_started,
                 if result.agents_started == 1 { "" } else { "s" }
             )),
+            exit_code: None,
             result: Some(render_result(
                 name,
                 result.agents_started,
@@ -322,6 +466,7 @@ pub fn job_outcome_of(result: &WorkflowResult, name: &str, max_chars: usize) -> 
         WorkflowStopReason::Cancelled => JobOutcome {
             status: JobOutcomeStatus::Killed,
             detail: None,
+            exit_code: None,
             result: None,
         },
         WorkflowStopReason::Error => JobOutcome {
@@ -332,6 +477,7 @@ pub fn job_outcome_of(result: &WorkflowResult, name: &str, max_chars: usize) -> 
                     .clone()
                     .unwrap_or_else(|| "unknown error".to_string()),
             ),
+            exit_code: None,
             result: None,
         },
     }
@@ -382,6 +528,175 @@ pub fn render_tool_output(
             ..
         } => render_result(&args.meta.name, *agents_started, result, max_result_chars),
     }
+}
+
+/// One text content block produced by the output renderer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum ContentBlock {
+    /// Plain model-visible text.
+    Text {
+        /// Exact rendered text.
+        text: String,
+    },
+}
+
+/// Render output in the exact content-block envelope returned by the
+/// TypeScript `output.render` callback.
+pub fn render_tool_output_blocks(
+    args: &WorkflowCallArgs,
+    value: &WorkflowToolOutput,
+    max_result_chars: usize,
+) -> Vec<ContentBlock> {
+    vec![ContentBlock::Text {
+        text: render_tool_output(args, value, max_result_chars),
+    }]
+}
+
+/// Validate model-generated arguments against the workflow tool's parameter
+/// schema at the JSON parser boundary. Violations use the same path-qualified
+/// wording as the shared tool schema validator; undeclared root properties
+/// are allowed because the parameter root is implicitly open.
+pub fn validate_workflow_call_args(args: &Value, enable_run_in_background: bool) -> Vec<String> {
+    let Some(object) = args.as_object() else {
+        return vec!["\"arguments\" must be an object".to_string()];
+    };
+    let mut violations = Vec::new();
+    for key in ["script", "meta"] {
+        if !object.contains_key(key) {
+            violations.push(format!("missing required property \"{key}\""));
+        }
+    }
+    if let Some(script) = object.get("script") {
+        if !script.is_string() {
+            violations.push("\"script\" must be a string".to_string());
+        }
+    }
+    if let Some(meta) = object.get("meta") {
+        validate_meta(meta, &mut violations);
+    }
+    if let Some(workflow_args) = object.get("args") {
+        if !workflow_args.is_object() {
+            violations.push("\"args\" must be an object".to_string());
+        }
+    }
+    if enable_run_in_background
+        && let Some(run_in_background) = object.get("run_in_background")
+        && !run_in_background.is_boolean()
+    {
+        violations.push("\"run_in_background\" must be a boolean".to_string());
+    }
+    violations
+}
+
+fn validate_meta(meta: &Value, violations: &mut Vec<String>) {
+    let Some(object) = meta.as_object() else {
+        violations.push("\"meta\" must be an object".to_string());
+        return;
+    };
+    for key in ["name", "description"] {
+        if !object.contains_key(key) {
+            violations.push(format!("missing required property \"meta.{key}\""));
+        }
+    }
+    for key in ["name", "description", "whenToUse"] {
+        if let Some(value) = object.get(key)
+            && !value.is_string()
+        {
+            violations.push(format!("\"meta.{key}\" must be a string"));
+        }
+    }
+    if let Some(phases) = object.get("phases") {
+        validate_phases(phases, violations);
+    }
+}
+
+fn validate_phases(phases: &Value, violations: &mut Vec<String>) {
+    let Some(items) = phases.as_array() else {
+        violations.push("\"meta.phases\" must be an array".to_string());
+        return;
+    };
+    for (index, item) in items.iter().enumerate() {
+        let path = format!("meta.phases[{index}]");
+        let Some(object) = item.as_object() else {
+            violations.push(format!("\"{path}\" must be an object"));
+            continue;
+        };
+        if !object.contains_key("title") {
+            violations.push(format!("missing required property \"{path}.title\""));
+        }
+        for key in ["title", "detail", "provider", "model"] {
+            if let Some(value) = object.get(key)
+                && !value.is_string()
+            {
+                violations.push(format!("\"{path}.{key}\" must be a string"));
+            }
+        }
+    }
+}
+
+/// Parse validated model-generated arguments into the typed call shape.
+pub fn parse_workflow_call_args(
+    args: Value,
+    enable_run_in_background: bool,
+) -> Result<WorkflowCallArgs, WorkflowToolError> {
+    let violations = validate_workflow_call_args(&args, enable_run_in_background);
+    if !violations.is_empty() {
+        return Err(WorkflowToolError::InvalidArgs { violations });
+    }
+    serde_json::from_value(args).map_err(|error| WorkflowToolError::InvalidArgs {
+        violations: vec![error.to_string()],
+    })
+}
+
+/// JSON-shaped description of the deployment config schema, including the
+/// source schema defaults. This is documentation/validation metadata; typed
+/// Rust consumers use `ResolvedConfig::resolve`.
+pub fn config_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "toolName": { "type": "string", "default": "workflow" },
+            "maxResultChars": { "type": "integer", "minimum": 1, "default": 50000 },
+            "enableRunInBackground": { "type": "boolean", "default": true },
+        },
+    })
+}
+
+/// Validate and resolve deployment config supplied as JSON. Unknown object
+/// properties are ignored, matching the source schema object's projection;
+/// present fields must have their declared types and `maxResultChars` must be
+/// a positive integer.
+pub fn parse_config(args: &Value) -> Result<ResolvedConfig, Vec<String>> {
+    let Some(object) = args.as_object() else {
+        return Err(vec!["config must be an object".to_string()]);
+    };
+    let mut violations = Vec::new();
+    if let Some(tool_name) = object.get("toolName")
+        && !tool_name.is_string()
+    {
+        violations.push("toolName must be a string".to_string());
+    }
+    if let Some(max_chars) = object.get("maxResultChars") {
+        match max_chars.as_u64() {
+            Some(value) if value >= 1 => {}
+            _ => {
+                violations.push("maxResultChars must be a natural number of at least 1".to_string())
+            }
+        }
+    }
+    if let Some(enabled) = object.get("enableRunInBackground")
+        && !enabled.is_boolean()
+    {
+        violations.push("enableRunInBackground must be a boolean".to_string());
+    }
+    if !violations.is_empty() {
+        return Err(violations);
+    }
+    let config: Config = serde_json::from_value(args.clone())
+        .map_err(|error| vec![format!("config could not be decoded: {error}")])?;
+    ResolvedConfig::resolve(&config).map_err(|message| vec![message])
 }
 
 /// Registration data produced by the plugin before cross-crate Cordis

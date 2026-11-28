@@ -8,11 +8,16 @@
 //! those services together.
 
 pub mod contracts;
+pub mod plugin;
 pub mod record;
 pub mod runtime;
 pub mod types;
 
 pub use contracts::*;
+pub use plugin::*;
 pub use record::*;
 pub use runtime::*;
 pub use types::*;
+
+#[cfg(test)]
+mod tests;

@@ -128,6 +128,17 @@ pub struct WorkflowResult {
     pub agents_started: u64,
 }
 
+/// Identifying detail for a run, carried by every `workflow/*` event as
+/// immutable data rather than the live run.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct WorkflowRunInfo {
+    /// The run's id.
+    pub id: WorkflowRunId,
+    /// The run's validated meta block.
+    pub meta: WorkflowMeta,
+}
+
 /// One `agent()` call's identity within a run.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde")]
@@ -413,6 +424,10 @@ pub struct JobOutcome {
     /// Terminal reason rendered into status lines.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub detail: Option<String>,
+    /// Exit code for producers that run one process. Workflow outcomes never
+    /// set this field, but the shared job vocabulary carries it.
+    #[serde(rename = "exitCode", skip_serializing_if = "Option::is_none")]
+    pub exit_code: Option<u64>,
     /// One-shot result handed out by the next consuming read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,

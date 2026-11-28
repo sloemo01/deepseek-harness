@@ -9,7 +9,9 @@ use dsh_prelude::async_trait;
 use dsh_prelude::serde_json::{Map, Value};
 use dsh_prelude::tokio::{self, sync::watch};
 
-use crate::units::u035c::contracts::{WorkflowToolOutput, job_outcome_of, stop_reason_error};
+use crate::units::u035c::contracts::{
+    JOB_KIND_WORKFLOW, WorkflowToolOutput, job_outcome_of, stop_reason_error,
+};
 use crate::units::u035c::record::{
     WorkflowJobHandle, WorkflowLogger, WorkflowRecordMirror, WorkflowRecorder, WorkflowSessionSink,
 };
@@ -407,7 +409,7 @@ pub fn start_background_run(
 
     let job_id = jobs.start(
         WorkflowJobSpec {
-            kind: "workflow".to_string(),
+            kind: JOB_KIND_WORKFLOW.to_string(),
             label: args.meta.name.clone(),
             owner,
             tool_call,

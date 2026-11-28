@@ -9,7 +9,7 @@ use dsh_prelude::serde_json::{self, Value};
 use crate::units::u035c::types::{
     ToolWorkflowAgentEndData, ToolWorkflowAgentStartData, ToolWorkflowRunEndData,
     ToolWorkflowRunStartData, WorkflowAgentEndInfo, WorkflowAgentInfo, WorkflowAgentOutcome,
-    WorkflowRunId, WorkflowStopReason,
+    WorkflowRunId, WorkflowRunInfo, WorkflowStopReason,
 };
 
 /// Stream label of one output chunk.
@@ -31,6 +31,57 @@ pub trait WorkflowJobHandle: Send + Sync {
     fn append(&self, text: &str, channel: JobChannel);
     /// Replace the live progress line.
     fn update_progress(&self, line: &str);
+}
+
+/// Typed listener for `workflow/phase`.
+pub type WorkflowPhaseListener = Box<dyn Fn(&WorkflowRunInfo, &str) + Send + Sync + 'static>;
+/// Typed listener for `workflow/log`.
+pub type WorkflowLogListener = Box<dyn Fn(&WorkflowRunInfo, &str) + Send + Sync + 'static>;
+/// Typed listener for `workflow/agent-start`.
+pub type WorkflowAgentStartListener =
+    Box<dyn Fn(&WorkflowRunInfo, &WorkflowAgentInfo) + Send + Sync + 'static>;
+/// Typed listener for `workflow/agent-end`.
+pub type WorkflowAgentEndListener =
+    Box<dyn Fn(&WorkflowRunInfo, &WorkflowAgentEndInfo) + Send + Sync + 'static>;
+
+/// Event-bus face carrying the workflow engine's live progress events. The
+/// integration context owns listener lifetime exactly as Cordis owns `ctx.on`
+/// effects for the plugin fiber.
+pub trait WorkflowEventBus: Send + Sync {
+    /// Subscribe to `workflow/phase`.
+    fn on_phase(&self, listener: WorkflowPhaseListener);
+    /// Subscribe to `workflow/log`.
+    fn on_log(&self, listener: WorkflowLogListener);
+    /// Subscribe to `workflow/agent-start`.
+    fn on_agent_start(&self, listener: WorkflowAgentStartListener);
+    /// Subscribe to `workflow/agent-end`.
+    fn on_agent_end(&self, listener: WorkflowAgentEndListener);
+}
+
+/// Create the run-to-ring mirror and subscribe the engine's live progress
+/// events once for the runs it tracks, matching
+/// `createWorkflowRecordMirror(ctx)` in the TypeScript source.
+pub fn create_workflow_record_mirror(events: &dyn WorkflowEventBus) -> WorkflowRecordMirror {
+    let mirror = WorkflowRecordMirror::new();
+
+    let phase_mirror = mirror.clone();
+    events.on_phase(Box::new(move |info, title| {
+        phase_mirror.phase(&info.id, title);
+    }));
+    let log_mirror = mirror.clone();
+    events.on_log(Box::new(move |info, message| {
+        log_mirror.log_line(&info.id, message);
+    }));
+    let start_mirror = mirror.clone();
+    events.on_agent_start(Box::new(move |info, agent| {
+        start_mirror.agent_start(&info.id, agent);
+    }));
+    let end_mirror = mirror.clone();
+    events.on_agent_end(Box::new(move |info, agent| {
+        end_mirror.agent_end(&info.id, agent);
+    }));
+
+    mirror
 }
 
 /// Job-ring taps for the background runs the tool tracks. Cloning shares the
@@ -314,13 +365,31 @@ impl WorkflowRecorder {
     }
 }
 
+/// Create the Session recorder and subscribe the engine's member lifecycle
+/// events once, matching `createWorkflowRecorder(ctx)` in the TypeScript
+/// source. Run boundaries remain tool-invocation owned through `start`,
+/// `finish`, and `abandon`.
+pub fn create_workflow_recorder(
+    events: &dyn WorkflowEventBus,
+    logger: Arc<dyn WorkflowLogger>,
+) -> WorkflowRecorder {
+    let recorder = WorkflowRecorder::new(logger);
+
+    let start_recorder = recorder.clone();
+    events.on_agent_start(Box::new(move |info, agent| {
+        start_recorder.agent_start(&info.id, agent);
+    }));
+    let end_recorder = recorder.clone();
+    events.on_agent_end(Box::new(move |info, agent| {
+        end_recorder.agent_end(&info.id, agent);
+    }));
+
+    recorder
+}
+
 /// Render a contained recording failure without trusting the thrown value.
 /// Rust errors arrive as text at this boundary, so coercion cannot fail; the
 /// separate function preserves the TypeScript containment point.
 pub fn render_recording_error(error: &str) -> String {
-    if error.is_empty() {
-        "[unrenderable thrown value]".to_string()
-    } else {
-        error.to_string()
-    }
+    error.to_string()
 }
