@@ -1,0 +1,1474 @@
+//! Native GPUI presentation for the Chat transcript.
+//!
+//! The functions are pure over the unit's projection and explicit gestures. Shell
+//! integration owns focus, scroll handles, persistence, and network callbacks;
+//! this module owns row structure, spacing, colors, icons, and copy selection.
+
+use std::rc::Rc;
+
+use dsh_ui_prelude::gpui::{
+    AnyElement, App, Div, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled, Window, div, px,
+};
+use dsh_ui_prelude::{ActiveTheme, FluentBuilder, FocusRing, Locale, icon};
+
+use crate::units::u115a::format::{
+    format_cache_hit_percent, format_exact_tokens, format_message_clock, format_run_duration,
+    format_tokens, format_tokens_per_second, reasoning_text,
+};
+use crate::units::u115a::locale::{common_t, plural_key, t, t_with};
+use crate::units::u115a::markdown_view::markdown_document;
+use crate::units::u115a::model::{
+    AssistantBlock, AssistantStatus, ChatNode, ChatNodeData, CommandOutcomeKind, ContentBlock,
+    ProcessActivity, ToolCallBlock, TurnTokenUsage,
+};
+use crate::units::u115a::projection::{
+    ChatProjection, GroupSnapshot, RenderEntry, TurnNavigationItem,
+};
+use crate::units::u115a::settings::{PerformanceUsageMode, TranscriptViewMode};
+use crate::units::u115a::store::ChatStoreState;
+
+/// User gestures emitted by native Chat chrome. Integration adapters map them to
+/// session-controller, sidebar, clipboard, and settings operations.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ChatGesture {
+    ReturnToBottom,
+    LoadEarlier,
+    NavigateTurn(u32),
+    ToggleTurnProcess(u32),
+    ToggleProcessGroup(String),
+    ToggleReasoning(String),
+    OpenFile { path: String, line: Option<u32> },
+    OpenExternal(String),
+    OpenCompaction(u64),
+    ForkAt(u64),
+    CopyText(String),
+    FeedbackPositive(String),
+    FeedbackNegative(String),
+    RetryFileOpen(String),
+    CloseFileOpenError,
+    SetTranscriptMode(TranscriptViewMode),
+    SetPerformanceUsage(PerformanceUsageMode),
+}
+
+pub type ChatDispatch = Rc<dyn Fn(ChatGesture, &mut Window, &mut App)>;
+
+/// Runtime chrome state not represented by durable conversation nodes.
+#[derive(Clone, Debug)]
+pub struct ChatChrome {
+    pub running: bool,
+    pub running_since_ms: Option<i64>,
+    pub now_ms: i64,
+    pub following_tail: bool,
+    pub active_turn: Option<u32>,
+    pub history_state: HistoryChrome,
+    pub file_open_error: Option<FileOpenError>,
+    pub store: ChatStoreState,
+}
+
+impl Default for ChatChrome {
+    fn default() -> Self {
+        Self {
+            running: false,
+            running_since_ms: None,
+            now_ms: 0,
+            following_tail: true,
+            active_turn: None,
+            history_state: HistoryChrome::Start,
+            file_open_error: None,
+            store: ChatStoreState::default(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HistoryChrome {
+    Hidden,
+    Start,
+    More,
+    Loading,
+    Processing,
+    Retry,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FileOpenError {
+    pub path: String,
+    pub message: String,
+    pub busy: bool,
+}
+
+fn click(
+    id: impl Into<dsh_ui_prelude::gpui::ElementId>,
+    element: Div,
+    gesture: ChatGesture,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> dsh_ui_prelude::gpui::Stateful<Div> {
+    let click = dispatch.clone();
+    let key = dispatch.clone();
+    let click_gesture = gesture.clone();
+    element
+        .id(id)
+        .focusable()
+        .tab_index(0)
+        .focus_ring(cx)
+        .cursor_pointer()
+        .on_click(move |_, window, cx| click(click_gesture.clone(), window, cx))
+        .on_key_down(move |event, window, cx| {
+            if !event.is_held && matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                cx.stop_propagation();
+                key(gesture.clone(), window, cx);
+            }
+        })
+}
+
+fn activity_key(activity: ProcessActivity, running: bool, preparing: bool) -> String {
+    let base = match activity {
+        ProcessActivity::Read => "read",
+        ProcessActivity::ReadImage => "readImage",
+        ProcessActivity::Search => "search",
+        ProcessActivity::Write => "write",
+        ProcessActivity::Edit => "edit",
+        ProcessActivity::Commands => "commands",
+        ProcessActivity::Code => "code",
+        ProcessActivity::WebSearch => "webSearch",
+        ProcessActivity::WebFetch => "webFetch",
+        ProcessActivity::Subagents => "subagents",
+        ProcessActivity::Plan => "plan",
+        ProcessActivity::Questions => "questions",
+        ProcessActivity::Tools => "tools",
+        ProcessActivity::Context => "context",
+    };
+    if running {
+        if preparing {
+            format!("message.stepProcess.prepare.{base}")
+        } else {
+            format!("message.stepProcess.{base}")
+        }
+    } else {
+        format!("message.stepProcess.done.{base}")
+    }
+}
+
+fn activity_glyph(activity: ProcessActivity) -> &'static str {
+    match activity {
+        ProcessActivity::Read | ProcessActivity::ReadImage => "eye-outline",
+        ProcessActivity::Search | ProcessActivity::WebSearch => "search-outline",
+        ProcessActivity::Write | ProcessActivity::Edit => "edit-outline",
+        ProcessActivity::Commands => "chevron-right-outline",
+        ProcessActivity::Code => "code-outline",
+        ProcessActivity::WebFetch => "globe-outline",
+        ProcessActivity::Subagents => "agent-preset-outline",
+        ProcessActivity::Plan => "plan-outline",
+        ProcessActivity::Questions => "question-outline",
+        ProcessActivity::Context => "context-injection-outline",
+        ProcessActivity::Tools => "apps-add-outline",
+    }
+}
+
+/// Join ranked process activities with locale-owned connective punctuation.
+pub fn process_summary_text(group: &GroupSnapshot, locale: Locale) -> String {
+    if let Some(running) = group.data.summary.running {
+        let mut title = t(
+            locale,
+            &activity_key(running, true, group.data.summary.preparing),
+        );
+        if !group.data.summary.running_detail.is_empty() {
+            title.push_str(" · ");
+            title.push_str(&group.data.summary.running_detail);
+        }
+        return title;
+    }
+    let mut parts: Vec<String> = group
+        .data
+        .summary
+        .counts
+        .iter()
+        .take(3)
+        .map(|count| {
+            let key = activity_key(count.kind, false, false);
+            if count.count <= 1 {
+                t(locale, &key)
+            } else {
+                format!("{} ×{}", t(locale, &key), count.count)
+            }
+        })
+        .collect();
+    if group.data.summary.counts.len() > 3 && !parts.is_empty() {
+        parts[0] = t_with(
+            locale,
+            "message.stepProcess.more",
+            &[("title", parts[0].clone())],
+        );
+    }
+    parts.join(&t(locale, "message.stepProcess.comma"))
+}
+
+fn row_text_color(cx: &App) -> dsh_ui_prelude::gpui::Hsla {
+    cx.theme().palette.alias_label_primary.into()
+}
+
+fn secondary_text(cx: &App) -> dsh_ui_prelude::gpui::Hsla {
+    cx.theme().palette.alias_label_secondary.into()
+}
+
+fn tertiary_text(cx: &App) -> dsh_ui_prelude::gpui::Hsla {
+    cx.theme().palette.alias_label_tertiary.into()
+}
+
+fn content_text(content: &[ContentBlock]) -> String {
+    content
+        .iter()
+        .filter_map(|block| block.as_text())
+        .collect::<Vec<_>>()
+        .join("")
+}
+
+fn user_row(node: &ChatNode, _steering: bool, cx: &App) -> AnyElement {
+    let p = cx.theme().palette;
+    // Steering and user rows deliberately share one visual language; the two
+    // durable node structs differ only in message-id cardinality.
+    let (content, reference_labels, skill_names) = match &node.data {
+        ChatNodeData::User(data) => (&data.content, &data.reference_labels, &data.skill_names),
+        ChatNodeData::Steering(data) => (&data.content, &data.reference_labels, &data.skill_names),
+        _ => unreachable!("user_row requires user or steering"),
+    };
+    let mut bubble = div()
+        .flex()
+        .flex_col()
+        .items_end()
+        .gap(px(6.0))
+        .max_w(px(525.0))
+        .rounded(px(16.0))
+        .rounded_br(px(4.0))
+        .px(px(14.0))
+        .py(px(10.0))
+        .bg(p.alias_bg_layer_2)
+        .text_color(p.alias_label_primary)
+        .text_size(px(14.0))
+        .line_height(px(22.0))
+        .child(content_text(content));
+    if let Some(labels) = reference_labels {
+        bubble = bubble.child(
+            div()
+                .text_size(px(13.0))
+                .line_height(px(18.0))
+                .text_color(p.alias_label_tertiary)
+                .child(t_with(
+                    Locale::detect(),
+                    "message.referenceSummary",
+                    &[(
+                        "labels",
+                        labels.join(&t(Locale::detect(), "message.referenceSeparator")),
+                    )],
+                )),
+        );
+    }
+    if let Some(names) = skill_names {
+        bubble = bubble.child(div().flex().flex_row().flex_wrap().gap(px(4.0)).children(
+            names.iter().map(|name| {
+                div()
+                    .px(px(6.0))
+                    .py(px(2.0))
+                    .rounded(px(6.0))
+                    .bg(p.alias_interactive_bg_hover)
+                    .text_size(px(12.0))
+                    .line_height(px(16.0))
+                    .text_color(p.alias_label_secondary)
+                    .child(format!("/{name}"))
+            }),
+        ));
+    }
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .items_end()
+        .child(bubble)
+        .into_any_element()
+}
+
+fn reasoning_row(
+    node_key: &str,
+    text: &str,
+    running: bool,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    let p = cx.theme().palette;
+    let prepared = reasoning_text(text);
+    let preview = prepared
+        .lines()
+        .next()
+        .unwrap_or("")
+        .chars()
+        .take(120)
+        .collect::<String>();
+    let locale = Locale::detect();
+    let body = div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(6.0))
+                .h(px(24.0))
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .text_color(if running {
+                    p.alias_label_deep_diving
+                } else {
+                    p.alias_label_secondary
+                })
+                .child(icon("think-outline").size(14.0))
+                .child(t(locale, "message.think"))
+                .when(!preview.is_empty(), |d| {
+                    d.child(
+                        div()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_color(p.alias_label_tertiary)
+                            .child(preview),
+                    )
+                }),
+        )
+        .child(
+            div()
+                .pl(px(20.0))
+                .text_size(px(13.0))
+                .line_height(px(20.0))
+                .text_color(p.alias_label_secondary)
+                .child(markdown_document(prepared, cx)),
+        );
+    click(
+        dsh_ui_prelude::gpui::ElementId::Name(format!("reasoning-{node_key}").into()),
+        body,
+        ChatGesture::ToggleReasoning(node_key.to_owned()),
+        dispatch,
+        cx,
+    )
+    .into_any_element()
+}
+
+fn assistant_row(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    let ChatNodeData::AssistantStep(data) = &node.data else {
+        unreachable!()
+    };
+    let mut column = div().flex().flex_col().gap(px(8.0)).min_w_0();
+    for block in &data.blocks {
+        match block {
+            AssistantBlock::Reasoning { text } => {
+                column = column.child(reasoning_row(
+                    &node.key,
+                    text,
+                    data.status == AssistantStatus::Running,
+                    dispatch,
+                    cx,
+                ));
+            }
+            AssistantBlock::Text { text } => {
+                if !text.trim().is_empty() {
+                    column = column.child(
+                        div()
+                            .text_color(row_text_color(cx))
+                            .text_size(px(14.0))
+                            .line_height(px(24.0))
+                            .child(markdown_document(text, cx)),
+                    );
+                }
+            }
+            AssistantBlock::Image { .. } => {
+                column = column.child(
+                    div()
+                        .h(px(120.0))
+                        .rounded(px(8.0))
+                        .bg(cx.theme().palette.alias_bg_layer_1)
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_color(tertiary_text(cx))
+                        .child(t(Locale::detect(), "image.loading")),
+                );
+            }
+            AssistantBlock::ToolCall { name, .. } => {
+                column = column.child(
+                    div()
+                        .text_size(px(13.0))
+                        .line_height(px(20.0))
+                        .text_color(secondary_text(cx))
+                        .child(name.clone()),
+                );
+            }
+            AssistantBlock::Other { .. } => {
+                column = column.child(
+                    div()
+                        .text_size(px(13.0))
+                        .text_color(tertiary_text(cx))
+                        .child(t(Locale::detect(), "message.unknownBlock")),
+                );
+            }
+        }
+    }
+    if data.status == AssistantStatus::Interrupted {
+        column = column.child(
+            div()
+                .text_size(px(13.0))
+                .line_height(px(18.0))
+                .text_color(cx.theme().palette.alias_label_tertiary)
+                .child(t(Locale::detect(), "message.stopped")),
+        );
+    }
+    column.into_any_element()
+}
+
+fn tool_detail(call: &ToolCallBlock) -> String {
+    let args = call.args();
+    for key in [
+        "command",
+        "cmd",
+        "query",
+        "pattern",
+        "path",
+        "file_path",
+        "url",
+        "task",
+        "prompt",
+    ] {
+        if let Some(detail) = args.text_prefix(key, 120) {
+            let detail = detail.split_whitespace().collect::<Vec<_>>().join(" ");
+            if !detail.is_empty() {
+                return detail;
+            }
+        }
+    }
+    String::new()
+}
+
+fn tool_row(node: &ChatNode, cx: &App) -> AnyElement {
+    let ChatNodeData::ToolCall(data) = &node.data else {
+        unreachable!()
+    };
+    let root = &data.root;
+    let running = crate::units::u115a::model::is_running_tool(root);
+    let error = matches!(root, ToolCallBlock::Result(result) if result.is_error);
+    let p = cx.theme().palette;
+    let detail = tool_detail(root);
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .min_h(px(24.0))
+        .text_size(px(13.0))
+        .line_height(px(20.0))
+        .text_color(if error {
+            p.alias_state_error_primary
+        } else {
+            p.alias_label_secondary
+        })
+        .child(
+            icon(activity_glyph(
+                crate::units::u115a::projection::process_activity_kind(root.name()),
+            ))
+            .size(14.0),
+        )
+        .child(root.name().to_owned())
+        .when(!detail.is_empty(), |d| {
+            d.child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_color(p.alias_label_tertiary)
+                    .child(detail),
+            )
+        })
+        .when(running, |d| {
+            d.child(
+                div()
+                    .ml_auto()
+                    .text_color(p.alias_label_deep_diving)
+                    .child(t(Locale::detect(), "row.running")),
+            )
+        })
+        .when(error, |d| {
+            d.child(
+                div()
+                    .ml_auto()
+                    .text_color(p.alias_state_error_primary)
+                    .child(t(Locale::detect(), "row.failed")),
+            )
+        })
+        .into_any_element()
+}
+
+fn command_row(node: &ChatNode, cx: &App) -> AnyElement {
+    let ChatNodeData::Command(command) = &node.data else {
+        unreachable!()
+    };
+    let locale = Locale::detect();
+    let (label, color) = match command.outcome.as_ref().map(|outcome| outcome.kind) {
+        None => (
+            t(locale, "command.running"),
+            cx.theme().palette.alias_label_deep_diving,
+        ),
+        Some(CommandOutcomeKind::Error) => (
+            t(locale, "command.failed"),
+            cx.theme().palette.alias_state_error_primary,
+        ),
+        Some(CommandOutcomeKind::Success) => (
+            t(locale, "command.done"),
+            cx.theme().palette.alias_label_tertiary,
+        ),
+    };
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .h(px(24.0))
+        .text_size(px(13.0))
+        .line_height(px(20.0))
+        .text_color(color)
+        .child(icon("chevron-right-outline").size(14.0))
+        .child(
+            command
+                .name
+                .clone()
+                .unwrap_or_else(|| t(locale, "command.title")),
+        )
+        .when_some(command.args.clone(), |d, args| {
+            d.child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .text_color(cx.theme().palette.alias_label_tertiary)
+                    .child(args),
+            )
+        })
+        .child(div().ml_auto().child(label))
+        .into_any_element()
+}
+
+fn compaction_row(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    let locale = Locale::detect();
+    let (seq, items, tokens) = match &node.data {
+        ChatNodeData::Compaction(data) => (
+            data.summary_event_seq.unwrap_or(data.seq),
+            data.shadowed_item_count,
+            data.shadowed_token_count,
+        ),
+        ChatNodeData::ManualCompaction(data) => (
+            data.compaction
+                .as_ref()
+                .and_then(|c| c.summary_event_seq)
+                .unwrap_or(data.command.seq),
+            data.compaction.as_ref().and_then(|c| c.shadowed_item_count),
+            data.compaction
+                .as_ref()
+                .and_then(|c| c.shadowed_token_count),
+        ),
+        _ => unreachable!(),
+    };
+    let title = t(locale, "message.compaction");
+    let summary = match (items, tokens) {
+        (Some(items), Some(tokens)) => t_with(
+            locale,
+            "message.compaction.completed",
+            &[
+                ("items", items.to_string()),
+                ("tokens", format_tokens(tokens, locale)),
+            ],
+        ),
+        _ => t(locale, "message.compaction.landed"),
+    };
+    click(
+        dsh_ui_prelude::gpui::ElementId::Name(format!("compaction-{seq}").into()),
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .h(px(24.0))
+            .rounded(px(8.0))
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .text_color(cx.theme().palette.alias_label_tertiary)
+            .child(icon("compact-outline").size(14.0))
+            .child(title)
+            .child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(summary),
+            ),
+        ChatGesture::OpenCompaction(seq),
+        dispatch,
+        cx,
+    )
+    .hover(move |s| s.bg(cx.theme().palette.alias_interactive_bg_hover))
+    .into_any_element()
+}
+
+fn failure_message(message: &str, code: Option<&str>, locale: Locale) -> String {
+    match code {
+        Some("ACCOUNT_SIGNED_OUT") => t(locale, "message.failure.accountSignedOut"),
+        Some("INTERRUPTED") => t(locale, "message.failure.interrupted"),
+        Some("ACCOUNT_SIGN_IN_REQUIRED") => t(locale, "message.failure.accountSignInRequired"),
+        Some("QUOTA" | "ACCOUNT_QUOTA") => t(locale, "message.failure.quota"),
+        Some("AUTH") => t(locale, "message.failure.auth"),
+        _ => message.to_owned(),
+    }
+}
+
+fn error_row(node: &ChatNode, cx: &App) -> AnyElement {
+    let locale = Locale::detect();
+    let p = cx.theme().palette;
+    let (title, message, code, warning) = match &node.data {
+        ChatNodeData::TurnError(data) => (
+            if matches!(
+                data.code.as_deref(),
+                Some("ACCOUNT_SIGNED_OUT" | "INTERRUPTED")
+            ) {
+                t(locale, "message.taskStopped")
+            } else {
+                t(locale, "message.turnError")
+            },
+            failure_message(&data.message, data.code.as_deref(), locale),
+            data.code.clone(),
+            false,
+        ),
+        ChatNodeData::TurnMaxTokens(_) => (
+            t(locale, "message.maxTokens"),
+            t(locale, "message.maxTokens.hint"),
+            None,
+            true,
+        ),
+        _ => unreachable!(),
+    };
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap(px(8.0))
+        .rounded(px(8.0))
+        .border(px(0.5))
+        .border_color(if warning {
+            p.alias_state_warn_primary
+        } else {
+            p.alias_state_error_primary
+        })
+        .px(px(10.0))
+        .py(px(8.0))
+        .child(
+            icon(if warning {
+                "warning-triangle-outline"
+            } else {
+                "warning-outline"
+            })
+            .size(14.0),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.0))
+                .child(
+                    div()
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_size(px(13.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_primary)
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .text_size(px(13.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_secondary)
+                        .child(message),
+                ),
+        )
+        .when_some(code, |d, code| {
+            d.child(
+                div()
+                    .ml_auto()
+                    .font_family("monospace")
+                    .text_size(px(11.0))
+                    .text_color(p.alias_label_tertiary)
+                    .child(code),
+            )
+        })
+        .into_any_element()
+}
+
+fn retry_row(node: &ChatNode, cx: &App) -> AnyElement {
+    let ChatNodeData::ModelRetry(data) = &node.data else {
+        unreachable!()
+    };
+    let locale = Locale::detect();
+    let current = &data.current;
+    let state_key = match current.retry_state {
+        crate::units::u115a::model::RetryState::Scheduled => "message.retry.scheduled",
+        crate::units::u115a::model::RetryState::Started => "message.retry.started",
+        crate::units::u115a::model::RetryState::Cancelled => "message.retry.cancelled",
+    };
+    let seconds = (current.delay_ms as f64 / 1000.0).ceil().max(1.0) as u64;
+    let maximum = if current.mode == "normal" {
+        current.max_retries.to_string()
+    } else {
+        "∞".into()
+    };
+    div()
+        .text_size(px(13.0))
+        .line_height(px(20.0))
+        .text_color(cx.theme().palette.alias_label_tertiary)
+        .child(t_with(
+            locale,
+            "message.retry.status",
+            &[
+                ("label", t(locale, state_key)),
+                ("retry", current.retry.to_string()),
+                ("maximum", maximum),
+                ("seconds", seconds.to_string()),
+            ],
+        ))
+        .into_any_element()
+}
+
+fn process_group_row(group: &GroupSnapshot, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    let first = group
+        .data
+        .summary
+        .running
+        .or_else(|| group.data.summary.counts.first().map(|count| count.kind))
+        .unwrap_or(ProcessActivity::Tools);
+    let locale = Locale::detect();
+    click(
+        dsh_ui_prelude::gpui::ElementId::Name(format!("process-group-{}", group.key).into()),
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .h(px(24.0))
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .text_color(if group.data.summary.running.is_some() {
+                cx.theme().palette.alias_label_deep_diving
+            } else {
+                cx.theme().palette.alias_label_secondary
+            })
+            .child(icon(activity_glyph(first)).size(14.0))
+            .child(process_summary_text(group, locale))
+            .child(
+                div()
+                    .ml_auto()
+                    .text_color(cx.theme().palette.alias_label_tertiary)
+                    .child(
+                        icon(if group.data.closed {
+                            "chevron-right-outline"
+                        } else {
+                            "chevron-down-outline"
+                        })
+                        .size(14.0),
+                    ),
+            ),
+        ChatGesture::ToggleProcessGroup(group.key.clone()),
+        dispatch,
+        cx,
+    )
+    .into_any_element()
+}
+
+fn turn_process_row(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    let ChatNodeData::TurnProcess(data) = &node.data else {
+        unreachable!()
+    };
+    let locale = Locale::detect();
+    let mut facts = Vec::new();
+    if data.tool_call_count > 0 {
+        facts.push(t_with(
+            locale,
+            &plural_key("message.turnProcess.toolCalls", data.tool_call_count as u64),
+            &[("count", data.tool_call_count.to_string())],
+        ));
+    }
+    if data.message_count > 0 {
+        facts.push(t_with(
+            locale,
+            &plural_key("message.turnProcess.messages", data.message_count as u64),
+            &[("count", data.message_count.to_string())],
+        ));
+    }
+    if data.subagent_count > 0 {
+        facts.push(t_with(
+            locale,
+            &plural_key("message.turnProcess.subagents", data.subagent_count as u64),
+            &[("count", data.subagent_count.to_string())],
+        ));
+    }
+    let title = if facts.is_empty() {
+        t(locale, "message.turnProcess.thoughtForAWhile")
+    } else {
+        facts.join(&t(locale, "message.turnProcess.separator"))
+    };
+    click(
+        dsh_ui_prelude::gpui::ElementId::Name(format!("turn-process-{}", data.turn).into()),
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(6.0))
+            .h(px(28.0))
+            .text_size(px(13.0))
+            .line_height(px(20.0))
+            .text_color(cx.theme().palette.alias_label_secondary)
+            .child(icon("think-outline").size(14.0))
+            .child(title)
+            .child(
+                div()
+                    .ml_auto()
+                    .text_color(cx.theme().palette.alias_label_tertiary)
+                    .child(icon("chevron-right-outline").size(14.0)),
+            ),
+        ChatGesture::ToggleTurnProcess(data.turn),
+        dispatch,
+        cx,
+    )
+    .into_any_element()
+}
+
+fn usage_lines(usage: &TurnTokenUsage, locale: Locale) -> Vec<(String, String)> {
+    let mut rows = Vec::new();
+    let prompt = usage.prompt_tokens();
+    if let Some(cache_read) = usage.cache_read_tokens {
+        if let Some(percent) = format_cache_hit_percent(cache_read, prompt, 0) {
+            rows.push((
+                t(locale, "message.turnUsage.cacheHit"),
+                format!("{percent}%"),
+            ));
+        }
+    }
+    rows.push((
+        t(locale, "message.turnUsage.input"),
+        format_exact_tokens(usage.uncached_input_tokens, locale),
+    ));
+    if let Some(cache_read) = usage.cache_read_tokens {
+        rows.push((
+            t(locale, "message.turnUsage.cacheRead"),
+            format_exact_tokens(cache_read, locale),
+        ));
+    }
+    if let Some(cache_write) = usage.cache_write_tokens {
+        rows.push((
+            t(locale, "message.turnUsage.cacheWrite"),
+            format_exact_tokens(cache_write, locale),
+        ));
+    }
+    rows.push((
+        t(locale, "message.turnUsage.output"),
+        format_exact_tokens(usage.output_tokens, locale),
+    ));
+    if let Some(reasoning) = usage.reasoning_tokens {
+        rows.push((
+            t(locale, "message.turnUsage.reasoning"),
+            format_exact_tokens(reasoning, locale),
+        ));
+    }
+    rows
+}
+
+fn turn_tail_row(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    let ChatNodeData::TurnTail(data) = &node.data else {
+        unreachable!()
+    };
+    let locale = Locale::detect();
+    let p = cx.theme().palette;
+    let mut row = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(4.0))
+        .h(px(28.0))
+        .text_size(px(12.0))
+        .line_height(px(18.0))
+        .text_color(p.alias_label_tertiary);
+    if let Some(usage) = &data.token_usage {
+        let total = format_tokens(usage.total_tokens, locale);
+        row = row.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(4.0))
+                .child(icon("database-outline").size(13.0))
+                .child(t_with(
+                    locale,
+                    "message.turnUsage.consumed",
+                    &[("total", total)],
+                )),
+        );
+    }
+    if let Some(closing) = &data.closing {
+        row = row
+            .child(
+                div()
+                    .ml_auto()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(4.0))
+                    .child(icon("copy-outline").size(13.0))
+                    .child(common_t(locale, "copy")),
+            )
+            .child(
+                div()
+                    .text_color(if data.branch_unavailable {
+                        p.alias_label_caption
+                    } else {
+                        p.alias_label_secondary
+                    })
+                    .child(icon("branch-outline").size(13.0)),
+            );
+        let text = closing
+            .blocks
+            .iter()
+            .filter_map(|block| match block {
+                AssistantBlock::Text { text } => Some(text.clone()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        return click(
+            dsh_ui_prelude::gpui::ElementId::Name(format!("turn-tail-{}-copy", data.turn).into()),
+            row,
+            ChatGesture::CopyText(text),
+            dispatch,
+            cx,
+        )
+        .into_any_element();
+    }
+    row.into_any_element()
+}
+
+fn context_row(node: &ChatNode, cx: &App) -> AnyElement {
+    let locale = Locale::detect();
+    let (title, body) = match &node.data {
+        ChatNodeData::Context(data) => (
+            if data.producer.role == "recall" {
+                t(locale, "message.contextRecall")
+            } else {
+                t(locale, "message.contextInjection")
+            },
+            content_text(&data.content),
+        ),
+        ChatNodeData::SystemPrompt(data) => (
+            t(locale, "message.systemPrompt"),
+            content_text(&data.content),
+        ),
+        ChatNodeData::TurnTrigger(_) => (t(locale, "message.trigger.request"), String::new()),
+        ChatNodeData::InheritedHistory(_) => (t(locale, "message.inheritedHistory"), String::new()),
+        ChatNodeData::Unknown(data) => (
+            t_with(
+                locale,
+                "message.unknownSurface",
+                &[("type", data.event_type.clone())],
+            ),
+            String::new(),
+        ),
+        _ => unreachable!(),
+    };
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .min_h(px(24.0))
+        .text_size(px(13.0))
+        .line_height(px(20.0))
+        .text_color(cx.theme().palette.alias_label_tertiary)
+        .child(icon("context-injection-outline").size(14.0))
+        .child(title)
+        .when(!body.trim().is_empty(), |d| {
+            d.child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(body.split_whitespace().collect::<Vec<_>>().join(" ")),
+            )
+        })
+        .into_any_element()
+}
+
+/// Render one materialized node. Group membership is supplied by the flow entries;
+/// this function is deliberately independent of ordering and scrolling.
+pub fn render_chat_node(node: &ChatNode, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    match &node.data {
+        ChatNodeData::User(_) => user_row(node, false, cx),
+        ChatNodeData::Steering(_) => user_row(node, true, cx),
+        ChatNodeData::AssistantStep(_) => assistant_row(node, dispatch, cx),
+        ChatNodeData::ToolCall(_) => tool_row(node, cx),
+        ChatNodeData::Command(_) => command_row(node, cx),
+        ChatNodeData::ManualCompaction(_) | ChatNodeData::Compaction(_) => {
+            compaction_row(node, dispatch, cx)
+        }
+        ChatNodeData::Context(_)
+        | ChatNodeData::SystemPrompt(_)
+        | ChatNodeData::TurnTrigger(_)
+        | ChatNodeData::InheritedHistory(_)
+        | ChatNodeData::Unknown(_) => context_row(node, cx),
+        ChatNodeData::ModelRetry(_) => retry_row(node, cx),
+        ChatNodeData::TurnError(_) | ChatNodeData::TurnMaxTokens(_) => error_row(node, cx),
+        ChatNodeData::TurnProcess(_) => turn_process_row(node, dispatch, cx),
+        ChatNodeData::TurnTail(_) => turn_tail_row(node, dispatch, cx),
+    }
+}
+
+fn history_control(state: HistoryChrome, dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    if matches!(state, HistoryChrome::Hidden) {
+        return div().into_any_element();
+    }
+    let locale = Locale::detect();
+    let (key, enabled) = match state {
+        HistoryChrome::Start => ("chat.historyStart", false),
+        HistoryChrome::More => ("chat.loadOlder", true),
+        HistoryChrome::Loading => ("chat.loadingOlder", false),
+        HistoryChrome::Processing => ("chat.processingOlder", false),
+        HistoryChrome::Retry => ("chat.retryOlder", true),
+        HistoryChrome::Hidden => unreachable!(),
+    };
+    let body = div()
+        .px(px(12.0))
+        .py(px(4.0))
+        .rounded(px(8.0))
+        .bg(cx.theme().palette.alias_interactive_bg_hover)
+        .text_size(px(12.0))
+        .line_height(px(18.0))
+        .text_color(cx.theme().palette.alias_label_secondary)
+        .child(t(locale, key));
+    if !enabled {
+        return div()
+            .flex()
+            .justify_center()
+            .child(body.opacity(0.6))
+            .into_any_element();
+    }
+    div()
+        .flex()
+        .justify_center()
+        .child(click(
+            "chat-load-earlier",
+            body,
+            ChatGesture::LoadEarlier,
+            dispatch,
+            cx,
+        ))
+        .into_any_element()
+}
+
+fn running_status(chrome: &ChatChrome, cx: &App) -> AnyElement {
+    if !chrome.running {
+        return div().into_any_element();
+    }
+    let locale = Locale::detect();
+    let elapsed = chrome
+        .running_since_ms
+        .map(|since| chrome.now_ms.saturating_sub(since))
+        .unwrap_or(0);
+    let duration: String = format_run_duration(elapsed, locale)
+        .into_iter()
+        .map(|part| part.text)
+        .collect();
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(px(6.0))
+        .h(px(28.0))
+        .mt(px(4.0))
+        .text_size(px(12.0))
+        .line_height(px(22.0))
+        .text_color(cx.theme().palette.alias_label_deep_diving)
+        .child(icon("sparkle").size(14.0))
+        .child(if elapsed > 0 {
+            t_with(locale, "chat.deepDivingFor", &[("duration", duration)])
+        } else {
+            t(locale, "chat.deepDiving")
+        })
+        .into_any_element()
+}
+
+fn navigator(
+    items: &[TurnNavigationItem],
+    active_turn: Option<u32>,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    if items.len() < 2 {
+        return div().into_any_element();
+    }
+    let p = cx.theme().palette;
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .w(px(160.0))
+        .children(items.iter().map(|item| {
+            let active = active_turn == Some(item.turn);
+            click(
+                dsh_ui_prelude::gpui::ElementId::Name(format!("turn-nav-{}", item.turn).into()),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(2.0))
+                    .px(px(8.0))
+                    .py(px(6.0))
+                    .rounded(px(8.0))
+                    .border_l(px(2.0))
+                    .border_color(if active {
+                        p.alias_state_business_primary
+                    } else {
+                        gpui_transparent()
+                    })
+                    .bg(if active {
+                        p.alias_interactive_bg_hover
+                    } else {
+                        gpui_transparent()
+                    })
+                    .child(
+                        div()
+                            .text_size(px(12.0))
+                            .line_height(px(16.0))
+                            .font_weight(if active {
+                                FontWeight::MEDIUM
+                            } else {
+                                FontWeight::NORMAL
+                            })
+                            .text_color(if active {
+                                p.alias_label_primary
+                            } else {
+                                p.alias_label_secondary
+                            })
+                            .child(t_with(
+                                Locale::detect(),
+                                "chat.turnNavigation.turn",
+                                &[("turn", item.turn.to_string())],
+                            )),
+                    )
+                    .when(!item.prompt.is_empty(), |d| {
+                        d.child(
+                            div()
+                                .text_size(px(11.0))
+                                .line_height(px(15.0))
+                                .text_color(p.alias_label_tertiary)
+                                .overflow_hidden()
+                                .whitespace_nowrap()
+                                .text_ellipsis()
+                                .child(item.prompt.clone()),
+                        )
+                    }),
+                ChatGesture::NavigateTurn(item.turn),
+                dispatch,
+                cx,
+            )
+            .into_any_element()
+        }))
+        .into_any_element()
+}
+
+fn gpui_transparent() -> dsh_ui_prelude::gpui::Rgba {
+    dsh_ui_prelude::gpui::transparent_black().into()
+}
+
+fn to_bottom(dispatch: &ChatDispatch, cx: &App) -> AnyElement {
+    let p = cx.theme().palette;
+    click(
+        "chat-to-bottom",
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(px(34.0))
+            .rounded(px(17.0))
+            .bg(p.alias_button_floating_fill)
+            .shadow(cx.theme().elevation_panel(p.alias_border_l3))
+            .text_color(p.alias_label_primary)
+            .child(icon("chevron-down-outline").size(16.0)),
+        ChatGesture::ReturnToBottom,
+        dispatch,
+        cx,
+    )
+    .hover(move |s| s.bg(p.alias_button_floating_hover))
+    .into_any_element()
+}
+
+/// Render the transcript column and floating chat chrome. The owning shell places
+/// the returned element inside its GPUI scrollport and connects `ChatGesture`
+/// handlers to scroll/session actions.
+pub fn render_chat(
+    projection: &ChatProjection,
+    chrome: &ChatChrome,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    let mut flow = div().flex().flex_col().gap(px(4.0)).min_w_0();
+    flow = flow.child(history_control(chrome.history_state, dispatch, cx));
+    for entry in &projection.entries {
+        match entry {
+            RenderEntry::Node { key, .. } => {
+                if let Some(node) = projection.nodes.get(key) {
+                    flow = flow.child(
+                        div()
+                            .id(dsh_ui_prelude::gpui::ElementId::Name(
+                                format!("chat-row-{key}").into(),
+                            ))
+                            .min_w_0()
+                            .child(render_chat_node(node, dispatch, cx)),
+                    );
+                }
+            }
+            RenderEntry::Group { key } => {
+                if let Some(group) = projection.groups.get(key) {
+                    flow = flow.child(
+                        div()
+                            .id(dsh_ui_prelude::gpui::ElementId::Name(
+                                format!("chat-group-{key}").into(),
+                            ))
+                            .min_w_0()
+                            .child(process_group_row(group, dispatch, cx)),
+                    );
+                }
+            }
+        }
+    }
+    flow = flow.child(running_status(chrome, cx));
+
+    let column = div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .max_w(px(748.0))
+        .mx_auto()
+        .min_w_0()
+        .child(flow);
+    let transcript = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h_0()
+        .px(px(16.0))
+        .py(px(16.0))
+        .child(column);
+    div()
+        .relative()
+        .flex()
+        .flex_row()
+        .flex_1()
+        .min_h_0()
+        .child(transcript)
+        .child(div().flex_none().pt(px(16.0)).pr(px(8.0)).child(navigator(
+            &projection.navigation,
+            chrome.active_turn,
+            dispatch,
+            cx,
+        )))
+        .when(!chrome.following_tail, |root| {
+            root.child(
+                div()
+                    .absolute()
+                    .right(px(24.0))
+                    .bottom(px(16.0))
+                    .child(to_bottom(dispatch, cx)),
+            )
+        })
+        .into_any_element()
+}
+
+/// Native settings row for transcript detail preference.
+pub fn render_transcript_mode_row(
+    mode: TranscriptViewMode,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    settings_choice_row(
+        "settings.transcript.title",
+        "settings.transcript.description",
+        TranscriptViewMode::ALL
+            .into_iter()
+            .map(|choice| {
+                (
+                    format!("settings.transcript.{}", choice.as_str()),
+                    choice == mode,
+                    ChatGesture::SetTranscriptMode(choice),
+                )
+            })
+            .collect(),
+        dispatch,
+        cx,
+    )
+}
+
+/// Native settings row for performance/usage detail preference.
+pub fn render_performance_usage_row(
+    mode: PerformanceUsageMode,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    settings_choice_row(
+        "settings.performance.title",
+        "settings.performance.description",
+        PerformanceUsageMode::ALL
+            .into_iter()
+            .map(|choice| {
+                (
+                    format!("settings.performance.{}", choice.as_str()),
+                    choice == mode,
+                    ChatGesture::SetPerformanceUsage(choice),
+                )
+            })
+            .collect(),
+        dispatch,
+        cx,
+    )
+}
+
+fn settings_choice_row(
+    title_key: &str,
+    description_key: &str,
+    choices: Vec<(String, bool, ChatGesture)>,
+    dispatch: &ChatDispatch,
+    cx: &App,
+) -> AnyElement {
+    let locale = Locale::detect();
+    let p = cx.theme().palette;
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(px(16.0))
+        .py(px(12.0))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.0))
+                .min_w_0()
+                .child(
+                    div()
+                        .text_size(px(14.0))
+                        .line_height(px(20.0))
+                        .text_color(p.alias_label_primary)
+                        .child(t(locale, title_key)),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(p.alias_label_tertiary)
+                        .child(t(locale, description_key)),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .gap(px(4.0))
+                .rounded(px(8.0))
+                .bg(p.alias_bg_layer_2)
+                .p(px(2.0))
+                .children(choices.into_iter().map(|(label_key, selected, gesture)| {
+                    let body = div()
+                        .px(px(8.0))
+                        .py(px(4.0))
+                        .rounded(px(6.0))
+                        .text_size(px(12.0))
+                        .line_height(px(18.0))
+                        .text_color(if selected {
+                            p.alias_label_primary
+                        } else {
+                            p.alias_label_secondary
+                        })
+                        .when(selected, |d| d.bg(p.alias_bg_layer_1))
+                        .child(t(locale, &label_key));
+                    click(
+                        dsh_ui_prelude::gpui::ElementId::Name(
+                            format!("setting-{label_key}").into(),
+                        ),
+                        body,
+                        gesture,
+                        dispatch,
+                        cx,
+                    )
+                    .into_any_element()
+                })),
+        )
+        .into_any_element()
+}
+
+/// Pure derivation used by composer statistics pills.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WindowStats {
+    pub turns: u32,
+    pub steps: u32,
+    pub llm_ms: u64,
+    pub tool_ms: u64,
+    pub ttft_ms: u64,
+    pub ttft_steps: u32,
+    pub decode_ms: u64,
+    pub decode_tokens: u64,
+}
+
+pub fn decode_speed(stats: WindowStats, locale: Locale) -> Option<String> {
+    if stats.decode_ms == 0 {
+        return None;
+    }
+    let tps = stats.decode_tokens as f64 / (stats.decode_ms as f64 / 1000.0);
+    Some(t_with(
+        locale,
+        "message.tokensPerSecond",
+        &[("tps", format_tokens_per_second(tps))],
+    ))
+}
+
+/// Compact duration: 45.2s under a minute, 2m42s from there on.
+pub fn format_compact_duration(ms: u64, locale: Locale) -> String {
+    let seconds = ms as f64 / 1000.0;
+    if seconds < 60.0 {
+        let rounded = (seconds * 10.0).round() / 10.0;
+        let text = if rounded.fract() == 0.0 {
+            format!("{}", rounded as u64)
+        } else {
+            format!("{rounded:.1}")
+        };
+        t_with(locale, "duration.compactSeconds", &[("seconds", text)])
+    } else {
+        let whole = seconds.round() as u64;
+        t_with(
+            locale,
+            "duration.compactMinutes",
+            &[
+                ("minutes", (whole / 60).to_string()),
+                ("seconds", (whole % 60).to_string()),
+            ],
+        )
+    }
+}
+
+pub fn format_clock(time_ms: i64, now_ms: i64, locale: Locale) -> String {
+    format_message_clock(time_ms, now_ms, locale)
+}

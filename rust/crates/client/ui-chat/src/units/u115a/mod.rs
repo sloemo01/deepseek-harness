@@ -1,3 +1,28 @@
-//! Migration unit `u115a`.
+//! `u115a` — native chat transcript surface.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! This unit owns the Rust/GPUI projection of durable conversation events into
+//! visible nodes, process groups, turn navigation, transcript presentation
+//! settings, scrolling decisions, Markdown rows, and localized chat chrome.
+//! It deliberately exposes narrow value contracts so neighboring lanes can
+//! supply persistence, session events, scroll handles, and action dispatch.
+
+pub mod format;
+pub mod locale;
+mod locale_data;
+pub mod markdown_view;
+pub mod model;
+pub mod projection;
+pub mod scroll;
+pub mod settings;
+pub mod store;
+pub mod view;
+
+pub use format::*;
+pub use locale::*;
+pub use markdown_view::*;
+pub use model::*;
+pub use projection::*;
+pub use scroll::*;
+pub use settings::*;
+pub use store::*;
+pub use view::*;
