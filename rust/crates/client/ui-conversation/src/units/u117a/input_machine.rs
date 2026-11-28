@@ -477,10 +477,7 @@ impl SubmitMachine {
         );
         if trimmed.starts_with('/') {
             self.phase = InputPhase::Adjudicating;
-            return vec![InputEffect::Adjudicate {
-                attempt,
-                draft,
-            }];
+            return vec![InputEffect::Adjudicate { attempt, draft }];
         }
         self.send(&attempt)
     }
@@ -523,7 +520,7 @@ impl SubmitMachine {
                 self.phase = InputPhase::Plain;
                 Vec::new()
             }
-            None => self.send(attempt)
+            None => self.send(attempt),
         }
     }
 
