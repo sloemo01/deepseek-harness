@@ -1,8 +1,11 @@
 //! Workspace picker and session navigation adapters.
 
 use dsh_client_ui_core::conversation::SessionSummary;
+use dsh_client_ui_core::locale::PresentationCopy;
 use dsh_client_ui_core::workspace::WorkspaceView;
 use leptos::prelude::*;
+
+use crate::platform::{localized_copy, use_message_catalog};
 
 fn session_title(session: &SessionSummary) -> String {
     session
@@ -32,23 +35,70 @@ fn SessionRow(
     let pin_id = id.clone();
     let rename_id = id.clone();
     let title = session_title(&session);
+    let catalog = use_message_catalog();
+    let running = session.running;
+    let blank = session.blank;
+    let meta_text = move || {
+        catalog.with(|catalog| {
+            let status = if running {
+                PresentationCopy::SessionStatusRunning
+            } else if blank {
+                PresentationCopy::SessionNew
+            } else {
+                PresentationCopy::SessionStatusIdle
+            };
+            let mut text = status.resolve(catalog);
+            let separator = PresentationCopy::ListSeparator.resolve(catalog);
+            if pinned {
+                text.push_str(&separator);
+                text.push_str(&PresentationCopy::SessionRowPinned.resolve(catalog));
+            }
+            if archived {
+                text.push_str(&separator);
+                text.push_str(&PresentationCopy::SessionRowArchived.resolve(catalog));
+            }
+            text
+        })
+    };
+    let rename_text = localized_copy(catalog, PresentationCopy::WorkspaceRename);
+    let rename_label = localized_copy(catalog, PresentationCopy::SessionRenameTitle);
+    let pin_key = if pinned {
+        PresentationCopy::SessionUnpin
+    } else {
+        PresentationCopy::SessionPin
+    };
+    let pin_title_key = if pinned {
+        PresentationCopy::SessionUnpinTitle
+    } else {
+        PresentationCopy::SessionPinTitle
+    };
+    let archive_key = if archived {
+        PresentationCopy::SessionUnarchive
+    } else {
+        PresentationCopy::SessionArchive
+    };
+    let archive_title_key = if archived {
+        PresentationCopy::SessionUnarchiveTitle
+    } else {
+        PresentationCopy::SessionArchiveTitle
+    };
+    let pin_text = localized_copy(catalog, pin_key);
+    let pin_label = localized_copy(catalog, pin_title_key);
+    let archive_text = localized_copy(catalog, archive_key);
+    let archive_label = localized_copy(catalog, archive_title_key);
     view! {
         <li class=if selected { "dsh-session-row dsh-selected" } else { "dsh-session-row" }>
             <button type="button" class="dsh-session-main" on:click=move |_| on_select.run(select_id.clone())>
                 <span class="dsh-session-title">{title}</span>
-                <span class="dsh-session-meta">
-                    {if session.running { "running" } else if session.blank { "blank" } else { "idle" }}
-                    {pinned.then_some(" · pinned")}
-                    {archived.then_some(" · archived")}
-                </span>
+                <span class="dsh-session-meta">{meta_text}</span>
             </button>
             <span class="dsh-session-actions">
-                <button type="button" title="Rename session" on:click=move |_| on_rename.run(rename_id.clone())>"Rename"</button>
-                <button type="button" title="Pin session" on:click=move |_| on_pin.run(pin_id.clone())>
-                    {if pinned { "Unpin" } else { "Pin" }}
+                <button type="button" title=rename_label.clone() aria-label=rename_label on:click=move |_| on_rename.run(rename_id.clone())>{rename_text}</button>
+                <button type="button" title=pin_label.clone() aria-label=pin_label on:click=move |_| on_pin.run(pin_id.clone())>
+                    {pin_text}
                 </button>
-                <button type="button" title="Archive session" on:click=move |_| on_archive.run(archive_id.clone())>
-                    {if archived { "Unarchive" } else { "Archive" }}
+                <button type="button" title=archive_label.clone() aria-label=archive_label on:click=move |_| on_archive.run(archive_id.clone())>
+                    {archive_text}
                 </button>
             </span>
         </li>
@@ -73,6 +123,15 @@ pub fn WorkspaceNavigator(
     on_pin_session: UnsyncCallback<String>,
 ) -> impl IntoView {
     let workspace_path = RwSignal::new(String::new());
+    let catalog = use_message_catalog();
+    let workspaces_heading = localized_copy(catalog, PresentationCopy::WorkspaceSectionWorkspaces);
+    let workspaces_label = localized_copy(catalog, PresentationCopy::WorkspaceSectionWorkspaces);
+    let sessions_heading = localized_copy(catalog, PresentationCopy::WorkspaceSectionSessions);
+    let add_workspace_text = localized_copy(catalog, PresentationCopy::WorkspaceAdd);
+    let add_workspace_label = localized_copy(catalog, PresentationCopy::WorkspaceAdd);
+    let new_session_text = localized_copy(catalog, PresentationCopy::SessionNewAction);
+    let workspace_rename_text = localized_copy(catalog, PresentationCopy::WorkspaceRename);
+    let workspace_rename_label = localized_copy(catalog, PresentationCopy::WorkspaceRenameTitle);
     let visible_sessions = move || {
         let selected_id = selected_workspace.get();
         let workspace = selected_id.as_ref().and_then(|id| {
@@ -107,15 +166,15 @@ pub fn WorkspaceNavigator(
         })
     };
     view! {
-        <aside class="dsh-workspace-nav" aria-label="Workspace navigation">
+        <aside class="dsh-workspace-nav" aria-label=workspaces_label>
             <div class="dsh-nav-heading">
-                <h2>"Workspaces"</h2>
+                <h2>{workspaces_heading}</h2>
             </div>
             <div class="dsh-workspace-create">
                 <input
                     bind:value=workspace_path
                     placeholder="/path/to/workspace"
-                    aria-label="Workspace path"
+                    aria-label=add_workspace_label.clone()
                 />
                 <button type="button" on:click=move |_| {
                     let path = workspace_path.get();
@@ -123,7 +182,7 @@ pub fn WorkspaceNavigator(
                         workspace_path.set(String::new());
                         on_create_workspace.run(path);
                     }
-                }>"Add"</button>
+                }>{add_workspace_text}</button>
             </div>
             <ul class="dsh-workspace-list">
                 <For
@@ -142,15 +201,15 @@ pub fn WorkspaceNavigator(
                                     <strong>{workspace.title}</strong>
                                     <small>{workspace.path}</small>
                                 </button>
-                                <button type="button" title="Rename workspace" on:click=move |_| on_rename_workspace.run(rename_id.clone())>"Rename"</button>
+                                <button type="button" title=workspace_rename_label.clone() aria-label=workspace_rename_label.clone() on:click=move |_| on_rename_workspace.run(rename_id.clone())>{workspace_rename_text.clone()}</button>
                             </li>
                         }
                     }
                 />
             </ul>
             <div class="dsh-nav-heading">
-                <h2>"Sessions"</h2>
-                <button type="button" on:click=move |_| on_new_session.run(())>"New"</button>
+                <h2>{sessions_heading}</h2>
+                <button type="button" aria-label=new_session_text.clone() on:click=move |_| on_new_session.run(())>{new_session_text}</button>
             </div>
             <ul class="dsh-session-list">
                 <For
