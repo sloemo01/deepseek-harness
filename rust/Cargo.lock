@@ -1984,6 +1984,7 @@ dependencies = [
 name = "dsh-client-locale"
 version = "0.0.0"
 dependencies = [
+ "dsh-client-ui-core",
  "dsh-prelude",
  "dsh-ui-prelude",
  "serde",
@@ -2188,6 +2189,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tracing",
  "unicode-segmentation",
 ]
 

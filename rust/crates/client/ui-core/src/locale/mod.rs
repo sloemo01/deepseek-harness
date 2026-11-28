@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 
+pub mod dictionaries;
 mod generated;
+pub mod runtime;
 
 /// Namespaces carried by the generated tables.
 pub mod ns {
