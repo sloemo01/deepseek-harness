@@ -73,7 +73,7 @@ pub enum RuntimeConversionOutcome {
 pub struct VoiceInputRuntime {
     controller: VoiceInputController,
     create_capture: Box<dyn FnMut() -> Box<dyn VoiceCaptureDevice>>,
-    capture: Option<Box<dyn VoiceCaptureDevice>>,
+    capture: Option<(u64, Box<dyn VoiceCaptureDevice>)>,
 }
 
 impl core::fmt::Debug for VoiceInputRuntime {
@@ -107,12 +107,12 @@ impl VoiceInputRuntime {
 
     /// Live capture for amplitude sampling and adapter-owned device operations.
     pub fn capture(&self) -> Option<&dyn VoiceCaptureDevice> {
-        self.capture.as_deref()
+        self.capture.as_ref().map(|(_, capture)| &**capture)
     }
     pub fn capture_mut(&mut self) -> Option<&mut (dyn VoiceCaptureDevice + '_)> {
         self.capture
             .as_mut()
-            .map(|capture| &mut **capture as &mut (dyn VoiceCaptureDevice + '_))
+            .map(|(_, capture)| &mut **capture as &mut (dyn VoiceCaptureDevice + '_))
     }
 
     /// Capture the draft insertion claim, pin provider/language/limits, and
@@ -127,7 +127,7 @@ impl VoiceInputRuntime {
     ) -> Option<u64> {
         let span = draft.capture_insertion();
         let active = self.controller.start(catalog, connected, locked, span)?;
-        self.capture = Some((self.create_capture)());
+        self.capture = Some((active.generation, (self.create_capture)()));
         Some(active.generation)
     }
 
@@ -141,7 +141,7 @@ impl VoiceInputRuntime {
         locale: VoiceLocale,
     ) -> bool {
         if !self.live(generation) {
-            self.dispose_capture();
+            self.dispose_capture_for(generation);
             return false;
         }
         match result {
@@ -181,7 +181,7 @@ impl VoiceInputRuntime {
         result: Result<Vec<u8>, VoiceFailure>,
         locale: VoiceLocale,
     ) -> RuntimeConversionOutcome {
-        self.dispose_capture();
+        self.dispose_capture_for(generation);
         if !self.live(generation) {
             return RuntimeConversionOutcome::Stale;
         }
@@ -317,10 +317,19 @@ impl VoiceInputRuntime {
             .is_some_and(|active| active.generation == generation)
     }
     fn dispose_capture(&mut self) {
-        if let Some(capture) = &mut self.capture {
+        if let Some((_, capture)) = &mut self.capture {
             capture.dispose_capture();
         }
         self.capture = None;
+    }
+    fn dispose_capture_for(&mut self, generation: u64) {
+        if self
+            .capture
+            .as_ref()
+            .is_some_and(|(capture_generation, _)| *capture_generation == generation)
+        {
+            self.dispose_capture();
+        }
     }
 }
 
@@ -555,5 +564,25 @@ mod tests {
             runtime.settle_conversion(generation, Ok(vec![0; 48]), VoiceLocale::En),
             RuntimeConversionOutcome::Stale
         );
+    }
+
+    #[test]
+    fn late_settlement_cannot_dispose_a_replacement_capture() {
+        let mut runtime = VoiceInputRuntime::new(|| {
+            Box::new(FakeCapture::default()) as Box<dyn VoiceCaptureDevice>
+        });
+        let mut draft = FakeDraft::default();
+        let catalog = catalog("auto");
+        let first = runtime.begin(&catalog, true, false, &mut draft).unwrap();
+        assert!(runtime.cancel());
+        let second = runtime.begin(&catalog, true, false, &mut draft).unwrap();
+        assert!(!runtime.settle_capture_start(first, Ok(()), VoiceLocale::En));
+        assert!(runtime.capture().is_some());
+        assert_eq!(
+            runtime.settle_conversion(first, Ok(vec![0; 48]), VoiceLocale::En),
+            RuntimeConversionOutcome::Stale
+        );
+        assert!(runtime.capture().is_some());
+        assert!(runtime.settle_capture_start(second, Ok(()), VoiceLocale::En));
     }
 }
