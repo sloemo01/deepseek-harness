@@ -17,7 +17,7 @@ use dsh_ui_prelude::gpui::{
 };
 use dsh_ui_prelude::icons::{IconWeight, icon_asset_path};
 use dsh_ui_prelude::metrics::motion;
-use dsh_ui_prelude::{ActiveTheme, FocusRing, InputModality};
+use dsh_ui_prelude::{ActiveTheme, FluentBuilder, InputModality};
 
 use super::assets::UPDATE_CLOSE_ASSET;
 
@@ -370,6 +370,17 @@ impl Render for UpdateDialog {
         let palette = theme.palette;
         let typography = theme.typography.clone();
         let dark = theme.appearance.is_dark();
+        let keyboard_modality = InputModality::current(cx) == InputModality::Keyboard;
+        let focus_ring = |focused: bool, radius: f32| {
+            (keyboard_modality && focused).then(|| {
+                div()
+                    .absolute()
+                    .inset(px(-3.0))
+                    .rounded(px(radius + 3.0))
+                    .border(px(2.0))
+                    .border_color(palette.alias_link)
+            })
+        };
         let width = px(380.0).min((viewport.width - px(32.0)).max(px(0.0)));
         let max_height = (viewport.height - px(32.0)).max(px(0.0));
         let view = self.interaction.view().cloned();
@@ -422,7 +433,6 @@ impl Render for UpdateDialog {
             if !busy {
                 close = close
                     .track_focus(&self.close_focus)
-                    .focus_ring(cx)
                     .cursor_pointer()
                     .hover(move |style| style.bg(close_hover))
                     .on_click(cx.listener(|this, event: &ClickEvent, _, cx| {
@@ -443,6 +453,9 @@ impl Render for UpdateDialog {
                     }));
             } else {
                 close = close.opacity(0.5);
+            }
+            if let Some(ring) = focus_ring(self.close_focus.is_focused(window), 14.0) {
+                close = close.child(ring);
             }
 
             content = content.child(
@@ -476,10 +489,10 @@ impl Render for UpdateDialog {
 
             if !view.technical_details.is_empty() {
                 let summary_color = palette.alias_label_secondary;
-                let summary = div()
+                let mut summary = div()
                     .id("update-dialog-technical-summary")
                     .track_focus(&self.summary_focus)
-                    .focus_ring(cx)
+                    .relative()
                     .flex()
                     .items_center()
                     .gap(px(4.0))
@@ -514,13 +527,29 @@ impl Render for UpdateDialog {
                             this.toggle_details(cx);
                         }
                     }));
+                if let Some(ring) = focus_ring(self.summary_focus.is_focused(window), 0.0) {
+                    summary = summary.child(ring);
+                }
                 if details_open {
                     let technical_max = px(180.0).min(viewport.height * 0.3);
                     content = content.child(summary).child(
                         div()
                             .id("update-dialog-technical-content")
                             .track_focus(&self.technical_focus)
-                            .focus_ring(cx)
+                            .relative()
+                            .when(
+                                keyboard_modality && self.technical_focus.is_focused(window),
+                                |element| {
+                                    element.child(
+                                        div()
+                                            .absolute()
+                                            .inset(px(-3.0))
+                                            .rounded(px(11.0))
+                                            .border(px(2.0))
+                                            .border_color(palette.alias_link),
+                                    )
+                                },
+                            )
                             .mt(px(8.0))
                             .p(px(10.0))
                             .max_h(technical_max)
@@ -571,6 +600,7 @@ impl Render for UpdateDialog {
                     .justify_center()
                     .gap(px(8.0))
                     .min_h(px(44.0))
+                    .relative()
                     .px(px(16.0))
                     .py(px(9.0))
                     .rounded(px(12.0))
@@ -582,7 +612,6 @@ impl Render for UpdateDialog {
                 if !busy {
                     button = button
                         .track_focus(&self.action_focus[index])
-                        .focus_ring(cx)
                         .cursor_pointer()
                         .hover(move |style| style.bg(hover))
                         .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
@@ -599,6 +628,9 @@ impl Render for UpdateDialog {
                         }));
                 } else if !is_busy {
                     button = button.opacity(0.5);
+                }
+                if let Some(ring) = focus_ring(self.action_focus[index].is_focused(window), 12.0) {
+                    button = button.child(ring);
                 }
                 if is_busy {
                     let spinner = svg()

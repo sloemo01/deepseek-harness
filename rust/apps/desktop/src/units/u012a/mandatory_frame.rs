@@ -59,7 +59,7 @@ pub struct MandatoryActionRequest {
     pub id: u64,
     pub action: MandatoryUpdateAction,
     pub version: Option<String>,
-    pub confirmation_revision: Option<u64>,
+    pub revision: Option<u64>,
 }
 
 /// Receiving end of one action request. `Ok(())` is the main-owned action
@@ -298,7 +298,7 @@ impl MandatoryUpdateFrame {
         &self,
         action: MandatoryUpdateAction,
         version: Option<String>,
-        confirmation_revision: Option<u64>,
+        revision: Option<u64>,
     ) -> Result<MandatoryActionResult, MandatoryActionPostError> {
         let mut inner = self.inner.borrow_mut();
         if inner.closed || inner.port.is_none() {
@@ -312,7 +312,7 @@ impl MandatoryUpdateFrame {
             id,
             action,
             version,
-            confirmation_revision,
+            revision,
         };
         inner
             .port
@@ -443,13 +443,13 @@ mod tests {
                     id: 1,
                     action: MandatoryUpdateAction::Download,
                     version: Some("1.2.3".into()),
-                    confirmation_revision: None,
+                    revision: None,
                 },
                 MandatoryActionRequest {
                     id: 2,
                     action: MandatoryUpdateAction::Install,
                     version: Some("1.2.3".into()),
-                    confirmation_revision: Some(7),
+                    revision: Some(7),
                 },
             ]
         );
