@@ -551,3 +551,71 @@ pub fn definitions_from_parts(
         )
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn binding() -> ShortcutBinding {
+        ShortcutBinding {
+            code: "KeyK".into(),
+            second_code: None,
+            modifiers: vec![crate::shortcuts::binding::ShortcutModifier::Primary],
+        }
+    }
+
+    fn definition(id: &str, binding: Option<ShortcutBinding>) -> ShortcutDefinition {
+        let mut defaults = BTreeMap::new();
+        if let Some(binding) = binding {
+            defaults.insert(
+                shortcut_profile(ShortcutRuntime::Desktop, ShortcutPlatform::Macos),
+                binding,
+            );
+        }
+        ShortcutDefinition {
+            id: id.into(),
+            defaults,
+            fixed: None,
+        }
+    }
+
+    #[test]
+    fn conflicting_defaults_are_deterministic_and_symmetrical() {
+        let rows = effective_shortcuts(
+            &[
+                definition("alpha.command", Some(binding())),
+                definition("beta.command", Some(binding())),
+            ],
+            &ShortcutDocument::default(),
+            ShortcutRuntime::Desktop,
+            ShortcutPlatform::Macos,
+        );
+        assert_eq!(rows[0].conflicts, vec!["beta.command".into()]);
+        assert_eq!(rows[1].conflicts, vec!["alpha.command".into()]);
+    }
+
+    #[test]
+    fn modified_override_claims_a_binding_from_an_unmodified_default() {
+        let document = edit_shortcut_document(
+            &ShortcutDocument::default(),
+            &ShortcutEdit::Set {
+                id: "beta.command".into(),
+                binding: Some(binding()),
+            },
+            ShortcutRuntime::Desktop,
+            ShortcutPlatform::Macos,
+        );
+        let rows = effective_shortcuts(
+            &[
+                definition("alpha.command", Some(binding())),
+                definition("beta.command", None),
+            ],
+            &document,
+            ShortcutRuntime::Desktop,
+            ShortcutPlatform::Macos,
+        );
+        assert_eq!(rows[0].conflicts, vec!["beta.command".into()]);
+        assert!(rows[1].modified);
+        assert!(rows[1].conflicts.is_empty());
+    }
+}
