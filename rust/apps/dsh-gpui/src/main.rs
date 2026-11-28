@@ -41,6 +41,10 @@ use dsh_client_ui_agent_preset::units::u154b::{
 use dsh_client_ui_chat::browser::{
     BrowserEvent, BrowserTranscriptAssembler, BrowserTranscriptRow, BrowserTranscriptSnapshot,
 };
+use dsh_client_ui_chat::units::u115a::settings::PerformanceUsageMode;
+use dsh_client_ui_chat::units::u115a::stats_pills::{
+    self as stats_pills, ComposerStatsOpen, SESSION_STATS_KEY, StatsPillDispatch, TOKEN_USAGE_KEY,
+};
 use dsh_client_ui_chat::units::u115a::transcript::{Row, browser_rows_within, render_row};
 use dsh_client_ui_conversation::units::u117a::assembler::{
     ConversationAssembler, ConversationSnapshot, Event,
@@ -178,6 +182,8 @@ struct ChatRuntime {
     terminals: Option<Arc<ClientTerminals>>,
     error: Option<String>,
     revision: u64,
+    generation: u64,
+    projection_unsubscribers: Vec<Box<dyn Fn() + Send + Sync + 'static>>,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> BrowserEvent {
@@ -245,6 +251,20 @@ impl ChatRuntime {
         self.entries.iter().map(runtime_central_event).collect()
     }
 
+    fn clear_projection_unsubscribers(&mut self) {
+        for unsubscribe in self.projection_unsubscribers.drain(..) {
+            unsubscribe();
+        }
+    }
+
+    fn install_projection_unsubscribers(
+        &mut self,
+        unsubscribers: Vec<Box<dyn Fn() + Send + Sync + 'static>>,
+    ) {
+        self.clear_projection_unsubscribers();
+        self.projection_unsubscribers = unsubscribers;
+    }
+
     fn send_text(&mut self, text: String) {
         let Some(session) = self.session.clone() else {
             self.error = Some("Host session is not connected".into());
@@ -281,40 +301,84 @@ fn install_session_runtime(
         return;
     };
     let entity = runtime_entity.clone();
-    let _ = entity.update(cx, |runtime, cx| {
-        runtime.active_session_id = Some(session_id.clone());
-        cx.notify();
-    });
+    let generation = entity
+        .update(cx, |runtime, cx| {
+            runtime.active_session_id = Some(session_id.clone());
+            runtime.generation = runtime.generation.saturating_add(1);
+            runtime.clear_projection_unsubscribers();
+            cx.notify();
+            runtime.generation
+        })
+        .unwrap_or(0);
     cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial = source.snapshot().entries.clone();
-            let _ = entity.update(cx, |runtime, cx| {
-                runtime.reference = Some(reference);
-                runtime.session = Some(binding.session.clone());
-                runtime.sessions = Some(sessions.clone());
-                runtime.terminals = Some(terminals.clone());
-                runtime.replace_entries(initial);
-                cx.notify();
-            });
+            // Projection notifications are coalesced signals, not data: one
+            // pending slot is enough because the render path rereads the small
+            // canonical values. This keeps a stalled UI from queueing host
+            // updates without bound.
+            let (projection_tx, projection_rx) = mpsc::sync_channel::<()>(1);
+            let current = entity
+                .update(cx, |runtime, cx| {
+                    if runtime.generation != generation {
+                        return false;
+                    }
+                    let projections = binding.session.projections.clone();
+                    let projection_unsubscribers = [SESSION_STATS_KEY, TOKEN_USAGE_KEY]
+                        .into_iter()
+                        .map(|key| {
+                            let projection_tx = projection_tx.clone();
+                            projections.subscribe_key(
+                                key,
+                                Arc::new(move || {
+                                    let _ = projection_tx.try_send(());
+                                }),
+                            )
+                        })
+                        .collect::<Vec<_>>();
+                    runtime.reference = Some(reference);
+                    runtime.session = Some(binding.session.clone());
+                    runtime.sessions = Some(sessions.clone());
+                    runtime.terminals = Some(terminals.clone());
+                    runtime.replace_entries(initial);
+                    runtime.install_projection_unsubscribers(projection_unsubscribers);
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if !current {
+                return;
+            }
             let source = binding.event_source.clone();
             cx.spawn(async move |cx| {
                 let mut revision = 0;
                 loop {
                     gpui::Timer::after(std::time::Duration::from_millis(100)).await;
+                    let mut projections_changed = false;
+                    while projection_rx.try_recv().is_ok() {
+                        projections_changed = true;
+                    }
                     let window = source.snapshot();
-                    if window.revision == revision {
+                    let entries_changed = window.revision != revision;
+                    if !entries_changed && !projections_changed {
                         continue;
                     }
                     revision = window.revision;
-                    let entries = window.entries.clone();
-                    if entity
+                    let entries = entries_changed.then(|| window.entries.clone());
+                    let current = entity
                         .update(cx, |runtime, cx| {
-                            runtime.replace_entries(entries);
+                            if runtime.generation != generation {
+                                return false;
+                            }
+                            if let Some(entries) = entries {
+                                runtime.replace_entries(entries);
+                            }
                             cx.notify();
+                            true
                         })
-                        .is_err()
-                    {
+                        .unwrap_or(false);
+                    if !current {
                         break;
                     }
                 }
@@ -323,8 +387,10 @@ fn install_session_runtime(
         }
         Err(error) => {
             let _ = entity.update(cx, |runtime, cx| {
-                runtime.error = Some(error);
-                cx.notify();
+                if runtime.generation == generation {
+                    runtime.error = Some(error);
+                    cx.notify();
+                }
             });
         }
     })
@@ -841,6 +907,9 @@ struct HarnessShell {
     sidebar_width: f32,
     last_viewport: f32,
     composer: Entity<ComposerInput>,
+    composer_stats_open: ComposerStatsOpen,
+    composer_stats_mode: PerformanceUsageMode,
+    composer_stats_dispatch: StatsPillDispatch,
     workspace_browser: Entity<WorkspaceBrowser>,
     right_sidebar: Entity<SidebarRightView>,
     workspace_snapshot: WorkspaceBrowserSnapshot,
@@ -984,6 +1053,13 @@ impl HarnessShell {
         let sidebar_entity = entity.clone();
         let sidebar_dispatch: sidebar_shell::Dispatch = Rc::new(move |action, _window, cx| {
             let _ = sidebar_entity.update(cx, |this, cx| this.handle_sidebar_action(action, cx));
+        });
+        let stats_entity = entity.clone();
+        let composer_stats_dispatch: StatsPillDispatch = Rc::new(move |gesture, _window, cx| {
+            let _ = stats_entity.update(cx, |this, cx| {
+                stats_pills::apply_stats_pill_gesture(&mut this.composer_stats_open, gesture);
+                cx.notify();
+            });
         });
         let settings_entity = entity;
         let settings_dispatch: settings_shell::Dispatch = Rc::new(move |gesture, window, cx| {
@@ -1201,6 +1277,9 @@ impl HarnessShell {
             sidebar_width: layout::SIDEBAR_DEFAULT,
             last_viewport: f32::from(window.viewport_size().width),
             composer,
+            composer_stats_open: ComposerStatsOpen::default(),
+            composer_stats_mode: PerformanceUsageMode::default(),
+            composer_stats_dispatch,
             workspace_browser,
             right_sidebar,
             workspace_snapshot,
@@ -1507,6 +1586,15 @@ impl HarnessShell {
 
     fn setting(&self, ns: &str, key: &str) -> Option<&Value> {
         self.settings_values.get(ns)?.get("value")?.get(key)
+    }
+
+    fn close_stats_popover_on_escape(&mut self, event: &KeyDownEvent, cx: &mut Context<Self>) {
+        if event.keystroke.key == "escape"
+            && self.composer_stats_open != ComposerStatsOpen::default()
+        {
+            self.composer_stats_open = ComposerStatsOpen::default();
+            cx.notify();
+        }
     }
 
     fn persist_setting(&mut self, ns: &'static str, key: &'static str, value: Value) {
@@ -2757,6 +2845,7 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
+        self.composer_stats_open = ComposerStatsOpen::default();
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -2983,6 +3072,7 @@ impl HarnessShell {
     }
 
     fn select_workspace_session(&mut self, session: &str, cx: &mut Context<Self>) {
+        self.composer_stats_open = ComposerStatsOpen::default();
         self.workspace_snapshot.selected_session = Some(session.to_owned());
         self.publish_workspace_snapshot(cx);
         let runtime_state = self.runtime.read(cx);
@@ -5376,7 +5466,7 @@ impl HarnessShell {
     }
 
     fn composer(
-        &self,
+        &mut self,
         hero: bool,
         column: f32,
         _window: &mut Window,
@@ -5424,6 +5514,46 @@ impl HarnessShell {
         )
         .when(empty, |b| b.opacity(0.4).cursor_default())
         .on_click(cx.listener(|this, _, window, cx| this.send(&SendMessage, window, cx)));
+        let (session_stats_value, token_usage_value, fallback_stats) = {
+            let runtime = self.runtime.read(cx);
+            let session = runtime.session.as_ref();
+            (
+                session.and_then(|session| session.projections.get(SESSION_STATS_KEY)),
+                session.and_then(|session| session.projections.get(TOKEN_USAGE_KEY)),
+                runtime.assembler.stats_fallback(),
+            )
+        };
+        let performance_mode = self
+            .setting("ui-chat", "performanceUsage")
+            .and_then(Value::as_str)
+            .and_then(PerformanceUsageMode::parse)
+            .unwrap_or_default();
+        if self.composer_stats_mode != performance_mode {
+            // Compact replaces dialog pills with static readings. As in the
+            // oracle's component replacement, that transition discards open
+            // dialog state instead of restoring a stale dialog on the way back.
+            self.composer_stats_mode = performance_mode;
+            self.composer_stats_open = ComposerStatsOpen::default();
+        }
+        let locale = cx.global::<Catalog>().locale();
+        let (activity_stat, usage_stat) = stats_pills::composer_stat_models(
+            session_stats_value.as_ref(),
+            token_usage_value.as_ref(),
+            fallback_stats,
+            performance_mode,
+            locale,
+        );
+        let stat_entries = if hero {
+            Vec::new()
+        } else {
+            stats_pills::render_stats_pills(
+                activity_stat.as_ref(),
+                usage_stat.as_ref(),
+                self.composer_stats_open,
+                &self.composer_stats_dispatch,
+                cx,
+            )
+        };
         let card = div()
             .id("composer-card")
             .flex()
@@ -5463,7 +5593,29 @@ impl HarnessShell {
                     ))
                     .child(send),
             );
-        div().flex().justify_center().w_full().child(card)
+        let mut root = div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .on_key_down(
+                cx.listener(|this, event, _, cx| this.close_stats_popover_on_escape(event, cx)),
+            )
+            .child(div().flex().justify_center().w_full().child(card));
+        if !stat_entries.is_empty() {
+            root = root.child(
+                div()
+                    .w_full()
+                    .max_w(px(cm::card_max_width(column)))
+                    .mx_auto()
+                    .pb(px(4.0))
+                    .flex()
+                    .items_center()
+                    .justify_end()
+                    .min_h(px(20.0))
+                    .children(stat_entries),
+            );
+        }
+        root
     }
 
     fn terminal_header_button(&self, cx: &mut Context<Self>) -> impl IntoElement {

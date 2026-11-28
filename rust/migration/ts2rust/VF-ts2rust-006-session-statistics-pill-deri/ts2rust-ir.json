@@ -1,0 +1,2024 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+      "bytes": 13993,
+      "lines": 349,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "memo",
+                "local": "memo"
+              },
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              },
+              {
+                "imported": "ReactNode",
+                "local": "ReactNode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPortal",
+                "local": "createPortal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconDatabaseOutlineRegular",
+                "local": "IconDatabaseOutlineRegular"
+              },
+              {
+                "imported": "IconGaugeOutlineRegular",
+                "local": "IconGaugeOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UseProjection",
+                "local": "UseProjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "SnapshotSelectorHook",
+                "local": "SnapshotSelectorHook"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-stats/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-token-meter/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TokenUsageProjection",
+                "local": "TokenUsageProjection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatViewSlotProps",
+                "local": "ChatViewSlotProps"
+              },
+              {
+                "imported": "PerformanceUsageInjected",
+                "local": "PerformanceUsageInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/snapshot.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatSnapshot",
+                "local": "ChatSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./message-chrome.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatTokensPerSecond",
+                "local": "formatTokensPerSecond"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/turn-metrics.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assistantStepReading",
+                "local": "assistantStepReading"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./token-format.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatCacheHitPercent",
+                "local": "formatCacheHitPercent"
+              },
+              {
+                "imported": "formatExactTokens",
+                "local": "formatExactTokens"
+              },
+              {
+                "imported": "formatTokens",
+                "local": "formatTokens"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stat-dialog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useStatDialog",
+                "local": "useStatDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./StatsPills.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stat-dialog.module.css",
+          "clause": {
+            "default": "dialogCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "deriveStats",
+        "formatDuration",
+        "cacheHitPercent",
+        "billedInputTokens",
+        "StatPillProps",
+        "ActivityPill",
+        "UsagePill"
+      ],
+      "exportDetails": [
+        {
+          "name": "deriveStats",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "formatDuration",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "cacheHitPercent",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "billedInputTokens",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "StatPillProps",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "ActivityPill",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "UsagePill",
+          "kind": "VariableDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WindowStats",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface WindowStats {\n  turns: number\n  steps: number\n  /** Summed request wall time (step/start → assistant/message); 0 when no node carries timing. */\n  llmMs: number\n  /** Summed tool wall time (tool/call → tool/result); 0 when no pair is in-window. */\n  toolMs: number\n  /** Summed first-token latency over `ttftSteps`; 0 when no step records it. */\n  ttftMs: number\n  /** Steps carrying a recorded TTFT. */\n  ttftSteps: number\n  /** Summed decode wall time over steps that also report output tokens. */\n  decodeMs: number\n  /** Summed output tokens over the same decode-timed steps. */\n  decodeTokens: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "turns",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "steps",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "llmMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "toolMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ttftMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "ttftSteps",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "decodeMs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "decodeTokens",
+              "modifiers": [],
+              "decorators": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "deriveStats",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function deriveStats(nodes: ChatSnapshot['legacy']['nodes']): WindowStats {\n  const turns = new Set<number>()\n  let steps = 0\n  let llmMs = 0\n  let toolMs = 0\n  let ttftMs = 0\n  let ttftSteps = 0\n  let decodeMs = 0\n  let decodeTokens = 0\n  for (const node of nodes) {\n    if (node.kind === 'tool-result') {\n      if (node.callTime !== null) toolMs += Math.max(0, node.time - node.callTime)\n      continue\n    }\n    if (node.kind !== 'assistant') continue\n    turns.add(node.turn)\n    steps += 1\n    if (node.timing !== undefined && node.timing.stepStartTime !== null) {\n      llmMs += Math.max(0, node.timing.completedTime - node.timing.stepStartTime)\n    }\n    const reading = assistantStepReading(node)\n    if (reading.ttftMs !== null) {\n      ttftMs += reading.ttftMs\n      ttftSteps += 1\n    }\n    if (reading.decodeMs !== null && reading.outputTokens !== null) {\n      decodeMs += reading.decodeMs\n      decodeTokens += reading.outputTokens\n    }\n  }\n  return { turns: turns.size, steps, llmMs, toolMs, ttftMs, ttftSteps, decodeMs, decodeTokens }\n}",
+          "params": [
+            {
+              "name": "nodes",
+              "type": "ChatSnapshot['legacy']['nodes']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WindowStats",
+          "body": "{\n  const turns = new Set<number>()\n  let steps = 0\n  let llmMs = 0\n  let toolMs = 0\n  let ttftMs = 0\n  let ttftSteps = 0\n  let decodeMs = 0\n  let decodeTokens = 0\n  for (const node of nodes) {\n    if (node.kind === 'tool-result') {\n      if (node.callTime !== null) toolMs += Math.max(0, node.time - node.callTime)\n      continue\n    }\n    if (node.kind !== 'assistant') continue\n    turns.add(node.turn)\n    steps += 1\n    if (node.timing !== undefined && node.timing.stepStartTime !== null) {\n      llmMs += Math.max(0, node.timing.completedTime - node.timing.stepStartTime)\n    }\n    const reading = assistantStepReading(node)\n    if (reading.ttftMs !== null) {\n      ttftMs += reading.ttftMs\n      ttftSteps += 1\n    }\n    if (reading.decodeMs !== null && reading.outputTokens !== null) {\n      decodeMs += reading.decodeMs\n      decodeTokens += reading.outputTokens\n    }\n  }\n  return { turns: turns.size, steps, llmMs, toolMs, ttftMs, ttftSteps, decodeMs, decodeTokens }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "formatDuration",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function formatDuration(ms: number, t: ChatViewSlotProps['t']): string {\n  const s = ms / 1_000\n  if (s < 60) return t('duration.compactSeconds', { seconds: Math.round(s * 10) / 10 })\n  const whole = Math.round(s)\n  return t('duration.compactMinutes', {\n    minutes: Math.floor(whole / 60),\n    seconds: whole % 60,\n  })\n}",
+          "params": [
+            {
+              "name": "ms",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "ChatViewSlotProps['t']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const s = ms / 1_000\n  if (s < 60) return t('duration.compactSeconds', { seconds: Math.round(s * 10) / 10 })\n  const whole = Math.round(s)\n  return t('duration.compactMinutes', {\n    minutes: Math.floor(whole / 60),\n    seconds: whole % 60,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "cacheHitPercent",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function cacheHitPercent(usage: TokenUsageProjection): string | null {\n  const denominator = billedInputTokens(usage)\n  return formatCacheHitPercent(usage.cacheReadTokens, denominator)\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "TokenUsageProjection",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string | null",
+          "body": "{\n  const denominator = billedInputTokens(usage)\n  return formatCacheHitPercent(usage.cacheReadTokens, denominator)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "billedInputTokens",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function billedInputTokens(usage: TokenUsageProjection): number {\n  return usage.uncachedInputTokens + usage.cacheReadTokens + usage.cacheWriteTokens\n}",
+          "params": [
+            {
+              "name": "usage",
+              "type": "TokenUsageProjection",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  return usage.uncachedInputTokens + usage.cacheReadTokens + usage.cacheWriteTokens\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Translate",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type Translate = ChatViewSlotProps['t']",
+          "aliasType": "ChatViewSlotProps['t']"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StatPillProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface StatPillProps extends InjectFace<PerformanceUsageInjected> {\n  useChat: SnapshotSelectorHook<ChatSnapshot>\n  useProjection: UseProjection\n  /** The owning dock's locale seat. */\n  t: Translate\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends InjectFace<PerformanceUsageInjected>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "useChat",
+              "modifiers": [],
+              "decorators": [],
+              "type": "SnapshotSelectorHook<ChatSnapshot>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "useProjection",
+              "modifiers": [],
+              "decorators": [],
+              "type": "UseProjection",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "t",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Translate",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "StatId",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type StatId = 'activity' | 'usage'",
+          "aliasType": "'activity' | 'usage'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PillContent",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface PillContent {\n  stat: StatId\n  icon: ReactNode\n  label: ReactNode\n  /** The full reading as plain text: the accessible name and the tooltip shown while the label is cut off. */\n  text: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "stat",
+              "modifiers": [],
+              "decorators": [],
+              "type": "StatId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "icon",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ReactNode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "label",
+              "modifiers": [],
+              "decorators": [],
+              "type": "ReactNode",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "exactCount",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function exactCount(value: number, t: Translate): string {\n  return t('message.turnUsage.count', { count: formatExactTokens(value, t) })\n}",
+          "params": [
+            {
+              "name": "value",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return t('message.turnUsage.count', { count: formatExactTokens(value, t) })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "reading",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function reading(first: string, second: string | null): Pick<PillContent, 'label' | 'text'> {\n  if (second === null) return { label: first, text: first }\n  return {\n    label: (\n      <>\n        {first}\n        <span className={css.sep} aria-hidden>·</span>\n        {second}\n      </>\n    ),\n    text: `${first} · ${second}`,\n  }\n}",
+          "params": [
+            {
+              "name": "first",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "second",
+              "type": "string | null",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Pick<PillContent, 'label' | 'text'>",
+          "body": "{\n  if (second === null) return { label: first, text: first }\n  return {\n    label: (\n      <>\n        {first}\n        <span className={css.sep} aria-hidden>·</span>\n        {second}\n      </>\n    ),\n    text: `${first} · ${second}`,\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "useSessionStats",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function useSessionStats(useChat: StatPillProps['useChat'], useProjection: UseProjection): WindowStats {\n  const settledNodes = useChat(s => s.legacy.nodes)\n  const projected = useProjection('sessionStats')\n  return useMemo(() => projected ?? deriveStats(settledNodes), [projected, settledNodes])\n}",
+          "params": [
+            {
+              "name": "useChat",
+              "type": "StatPillProps['useChat']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "useProjection",
+              "type": "UseProjection",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WindowStats",
+          "body": "{\n  const settledNodes = useChat(s => s.legacy.nodes)\n  const projected = useProjection('sessionStats')\n  return useMemo(() => projected ?? deriveStats(settledNodes), [projected, settledNodes])\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "decodeSpeed",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function decodeSpeed(stats: WindowStats, t: Translate): string {\n  return t('message.tokensPerSecond', {\n    tps: formatTokensPerSecond(stats.decodeTokens / (stats.decodeMs / 1_000)),\n  })\n}",
+          "params": [
+            {
+              "name": "stats",
+              "type": "WindowStats",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "Translate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  return t('message.tokensPerSecond', {\n    tps: formatTokensPerSecond(stats.decodeTokens / (stats.decodeMs / 1_000)),\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const FULL_READING_TOOLTIP = { side: 'top', portal: true, delayMs: 200, onlyWhenClipped: true } as const",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "FULL_READING_TOOLTIP",
+              "type": null,
+              "initializer": "{ side: 'top', portal: true, delayMs: 200, onlyWhenClipped: true } as const",
+              "initializerKind": "AsExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PlainPill",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function PlainPill({ stat, icon, label, text }: PillContent) {\n  return (\n    <span className={css.anchor} data-composer-stat={stat}>\n      {/* No dialog carries a static reading, so a tap also pins the full text. */}\n      <Tooltip label={text} {...FULL_READING_TOOLTIP} openOnClick>\n        <span className={css.pill}>\n          {icon}\n          <span className={css.label}>{label}</span>\n        </span>\n      </Tooltip>\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ stat, icon, label, text }",
+              "type": "PillContent",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  return (\n    <span className={css.anchor} data-composer-stat={stat}>\n      {/* No dialog carries a static reading, so a tap also pins the full text. */}\n      <Tooltip label={text} {...FULL_READING_TOOLTIP} openOnClick>\n        <span className={css.pill}>\n          {icon}\n          <span className={css.label}>{label}</span>\n        </span>\n      </Tooltip>\n    </span>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "DialogPill",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function DialogPill({ stat, icon, label, text, title, titleValue, children }: PillContent & {\n  title: string\n  titleValue?: string\n  children: ReactNode\n}) {\n  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()\n  return (\n    <span ref={rootRef} style={{ anchorName }} className={css.anchor} data-composer-stat={stat}>\n      {/* The open dialog already shows every figure; a tooltip would cover it. */}\n      <Tooltip label={text} {...FULL_READING_TOOLTIP} disabled={open}>\n        <button\n          type=\"button\"\n          className={css.pill}\n          aria-haspopup=\"dialog\"\n          aria-expanded={open}\n          aria-label={text}\n          onClick={() => { setOpen(!open) }}\n        >\n          {icon}\n          <span className={css.label}>{label}</span>\n        </button>\n      </Tooltip>\n      {open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={title}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              {icon}\n              {title}\n            </span>\n            {titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>}\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          {children}\n        </div>,\n        document.body,\n      )}\n    </span>\n  )\n}",
+          "params": [
+            {
+              "name": "{ stat, icon, label, text, title, titleValue, children }",
+              "type": "PillContent & {\n  title: string\n  titleValue?: string\n  children: ReactNode\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { open, setOpen, rootRef, panelRef, anchorName } = useStatDialog()\n  return (\n    <span ref={rootRef} style={{ anchorName }} className={css.anchor} data-composer-stat={stat}>\n      {/* The open dialog already shows every figure; a tooltip would cover it. */}\n      <Tooltip label={text} {...FULL_READING_TOOLTIP} disabled={open}>\n        <button\n          type=\"button\"\n          className={css.pill}\n          aria-haspopup=\"dialog\"\n          aria-expanded={open}\n          aria-label={text}\n          onClick={() => { setOpen(!open) }}\n        >\n          {icon}\n          <span className={css.label}>{label}</span>\n        </button>\n      </Tooltip>\n      {open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={title}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              {icon}\n              {title}\n            </span>\n            {titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>}\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          {children}\n        </div>,\n        document.body,\n      )}\n    </span>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const ActivityPill = memo(function ActivityPill({ useChat, useProjection, usePerformanceUsage, t }: StatPillProps) {\n  const mode = usePerformanceUsage(value => value)\n  const stats = useSessionStats(useChat, useProjection)\n  const speed = stats.decodeMs > 0 ? decodeSpeed(stats, t) : null\n  const icon = <IconGaugeOutlineRegular />\n  if (mode === 'compact') return speed === null ? null : <PlainPill stat=\"activity\" icon={icon} {...reading(speed, null)} />\n  if (stats.steps === 0) return null\n  const counts = t('stats.counts', { turns: stats.turns, steps: stats.steps })\n  const content: PillContent = { stat: 'activity', icon, ...reading(counts, speed) }\n  // A window without one timed figure has no dialog rows to show, so the pill\n  // stays a plain reading instead of a button opening an empty dialog.\n  if (stats.llmMs <= 0 && stats.toolMs <= 0 && stats.ttftSteps <= 0 && speed === null) return <PlainPill {...content} />\n  return (\n    // The counts head the dialog, so a cut-off reading stays complete once the dialog opens.\n    <DialogPill {...content} title={t('stats.dialog.title')} titleValue={counts}>\n      <dl className={dialogCss.details} data-session-stats-details>\n        {stats.llmMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.llmTime')}</dt>\n            <dd>{formatDuration(stats.llmMs, t)}</dd>\n          </>\n        )}\n        {stats.toolMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.toolTime')}</dt>\n            <dd>{formatDuration(stats.toolMs, t)}</dd>\n          </>\n        )}\n        {stats.ttftSteps > 0 && (\n          <>\n            <dt>{t('stats.dialog.ttft')}</dt>\n            <dd>{formatDuration(stats.ttftMs / stats.ttftSteps, t)}</dd>\n          </>\n        )}\n        {speed !== null && (\n          <>\n            <dt>{t('stats.dialog.speed')}</dt>\n            <dd>{speed}</dd>\n          </>\n        )}\n      </dl>\n    </DialogPill>\n  )\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "ActivityPill",
+              "type": null,
+              "initializer": "memo(function ActivityPill({ useChat, useProjection, usePerformanceUsage, t }: StatPillProps) {\n  const mode = usePerformanceUsage(value => value)\n  const stats = useSessionStats(useChat, useProjection)\n  const speed = stats.decodeMs > 0 ? decodeSpeed(stats, t) : null\n  const icon = <IconGaugeOutlineRegular />\n  if (mode === 'compact') return speed === null ? null : <PlainPill stat=\"activity\" icon={icon} {...reading(speed, null)} />\n  if (stats.steps === 0) return null\n  const counts = t('stats.counts', { turns: stats.turns, steps: stats.steps })\n  const content: PillContent = { stat: 'activity', icon, ...reading(counts, speed) }\n  // A window without one timed figure has no dialog rows to show, so the pill\n  // stays a plain reading instead of a button opening an empty dialog.\n  if (stats.llmMs <= 0 && stats.toolMs <= 0 && stats.ttftSteps <= 0 && speed === null) return <PlainPill {...content} />\n  return (\n    // The counts head the dialog, so a cut-off reading stays complete once the dialog opens.\n    <DialogPill {...content} title={t('stats.dialog.title')} titleValue={counts}>\n      <dl className={dialogCss.details} data-session-stats-details>\n        {stats.llmMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.llmTime')}</dt>\n            <dd>{formatDuration(stats.llmMs, t)}</dd>\n          </>\n        )}\n        {stats.toolMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.toolTime')}</dt>\n            <dd>{formatDuration(stats.toolMs, t)}</dd>\n          </>\n        )}\n        {stats.ttftSteps > 0 && (\n          <>\n            <dt>{t('stats.dialog.ttft')}</dt>\n            <dd>{formatDuration(stats.ttftMs / stats.ttftSteps, t)}</dd>\n          </>\n        )}\n        {speed !== null && (\n          <>\n            <dt>{t('stats.dialog.speed')}</dt>\n            <dd>{speed}</dd>\n          </>\n        )}\n      </dl>\n    </DialogPill>\n  )\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const UsagePill = memo(function UsagePill({ useProjection, usePerformanceUsage, t }: StatPillProps) {\n  const mode = usePerformanceUsage(value => value)\n  const usage = useProjection('tokenUsage')\n  // Gated on actual token activity: a session whose steps all settled without\n  // billing (e.g. every request failed) shows no usage pill.\n  if (usage === undefined || (billedInputTokens(usage) === 0 && usage.outputTokens === 0)) return null\n  const cacheHit = cacheHitPercent(usage)\n  const cacheHitText = cacheHit !== null ? t('stats.cacheHit', { percent: cacheHit }) : null\n  const icon = <IconDatabaseOutlineRegular />\n  if (mode === 'compact') {\n    return cacheHitText === null ? null : <PlainPill stat=\"usage\" icon={icon} {...reading(cacheHitText, null)} />\n  }\n  // Same aggregate as the Turn pill's totalTokens: every prompt-side billing bucket plus output.\n  const total = billedInputTokens(usage) + usage.outputTokens\n  const totalText = t('message.turnUsage.count', { count: formatTokens(total, t) })\n  return (\n    <DialogPill\n      stat=\"usage\"\n      icon={icon}\n      {...reading(totalText, cacheHitText)}\n      title={t('stats.dialog.usageTitle')}\n      titleValue={exactCount(total, t)}\n    >\n      {/* jscpd:ignore-start -- the session-total bucket rows deliberately mirror\n          TurnUsagePanel's per-turn dl: same skin, different data contract (the\n          buckets are always present here; per-turn fields are optional). A\n          session that never wrote cache drops the row, as the per-turn panel\n          drops its absent fields. */}\n      <dl className={dialogCss.details} data-session-stats-usage>\n        {cacheHit !== null && (\n          <>\n            <dt>{t('message.turnUsage.cacheHit')}</dt>\n            <dd>{`${cacheHit}%`}</dd>\n          </>\n        )}\n        <dt>{t('message.turnUsage.input')}</dt>\n        <dd>{exactCount(usage.uncachedInputTokens, t)}</dd>\n        <dt>{t('message.turnUsage.cacheRead')}</dt>\n        <dd>{exactCount(usage.cacheReadTokens, t)}</dd>\n        {usage.cacheWriteTokens !== 0 && (\n          <>\n            <dt>{t('message.turnUsage.cacheWrite')}</dt>\n            <dd>{exactCount(usage.cacheWriteTokens, t)}</dd>\n          </>\n        )}\n        <dt>{t('message.turnUsage.output')}</dt>\n        <dd>{exactCount(usage.outputTokens, t)}</dd>\n      </dl>\n      {/* jscpd:ignore-end */}\n    </DialogPill>\n  )\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "UsagePill",
+              "type": null,
+              "initializer": "memo(function UsagePill({ useProjection, usePerformanceUsage, t }: StatPillProps) {\n  const mode = usePerformanceUsage(value => value)\n  const usage = useProjection('tokenUsage')\n  // Gated on actual token activity: a session whose steps all settled without\n  // billing (e.g. every request failed) shows no usage pill.\n  if (usage === undefined || (billedInputTokens(usage) === 0 && usage.outputTokens === 0)) return null\n  const cacheHit = cacheHitPercent(usage)\n  const cacheHitText = cacheHit !== null ? t('stats.cacheHit', { percent: cacheHit }) : null\n  const icon = <IconDatabaseOutlineRegular />\n  if (mode === 'compact') {\n    return cacheHitText === null ? null : <PlainPill stat=\"usage\" icon={icon} {...reading(cacheHitText, null)} />\n  }\n  // Same aggregate as the Turn pill's totalTokens: every prompt-side billing bucket plus output.\n  const total = billedInputTokens(usage) + usage.outputTokens\n  const totalText = t('message.turnUsage.count', { count: formatTokens(total, t) })\n  return (\n    <DialogPill\n      stat=\"usage\"\n      icon={icon}\n      {...reading(totalText, cacheHitText)}\n      title={t('stats.dialog.usageTitle')}\n      titleValue={exactCount(total, t)}\n    >\n      {/* jscpd:ignore-start -- the session-total bucket rows deliberately mirror\n          TurnUsagePanel's per-turn dl: same skin, different data contract (the\n          buckets are always present here; per-turn fields are optional). A\n          session that never wrote cache drops the row, as the per-turn panel\n          drops its absent fields. */}\n      <dl className={dialogCss.details} data-session-stats-usage>\n        {cacheHit !== null && (\n          <>\n            <dt>{t('message.turnUsage.cacheHit')}</dt>\n            <dd>{`${cacheHit}%`}</dd>\n          </>\n        )}\n        <dt>{t('message.turnUsage.input')}</dt>\n        <dd>{exactCount(usage.uncachedInputTokens, t)}</dd>\n        <dt>{t('message.turnUsage.cacheRead')}</dt>\n        <dd>{exactCount(usage.cacheReadTokens, t)}</dd>\n        {usage.cacheWriteTokens !== 0 && (\n          <>\n            <dt>{t('message.turnUsage.cacheWrite')}</dt>\n            <dd>{exactCount(usage.cacheWriteTokens, t)}</dd>\n          </>\n        )}\n        <dt>{t('message.turnUsage.output')}</dt>\n        <dd>{exactCount(usage.outputTokens, t)}</dd>\n      </dl>\n      {/* jscpd:ignore-end */}\n    </DialogPill>\n  )\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "first",
+              "jsx": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.sep}",
+                "aria-hidden": "true"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.sep}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.sep",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-hidden",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                }
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "text": "·"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "second",
+              "jsx": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.anchor}",
+            "data-composer-stat": "{stat}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.anchor}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.anchor",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-composer-stat",
+              "text": "{stat}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "stat",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": null,
+              "text": "",
+              "jsx": []
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{text}",
+                "...FULL_READING_TOOLTIP": "spread",
+                "openOnClick": "true"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "label",
+                  "text": "{text}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "text",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "spread",
+                  "name": "...FULL_READING_TOOLTIP",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "FULL_READING_TOOLTIP",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "openOnClick",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.pill}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.pill}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.pill",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "Identifier",
+                      "text": "icon",
+                      "jsx": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.label}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.label}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.label",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "Identifier",
+                          "text": "label",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "ref": "{rootRef}",
+            "style": "{{ anchorName }}",
+            "className": "{css.anchor}",
+            "data-composer-stat": "{stat}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "ref",
+              "text": "{rootRef}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "rootRef",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "style",
+              "text": "{{ anchorName }}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ObjectLiteralExpression",
+                "text": "{ anchorName }",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.anchor}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.anchor",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-composer-stat",
+              "text": "{stat}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "stat",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": null,
+              "text": "",
+              "jsx": []
+            },
+            {
+              "type": "element",
+              "tag": "Tooltip",
+              "props": {
+                "label": "{text}",
+                "...FULL_READING_TOOLTIP": "spread",
+                "disabled": "{open}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "label",
+                  "text": "{text}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "text",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "spread",
+                  "name": "...FULL_READING_TOOLTIP",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "FULL_READING_TOOLTIP",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "disabled",
+                  "text": "{open}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "open",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.pill}",
+                    "aria-haspopup": "\"dialog\"",
+                    "aria-expanded": "{open}",
+                    "aria-label": "{text}",
+                    "onClick": "{() => { setOpen(!open) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "type",
+                      "text": "\"button\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.pill}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.pill",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-haspopup",
+                      "text": "\"dialog\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-expanded",
+                      "text": "{open}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "open",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-label",
+                      "text": "{text}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "text",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { setOpen(!open) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setOpen(!open) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "Identifier",
+                      "text": "icon",
+                      "jsx": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.label}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.label}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.label",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "Identifier",
+                          "text": "label",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={title}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              {icon}\n              {title}\n            </span>\n            {titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>}\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          {children}\n        </div>,\n        document.body,\n      )",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "ref": "{panelRef}",
+                    "className": "{dialogCss.panel}",
+                    "role": "\"dialog\"",
+                    "aria-label": "{title}",
+                    "style": "{{ positionAnchor: anchorName }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "ref",
+                      "text": "{panelRef}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "panelRef",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{dialogCss.panel}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "dialogCss.panel",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "role",
+                      "text": "\"dialog\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-label",
+                      "text": "{title}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "title",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "style",
+                      "text": "{{ positionAnchor: anchorName }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ObjectLiteralExpression",
+                        "text": "{ positionAnchor: anchorName }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{dialogCss.title}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{dialogCss.title}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "dialogCss.title",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{dialogCss.titleLabel}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{dialogCss.titleLabel}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "dialogCss.titleLabel",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "icon",
+                              "jsx": []
+                            },
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "title",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "BinaryExpression",
+                          "text": "titleValue !== undefined && <span className={dialogCss.titleValue}>{titleValue}</span>",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{dialogCss.titleValue}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{dialogCss.titleValue}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "dialogCss.titleValue",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "Identifier",
+                                  "text": "titleValue",
+                                  "jsx": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{dialogCss.titleRule}",
+                        "aria-hidden": "true"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{dialogCss.titleRule}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "dialogCss.titleRule",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-hidden",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        }
+                      ],
+                      "children": []
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "Identifier",
+                      "text": "children",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "IconGaugeOutlineRegular",
+          "props": {},
+          "orderedProps": [],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "PlainPill",
+          "props": {
+            "stat": "\"activity\"",
+            "icon": "{icon}",
+            "...reading(speed, null)": "spread"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "stat",
+              "text": "\"activity\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "icon",
+              "text": "{icon}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "icon",
+                "jsx": []
+              }
+            },
+            {
+              "type": "spread",
+              "name": "...reading(speed, null)",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "reading(speed, null)",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "PlainPill",
+          "props": {
+            "...content": "spread"
+          },
+          "orderedProps": [
+            {
+              "type": "spread",
+              "name": "...content",
+              "expression": {
+                "kind": "Identifier",
+                "text": "content",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "DialogPill",
+          "props": {
+            "...content": "spread",
+            "title": "{t('stats.dialog.title')}",
+            "titleValue": "{counts}"
+          },
+          "orderedProps": [
+            {
+              "type": "spread",
+              "name": "...content",
+              "expression": {
+                "kind": "Identifier",
+                "text": "content",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "title",
+              "text": "{t('stats.dialog.title')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('stats.dialog.title')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "titleValue",
+              "text": "{counts}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "counts",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "dl",
+              "props": {
+                "className": "{dialogCss.details}",
+                "data-session-stats-details": "true"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{dialogCss.details}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "dialogCss.details",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "data-session-stats-details",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "stats.llmMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.llmTime')}</dt>\n            <dd>{formatDuration(stats.llmMs, t)}</dd>\n          </>\n        )",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('stats.dialog.llmTime')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "formatDuration(stats.llmMs, t)",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "stats.toolMs > 0 && (\n          <>\n            <dt>{t('stats.dialog.toolTime')}</dt>\n            <dd>{formatDuration(stats.toolMs, t)}</dd>\n          </>\n        )",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('stats.dialog.toolTime')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "formatDuration(stats.toolMs, t)",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "stats.ttftSteps > 0 && (\n          <>\n            <dt>{t('stats.dialog.ttft')}</dt>\n            <dd>{formatDuration(stats.ttftMs / stats.ttftSteps, t)}</dd>\n          </>\n        )",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('stats.dialog.ttft')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "formatDuration(stats.ttftMs / stats.ttftSteps, t)",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "speed !== null && (\n          <>\n            <dt>{t('stats.dialog.speed')}</dt>\n            <dd>{speed}</dd>\n          </>\n        )",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('stats.dialog.speed')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "speed",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "IconDatabaseOutlineRegular",
+          "props": {},
+          "orderedProps": [],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "PlainPill",
+          "props": {
+            "stat": "\"usage\"",
+            "icon": "{icon}",
+            "...reading(cacheHitText, null)": "spread"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "stat",
+              "text": "\"usage\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "icon",
+              "text": "{icon}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "icon",
+                "jsx": []
+              }
+            },
+            {
+              "type": "spread",
+              "name": "...reading(cacheHitText, null)",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "reading(cacheHitText, null)",
+                "jsx": []
+              }
+            }
+          ],
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "DialogPill",
+          "props": {
+            "stat": "\"usage\"",
+            "icon": "{icon}",
+            "...reading(totalText, cacheHitText)": "spread",
+            "title": "{t('stats.dialog.usageTitle')}",
+            "titleValue": "{exactCount(total, t)}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "stat",
+              "text": "\"usage\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "icon",
+              "text": "{icon}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "icon",
+                "jsx": []
+              }
+            },
+            {
+              "type": "spread",
+              "name": "...reading(totalText, cacheHitText)",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "reading(totalText, cacheHitText)",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "title",
+              "text": "{t('stats.dialog.usageTitle')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('stats.dialog.usageTitle')",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "titleValue",
+              "text": "{exactCount(total, t)}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "exactCount(total, t)",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": null,
+              "text": "",
+              "jsx": []
+            },
+            {
+              "type": "element",
+              "tag": "dl",
+              "props": {
+                "className": "{dialogCss.details}",
+                "data-session-stats-usage": "true"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{dialogCss.details}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "dialogCss.details",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "data-session-stats-usage",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                }
+              ],
+              "children": [
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "cacheHit !== null && (\n          <>\n            <dt>{t('message.turnUsage.cacheHit')}</dt>\n            <dd>{`${cacheHit}%`}</dd>\n          </>\n        )",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('message.turnUsage.cacheHit')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "TemplateExpression",
+                              "text": "`${cacheHit}%`",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "dt",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('message.turnUsage.input')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "dd",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "exactCount(usage.uncachedInputTokens, t)",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "dt",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('message.turnUsage.cacheRead')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "dd",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "exactCount(usage.cacheReadTokens, t)",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "usage.cacheWriteTokens !== 0 && (\n          <>\n            <dt>{t('message.turnUsage.cacheWrite')}</dt>\n            <dd>{exactCount(usage.cacheWriteTokens, t)}</dd>\n          </>\n        )",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "dt",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('message.turnUsage.cacheWrite')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "dd",
+                          "props": {},
+                          "orderedProps": [],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "exactCount(usage.cacheWriteTokens, t)",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "dt",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('message.turnUsage.output')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "dd",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "exactCount(usage.outputTokens, t)",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": null,
+              "text": "",
+              "jsx": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
