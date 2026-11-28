@@ -1,6 +1,6 @@
 //! Office conversion state, cache limits, and failure classification.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_prelude::serde_json::json;
@@ -193,6 +193,160 @@ pub fn office_cache_key(
     json!([generation, session_id, absolute_path, version]).to_string()
 }
 
+/// One in-flight conversion shared by all concurrent readers of the same
+/// generation/session/path/version identity.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingOfficeConversion {
+    pub key: String,
+    pub readers: u32,
+    pub foreground: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum OfficeRequestDecision {
+    Hit(OfficeFileBytes),
+    StartConversion { foreground: bool },
+    JoinPending,
+    Queued,
+    Busy,
+}
+
+/// Lifecycle owner for shared conversion work. Transport/converter execution is
+/// integration code; this coordinator owns exact keying, request sharing,
+/// reader/pending bounds, freshness keys, completion publication, and failure
+/// cleanup. A caller cancelling its interest never cancels another reader's
+/// conversion because cancellation is only a reader-count decrement.
+#[derive(Clone, Debug)]
+pub struct OfficeConversionCoordinator {
+    pub cache: OfficeResultCache,
+    pending: HashMap<String, PendingOfficeConversion>,
+    queued: HashMap<String, PendingOfficeConversion>,
+    generation: u64,
+    limits: OfficeLimits,
+}
+
+impl OfficeConversionCoordinator {
+    pub fn new(limits: OfficeLimits) -> Self {
+        Self {
+            cache: OfficeResultCache::new(limits.max_cached_entries, limits.max_cached_bytes),
+            pending: HashMap::new(),
+            queued: HashMap::new(),
+            generation: 0,
+            limits,
+        }
+    }
+
+    pub fn bump_generation(&mut self) -> u64 {
+        self.generation += 1;
+        self.pending.clear();
+        self.queued.clear();
+        self.generation
+    }
+
+    pub fn key(&self, session_id: &str, absolute_path: &str, version: &str) -> String {
+        office_cache_key(
+            &self.generation.to_string(),
+            session_id,
+            absolute_path,
+            version,
+        )
+    }
+
+    pub fn request(&mut self, key: &str, foreground: bool) -> OfficeRequestDecision {
+        if let Some(hit) = self.cache.get(key) {
+            return OfficeRequestDecision::Hit(hit.clone());
+        }
+        if self.pending.contains_key(key) {
+            if let Some(pending) = self.pending.get_mut(key) {
+                pending.readers += 1;
+                pending.foreground |= foreground;
+            }
+            return OfficeRequestDecision::JoinPending;
+        }
+        if self.pending.len() >= self.limits.max_pending as usize {
+            if self.queued.len() >= self.limits.max_pending as usize {
+                return OfficeRequestDecision::Busy;
+            }
+            self.queued.insert(
+                key.to_owned(),
+                PendingOfficeConversion {
+                    key: key.to_owned(),
+                    readers: 1,
+                    foreground,
+                },
+            );
+            return OfficeRequestDecision::Queued;
+        }
+        self.pending.insert(
+            key.to_owned(),
+            PendingOfficeConversion {
+                key: key.to_owned(),
+                readers: 1,
+                foreground,
+            },
+        );
+        OfficeRequestDecision::StartConversion { foreground }
+    }
+
+    /// A reader's cancellation reduces interest but never removes the shared
+    /// conversion while another reader remains.
+    pub fn cancel_reader(&mut self, key: &str) -> bool {
+        for collection in [&mut self.pending, &mut self.queued] {
+            if let Some(pending) = collection.get_mut(key) {
+                pending.readers = pending.readers.saturating_sub(1);
+                if pending.readers == 0 {
+                    collection.remove(key);
+                    return true;
+                }
+                return false;
+            }
+        }
+        false
+    }
+
+    /// Complete a conversion, publish it to the byte/count-bounded result
+    /// cache, and promote one queued request for the same key if present.
+    pub fn complete(&mut self, key: &str, bytes: OfficeFileBytes) -> Option<OfficeRequestDecision> {
+        self.pending.remove(key);
+        self.cache.retain(key.to_owned(), bytes);
+        if let Some(mut queued) = self.queued.remove(key) {
+            if self.pending.len() < self.limits.max_pending as usize {
+                queued.readers = queued.readers.max(1);
+                let foreground = queued.foreground;
+                self.pending.insert(key.to_owned(), queued);
+                return Some(OfficeRequestDecision::StartConversion { foreground });
+            }
+        }
+        None
+    }
+
+    pub fn fail(&mut self, key: &str) {
+        self.pending.remove(key);
+        self.queued.remove(key);
+    }
+
+    pub fn pending_count(&self) -> usize {
+        self.pending.len()
+    }
+
+    pub fn queued_count(&self) -> usize {
+        self.queued.len()
+    }
+
+    /// Exact foreground/background admission bound. Foreground work uses the
+    /// smaller pending budget first; background conversion may use spare reader
+    /// capacity but never displaces foreground ownership.
+    pub fn readers_available(&self, foreground: bool) -> bool {
+        let readers: u32 = self.pending.values().map(|pending| pending.readers).sum();
+        let limit = if foreground {
+            self.limits.max_readers
+        } else {
+            self.limits.max_readers.saturating_sub(1)
+        };
+        readers < limit as u32
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -246,5 +400,48 @@ mod tests {
         assert!(state.by_tab["tab"].failure.is_some());
         state.forget("tab");
         assert!(state.by_tab.is_empty());
+    }
+
+    #[test]
+    fn conversion_requests_share_pending_and_cancellation_nearest_owner_only() {
+        let mut office = OfficeConversionCoordinator::new(OfficeLimits {
+            max_cached_entries: 2,
+            max_cached_bytes: 1024,
+            max_pending: 1,
+            max_readers: 4,
+        });
+        let key = office.key("s", "/x.docx", "1");
+        assert_eq!(
+            office.request(&key, true),
+            OfficeRequestDecision::StartConversion { foreground: true }
+        );
+        assert_eq!(
+            office.request(&key, false),
+            OfficeRequestDecision::JoinPending
+        );
+        assert_eq!(
+            office.request(&key, false),
+            OfficeRequestDecision::JoinPending
+        );
+        assert!(!office.cancel_reader(&key));
+        assert!(!office.cancel_reader(&key));
+        assert!(office.cancel_reader(&key));
+        assert_eq!(office.pending_count(), 0);
+    }
+
+    #[test]
+    fn completion_publishes_cache_and_generation_drops_pending_work() {
+        let mut office = OfficeConversionCoordinator::new(OFFICE_DEFAULTS);
+        let key = office.key("s", "/x.docx", "1");
+        office.request(&key, true);
+        office.complete(&key, file(3));
+        assert_eq!(
+            office.request(&key, true),
+            OfficeRequestDecision::Hit(file(3))
+        );
+        let newer = office.key("s", "/x.docx", "2");
+        office.request(&newer, true);
+        office.bump_generation();
+        assert_eq!(office.pending_count(), 0);
     }
 }

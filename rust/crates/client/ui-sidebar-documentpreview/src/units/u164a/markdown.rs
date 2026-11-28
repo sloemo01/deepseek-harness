@@ -15,14 +15,6 @@ pub struct FrontmatterSplit {
     pub body: String,
 }
 
-fn line_end_width(text: &str, start: usize) -> usize {
-    if text[start..].starts_with("\r\n") {
-        2
-    } else {
-        1
-    }
-}
-
 fn delimiter_line(line: &str, closing: bool) -> bool {
     let bare = line.trim_end_matches(['\r', '\n']);
     let valid = if closing {

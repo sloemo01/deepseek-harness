@@ -31,7 +31,7 @@ pub mod zoom;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    App, Div, FontWeight, MouseButton, ScrollHandle, SharedString, Window, div, prelude::*, px,
+    App, Div, MouseButton, ScrollHandle, SharedString, Window, div, prelude::*, px,
 };
 use dsh_ui_prelude::{ActiveTheme, Locale, icon, metrics::radius};
 

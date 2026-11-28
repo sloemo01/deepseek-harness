@@ -138,10 +138,6 @@ pub fn initial_selection(config: &Value) -> Vec<ExcelSelection> {
     }]
 }
 
-fn object() -> Map<String, Value> {
-    Map::new()
-}
-
 fn number_to_plain_string(value: f64) -> String {
     if value.fract() == 0.0 && value.abs() < 1e21 {
         format!("{value:.0}")

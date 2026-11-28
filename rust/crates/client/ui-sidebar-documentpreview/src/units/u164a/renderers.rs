@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn empty_plain_extensions_do_not_match_but_can_be_appended_as_fallback() {
         let registry = DocumentPreviewRegistry::new();
-        registry
+        let _dispose = registry
             .register(text_body_definition("Plain text".into()))
             .unwrap();
         assert!(registry.candidates("notes.md").is_empty());

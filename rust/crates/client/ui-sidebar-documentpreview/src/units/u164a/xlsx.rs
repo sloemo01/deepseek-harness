@@ -19,7 +19,6 @@ use super::excel::{
 
 #[derive(Debug, Clone)]
 struct Element {
-    name: String,
     attrs: HashMap<String, String>,
     inner: String,
 }
@@ -165,7 +164,6 @@ fn elements(xml: &str, wanted: &str) -> Vec<Element> {
                     .unwrap_or_default()
             };
             found.push(Element {
-                name: full_name.to_owned(),
                 attrs: parse_attrs(attr_source),
                 inner,
             });
@@ -193,6 +191,7 @@ fn text_content(xml: &str) -> String {
     decode_entities(&output)
 }
 
+#[cfg(test)]
 fn element_text(xml: &str, wanted: &str) -> Option<String> {
     first_element(xml, wanted).map(|element| text_content(&element.inner))
 }
@@ -236,6 +235,7 @@ fn cell_position(reference: &str) -> Option<(u32, u32)> {
     Some((row, column))
 }
 
+#[cfg(test)]
 fn a1_reference(row: u32, column: u32) -> String {
     let mut n = column + 1;
     let mut letters = Vec::new();
