@@ -1,7 +1,5 @@
-//! Rust migration crate for `packages/experimental/subagent-oar`.
-//!
-//! Implementation ownership during the migration is split by generated unit
-//! directories. Integration passes are expected to replace this compatibility
-//! layout with idiomatic crate modules after the behavior is available.
+//! Rust migration crate for packages/experimental/subagent-oar.
 
 pub mod units;
+
+pub use units::u080b::*;
