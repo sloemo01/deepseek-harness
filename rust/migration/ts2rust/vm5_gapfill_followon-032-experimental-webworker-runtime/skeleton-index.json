@@ -1,0 +1,342 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/webworker-runtime/src/client/apply-injections.ts",
+      "lines": 3,
+      "bytes": 145
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/client/text-viewer.ts",
+      "lines": 89,
+      "bytes": 3141
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/image-layout.ts",
+      "lines": 66,
+      "bytes": 2809
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/index.ts",
+      "lines": 56,
+      "bytes": 2963
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/abort-error.ts",
+      "lines": 15,
+      "bytes": 580
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/assert/strict.ts",
+      "lines": 29,
+      "bytes": 1083
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/buffer.ts",
+      "lines": 65,
+      "bytes": 3049
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/fs/promises.ts",
+      "lines": 21,
+      "bytes": 768
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/module.ts",
+      "lines": 75,
+      "bytes": 3167
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/perf_hooks.ts",
+      "lines": 28,
+      "bytes": 1151
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/stream.ts",
+      "lines": 85,
+      "bytes": 2653
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/stream/promises.ts",
+      "lines": 15,
+      "bytes": 571
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/string_decoder.ts",
+      "lines": 13,
+      "bytes": 407
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/timers/promises.ts",
+      "lines": 61,
+      "bytes": 2240
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/tty.ts",
+      "lines": 20,
+      "bytes": 668
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/url.ts",
+      "lines": 74,
+      "bytes": 2702
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/util/types.ts",
+      "lines": 15,
+      "bytes": 578
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/zlib.ts",
+      "lines": 86,
+      "bytes": 3952
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/mock/dns/promises.ts",
+      "lines": 21,
+      "bytes": 869
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/mock/https.ts",
+      "lines": 17,
+      "bytes": 635
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/mock/repl.ts",
+      "lines": 12,
+      "bytes": 572
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/mock/sqlite.ts",
+      "lines": 32,
+      "bytes": 1284
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/mock/vm.ts",
+      "lines": 38,
+      "bytes": 1658
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/builtin_modules/mock/worker_threads.ts",
+      "lines": 51,
+      "bytes": 2146
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/execa.ts",
+      "lines": 6,
+      "bytes": 262
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/got.ts",
+      "lines": 11,
+      "bytes": 392
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/libreoffice-kit.ts",
+      "lines": 13,
+      "bytes": 499
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/node-addon-require-builtin.ts",
+      "lines": 33,
+      "bytes": 1868
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/node-addon-system-flock.ts",
+      "lines": 21,
+      "bytes": 684
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/node-pty.ts",
+      "lines": 20,
+      "bytes": 714
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/pi-coding-agent.ts",
+      "lines": 63,
+      "bytes": 2855
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/replaced-externals.ts",
+      "lines": 23,
+      "bytes": 696
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/ripgrep.ts",
+      "lines": 16,
+      "bytes": 643
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/sharp.ts",
+      "lines": 14,
+      "bytes": 500
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/external_packages/ws.ts",
+      "lines": 63,
+      "bytes": 2071
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/globals/crypto.ts",
+      "lines": 20,
+      "bytes": 817
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/globals/timers.ts",
+      "lines": 69,
+      "bytes": 2963
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/internal_modules/esm-loader.ts",
+      "lines": 85,
+      "bytes": 3487
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/internal_modules/package-surfaces.ts",
+      "lines": 48,
+      "bytes": 2206
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/notImplementedFail.ts",
+      "lines": 50,
+      "bytes": 2641
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/node/process-table.ts",
+      "lines": 77,
+      "bytes": 2768
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/polyfill/async-context/async-context-hooks.ts",
+      "lines": 81,
+      "bytes": 3963
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/ast.ts",
+      "lines": 24,
+      "bytes": 1061
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/process/protocol.ts",
+      "lines": 83,
+      "bytes": 2975
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/process/virtual-executables.ts",
+      "lines": 64,
+      "bytes": 2542
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/process/xdg-open.ts",
+      "lines": 47,
+      "bytes": 1820
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/programs/index.ts",
+      "lines": 46,
+      "bytes": 1540
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/storage/active.ts",
+      "lines": 29,
+      "bytes": 826
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/storage/paths.ts",
+      "lines": 24,
+      "bytes": 867
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/string-decoder-types.ts",
+      "lines": 5,
+      "bytes": 198
+    }
+  ],
+  "interfaces": [
+    "TimerHandle",
+    "ModuleRequest",
+    "CascadedLoaderSource",
+    "CascadedLoader",
+    "WorkerProcessEntry",
+    "ShellStartFrame",
+    "ShellOutputFrame",
+    "ShellExitFrame",
+    "ShellSignalFrame",
+    "FilesystemCallFrame",
+    "FilesystemReplyFrame",
+    "VirtualExecutableExit",
+    "VirtualExecutableDelegate",
+    "VirtualExecutable"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "NodeFace",
+    "NodeRequire",
+    "LoadHookContext",
+    "NodeFace",
+    "NodeFace",
+    "StreamRuntime",
+    "StreamStatics",
+    "NodeFace",
+    "NodeFace",
+    "NodeFace",
+    "NodeFace",
+    "NodeFace",
+    "NodeFace",
+    "NodeFace",
+    "Scheduler",
+    "Clear",
+    "Handler",
+    "Command",
+    "ValueArgument",
+    "RedirectArgument",
+    "FilesystemOperation",
+    "ToProcessFrame",
+    "FromProcessFrame",
+    "VirtualExecutablePreparation",
+    "VirtualExecutableSyncResult",
+    "TextViewer"
+  ],
+  "functions": [
+    "showTextViewer",
+    "abortError",
+    "ok",
+    "isUtf8",
+    "createRequire",
+    "isBuiltin",
+    "stripTypeScriptTypes",
+    "register",
+    "syncBuiltinESMExports",
+    "setTimeout",
+    "setImmediate",
+    "isatty",
+    "fileURLToPath",
+    "pathToFileURL",
+    "resolve",
+    "createZstdDecompress",
+    "createServer",
+    "backup",
+    "createConverter",
+    "requireBuiltin",
+    "tryLockExclusive",
+    "installCryptoGlobals",
+    "installTimerGlobals",
+    "esmResolutionError",
+    "createCascadedLoader",
+    "notImplementedFail",
+    "notAvailableError",
+    "registerProcess",
+    "releaseProcess",
+    "processAlive",
+    "signalProcess",
+    "installAsyncContextHooks",
+    "isShellStartFrame",
+    "virtualExecutable",
+    "setTextViewer",
+    "exit",
+    "standardPrograms",
+    "setActiveVfs",
+    "requireActiveVfs"
+  ],
+  "jsxRoots": 0
+}
