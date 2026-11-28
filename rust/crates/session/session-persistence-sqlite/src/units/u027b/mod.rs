@@ -22,10 +22,21 @@ use std::sync::{Arc, Mutex, Weak};
 use uuid::Uuid;
 
 use crate::{
-    FrameCompression, RoutingMarker, decode_event_json, decode_frame, decode_header_json,
-    decode_routing_marker, encode_event_json, encode_frame, encode_header_json,
+    FrameCompression, RoutingMarker, ZstdFrameCodec, decode_event_json, decode_frame,
+    decode_header_json, decode_routing_marker, encode_event_json, encode_frame, encode_header_json,
     encode_routing_marker, init_or_verify_schema, verify_routing_marker,
 };
+
+struct NativeZstdFrameCodec;
+
+impl ZstdFrameCodec for NativeZstdFrameCodec {
+    fn compress(&self, utf8: &[u8], level: i32) -> Result<Vec<u8>, String> {
+        zstd::stream::encode_all(utf8, level).map_err(|err| err.to_string())
+    }
+    fn decompress(&self, compressed: &[u8]) -> Result<Vec<u8>, String> {
+        zstd::stream::decode_all(compressed).map_err(|err| err.to_string())
+    }
+}
 
 fn storage(err: rusqlite::Error) -> SessionPersistenceError {
     SessionPersistenceError::storage("SESSION_STORAGE_SQLITE", err.to_string())
@@ -255,7 +266,7 @@ impl SqliteSessionPersistence {
         let mut events = Vec::new();
         for row in rows {
             let (codec, payload) = row.map_err(storage)?;
-            for line in decode_frame(codec, &payload, None)? {
+            for line in decode_frame(codec, &payload, Some(&NativeZstdFrameCodec))? {
                 events.push(decode_event_json(&line)?);
             }
         }
@@ -392,7 +403,7 @@ impl SessionHandle for SqliteSessionHandle {
             pending.push(encode_event_json(event)?);
             cursor += 1;
             if pending.len() == frame_events {
-                let encoded = encode_frame(&pending, compression, None)?;
+                let encoded = encode_frame(&pending, compression, Some(&NativeZstdFrameCodec))?;
                 tx.execute(
                     "INSERT INTO frames(segment_uuid,start_seq,end_seq,codec,payload) VALUES(?1,?2,?3,?4,?5)",
                     params![segment, start as i64, cursor as i64, encoded.codec, encoded.bytes],
@@ -403,7 +414,7 @@ impl SessionHandle for SqliteSessionHandle {
             }
         }
         if !pending.is_empty() {
-            let encoded = encode_frame(&pending, compression, None)?;
+            let encoded = encode_frame(&pending, compression, Some(&NativeZstdFrameCodec))?;
             tx.execute(
                 "INSERT INTO frames(segment_uuid,start_seq,end_seq,codec,payload) VALUES(?1,?2,?3,?4,?5)",
                 params![segment, start as i64, cursor as i64, encoded.codec, encoded.bytes],

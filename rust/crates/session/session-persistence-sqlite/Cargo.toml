@@ -9,6 +9,7 @@ publish = false
 async-trait = { workspace = true }
 sha2 = "0.10"
 uuid = { workspace = true }
+zstd = "0.13"
 dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
 dsh-session-session-persistence = { path = "../session-persistence" }
