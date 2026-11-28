@@ -17,9 +17,9 @@ pub mod style;
 pub mod watcher;
 
 pub use components::{
-    TrajectoryToolbarProps, TrajectoryToolbarView, trajectory_bottom_clearance, trajectory_cell,
-    trajectory_group_header, trajectory_ledger, trajectory_turn, trajectory_turn_header,
-    trajectory_view_root,
+    BoolAction, TextAction, TrajectoryToolbarProps, TrajectoryToolbarView, UiAction,
+    trajectory_bottom_clearance, trajectory_cell, trajectory_group_header, trajectory_ledger,
+    trajectory_turn, trajectory_turn_header, trajectory_view_root,
 };
 pub use contract::{
     CompactionRequestView, ConversationLocationValue, ConversationPromptSnapshot,
@@ -45,9 +45,9 @@ pub use host_results::{
     LiveResultKey, LiveSessionHandle, SessionToolResults, SessionToolResultsConfig, ToolResultWatch,
 };
 pub use plugin::{
-    IMAGE_CHILD_SLOT, INJECT, SLOT_ID, SLOT_NAME, SLOT_ORDER, TSDOWN_ENTRY_TYPES,
-    TSDOWN_HOST_PHASE, TrajectoryClientStores, TrajectorySnapshotSource, TrajectorySnapshotSources,
-    dictionaries, unavailable_session_error, view_label,
+    CSS_MODULE_CLASSES_SHAPE, IMAGE_CHILD_SLOT, INJECT, SLOT_ID, SLOT_NAME, SLOT_ORDER,
+    TSDOWN_ENTRY_TYPES, TSDOWN_HOST_PHASE, TrajectoryClientStores, TrajectorySnapshotSource,
+    TrajectorySnapshotSources, dictionaries, unavailable_session_error, view_label,
 };
 pub use watcher::{
     LiveToolResultTransport, PublishToolResult, ReportWatchError, ToolResultSubscription,
