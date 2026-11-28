@@ -32,10 +32,7 @@ impl SessionListSource for ControllerSessionListSource {
         }
     }
 
-    fn subscribe(
-        &self,
-        listener: Arc<dyn Fn() + Send + Sync>,
-    ) -> Box<dyn FnOnce() + Send + Sync> {
+    fn subscribe(&self, listener: Arc<dyn Fn() + Send + Sync>) -> Box<dyn FnOnce() + Send + Sync> {
         let unsubscribe = self.sessions.subscribe_list(listener);
         Box::new(move || unsubscribe())
     }

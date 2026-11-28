@@ -77,9 +77,11 @@ fn integer(value: Option<&Value>) -> Option<i64> {
 }
 
 fn unsigned(value: Option<&Value>) -> Option<u64> {
-    value
-        .and_then(Value::as_u64)
-        .or_else(|| value.and_then(Value::as_i64).and_then(|value| u64::try_from(value).ok()))
+    value.and_then(Value::as_u64).or_else(|| {
+        value
+            .and_then(Value::as_i64)
+            .and_then(|value| u64::try_from(value).ok())
+    })
 }
 
 fn string(value: Option<&Value>) -> Option<String> {
@@ -118,12 +120,15 @@ fn token_usage(value: Option<&Value>) -> Option<TokenUsage> {
 
 fn subagent_timing(value: Option<&Value>) -> Option<SubagentTiming> {
     let object = value?.as_object()?;
-    let active = object.get("active").and_then(Value::as_object).and_then(|active| {
-        Some(ActiveTurnTiming {
-            since: integer(active.get("since"))?,
-            through: integer(active.get("through"))?,
-        })
-    });
+    let active = object
+        .get("active")
+        .and_then(Value::as_object)
+        .and_then(|active| {
+            Some(ActiveTurnTiming {
+                since: integer(active.get("since"))?,
+                through: integer(active.get("through"))?,
+            })
+        });
     Some(SubagentTiming {
         settled_ms: integer(object.get("settledMs")).unwrap_or(0),
         active,

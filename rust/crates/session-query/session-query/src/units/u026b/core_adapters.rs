@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use dsh_core_session::{EventEnvelope, SessionHeader as CoreSessionHeader};
 use dsh_core_session::units::u023a::{LiveSession, SessionStore};
+use dsh_core_session::{EventEnvelope, SessionHeader as CoreSessionHeader};
 use dsh_core_session::{SessionLogOffset as CoreLogOffset, SessionSeq as CoreSessionSeq};
 use serde_json::Value;
 

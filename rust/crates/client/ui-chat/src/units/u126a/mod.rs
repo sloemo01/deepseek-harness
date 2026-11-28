@@ -8,11 +8,11 @@
 //! native port exposes a narrow trait or callback facade in this scope rather
 //! than editing another lane.
 
-pub mod controller;
 pub mod approval;
 pub mod aside;
 pub mod commands;
 pub mod contracts;
+pub mod controller;
 pub mod conversation_nodes;
 pub mod fence;
 pub mod file_path;

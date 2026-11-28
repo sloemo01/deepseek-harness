@@ -1,8 +1,8 @@
 //! Native client-facing LiveShare behavior: owner identity, share management state, viewer
 //! capabilities/status/brand, and platform-neutral input for the GPUI adapters.
 
-pub mod controller;
 pub mod client_index;
+pub mod controller;
 pub mod endpoint_classification;
 pub mod manage_shares;
 pub mod owner_display;

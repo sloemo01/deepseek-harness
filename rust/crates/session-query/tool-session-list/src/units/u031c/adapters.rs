@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use dsh_core::session_header::SessionHeader;
 use dsh_prelude::serde_json::Value;
-use dsh_session_session_projection::units::u038a::{ProjectionCheckpointRow, SessionProjectionRegistry};
+use dsh_session_session_projection::units::u038a::{
+    ProjectionCheckpointRow, SessionProjectionRegistry,
+};
 use dsh_session_session_projection_cache::units::u031c::{
     CacheKvTable, LifecycleIdentity, SessionProjectionCache,
 };
@@ -40,7 +42,11 @@ impl<T: CacheKvTable> RegistryProjectionCache<T> {
 
     fn view_of(
         projections: &SessionProjectionRegistry,
-    ) -> impl Fn(&str, &dsh_session_session_projection_cache::units::u031c::CacheCheckpointRow) -> Option<Value> + '_ {
+    ) -> impl Fn(
+        &str,
+        &dsh_session_session_projection_cache::units::u031c::CacheCheckpointRow,
+    ) -> Option<Value>
+    + '_ {
         move |key, row| {
             projections.view_checkpoint_row(
                 key,
@@ -53,7 +59,9 @@ impl<T: CacheKvTable> RegistryProjectionCache<T> {
         }
     }
 
-    fn list_snapshot_values(values: &std::collections::HashMap<String, Value>) -> CachedListSnapshot {
+    fn list_snapshot_values(
+        values: &std::collections::HashMap<String, Value>,
+    ) -> CachedListSnapshot {
         CachedListSnapshot {
             title: values
                 .get("title")
@@ -62,7 +70,10 @@ impl<T: CacheKvTable> RegistryProjectionCache<T> {
             session_list_metadata: values.get("sessionListMetadata").and_then(|metadata| {
                 let object = metadata.as_object()?;
                 Some(SessionListMetadata {
-                    blank: object.get("blank").and_then(Value::as_bool).unwrap_or(false),
+                    blank: object
+                        .get("blank")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
                     last_prompt_at: object.get("lastPromptAt").and_then(Value::as_f64),
                 })
             }),
@@ -149,9 +160,8 @@ impl super::facades::LiveSessionMetadataFacade for CoreLiveSessionMetadata {
             .iter()
             .map(dsh_session_query_session_query::units::u026b::query_session_event)
             .collect();
-        let metadata = dsh_session_query_session_query::units::u026b::fold_session_list_metadata(
-            &events,
-        );
+        let metadata =
+            dsh_session_query_session_query::units::u026b::fold_session_list_metadata(&events);
         Ok(Some(super::facades::LiveListMetadata {
             title,
             last_prompt_at: metadata.last_prompt_at.map(|time| time as f64),
@@ -219,14 +229,16 @@ impl super::facades::SessionQueryFacade for EngineSessionQuery {
         &self,
         signal: tokio_util::sync::CancellationToken,
     ) -> dsh_prelude::anyhow::Result<Vec<SessionHeader>> {
-        let signal = dsh_session_query_session_query::units::u026b::CancellationToken::from_tokio(
-            signal,
-        );
+        let signal =
+            dsh_session_query_session_query::units::u026b::CancellationToken::from_tokio(signal);
         let records = self
             .engine
             .list_sessions(Some(&signal))
             .await
             .map_err(dsh_prelude::anyhow::Error::new)?;
-        records.iter().map(|record| core_header(&record.header)).collect()
+        records
+            .iter()
+            .map(|record| core_header(&record.header))
+            .collect()
     }
 }

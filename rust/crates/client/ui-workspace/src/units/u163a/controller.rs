@@ -33,7 +33,9 @@ impl ControllerSessionBackend {
     }
 }
 
-fn navigation_failure(error: dsh_api_session_controller::units::u003::RemoteFailure) -> RemoteFailure {
+fn navigation_failure(
+    error: dsh_api_session_controller::units::u003::RemoteFailure,
+) -> RemoteFailure {
     RemoteFailure {
         code: error.code,
         message: error.message,
@@ -57,21 +59,21 @@ impl SessionBackend for ControllerSessionBackend {
     ) -> Result<String, WorkspaceNavigationError> {
         let id = self
             .sessions
-            .create(dsh_api_session_controller::units::u003::SessionCreateRequest {
-                workspace_id: Some(request.workspace_id.into()),
-                cwd: None,
-                session_id: request.session_id.map(Into::into),
-                agent_preset: request.agent_preset,
-            })
+            .create(
+                dsh_api_session_controller::units::u003::SessionCreateRequest {
+                    workspace_id: Some(request.workspace_id.into()),
+                    cwd: None,
+                    session_id: request.session_id.map(Into::into),
+                    agent_preset: request.agent_preset,
+                },
+            )
             .await
             .map_err(create_error)?;
         Ok(id.to_string())
     }
 
     async fn refresh_projections(&self, session_id: &str) -> Result<(), WorkspaceNavigationError> {
-        self.sessions
-            .refresh_projections(session_id.into())
-            .await;
+        self.sessions.refresh_projections(session_id.into()).await;
         Ok(())
     }
 
@@ -152,17 +154,16 @@ pub fn workspace_session_list_state(
                             .map(|id| SubagentCatalogEntry { id: id.to_owned() })
                     })
                     .collect();
-                (
-                    id.to_string(),
-                    SessionProjectionValues { subagent_catalog },
-                )
+                (id.to_string(), SessionProjectionValues { subagent_catalog })
             })
             .collect(),
         phase: match state.phase {
             dsh_api_session_controller::units::u003::SessionListPhase::Pending => {
                 SnapshotPhase::Connecting
             }
-            dsh_api_session_controller::units::u003::SessionListPhase::Ready => SnapshotPhase::Ready,
+            dsh_api_session_controller::units::u003::SessionListPhase::Ready => {
+                SnapshotPhase::Ready
+            }
         },
     }
 }

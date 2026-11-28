@@ -14,12 +14,12 @@ pub mod observable;
 pub mod pending;
 pub mod service;
 
-pub use controller::{
-    ControllerUiSession, current_ui_session_list_rows, ui_session_binding, ui_session_list_rows,
-};
 pub use binding::{
     KeyedStandardSource, SessionBinding, SessionSourceContribution, SessionSourceDescriptor,
     StandardSourceBinding, render_session_area,
+};
+pub use controller::{
+    ControllerUiSession, current_ui_session_list_rows, ui_session_binding, ui_session_list_rows,
 };
 pub use observable::{Listeners, Observable, SnapshotStore};
 pub use pending::{
