@@ -13,3 +13,4 @@ serde_json = { workspace = true }
 chrono = { workspace = true }
 uuid = { workspace = true }
 sha2 = "0.10"
+dsh-client-store = { path = "../../client/store" }
