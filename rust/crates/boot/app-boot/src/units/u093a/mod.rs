@@ -19,7 +19,8 @@ pub mod startup;
 
 pub use composition::{
     BundleAdmission, ComposeProfile, Composition, PATCH_FILENAME, Platform, ProfileLayer,
-    SkippedBundle, compose_profile, init_profile, profile_directory, resolve_home, template,
+    SkippedBundle, compose_profile, embedded_bundle_patches, init_profile, profile_directory,
+    resolve_home, template,
 };
 pub use environment::{EnvironmentLayer, LaunchEnvironment, environment};
 pub use factories::{NativeAgentLoopService, register_core_factories};

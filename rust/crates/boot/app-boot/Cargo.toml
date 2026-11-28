@@ -27,6 +27,9 @@ dsh-bundle-headless = { path = "../../bundle/headless" }
 dsh-bundle-sdk-app = { path = "../../bundle/sdk-app" }
 dsh-bundle-sdk-minimal = { path = "../../bundle/sdk-minimal" }
 dsh-bundle-web-app = { path = "../../bundle/web-app" }
+dsh-host-webserver = { path = "../../host/webserver" }
+dsh-client-modules = { path = "../../client/modules" }
+dsh-client-connection = { path = "../../client/connection" }
 dsh-preset-agent-preset = { path = "../../preset/agent-preset" }
 dsh-preset-agent-preset-registry = { path = "../../preset/agent-preset-registry" }
 dsh-preset-persona = { path = "../../preset/persona" }

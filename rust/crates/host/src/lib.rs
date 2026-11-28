@@ -97,6 +97,7 @@ mod server {
     pub fn router(state: Arc<HostState>) -> Router {
         Router::new()
             .route("/health", get(health))
+            .route("/api/remote.mux", get(rpc::handle_remote_mux))
             .route("/api/{*endpoint}", axum::routing::any(rpc::handle))
             .with_state(state)
     }
