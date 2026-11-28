@@ -5487,6 +5487,9 @@ name = "dsh-session-working-directory"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "dsh-core",
+ "dsh-core-agent",
+ "dsh-core-session",
  "dsh-prelude",
  "futures",
  "serde_json",
