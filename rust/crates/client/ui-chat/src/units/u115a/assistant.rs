@@ -434,6 +434,8 @@ mod tests {
                 turn: 1,
                 status: TurnStatus::Open,
                 start_seq: None,
+                start_time_ms: None,
+                end_time_ms: None,
                 end_reason: None,
             },
         };

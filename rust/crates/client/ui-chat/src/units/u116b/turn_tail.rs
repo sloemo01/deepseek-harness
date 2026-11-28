@@ -226,6 +226,8 @@ mod tests {
                     turn,
                     status: TurnStatus::Closed,
                     start_seq: None,
+                    start_time_ms: None,
+                    end_time_ms: None,
                     end_reason: None,
                 },
             },
