@@ -1,0 +1,42 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-primitives/src/icons/artwork.ts",
+      "lines": 162,
+      "bytes": 84405,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/icon-sprite.ts",
+      "lines": 58,
+      "bytes": 2680,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-theme/src/client/locales.ts",
+      "lines": 237,
+      "bytes": 15301,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "IconArtwork"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "IconGlyph",
+    "IconWeight",
+    "IconSymbolId",
+    "IconReplacements",
+    "ThemeKey"
+  ],
+  "classes": [],
+  "functions": [
+    "iconSymbolId",
+    "toSymbol",
+    "installIconSprite"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 4
+}

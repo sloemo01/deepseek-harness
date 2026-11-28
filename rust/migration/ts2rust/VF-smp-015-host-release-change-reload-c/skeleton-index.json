@@ -1,0 +1,32 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/HostReleasePrompt.tsx",
+      "lines": 90,
+      "bytes": 4246,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "lines": 290,
+      "bytes": 14617,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "HostReleasePromptInjected",
+    "HostReleasePromptProps"
+  ],
+  "classes": [],
+  "functions": [
+    "transitionText",
+    "Transition",
+    "HostReleasePrompt",
+    "apply"
+  ],
+  "jsxRoots": 2,
+  "typeConversionNotes": 5
+}

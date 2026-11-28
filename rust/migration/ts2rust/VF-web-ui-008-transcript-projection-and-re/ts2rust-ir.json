@@ -1,0 +1,462 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/ui-action-cards/src/index.ts",
+      "bytes": 182,
+      "lines": 5,
+      "parseDiagnostics": [],
+      "imports": [],
+      "exports": [
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(): void {}",
+          "params": [],
+          "returnType": "void",
+          "body": "{}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-chat/src/index.ts",
+      "bytes": 2056,
+      "lines": 46,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-settings",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Volatile",
+                "local": "Volatile"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./chat-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatSettings",
+                "local": "ChatSettings"
+              },
+              {
+                "imported": "CollapseTiming",
+                "local": "CollapseTiming"
+              },
+              {
+                "imported": "FoldedReplies",
+                "local": "FoldedReplies"
+              },
+              {
+                "imported": "LinkOpening",
+                "local": "LinkOpening"
+              },
+              {
+                "imported": "PerformanceUsageMode",
+                "local": "PerformanceUsageMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TRANSCRIPT_VIEW_FIELD",
+                "local": "TRANSCRIPT_VIEW_FIELD"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chat-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ChatSettingsFields",
+                "local": "ChatSettingsFields"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Config",
+        "Config",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "Config",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "Config",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export {\n  CHAT_SETTINGS_NAMESPACE, DEFAULT_TRANSCRIPT_VIEW_MODE, LEGACY_TRANSCRIPT_VIEW_MODE,\n  LEGACY_EXPANDED_TRANSCRIPT_VIEW_MODE, TRANSCRIPT_VIEW_FIELD,\n  TRANSCRIPT_VIEW_MODES, type ChatSettings, type TranscriptViewMode,\n} from './chat-settings.ts'",
+          "module": "./chat-settings.ts",
+          "typeOnly": false,
+          "exportClause": "{\n  CHAT_SETTINGS_NAMESPACE, DEFAULT_TRANSCRIPT_VIEW_MODE, LEGACY_TRANSCRIPT_VIEW_MODE,\n  LEGACY_EXPANDED_TRANSCRIPT_VIEW_MODE, TRANSCRIPT_VIEW_FIELD,\n  TRANSCRIPT_VIEW_MODES, type ChatSettings, type TranscriptViewMode,\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface Config {\n  /** Completed turn transcript presentation. */\n  transcriptView: Volatile<ChatSettings['transcriptView']>\n  /** When completed work details return to their historical presentation. */\n  collapseTiming: Volatile<CollapseTiming>\n  /** Assistant replies kept visible while a completed Turn folds its process. */\n  foldedReplies: Volatile<FoldedReplies>\n  /** Performance and usage detail level. */\n  performanceUsage: Volatile<PerformanceUsageMode>\n  /** Default destination for Chat HTTP(S) links. */\n  linkOpening: Volatile<LinkOpening>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "transcriptView",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Volatile<ChatSettings['transcriptView']>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "collapseTiming",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Volatile<CollapseTiming>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "foldedReplies",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Volatile<FoldedReplies>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "performanceUsage",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Volatile<PerformanceUsageMode>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "linkOpening",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Volatile<LinkOpening>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const Config = z.object({\n  [TRANSCRIPT_VIEW_FIELD]: ChatSettingsFields[TRANSCRIPT_VIEW_FIELD].volatile(),\n  collapseTiming: ChatSettingsFields.collapseTiming.volatile(),\n  foldedReplies: ChatSettingsFields.foldedReplies.volatile(),\n  performanceUsage: ChatSettingsFields['performanceUsage'].volatile(),\n  linkOpening: ChatSettingsFields.linkOpening.volatile(),\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "Config",
+              "type": null,
+              "initializer": "z.object({\n  [TRANSCRIPT_VIEW_FIELD]: ChatSettingsFields[TRANSCRIPT_VIEW_FIELD].volatile(),\n  collapseTiming: ChatSettingsFields.collapseTiming.volatile(),\n  foldedReplies: ChatSettingsFields.foldedReplies.volatile(),\n  performanceUsage: ChatSettingsFields['performanceUsage'].volatile(),\n  linkOpening: ChatSettingsFields.linkOpening.volatile(),\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-conversation/src/index.ts",
+      "bytes": 1213,
+      "lines": 31,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-settings",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConversationConfig",
+                "local": "ConversationConfig"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./submission-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BUSY_ENTER_FIELD",
+                "local": "BUSY_ENTER_FIELD"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./submission-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConversationSettingsFields",
+                "local": "ConversationSettingsFields"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "Config",
+        "Config",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "Config",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "Config",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export {\n  BUSY_ENTER_BEHAVIORS, BUSY_ENTER_FIELD, CONVERSATION_SETTINGS_NAMESPACE,\n  DEFAULT_BUSY_ENTER_BEHAVIOR, type BusyEnterBehavior, type ConversationSettings,\n} from './submission-settings.ts'",
+          "module": "./submission-settings.ts",
+          "typeOnly": false,
+          "exportClause": "{\n  BUSY_ENTER_BEHAVIORS, BUSY_ENTER_FIELD, CONVERSATION_SETTINGS_NAMESPACE,\n  DEFAULT_BUSY_ENTER_BEHAVIOR, type BusyEnterBehavior, type ConversationSettings,\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type Config = ConversationConfig",
+          "aliasType": "ConversationConfig"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const Config = z.object({\n  [BUSY_ENTER_FIELD]: ConversationSettingsFields[BUSY_ENTER_FIELD].volatile(),\n  maxConcurrentFileUploads: z.natural().min(1).default(2).volatile(),\n})",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "Config",
+              "type": null,
+              "initializer": "z.object({\n  [BUSY_ENTER_FIELD]: ConversationSettingsFields[BUSY_ENTER_FIELD].volatile(),\n  maxConcurrentFileUploads: z.natural().min(1).default(2).volatile(),\n})",
+              "initializerKind": "CallExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.inject(['settings'], (child) => { child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)) })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

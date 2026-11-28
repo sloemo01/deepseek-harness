@@ -12,7 +12,8 @@ use crate::units::u158a::types::{
 pub struct DesktopUpdateSource {
     view: DesktopUpdateView,
     received: bool,
-    opening_operation: u64,
+    opening_operation: Option<u64>,
+    next_opening_operation: u64,
     live: bool,
 }
 
@@ -39,7 +40,7 @@ impl DesktopUpdateSource {
             && self.view.presentation.as_ref().map(|state| state.phase)
                 != Some(DesktopUpdatePhase::Downloading);
         if started_download {
-            self.opening_operation = 0;
+            self.opening_operation = None;
         }
         self.view.presentation = Some(presentation);
         self.view.failed = false;
@@ -80,14 +81,16 @@ impl DesktopUpdateSource {
         if !self.can_open() {
             return None;
         }
-        self.opening_operation = self.opening_operation.saturating_add(1).max(1);
+        self.next_opening_operation = self.next_opening_operation.saturating_add(1).max(1);
+        let operation = self.next_opening_operation;
+        self.opening_operation = Some(operation);
         self.view.opening = true;
-        Some(self.opening_operation)
+        Some(operation)
     }
 
     pub fn finish_open(&mut self, operation: u64, failed: bool) {
-        if self.live && self.opening_operation == operation {
-            self.opening_operation = 0;
+        if self.live && self.opening_operation == Some(operation) {
+            self.opening_operation = None;
             self.view.opening = false;
             if failed {
                 self.view.failed = true;
@@ -121,6 +124,25 @@ mod tests {
         assert!(!source.view().opening);
         source.finish_open(operation, false);
         assert!(!source.view().failed);
+    }
+
+    #[test]
+    fn download_start_does_not_reuse_the_first_operation_identity() {
+        let mut source = DesktopUpdateSource::new();
+        let first = source.begin_open().expect("first open admitted");
+        source.receive_presentation(DesktopUpdatePresentation {
+            phase: DesktopUpdatePhase::Downloading,
+            ..DesktopUpdatePresentation::idle()
+        });
+        let second = source
+            .begin_open()
+            .expect("download may open configuration");
+        assert_ne!(first, second);
+        source.finish_open(first, true);
+        assert!(source.view().opening);
+        assert!(!source.view().failed);
+        source.finish_open(second, false);
+        assert!(!source.view().opening);
     }
 
     #[test]

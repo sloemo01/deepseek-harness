@@ -1,6 +1,7 @@
 //! React-free terminal state and reconnecting Remote-stream ownership.
 
 use super::inventory::TerminalInventory;
+use super::reconnect::{is_carrier_failure, wait_for_replacement};
 use super::remote::{TerminalAttachmentStream, TerminalRemote};
 use super::shell_preference::{preferred_shell, remember_shell};
 use super::storage::KeyValueStorage;
@@ -92,7 +93,13 @@ struct ActiveAttachment {
     stream: Arc<TerminalAttachmentStream>,
     cancellation: CancelToken,
     accounting: Mutex<InputAccounting>,
-    consumer: Mutex<Option<JoinHandle<()>>>,
+}
+
+enum AttachmentOutcome {
+    Ended,
+    Carrier,
+    Failed(String),
+    Invalidated,
 }
 
 /// A view survives UI unmount; its process only ends on explicit close.
@@ -108,11 +115,14 @@ pub struct TerminalView {
     retain: TerminalRetain,
     lifetime: CancelToken,
     mounted: Mutex<bool>,
+    connection: Mutex<Option<CancelToken>>,
+    connector: Mutex<Option<JoinHandle<()>>>,
     attachment: Mutex<Option<Arc<ActiveAttachment>>>,
     pending_render: Mutex<Option<u64>>,
     render_acknowledged: Notify,
     revision: Mutex<u64>,
     operation_lock: dsh_prelude::tokio::sync::Mutex<()>,
+    close_lock: dsh_prelude::tokio::sync::Mutex<()>,
     runtime: dsh_prelude::tokio::runtime::Handle,
 }
 
@@ -139,11 +149,14 @@ impl TerminalView {
             retain,
             lifetime: CancelToken::new(),
             mounted: Mutex::new(false),
+            connection: Mutex::new(None),
+            connector: Mutex::new(None),
             attachment: Mutex::new(None),
             pending_render: Mutex::new(None),
             render_acknowledged: Notify::new(),
             revision: Mutex::new(0),
             operation_lock: dsh_prelude::tokio::sync::Mutex::new(()),
+            close_lock: dsh_prelude::tokio::sync::Mutex::new(()),
             runtime: dsh_prelude::tokio::runtime::Handle::current(),
         })
     }
@@ -332,26 +345,10 @@ impl TerminalView {
         }
         self.detach();
         let cancellation = CancelToken::new();
-        let bridge_cancellation = cancellation.clone();
-        let lifetime = self.lifetime.clone();
-        self.runtime.spawn(async move {
-            lifetime.cancelled().await;
-            bridge_cancellation.abort("Terminal view disposed");
-        });
-        let stream = Arc::new(
-            self.remote
-                .attach(&self.session_id, &info.id, cancellation.clone()),
-        );
-        let attachment = Arc::new(ActiveAttachment {
-            stream,
-            cancellation,
-            accounting: Mutex::new(InputAccounting::default()),
-            consumer: Mutex::new(None),
-        });
         *self
-            .attachment
+            .connection
             .lock()
-            .expect("terminal view attachment poisoned") = Some(Arc::clone(&attachment));
+            .expect("terminal view connection poisoned") = Some(cancellation.clone());
         self.patch(TerminalViewState {
             phase: TerminalViewPhase::Connecting,
             writable: false,
@@ -360,15 +357,121 @@ impl TerminalView {
             render: None,
             ..self.state.get_snapshot()
         });
-        if let Some(receiver) = attachment.stream.take_receiver() {
-            let view = Arc::clone(self);
-            let consuming = Arc::clone(&attachment);
-            let runtime = view.runtime.clone();
-            let task = runtime.spawn(async move { view.consume(receiver, consuming).await });
-            *attachment
-                .consumer
+        let view = Arc::clone(self);
+        let attach_cancellation = cancellation.clone();
+        let task = self.runtime.spawn(async move {
+            view.supervise_attachment(info.id, attach_cancellation)
+                .await;
+        });
+        *self
+            .connector
+            .lock()
+            .expect("terminal view connector poisoned") = Some(task);
+    }
+
+    /// Own one logical attachment across physical carrier generations. Input is
+    /// never replayed: every replacement receives a fresh accounting generation,
+    /// and only output written after its snapshot can re-enter the emulator.
+    async fn supervise_attachment(self: Arc<Self>, id: WebTerminalId, connection: CancelToken) {
+        while !connection.is_aborted()
+            && !self.stopped()
+            && *self.mounted.lock().expect("terminal view mounted poisoned")
+        {
+            if let Err(error) = (self.retain)(connection.clone()).await {
+                if connection.is_aborted() || self.stopped() {
+                    return;
+                }
+                self.fail(&error);
+                return;
+            }
+            if connection.is_aborted() || self.stopped() {
+                return;
+            }
+
+            let physical = CancelToken::new();
+            let bridge_physical = physical.clone();
+            let bridge_connection = connection.clone();
+            let bridge_lifetime = self.lifetime.clone();
+            let bridge = self.runtime.spawn(async move {
+                dsh_prelude::tokio::select! {
+                    _ = bridge_connection.cancelled() => bridge_physical.abort("Terminal attachment detached"),
+                    _ = bridge_lifetime.cancelled() => bridge_physical.abort("Terminal view disposed"),
+                }
+            });
+            let stream = Arc::new(self.remote.attach(&self.session_id, &id, physical.clone()));
+            let attachment = Arc::new(ActiveAttachment {
+                stream,
+                cancellation: physical,
+                accounting: Mutex::new(InputAccounting::default()),
+            });
+            *self
+                .attachment
                 .lock()
-                .expect("terminal attachment consumer poisoned") = Some(task);
+                .expect("terminal view attachment poisoned") = Some(Arc::clone(&attachment));
+            let outcome = if let Some(receiver) = attachment.stream.take_receiver() {
+                self.clone()
+                    .consume(receiver, Arc::clone(&attachment))
+                    .await
+            } else {
+                AttachmentOutcome::Ended
+            };
+            attachment
+                .cancellation
+                .abort("Terminal attachment generation ended");
+            bridge.abort();
+            {
+                let mut current = self
+                    .attachment
+                    .lock()
+                    .expect("terminal view attachment poisoned");
+                if current
+                    .as_ref()
+                    .is_some_and(|active| Arc::ptr_eq(active, &attachment))
+                {
+                    current.take();
+                }
+            }
+            if connection.is_aborted()
+                || self.stopped()
+                || !*self.mounted.lock().expect("terminal view mounted poisoned")
+            {
+                return;
+            }
+            match outcome {
+                AttachmentOutcome::Carrier => {
+                    self.patch(TerminalViewState {
+                        phase: TerminalViewPhase::Disconnected,
+                        writable: false,
+                        ..self.state.get_snapshot()
+                    });
+                    if !wait_for_replacement(&connection).await {
+                        return;
+                    }
+                }
+                AttachmentOutcome::Ended => {
+                    if self
+                        .state
+                        .get_snapshot()
+                        .info
+                        .as_ref()
+                        .is_some_and(|info| info.state == TerminalProcessState::Exited)
+                    {
+                        self.patch(TerminalViewState {
+                            phase: TerminalViewPhase::Closed,
+                            writable: false,
+                            ..self.state.get_snapshot()
+                        });
+                    } else {
+                        self.fail_issue(TerminalViewIssue::AttachmentEnded, "attachmentEnded");
+                    }
+                    return;
+                }
+                AttachmentOutcome::Failed(error) => {
+                    self.fail(&error);
+                    return;
+                }
+                AttachmentOutcome::Invalidated => return,
+            }
         }
     }
 
@@ -380,7 +483,7 @@ impl TerminalView {
             .expect("terminal view render poisoned");
         if *pending == Some(revision) {
             *pending = None;
-            self.render_acknowledged.notify_waiters();
+            self.render_acknowledged.notify_one();
         }
     }
 
@@ -433,7 +536,11 @@ impl TerminalView {
             self.fail_input(TerminalViewIssue::InputFull, "inputFull");
             return;
         }
-        self.flush_input(&attachment, &mut accounting);
+        if let Err(error) = self.flush_input(&attachment, &mut accounting) {
+            drop(accounting);
+            self.fail(&error);
+            self.detach();
+        }
     }
 
     /// Resize only from the currently writable view, ordered with keyboard input.
@@ -483,7 +590,11 @@ impl TerminalView {
             self.fail_input(TerminalViewIssue::InputFull, "inputFull");
             return;
         }
-        self.flush_input(&attachment, &mut accounting);
+        if let Err(error) = self.flush_input(&attachment, &mut accounting) {
+            drop(accounting);
+            self.fail(&error);
+            self.detach();
+        }
     }
 
     fn send_or_queue(
@@ -518,26 +629,31 @@ impl TerminalView {
         true
     }
 
-    fn flush_input(&self, attachment: &Arc<ActiveAttachment>, accounting: &mut InputAccounting) {
+    fn flush_input(
+        &self,
+        attachment: &Arc<ActiveAttachment>,
+        accounting: &mut InputAccounting,
+    ) -> Result<(), String> {
         while self.state.get_snapshot().writable && !attachment.cancellation.is_aborted() {
             let Some((command, cost)) = accounting.queued.pop_front() else {
-                return;
+                return Ok(());
             };
             if let Some(window) = accounting.window {
                 if accounting.in_flight_bytes + cost.frame_bytes > window.max_bytes
                     || cost.frame_bytes > window.max_bytes
                 {
                     accounting.queued.push_front((command, cost));
-                    return;
+                    return Ok(());
                 }
             }
-            if attachment.stream.send(command.clone()).is_err() {
+            if let Err(error) = attachment.stream.send(command.clone()) {
                 accounting.queued.push_front((command, cost));
-                return;
+                return Err(error);
             }
             accounting.pending.insert(command.sequence(), cost);
             accounting.in_flight_bytes += cost.frame_bytes;
         }
+        Ok(())
     }
 
     fn fail_input(&self, issue: TerminalViewIssue, message: &str) {
@@ -575,6 +691,10 @@ impl TerminalView {
 
     /// Explicitly terminate this view's process independently of its UI lifetime.
     pub async fn close(&self) -> Result<(), String> {
+        let _close_operation = self.close_lock.lock().await;
+        if self.state.get_snapshot().phase == TerminalViewPhase::Closed {
+            return Ok(());
+        }
         self.patch(TerminalViewState {
             phase: TerminalViewPhase::Closing,
             writable: false,
@@ -608,6 +728,22 @@ impl TerminalView {
     }
 
     fn detach(&self) {
+        if let Some(connection) = self
+            .connection
+            .lock()
+            .expect("terminal view connection poisoned")
+            .take()
+        {
+            connection.abort("Terminal attachment detached");
+        }
+        if let Some(task) = self
+            .connector
+            .lock()
+            .expect("terminal view connector poisoned")
+            .take()
+        {
+            task.abort();
+        }
         if let Some(attachment) = self
             .attachment
             .lock()
@@ -617,14 +753,6 @@ impl TerminalView {
             attachment
                 .cancellation
                 .abort("Terminal attachment detached");
-            if let Some(task) = attachment
-                .consumer
-                .lock()
-                .expect("terminal attachment consumer poisoned")
-                .take()
-            {
-                task.abort();
-            }
         }
         self.pending_render
             .lock()
@@ -635,11 +763,9 @@ impl TerminalView {
 
     async fn consume(
         self: Arc<Self>,
-        mut receiver: dsh_prelude::tokio::sync::mpsc::UnboundedReceiver<
-            Result<TerminalFrame, String>,
-        >,
+        mut receiver: dsh_prelude::tokio::sync::mpsc::Receiver<Result<TerminalFrame, String>>,
         attachment: Arc<ActiveAttachment>,
-    ) {
+    ) -> AttachmentOutcome {
         let mut sequence = 0u64;
         let mut snapshot_seen = false;
         while let Some(item) = receiver.recv().await {
@@ -650,11 +776,14 @@ impl TerminalView {
                 .as_ref()
                 .is_some_and(|current| Arc::ptr_eq(current, &attachment))
             {
-                return;
+                return AttachmentOutcome::Invalidated;
             }
             let frame = match item {
                 Ok(frame) => frame,
                 Err(error) => {
+                    if is_carrier_failure(&error) {
+                        return AttachmentOutcome::Carrier;
+                    }
                     if self
                         .state
                         .get_snapshot()
@@ -662,15 +791,9 @@ impl TerminalView {
                         .as_ref()
                         .is_some_and(|info| info.state == TerminalProcessState::Exited)
                     {
-                        self.patch(TerminalViewState {
-                            phase: TerminalViewPhase::Closed,
-                            writable: false,
-                            ..self.state.get_snapshot()
-                        });
-                    } else {
-                        self.fail(&error);
+                        return AttachmentOutcome::Ended;
                     }
-                    return;
+                    return AttachmentOutcome::Failed(error);
                 }
             };
             match &frame {
@@ -684,7 +807,7 @@ impl TerminalView {
                             TerminalViewIssue::InvalidOutput,
                             "Unexpected terminal screen snapshot",
                         );
-                        return;
+                        return AttachmentOutcome::Invalidated;
                     }
                     snapshot_seen = true;
                     sequence = *snapshot_sequence;
@@ -702,14 +825,14 @@ impl TerminalView {
                             TerminalViewIssue::InvalidOutput,
                             "Terminal output generation is missing its screen snapshot",
                         );
-                        return;
+                        return AttachmentOutcome::Invalidated;
                     }
                     if *output != sequence + 1 {
                         self.fail_issue(
                             TerminalViewIssue::InvalidOutput,
                             "Terminal output sequence has a gap",
                         );
-                        return;
+                        return AttachmentOutcome::Invalidated;
                     }
                     sequence = *output;
                 }
@@ -721,20 +844,20 @@ impl TerminalView {
                         .accounting
                         .lock()
                         .expect("terminal input accounting poisoned");
-                    let Some(cost) = accounting.pending.remove(acknowledged) else {
-                        self.fail_issue(
-                            TerminalViewIssue::InvalidOutput,
-                            "Terminal input acknowledgement is out of order",
-                        );
-                        return;
-                    };
                     if *acknowledged != accounting.acknowledged + 1 {
                         self.fail_issue(
                             TerminalViewIssue::InvalidOutput,
                             "Terminal input acknowledgement is out of order",
                         );
-                        return;
+                        return AttachmentOutcome::Invalidated;
                     }
+                    let Some(cost) = accounting.pending.remove(acknowledged) else {
+                        self.fail_issue(
+                            TerminalViewIssue::InvalidOutput,
+                            "Terminal input acknowledgement is out of order",
+                        );
+                        return AttachmentOutcome::Invalidated;
+                    };
                     accounting.acknowledged = *acknowledged;
                     accounting.bytes = accounting.bytes.saturating_sub(cost.input_bytes);
                     accounting.buffered_bytes =
@@ -747,8 +870,11 @@ impl TerminalView {
                             writable: false,
                             ..self.state.get_snapshot()
                         });
-                    } else {
-                        self.flush_input(&attachment, &mut accounting);
+                    } else if let Err(error) = self.flush_input(&attachment, &mut accounting) {
+                        drop(accounting);
+                        self.fail(&error);
+                        self.detach();
+                        return AttachmentOutcome::Invalidated;
                     }
                     continue;
                 }
@@ -792,7 +918,7 @@ impl TerminalView {
                     {
                         break;
                     }
-                    if self.lifetime.is_aborted() {
+                    if self.lifetime.is_aborted() || attachment.cancellation.is_aborted() {
                         self.acknowledge(revision);
                         break;
                     }
@@ -800,15 +926,7 @@ impl TerminalView {
                 }
             }
         }
-        if self
-            .attachment
-            .lock()
-            .expect("terminal view attachment poisoned")
-            .as_ref()
-            .is_some_and(|current| Arc::ptr_eq(current, &attachment))
-        {
-            self.fail_issue(TerminalViewIssue::AttachmentEnded, "attachmentEnded");
-        }
+        AttachmentOutcome::Ended
     }
 
     fn stopped(&self) -> bool {
@@ -833,7 +951,11 @@ impl TerminalView {
             self.inventory.remove(&self.id);
         }
         self.patch(TerminalViewState {
-            phase: TerminalViewPhase::Failed,
+            phase: if is_carrier_failure(error) {
+                TerminalViewPhase::Disconnected
+            } else {
+                TerminalViewPhase::Failed
+            },
             writable: false,
             issue,
             error: Some(error.into()),
@@ -854,4 +976,283 @@ impl TerminalView {
 
 fn encoded_input_bytes(command: &TerminalInput) -> usize {
     dsh_prelude::serde_json::to_vec(command).map_or(usize::MAX, |bytes| bytes.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u004b::types::{
+        RemoteUplinkWindow, TerminalParty, TerminalRetentionFrame, TerminalShell,
+    };
+    use crate::units::u004c::storage::MemoryKeyValueStorage;
+    use dsh_prelude::futures::FutureExt;
+    use dsh_prelude::tokio::sync::mpsc;
+    use dsh_prelude::tokio::time::{Duration, timeout};
+
+    struct ReconnectRemote {
+        attachments: Mutex<
+            Vec<(
+                mpsc::Sender<Result<TerminalFrame, String>>,
+                Option<mpsc::UnboundedReceiver<TerminalInput>>,
+            )>,
+        >,
+        info: WebTerminalInfo,
+    }
+
+    impl ReconnectRemote {
+        fn new(info: WebTerminalInfo) -> Self {
+            Self {
+                attachments: Mutex::new(Vec::new()),
+                info,
+            }
+        }
+    }
+
+    fn terminal_info() -> WebTerminalInfo {
+        WebTerminalInfo {
+            id: "terminal-1".into(),
+            title: "Agent terminal".into(),
+            shell: TerminalShell {
+                path: "/bin/zsh".into(),
+                args: Vec::new(),
+                name: "zsh".into(),
+            },
+            cwd: "/workspace".into(),
+            cols: 80,
+            rows: 24,
+            state: TerminalProcessState::Running,
+            exit_code: None,
+            error: None,
+            origin: TerminalParty::Agent,
+            control: TerminalParty::Agent,
+            sandbox_mode: Some(crate::units::u004b::types::TerminalSandboxMode::WorkspaceWrite),
+        }
+    }
+
+    #[dsh_prelude::async_trait]
+    impl TerminalRemote for ReconnectRemote {
+        async fn environment(
+            &self,
+            _session: &SessionId,
+            _cancellation: &CancelToken,
+        ) -> Result<TerminalEnvironment, String> {
+            Ok(TerminalEnvironment {
+                cwd: "/workspace".into(),
+                max_input_bytes: 4096,
+                max_buffered_bytes: 4096,
+                max_cols: 200,
+                max_rows: 80,
+                scrollback: 1000,
+            })
+        }
+
+        async fn shells(
+            &self,
+            _session: &SessionId,
+            _cancellation: &CancelToken,
+        ) -> Result<Vec<TerminalShell>, String> {
+            Ok(Vec::new())
+        }
+
+        async fn list(&self, _session: &SessionId) -> Result<Vec<WebTerminalInfo>, String> {
+            Ok(vec![self.info.clone()])
+        }
+
+        async fn create(
+            &self,
+            _session: &SessionId,
+            _request: TerminalCreateRequest,
+            _cancellation: &CancelToken,
+        ) -> Result<WebTerminalInfo, String> {
+            Err("unexpected create".into())
+        }
+
+        fn attach(
+            &self,
+            _session: &SessionId,
+            _id: &WebTerminalId,
+            _cancellation: CancelToken,
+        ) -> TerminalAttachmentStream {
+            let (output, receiver) = mpsc::channel(16);
+            let (input, input_receiver) = mpsc::unbounded_channel();
+            self.attachments
+                .lock()
+                .expect("reconnect remote attachments poisoned")
+                .push((output, Some(input_receiver)));
+            TerminalAttachmentStream::new(receiver, input)
+        }
+
+        fn retain(
+            &self,
+            _session: &SessionId,
+            _id: &WebTerminalId,
+            _cancellation: CancelToken,
+        ) -> crate::units::u004c::remote::RemoteOutput<TerminalRetentionFrame> {
+            let (_sender, receiver) = mpsc::channel(1);
+            receiver
+        }
+
+        fn watch(
+            &self,
+            _session: &SessionId,
+            _cancellation: CancelToken,
+        ) -> crate::units::u004c::remote::RemoteOutput<Vec<WebTerminalInfo>> {
+            let (_sender, receiver) = mpsc::channel(1);
+            receiver
+        }
+
+        async fn rename(
+            &self,
+            _session: &SessionId,
+            _id: &WebTerminalId,
+            _title: &str,
+        ) -> Result<(), String> {
+            Ok(())
+        }
+
+        async fn close(&self, _session: &SessionId, _id: &WebTerminalId) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    fn snapshot(sequence: u64, info: &WebTerminalInfo) -> TerminalFrame {
+        TerminalFrame::Snapshot {
+            sequence,
+            screen: String::new(),
+            info: info.clone(),
+            writable: true,
+            encoded_screen: None,
+            styled_screen: None,
+            input_window: Some(RemoteUplinkWindow {
+                max_bytes: 4096,
+                frame_overhead_bytes: 0,
+            }),
+        }
+    }
+
+    async fn acknowledge_render(view: &Arc<TerminalView>) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(render) = view.state.get_snapshot().render {
+                view.acknowledge(render.revision);
+                return;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "render was not published"
+            );
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+    }
+
+    async fn wait_for_attachments(remote: &ReconnectRemote, count: usize) {
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        loop {
+            if remote
+                .attachments
+                .lock()
+                .expect("reconnect remote attachments poisoned")
+                .len()
+                >= count
+            {
+                return;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "attachment generation {count} was not opened"
+            );
+            dsh_prelude::tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn carrier_loss_reconnects_without_replaying_input() {
+        let remote = Arc::new(ReconnectRemote::new(terminal_info()));
+        let inventory = TerminalInventory::start(Arc::new({
+            let remote = Arc::clone(&remote);
+            move || {
+                let remote = Arc::clone(&remote);
+                async move { remote.list(&"session-1".into()).await }.boxed()
+            }
+        }));
+        let view = TerminalView::new(
+            "session-1".into(),
+            remote.clone(),
+            inventory,
+            Arc::new(MemoryKeyValueStorage::new()),
+            "terminal-1".into(),
+            false,
+            None,
+            Arc::new(|_| Box::pin(async { Ok(()) })),
+        );
+        view.refresh().await.expect("terminal refresh failed");
+        let _unmount = view.mount();
+
+        wait_for_attachments(&remote, 1).await;
+        let (output0, mut input0) = {
+            let mut attachments = remote
+                .attachments
+                .lock()
+                .expect("reconnect remote attachments poisoned");
+            let (output, input) = &mut attachments[0];
+            (output.clone(), input.take().expect("first input receiver"))
+        };
+        output0
+            .send(Ok(snapshot(0, &remote.info)))
+            .await
+            .expect("first snapshot");
+        acknowledge_render(&view).await;
+        assert!(view.state.get_snapshot().writable);
+
+        view.write("abc", true);
+        let first_input = timeout(Duration::from_secs(1), input0.recv())
+            .await
+            .expect("first input timed out")
+            .expect("first input missing");
+        assert_eq!(first_input.sequence(), 1);
+
+        output0
+            .send(Err("gateway/carrier-lost: websocket disconnected".into()))
+            .await
+            .expect("carrier loss");
+        wait_for_attachments(&remote, 2).await;
+        assert_eq!(
+            view.state.get_snapshot().phase,
+            TerminalViewPhase::Disconnected
+        );
+
+        let (output1, mut input1) = {
+            let mut attachments = remote
+                .attachments
+                .lock()
+                .expect("reconnect remote attachments poisoned");
+            let (output, input) = &mut attachments[1];
+            (output.clone(), input.take().expect("second input receiver"))
+        };
+        assert!(
+            timeout(Duration::from_millis(100), input1.recv())
+                .await
+                .is_err(),
+            "replacement attachment replayed input"
+        );
+        output1
+            .send(Ok(snapshot(0, &remote.info)))
+            .await
+            .expect("replacement snapshot");
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        loop {
+            if let Some(render) = view.state.get_snapshot().render.clone() {
+                view.acknowledge(render.revision);
+            }
+            if view.state.get_snapshot().phase == TerminalViewPhase::Connected {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "replacement attachment did not reconnect"
+            );
+            dsh_prelude::tokio::task::yield_now().await;
+        }
+        view.dispose().await;
+    }
 }

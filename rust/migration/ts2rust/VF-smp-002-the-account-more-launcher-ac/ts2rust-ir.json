@@ -1,0 +1,3330 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/ui-settings-account/src/client/AccountMenu.tsx",
+      "bytes": 5478,
+      "lines": 90,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Toast",
+                "local": "Toast"
+              },
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "IconEllipsisOutlineMedium",
+                "local": "IconEllipsisOutlineMedium"
+              },
+              {
+                "imported": "IconPaperPlaneOutlineRegular",
+                "local": "IconPaperPlaneOutlineRegular"
+              },
+              {
+                "imported": "IconSettingsOutlineRegular",
+                "local": "IconSettingsOutlineRegular"
+              },
+              {
+                "imported": "IconUserOutlineRegular",
+                "local": "IconUserOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./AccountSection.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountSectionInjected",
+                "local": "AccountSectionInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./SignOutDialog.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SignOutDialog",
+                "local": "SignOutDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SignInDialog.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SignInDialog",
+                "local": "SignInDialog"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./LogoutIcon.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "LogoutIcon",
+                "local": "LogoutIcon"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountAvatar.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountAvatar",
+                "local": "AccountAvatar"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./account-ui.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./AccountMenu.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "AccountMenuProps",
+        "AccountMenu"
+      ],
+      "exportDetails": [
+        {
+          "name": "AccountMenuProps",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "AccountMenu",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AccountMenuProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type AccountMenuProps = PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>",
+          "aliasType": "PropsRuntime<'settings.launcher'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "AccountMenu",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function AccountMenu({\n  subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,\n  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,\n  contactUs, showLogin, start, cancel, avatarFailed, t,\n}: AccountMenuProps) {\n  // The launcher outlives the panel, so a false-to-true edge is one Settings entry:\n  // re-renders, section switches and tab switches inside one open must not read again.\n  const settingsWasOpen = useRef(false)\n  useEffect(() => {\n    if (settingsOpen && !settingsWasOpen.current) void refreshAccount()\n    settingsWasOpen.current = settingsOpen\n  }, [refreshAccount, settingsOpen])\n  const account = useAccount(state => state)\n  const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)\n  const signedIn = account.view?.status === 'credential-stored'\n  const [signInNotice, setSignInNotice] = useState(0)\n  useEffect(() => subscribeModelSignInRequired?.(() => { setSignInNotice(value => value + 1) }), [subscribeModelSignInRequired])\n  const [expiryNotice, setExpiryNotice] = useState(false)\n  useEffect(() => subscribeSessionExpired?.(() => { setExpiryNotice(true) }), [subscribeSessionExpired])\n  const profile = account.details?.profile\n  const label = profile === undefined ? null : profile.status === 'ready'\n    ? profile.value.name ?? profile.value.contact ?? t('signedIn') : t('signedIn')\n  const [open, setOpen] = useState(false)\n  const trigger = useRef<HTMLButtonElement>(null)\n  const [busy, setBusy] = useState(false)\n  const [signOutImpact, setSignOutImpact] = useState<boolean | 'unknown'>()\n  const requestSignOut = async () => {\n    setBusy(true)\n    try { setSignOutImpact(await hasRunningAccountTasks()); setOpen(false) }\n    catch (_error) { setSignOutImpact('unknown'); setOpen(false) }\n    finally { setBusy(false) }\n  }\n  // The plugin's start publishes `loginFailed` before it rejects, so the dialog owns the report.\n  const beginSignIn = (): void => { setOpen(false); void start().catch(() => undefined) }\n  return <div className={css.root} data-inset={signedIn && wide}>\n    {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}\n    {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}\n    <Menu open={open} side=\"top\" portal autoFocus className={css.anchor} listClassName={signedIn ? undefined : css.signedOutMenu}\n      anchor={<button ref={trigger} type=\"button\" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}\n        aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>\n        {signedIn\n          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>\n            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />\n          </span>\n          : <IconEllipsisOutlineMedium size={14} />}\n        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}\n      </button>}\n      items={[\n        { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,\n          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n          : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),\n      ]}\n      onClose={() => { setOpen(false) }}\n      onSelect={(id) => {\n        if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }\n        else if (id === 'contact') { setOpen(false); contactUs() }\n        else if (id === 'signin') beginSignIn()\n        else void requestSignOut()\n      }} />\n    {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}\n      start={start} cancel={cancel} t={t}\n      close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}\n    {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}\n      close={() => { setSignOutImpact(undefined) }} t={t} />}\n  </div>\n}",
+          "params": [
+            {
+              "name": "{\n  subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,\n  useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,\n  contactUs, showLogin, start, cancel, avatarFailed, t,\n}",
+              "type": "AccountMenuProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  // The launcher outlives the panel, so a false-to-true edge is one Settings entry:\n  // re-renders, section switches and tab switches inside one open must not read again.\n  const settingsWasOpen = useRef(false)\n  useEffect(() => {\n    if (settingsOpen && !settingsWasOpen.current) void refreshAccount()\n    settingsWasOpen.current = settingsOpen\n  }, [refreshAccount, settingsOpen])\n  const account = useAccount(state => state)\n  const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)\n  const signedIn = account.view?.status === 'credential-stored'\n  const [signInNotice, setSignInNotice] = useState(0)\n  useEffect(() => subscribeModelSignInRequired?.(() => { setSignInNotice(value => value + 1) }), [subscribeModelSignInRequired])\n  const [expiryNotice, setExpiryNotice] = useState(false)\n  useEffect(() => subscribeSessionExpired?.(() => { setExpiryNotice(true) }), [subscribeSessionExpired])\n  const profile = account.details?.profile\n  const label = profile === undefined ? null : profile.status === 'ready'\n    ? profile.value.name ?? profile.value.contact ?? t('signedIn') : t('signedIn')\n  const [open, setOpen] = useState(false)\n  const trigger = useRef<HTMLButtonElement>(null)\n  const [busy, setBusy] = useState(false)\n  const [signOutImpact, setSignOutImpact] = useState<boolean | 'unknown'>()\n  const requestSignOut = async () => {\n    setBusy(true)\n    try { setSignOutImpact(await hasRunningAccountTasks()); setOpen(false) }\n    catch (_error) { setSignOutImpact('unknown'); setOpen(false) }\n    finally { setBusy(false) }\n  }\n  // The plugin's start publishes `loginFailed` before it rejects, so the dialog owns the report.\n  const beginSignIn = (): void => { setOpen(false); void start().catch(() => undefined) }\n  return <div className={css.root} data-inset={signedIn && wide}>\n    {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}\n    {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}\n    <Menu open={open} side=\"top\" portal autoFocus className={css.anchor} listClassName={signedIn ? undefined : css.signedOutMenu}\n      anchor={<button ref={trigger} type=\"button\" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}\n        aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>\n        {signedIn\n          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>\n            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />\n          </span>\n          : <IconEllipsisOutlineMedium size={14} />}\n        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}\n      </button>}\n      items={[\n        { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,\n          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n          : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),\n      ]}\n      onClose={() => { setOpen(false) }}\n      onSelect={(id) => {\n        if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }\n        else if (id === 'contact') { setOpen(false); contactUs() }\n        else if (id === 'signin') beginSignIn()\n        else void requestSignOut()\n      }} />\n    {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}\n      start={start} cancel={cancel} t={t}\n      close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}\n    {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}\n      close={() => { setSignOutImpact(undefined) }} t={t} />}\n  </div>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.root}",
+            "data-inset": "{signedIn && wide}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.root}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.root",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "data-inset",
+              "text": "{signedIn && wide}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "BinaryExpression",
+                "text": "signedIn && wide",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "Toast",
+                  "props": {
+                    "key": "{signInNotice}",
+                    "text": "{t('modelSignInRequired')}",
+                    "onDone": "{() => { setSignInNotice(0) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "key",
+                      "text": "{signInNotice}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "signInNotice",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "text",
+                      "text": "{t('modelSignInRequired')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('modelSignInRequired')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onDone",
+                      "text": "{() => { setSignInNotice(0) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setSignInNotice(0) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "Toast",
+                  "props": {
+                    "text": "{t('sessionExpired')}",
+                    "onDone": "{() => { setExpiryNotice(false) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "text",
+                      "text": "{t('sessionExpired')}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "t('sessionExpired')",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onDone",
+                      "text": "{() => { setExpiryNotice(false) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setExpiryNotice(false) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Menu",
+              "props": {
+                "open": "{open}",
+                "side": "\"top\"",
+                "portal": "true",
+                "autoFocus": "true",
+                "className": "{css.anchor}",
+                "listClassName": "{signedIn ? undefined : css.signedOutMenu}",
+                "anchor": "{<button ref={trigger} type=\"button\" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}\n        aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>\n        {signedIn\n          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>\n            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />\n          </span>\n          : <IconEllipsisOutlineMedium size={14} />}\n        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}\n      </button>}",
+                "items": "{[\n        { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,\n          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n          : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),\n      ]}",
+                "onClose": "{() => { setOpen(false) }}",
+                "onSelect": "{(id) => {\n        if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }\n        else if (id === 'contact') { setOpen(false); contactUs() }\n        else if (id === 'signin') beginSignIn()\n        else void requestSignOut()\n      }}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "open",
+                  "text": "{open}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "open",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "side",
+                  "text": "\"top\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "portal",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "autoFocus",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.anchor}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.anchor",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "listClassName",
+                  "text": "{signedIn ? undefined : css.signedOutMenu}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ConditionalExpression",
+                    "text": "signedIn ? undefined : css.signedOutMenu",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "anchor",
+                  "text": "{<button ref={trigger} type=\"button\" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}\n        aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>\n        {signedIn\n          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>\n            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />\n          </span>\n          : <IconEllipsisOutlineMedium size={14} />}\n        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}\n      </button>}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "JsxElement",
+                    "text": "<button ref={trigger} type=\"button\" className={css.trigger} data-collapsed={!wide} data-signed-out={!signedIn} aria-label={t('menu')}\n        aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>\n        {signedIn\n          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>\n            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />\n          </span>\n          : <IconEllipsisOutlineMedium size={14} />}\n        {wide && <span className={css.label}>{signedIn ? label : t('more')}</span>}\n      </button>",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "button",
+                        "props": {
+                          "ref": "{trigger}",
+                          "type": "\"button\"",
+                          "className": "{css.trigger}",
+                          "data-collapsed": "{!wide}",
+                          "data-signed-out": "{!signedIn}",
+                          "aria-label": "{t('menu')}",
+                          "aria-haspopup": "\"menu\"",
+                          "aria-expanded": "{open}",
+                          "onClick": "{() => { setOpen(value => !value) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "ref",
+                            "text": "{trigger}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "trigger",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "type",
+                            "text": "\"button\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.trigger}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.trigger",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-collapsed",
+                            "text": "{!wide}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PrefixUnaryExpression",
+                              "text": "!wide",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "data-signed-out",
+                            "text": "{!signedIn}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PrefixUnaryExpression",
+                              "text": "!signedIn",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{t('menu')}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t('menu')",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-haspopup",
+                            "text": "\"menu\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-expanded",
+                            "text": "{open}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "open",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { setOpen(value => !value) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { setOpen(value => !value) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "ConditionalExpression",
+                            "text": "signedIn\n          ? <span className={css.avatar} data-avatar-status={account.avatar?.status}>\n            <AccountAvatar avatar={account.avatar} avatarFailed={avatarFailed} />\n          </span>\n          : <IconEllipsisOutlineMedium size={14} />",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "span",
+                                "props": {
+                                  "className": "{css.avatar}",
+                                  "data-avatar-status": "{account.avatar?.status}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{css.avatar}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "css.avatar",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "data-avatar-status",
+                                    "text": "{account.avatar?.status}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "account.avatar?.status",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "element",
+                                    "tag": "AccountAvatar",
+                                    "props": {
+                                      "avatar": "{account.avatar}",
+                                      "avatarFailed": "{avatarFailed}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "avatar",
+                                        "text": "{account.avatar}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "account.avatar",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "avatarFailed",
+                                        "text": "{avatarFailed}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "Identifier",
+                                          "text": "avatarFailed",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "element",
+                                "tag": "IconEllipsisOutlineMedium",
+                                "props": {
+                                  "size": "{14}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "size",
+                                    "text": "{14}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "FirstLiteralToken",
+                                      "text": "14",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": []
+                              }
+                            ]
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "BinaryExpression",
+                            "text": "wide && <span className={css.label}>{signedIn ? label : t('more')}</span>",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "span",
+                                "props": {
+                                  "className": "{css.label}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{css.label}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "css.label",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "expression",
+                                    "kind": "ConditionalExpression",
+                                    "text": "signedIn ? label : t('more')",
+                                    "jsx": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "items",
+                  "text": "{[\n        { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,\n          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n          : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),\n      ]}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrayLiteralExpression",
+                    "text": "[\n        { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,\n          ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },\n        { id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> },\n        ...(signedIn ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]\n          : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),\n      ]",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "IconSettingsOutlineRegular",
+                        "props": {
+                          "size": "{14}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "IconPaperPlaneOutlineRegular",
+                        "props": {
+                          "size": "{14}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "LogoutIcon",
+                        "props": {},
+                        "orderedProps": [],
+                        "children": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "IconUserOutlineRegular",
+                        "props": {
+                          "size": "{14}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClose",
+                  "text": "{() => { setOpen(false) }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => { setOpen(false) }",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onSelect",
+                  "text": "{(id) => {\n        if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }\n        else if (id === 'contact') { setOpen(false); contactUs() }\n        else if (id === 'signin') beginSignIn()\n        else void requestSignOut()\n      }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "(id) => {\n        if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }\n        else if (id === 'contact') { setOpen(false); contactUs() }\n        else if (id === 'signin') beginSignIn()\n        else void requestSignOut()\n      }",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": []
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}\n      start={start} cancel={cancel} t={t}\n      close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "SignInDialog",
+                  "props": {
+                    "account": "{account}",
+                    "colorScheme": "{colorScheme}",
+                    "start": "{start}",
+                    "cancel": "{cancel}",
+                    "t": "{t}",
+                    "close": "{() => { showLogin(false) }}",
+                    "useApiKey": "{() => { showLogin(false); openOnboarding('deepseek-official') }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "account",
+                      "text": "{account}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "account",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "colorScheme",
+                      "text": "{colorScheme}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "colorScheme",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "start",
+                      "text": "{start}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "start",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "cancel",
+                      "text": "{cancel}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "cancel",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "t",
+                      "text": "{t}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "t",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "close",
+                      "text": "{() => { showLogin(false) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { showLogin(false) }",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "useApiKey",
+                      "text": "{() => { showLogin(false); openOnboarding('deepseek-official') }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { showLogin(false); openOnboarding('deepseek-official') }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}\n      close={() => { setSignOutImpact(undefined) }} t={t} />",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "SignOutDialog",
+                  "props": {
+                    "running": "{signOutImpact}",
+                    "signOut": "{signOut}",
+                    "close": "{() => { setSignOutImpact(undefined) }}",
+                    "t": "{t}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "running",
+                      "text": "{signOutImpact}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "signOutImpact",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "signOut",
+                      "text": "{signOut}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "signOut",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "close",
+                      "text": "{() => { setSignOutImpact(undefined) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setSignOutImpact(undefined) }",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "t",
+                      "text": "{t}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "t",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-settings-account/src/client/AccountSection.tsx",
+      "bytes": 11925,
+      "lines": 219,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "big.js",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Big",
+                "local": "Big"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              },
+              {
+                "imported": "MouseEvent",
+                "local": "MouseEvent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconRightUpOutlineRegular",
+                "local": "IconRightUpOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountDetails",
+                "local": "AccountDetails"
+              },
+              {
+                "imported": "AccountView",
+                "local": "AccountView"
+              },
+              {
+                "imported": "SignInAttemptId",
+                "local": "SignInAttemptId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-theme/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ThemeSnapshot",
+                "local": "ThemeSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./platform-pages.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlatformPage",
+                "local": "PlatformPage"
+              },
+              {
+                "imported": "PlatformPages",
+                "local": "PlatformPages"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./formatBalance.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "formatBalance",
+                "local": "formatBalance"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountAvatar.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountAvatar",
+                "local": "AccountAvatar"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./account-avatar.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountAvatarSnapshot",
+                "local": "AccountAvatarSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./authorize-url.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "authorizeUrlWithTheme",
+                "local": "authorizeUrlWithTheme"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountSection.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "AccountSnapshot",
+        "AccountSectionInjected",
+        "AccountSectionProps",
+        "AccountSection"
+      ],
+      "exportDetails": [
+        {
+          "name": "AccountSnapshot",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "AccountSectionInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "AccountSectionProps",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "AccountSection",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AccountSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface AccountSnapshot {\n  /** Latest Host state, absent until the stream responds. */\n  view: AccountView | undefined\n  /** Sanitized profile and balance query outcomes, absent while loading. */\n  details: Partial<AccountDetails> | undefined\n  /** Shared picture load; absent until a profile supplies a picture or after sign-out. */\n  avatar: AccountAvatarSnapshot | undefined\n  /** Whether the state stream failed. */\n  failed: boolean\n  /** Explicitly opened account dialog outside onboarding. */\n  loginVisible?: boolean\n  /** Latest explicit start request failed before a Host state was available. */\n  loginFailed?: boolean\n  /** Model credential onboarding owns the login dialog and delays account notifications while mounted. */\n  onboarding?: boolean\n  /** Desktop introduction covers the workspace during loading, saving, and exit animation.\n   * True on Desktop until shell.overlay reports visibility, false in browsers; Desktop layouts must render that slot.\n   */\n  desktopOnboardingVisible?: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "view",
+              "modifiers": [],
+              "decorators": [],
+              "type": "AccountView | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "details",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Partial<AccountDetails> | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "avatar",
+              "modifiers": [],
+              "decorators": [],
+              "type": "AccountAvatarSnapshot | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "failed",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "loginVisible",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "loginFailed",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onboarding",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "desktopOnboardingVisible",
+              "modifiers": [],
+              "decorators": [],
+              "type": "boolean",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "AccountSectionInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface AccountSectionInjected {\n  /** @param snapshot - picture attempt whose rendered image failed; superseded attempts are ignored. */\n  avatarFailed: (snapshot: AccountAvatarSnapshot) => void\n  /** Subscribe to live credential-expiry notifications.\n   * @param listener - callback after the current credential is removed.\n   * @returns listener cleanup.\n   */\n  subscribeSessionExpired?: (listener: () => void) => () => void\n  /** Subscribe to live model sign-in guidance; the returned function removes the listener.\n   * @param listener - callback for one rejected account-model request.\n   * @returns listener cleanup.\n   */\n  subscribeModelSignInRequired?: (listener: () => void) => () => void\n  /** Desktop-only: show one page in the account feature's shared native host; absent in ordinary browsers. */\n  openPlatformPage?: PlatformPages['open']\n\n  /** Account stream owned by the Host and theme snapshots published by the renderer, observed through framework hooks. */\n  hooks: {\n    account: HostObservable<AccountSnapshot>\n    /** Palette the Platform login pages follow. */\n    theme: HostObservable<ThemeSnapshot>\n  }\n  /**\n   * Retry a failed avatar, read the profile and balances, and notify account refresh extensions. The Settings launcher\n   * calls it on each entry, and a page opener on return from top-up.\n   * @returns after the account queries settle; image loading completes independently.\n   */\n  refreshAccount: () => Promise<void>\n  /** Open the external support questionnaire with the account, build and environment sampled by this click. */\n  contactUs: () => void\n  /** Open or dismiss the login dialog. */\n  showLogin: (visible: boolean) => void\n  /** Claim dialog ownership for the onboarding step. */\n  setOnboarding: (active: boolean) => void\n  /** @returns after the login attempt is created. */\n  start: () => Promise<void>\n  /** @param id - attempt to cancel. @returns after cancellation or an already-admitted commit. */\n  cancel: (id: SignInAttemptId) => Promise<void>\n  /** @returns whether a running task currently uses the account token. */\n  hasRunningAccountTasks: () => Promise<boolean>\n  /** @returns after local account credentials are removed. */\n  signOut: () => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "avatarFailed",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(snapshot: AccountAvatarSnapshot) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subscribeSessionExpired",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(listener: () => void) => () => void",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subscribeModelSignInRequired",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(listener: () => void) => () => void",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openPlatformPage",
+              "modifiers": [],
+              "decorators": [],
+              "type": "PlatformPages['open']",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{\n    account: HostObservable<AccountSnapshot>\n    /** Palette the Platform login pages follow. */\n    theme: HostObservable<ThemeSnapshot>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "refreshAccount",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "contactUs",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "showLogin",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(visible: boolean) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "setOnboarding",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(active: boolean) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "start",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cancel",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(id: SignInAttemptId) => Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "hasRunningAccountTasks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<boolean>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "signOut",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "AccountSectionProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type AccountSectionProps =\n  PropsRuntime<'settings.section'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>",
+          "aliasType": "PropsRuntime<'settings.section'> & PropsLocale<'settings.account'> & InjectFace<AccountSectionInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "AccountSection",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function AccountSection({ t, useAccount, useTheme, start, cancel, openPlatformPage, avatarFailed }: AccountSectionProps) {\n  const { view: state, details, avatar, failed: streamFailed } = useAccount(value => value)\n  const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)\n  // The shared host owns the native view; this page holds only its own request,\n  // and only while it is the latest owner.\n  const releasePage = useRef<(() => void) | undefined>(undefined)\n  const [failed, setFailed] = useState(false)\n  const [busy, setBusy] = useState(false)\n  const profile = details?.profile?.status === 'ready' ? details.profile.value : undefined\n  const wallets = details?.balance?.status === 'ready' ? details.balance.value : undefined\n  const bonusWallets = details?.balance?.status === 'ready'\n    ? details.balance.bonusWallets.filter(wallet => new Big(wallet.balance).gt(0)) : []\n  const showBonusRow = details?.balance?.status !== 'ready' || bonusWallets.length > 0\n  const attempt = state?.attempt\n  const active = attempt !== null && attempt !== undefined\n    && ['initializing', 'waiting-browser', 'exchanging', 'committing'].includes(attempt.phase)\n  const signedIn = state?.status === 'credential-stored'\n  useEffect(() => () => { releasePage.current?.(); releasePage.current = undefined }, [])\n  useEffect(() => {\n    if (signedIn) return\n    releasePage.current?.()\n    releasePage.current = undefined\n  }, [signedIn])\n  const showPage = (open: PlatformPages['open'], page: PlatformPage) => {\n    releasePage.current?.()\n    releasePage.current = open(page, () => { releasePage.current = undefined })\n  }\n  const run = async (action: () => Promise<void>) => {\n    setBusy(true)\n    setFailed(false)\n    try { await action() } catch { setFailed(true) } finally { setBusy(false) }\n  }\n  /**\n   * @param event - click on a Platform destination link.\n   * @returns nothing; on Desktop the embedded page replaces the pending navigation.\n   */\n  const openUsage = (event: MouseEvent<HTMLAnchorElement>): void => {\n    if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'usage') }\n  }\n  /**\n   * The Platform entry the balance rows share with the Usage action: an embedded page on\n   * Desktop, a new tab elsewhere. A wallet read that failed still reaches the same\n   * destination, so the user can inspect the balance the Harness could not load; the\n   * destination comes from the account links, not from the wallet response.\n   * @param label - localized link copy.\n   * @param className - link treatment for the row that renders it, absent when the sheet has no such rule.\n   * @returns the Platform anchor.\n   */\n  const platformLink = (label: string, className: string | undefined) => (\n    <a className={className} href={state?.links.usageUrl} aria-disabled={state === undefined}\n      target=\"_blank\" rel=\"noreferrer\" onClick={openUsage}>{label}</a>\n  )\n  const status = failed || streamFailed || attempt?.phase === 'failed' ? t('failed')\n    : attempt?.phase === 'expired' ? t('expired')\n      : active ? t(attempt.phase === 'initializing' ? 'initializing' : attempt.phase === 'waiting-browser' ? 'waiting' : 'completing')\n        : signedIn ? profile?.contact ?? t(details?.profile === undefined ? 'loading' : 'profileUnavailable') : t('signInDescription')\n  if (!signedIn && !active) return (\n    <section className={css.signedOut} aria-label={t('nav')}>\n      <div className={css.signedOutContent}>\n        <div className={css.signedOutCopy}>\n          <span className={css.signedOutTitle}>{t('settingsSignedOutTitle')}</span>\n          <span className={css.signedOutDescription} role=\"status\">\n            {failed || streamFailed ? t('failed') : t('settingsSignedOutDescription')}\n          </span>\n        </div>\n        <Button variant=\"primary\" className={css.signInButton} disabled={busy || state === undefined}\n          onClick={() => { void run(start) }}>{t('signIn')}</Button>\n      </div>\n    </section>\n  )\n  return (\n    <section className={css.section} aria-label={t('nav')}>\n      <div className={css.card}>\n        <div className={css.identity}>\n          <span className={css.avatar} data-avatar-status={signedIn ? avatar?.status : undefined}>\n            <AccountAvatar avatar={signedIn ? avatar : undefined} avatarFailed={avatarFailed} />\n          </span>\n          <div className={css.identityCopy}>\n            <span className={css.name}>{signedIn ? profile?.name ?? t('signedIn') : t('signedOut')}</span>\n            <span className={css.status} role=\"status\">{status}</span>\n          </div>\n        </div>\n        {signedIn && <a className={css.accountInfo} href={new URL('/', state.links.usageUrl).href} target=\"_blank\" rel=\"noopener noreferrer\">\n          {t('accountInfo')}<IconRightUpOutlineRegular size={12} />\n        </a>}\n      </div>\n      {active && <div className={css.actions}>\n        {attempt.authorizeUrl && <a className={css.linkButton} href={authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)}\n          target=\"_blank\" rel=\"noreferrer\">\n          {t('open')}\n        </a>}\n        <Button variant=\"outline\" disabled={busy || attempt.phase === 'committing'}\n          onClick={() => { void run(() => cancel(attempt.id)) }}>{t('cancel')}</Button>\n      </div>}\n      <div className={css.balanceCard}>\n        <div className={css.row}>\n          <span>{t('balance')}</span>\n          {signedIn && wallets !== undefined && wallets.length > 0\n            ? <span className={css.amount}>{wallets.map(wallet => <span key={wallet.currency}>\n              {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n            </span>)}</span>\n            : !signedIn || details?.balance === undefined\n              ? <span className={css.unavailable}>{t(!signedIn ? 'balanceSignedOut' : 'loading')}</span>\n              : platformLink(t('balanceUnavailable'), css.unavailableLink)}\n        </div>\n        {signedIn && showBonusRow && <>\n          <div className={css.divider} />\n          <div className={css.row}>\n            <span>{t('bonusBalance')}</span>\n            <span className={css.bonusValue}>\n              {bonusWallets.length > 0\n                ? <span className={css.amount}>{bonusWallets.map(wallet => <span key={wallet.currency}>\n                  {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n                </span>)}</span>\n                : details?.balance === undefined\n                  ? <span className={css.unavailable}>{t('loading')}</span>\n                  : platformLink(t('balanceUnavailable'), css.unavailableLink)}\n            </span>\n          </div>\n        </>}\n        <div className={css.divider} />\n        <div className={css.row}>\n          <span className={css.secondary}>{t('more')}</span>\n          <div className={css.links}>\n            {platformLink(t('usage'), css.linkButton)}\n            <a className={`${css.linkButton} ${css.primary}`} href={state?.links.topUpUrl} aria-disabled={state === undefined}\n              target=\"_blank\" rel=\"noreferrer\"\n              onClick={(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}>{t('topUp')}</a>\n          </div>\n        </div>\n      </div>\n    </section>\n  )\n}",
+          "params": [
+            {
+              "name": "{ t, useAccount, useTheme, start, cancel, openPlatformPage, avatarFailed }",
+              "type": "AccountSectionProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { view: state, details, avatar, failed: streamFailed } = useAccount(value => value)\n  const colorScheme = useTheme(snapshot => snapshot.active.colorScheme)\n  // The shared host owns the native view; this page holds only its own request,\n  // and only while it is the latest owner.\n  const releasePage = useRef<(() => void) | undefined>(undefined)\n  const [failed, setFailed] = useState(false)\n  const [busy, setBusy] = useState(false)\n  const profile = details?.profile?.status === 'ready' ? details.profile.value : undefined\n  const wallets = details?.balance?.status === 'ready' ? details.balance.value : undefined\n  const bonusWallets = details?.balance?.status === 'ready'\n    ? details.balance.bonusWallets.filter(wallet => new Big(wallet.balance).gt(0)) : []\n  const showBonusRow = details?.balance?.status !== 'ready' || bonusWallets.length > 0\n  const attempt = state?.attempt\n  const active = attempt !== null && attempt !== undefined\n    && ['initializing', 'waiting-browser', 'exchanging', 'committing'].includes(attempt.phase)\n  const signedIn = state?.status === 'credential-stored'\n  useEffect(() => () => { releasePage.current?.(); releasePage.current = undefined }, [])\n  useEffect(() => {\n    if (signedIn) return\n    releasePage.current?.()\n    releasePage.current = undefined\n  }, [signedIn])\n  const showPage = (open: PlatformPages['open'], page: PlatformPage) => {\n    releasePage.current?.()\n    releasePage.current = open(page, () => { releasePage.current = undefined })\n  }\n  const run = async (action: () => Promise<void>) => {\n    setBusy(true)\n    setFailed(false)\n    try { await action() } catch { setFailed(true) } finally { setBusy(false) }\n  }\n  /**\n   * @param event - click on a Platform destination link.\n   * @returns nothing; on Desktop the embedded page replaces the pending navigation.\n   */\n  const openUsage = (event: MouseEvent<HTMLAnchorElement>): void => {\n    if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'usage') }\n  }\n  /**\n   * The Platform entry the balance rows share with the Usage action: an embedded page on\n   * Desktop, a new tab elsewhere. A wallet read that failed still reaches the same\n   * destination, so the user can inspect the balance the Harness could not load; the\n   * destination comes from the account links, not from the wallet response.\n   * @param label - localized link copy.\n   * @param className - link treatment for the row that renders it, absent when the sheet has no such rule.\n   * @returns the Platform anchor.\n   */\n  const platformLink = (label: string, className: string | undefined) => (\n    <a className={className} href={state?.links.usageUrl} aria-disabled={state === undefined}\n      target=\"_blank\" rel=\"noreferrer\" onClick={openUsage}>{label}</a>\n  )\n  const status = failed || streamFailed || attempt?.phase === 'failed' ? t('failed')\n    : attempt?.phase === 'expired' ? t('expired')\n      : active ? t(attempt.phase === 'initializing' ? 'initializing' : attempt.phase === 'waiting-browser' ? 'waiting' : 'completing')\n        : signedIn ? profile?.contact ?? t(details?.profile === undefined ? 'loading' : 'profileUnavailable') : t('signInDescription')\n  if (!signedIn && !active) return (\n    <section className={css.signedOut} aria-label={t('nav')}>\n      <div className={css.signedOutContent}>\n        <div className={css.signedOutCopy}>\n          <span className={css.signedOutTitle}>{t('settingsSignedOutTitle')}</span>\n          <span className={css.signedOutDescription} role=\"status\">\n            {failed || streamFailed ? t('failed') : t('settingsSignedOutDescription')}\n          </span>\n        </div>\n        <Button variant=\"primary\" className={css.signInButton} disabled={busy || state === undefined}\n          onClick={() => { void run(start) }}>{t('signIn')}</Button>\n      </div>\n    </section>\n  )\n  return (\n    <section className={css.section} aria-label={t('nav')}>\n      <div className={css.card}>\n        <div className={css.identity}>\n          <span className={css.avatar} data-avatar-status={signedIn ? avatar?.status : undefined}>\n            <AccountAvatar avatar={signedIn ? avatar : undefined} avatarFailed={avatarFailed} />\n          </span>\n          <div className={css.identityCopy}>\n            <span className={css.name}>{signedIn ? profile?.name ?? t('signedIn') : t('signedOut')}</span>\n            <span className={css.status} role=\"status\">{status}</span>\n          </div>\n        </div>\n        {signedIn && <a className={css.accountInfo} href={new URL('/', state.links.usageUrl).href} target=\"_blank\" rel=\"noopener noreferrer\">\n          {t('accountInfo')}<IconRightUpOutlineRegular size={12} />\n        </a>}\n      </div>\n      {active && <div className={css.actions}>\n        {attempt.authorizeUrl && <a className={css.linkButton} href={authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)}\n          target=\"_blank\" rel=\"noreferrer\">\n          {t('open')}\n        </a>}\n        <Button variant=\"outline\" disabled={busy || attempt.phase === 'committing'}\n          onClick={() => { void run(() => cancel(attempt.id)) }}>{t('cancel')}</Button>\n      </div>}\n      <div className={css.balanceCard}>\n        <div className={css.row}>\n          <span>{t('balance')}</span>\n          {signedIn && wallets !== undefined && wallets.length > 0\n            ? <span className={css.amount}>{wallets.map(wallet => <span key={wallet.currency}>\n              {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n            </span>)}</span>\n            : !signedIn || details?.balance === undefined\n              ? <span className={css.unavailable}>{t(!signedIn ? 'balanceSignedOut' : 'loading')}</span>\n              : platformLink(t('balanceUnavailable'), css.unavailableLink)}\n        </div>\n        {signedIn && showBonusRow && <>\n          <div className={css.divider} />\n          <div className={css.row}>\n            <span>{t('bonusBalance')}</span>\n            <span className={css.bonusValue}>\n              {bonusWallets.length > 0\n                ? <span className={css.amount}>{bonusWallets.map(wallet => <span key={wallet.currency}>\n                  {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n                </span>)}</span>\n                : details?.balance === undefined\n                  ? <span className={css.unavailable}>{t('loading')}</span>\n                  : platformLink(t('balanceUnavailable'), css.unavailableLink)}\n            </span>\n          </div>\n        </>}\n        <div className={css.divider} />\n        <div className={css.row}>\n          <span className={css.secondary}>{t('more')}</span>\n          <div className={css.links}>\n            {platformLink(t('usage'), css.linkButton)}\n            <a className={`${css.linkButton} ${css.primary}`} href={state?.links.topUpUrl} aria-disabled={state === undefined}\n              target=\"_blank\" rel=\"noreferrer\"\n              onClick={(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}>{t('topUp')}</a>\n          </div>\n        </div>\n      </div>\n    </section>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "a",
+          "props": {
+            "className": "{className}",
+            "href": "{state?.links.usageUrl}",
+            "aria-disabled": "{state === undefined}",
+            "target": "\"_blank\"",
+            "rel": "\"noreferrer\"",
+            "onClick": "{openUsage}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{className}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "className",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "href",
+              "text": "{state?.links.usageUrl}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "state?.links.usageUrl",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "aria-disabled",
+              "text": "{state === undefined}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "BinaryExpression",
+                "text": "state === undefined",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "target",
+              "text": "\"_blank\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "rel",
+              "text": "\"noreferrer\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "onClick",
+              "text": "{openUsage}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "Identifier",
+                "text": "openUsage",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "expression",
+              "kind": "Identifier",
+              "text": "label",
+              "jsx": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.signedOut}",
+            "aria-label": "{t('nav')}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.signedOut}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.signedOut",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "aria-label",
+              "text": "{t('nav')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('nav')",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.signedOutContent}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.signedOutContent}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.signedOutContent",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.signedOutCopy}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.signedOutCopy}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.signedOutCopy",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.signedOutTitle}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.signedOutTitle}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.signedOutTitle",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('settingsSignedOutTitle')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.signedOutDescription}",
+                        "role": "\"status\""
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.signedOutDescription}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.signedOutDescription",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "role",
+                          "text": "\"status\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "ConditionalExpression",
+                          "text": "failed || streamFailed ? t('failed') : t('settingsSignedOutDescription')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"primary\"",
+                    "className": "{css.signInButton}",
+                    "disabled": "{busy || state === undefined}",
+                    "onClick": "{() => { void run(start) }}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "variant",
+                      "text": "\"primary\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.signInButton}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.signInButton",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "disabled",
+                      "text": "{busy || state === undefined}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "BinaryExpression",
+                        "text": "busy || state === undefined",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClick",
+                      "text": "{() => { void run(start) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { void run(start) }",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('signIn')",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "section",
+          "props": {
+            "className": "{css.section}",
+            "aria-label": "{t('nav')}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.section}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.section",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "aria-label",
+              "text": "{t('nav')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('nav')",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.card}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.card}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.card",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.identity}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.identity}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.identity",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.avatar}",
+                        "data-avatar-status": "{signedIn ? avatar?.status : undefined}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.avatar}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.avatar",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "data-avatar-status",
+                          "text": "{signedIn ? avatar?.status : undefined}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ConditionalExpression",
+                            "text": "signedIn ? avatar?.status : undefined",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "AccountAvatar",
+                          "props": {
+                            "avatar": "{signedIn ? avatar : undefined}",
+                            "avatarFailed": "{avatarFailed}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "avatar",
+                              "text": "{signedIn ? avatar : undefined}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ConditionalExpression",
+                                "text": "signedIn ? avatar : undefined",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "avatarFailed",
+                              "text": "{avatarFailed}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "Identifier",
+                                "text": "avatarFailed",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.identityCopy}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.identityCopy}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.identityCopy",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.name}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.name}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.name",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "ConditionalExpression",
+                              "text": "signedIn ? profile?.name ?? t('signedIn') : t('signedOut')",
+                              "jsx": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.status}",
+                            "role": "\"status\""
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.status}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.status",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "role",
+                              "text": "\"status\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "Identifier",
+                              "text": "status",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "signedIn && <a className={css.accountInfo} href={new URL('/', state.links.usageUrl).href} target=\"_blank\" rel=\"noopener noreferrer\">\n          {t('accountInfo')}<IconRightUpOutlineRegular size={12} />\n        </a>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "a",
+                      "props": {
+                        "className": "{css.accountInfo}",
+                        "href": "{new URL('/', state.links.usageUrl).href}",
+                        "target": "\"_blank\"",
+                        "rel": "\"noopener noreferrer\""
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.accountInfo}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.accountInfo",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "href",
+                          "text": "{new URL('/', state.links.usageUrl).href}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "new URL('/', state.links.usageUrl).href",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "target",
+                          "text": "\"_blank\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "rel",
+                          "text": "\"noopener noreferrer\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('accountInfo')",
+                          "jsx": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "IconRightUpOutlineRegular",
+                          "props": {
+                            "size": "{12}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{12}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "12",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "kind": "BinaryExpression",
+              "text": "active && <div className={css.actions}>\n        {attempt.authorizeUrl && <a className={css.linkButton} href={authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)}\n          target=\"_blank\" rel=\"noreferrer\">\n          {t('open')}\n        </a>}\n        <Button variant=\"outline\" disabled={busy || attempt.phase === 'committing'}\n          onClick={() => { void run(() => cancel(attempt.id)) }}>{t('cancel')}</Button>\n      </div>",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.actions}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.actions}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.actions",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "BinaryExpression",
+                      "text": "attempt.authorizeUrl && <a className={css.linkButton} href={authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)}\n          target=\"_blank\" rel=\"noreferrer\">\n          {t('open')}\n        </a>",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "a",
+                          "props": {
+                            "className": "{css.linkButton}",
+                            "href": "{authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)}",
+                            "target": "\"_blank\"",
+                            "rel": "\"noreferrer\""
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.linkButton}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.linkButton",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "href",
+                              "text": "{authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "CallExpression",
+                                "text": "authorizeUrlWithTheme(attempt.authorizeUrl, colorScheme)",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "target",
+                              "text": "\"_blank\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "rel",
+                              "text": "\"noreferrer\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('open')",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "disabled": "{busy || attempt.phase === 'committing'}",
+                        "onClick": "{() => { void run(() => cancel(attempt.id)) }}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"outline\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "disabled",
+                          "text": "{busy || attempt.phase === 'committing'}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "BinaryExpression",
+                            "text": "busy || attempt.phase === 'committing'",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{() => { void run(() => cancel(attempt.id)) }}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ArrowFunction",
+                            "text": "() => { void run(() => cancel(attempt.id)) }",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('cancel')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.balanceCard}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.balanceCard}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.balanceCard",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.row}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.row}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.row",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {},
+                      "orderedProps": [],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('balance')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "expression",
+                      "kind": "ConditionalExpression",
+                      "text": "signedIn && wallets !== undefined && wallets.length > 0\n            ? <span className={css.amount}>{wallets.map(wallet => <span key={wallet.currency}>\n              {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n            </span>)}</span>\n            : !signedIn || details?.balance === undefined\n              ? <span className={css.unavailable}>{t(!signedIn ? 'balanceSignedOut' : 'loading')}</span>\n              : platformLink(t('balanceUnavailable'), css.unavailableLink)",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.amount}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.amount}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.amount",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "wallets.map(wallet => <span key={wallet.currency}>\n              {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n            </span>)",
+                              "jsx": [
+                                {
+                                  "type": "element",
+                                  "tag": "span",
+                                  "props": {
+                                    "key": "{wallet.currency}"
+                                  },
+                                  "orderedProps": [
+                                    {
+                                      "type": "attribute",
+                                      "name": "key",
+                                      "text": "{wallet.currency}",
+                                      "valueKind": "JsxExpression",
+                                      "expression": {
+                                        "kind": "PropertyAccessExpression",
+                                        "text": "wallet.currency",
+                                        "jsx": []
+                                      }
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "expression",
+                                      "kind": "CallExpression",
+                                      "text": "formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')",
+                                      "jsx": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.unavailable}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.unavailable}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.unavailable",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t(!signedIn ? 'balanceSignedOut' : 'loading')",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "signedIn && showBonusRow && <>\n          <div className={css.divider} />\n          <div className={css.row}>\n            <span>{t('bonusBalance')}</span>\n            <span className={css.bonusValue}>\n              {bonusWallets.length > 0\n                ? <span className={css.amount}>{bonusWallets.map(wallet => <span key={wallet.currency}>\n                  {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n                </span>)}</span>\n                : details?.balance === undefined\n                  ? <span className={css.unavailable}>{t('loading')}</span>\n                  : platformLink(t('balanceUnavailable'), css.unavailableLink)}\n            </span>\n          </div>\n        </>",
+                  "jsx": [
+                    {
+                      "type": "fragment",
+                      "children": [
+                        {
+                          "type": "element",
+                          "tag": "div",
+                          "props": {
+                            "className": "{css.divider}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.divider}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.divider",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "div",
+                          "props": {
+                            "className": "{css.row}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.row}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.row",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {},
+                              "orderedProps": [],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "CallExpression",
+                                  "text": "t('bonusBalance')",
+                                  "jsx": []
+                                }
+                              ]
+                            },
+                            {
+                              "type": "element",
+                              "tag": "span",
+                              "props": {
+                                "className": "{css.bonusValue}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.bonusValue}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.bonusValue",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": [
+                                {
+                                  "type": "expression",
+                                  "kind": "ConditionalExpression",
+                                  "text": "bonusWallets.length > 0\n                ? <span className={css.amount}>{bonusWallets.map(wallet => <span key={wallet.currency}>\n                  {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n                </span>)}</span>\n                : details?.balance === undefined\n                  ? <span className={css.unavailable}>{t('loading')}</span>\n                  : platformLink(t('balanceUnavailable'), css.unavailableLink)",
+                                  "jsx": [
+                                    {
+                                      "type": "element",
+                                      "tag": "span",
+                                      "props": {
+                                        "className": "{css.amount}"
+                                      },
+                                      "orderedProps": [
+                                        {
+                                          "type": "attribute",
+                                          "name": "className",
+                                          "text": "{css.amount}",
+                                          "valueKind": "JsxExpression",
+                                          "expression": {
+                                            "kind": "PropertyAccessExpression",
+                                            "text": "css.amount",
+                                            "jsx": []
+                                          }
+                                        }
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "expression",
+                                          "kind": "CallExpression",
+                                          "text": "bonusWallets.map(wallet => <span key={wallet.currency}>\n                  {formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')}\n                </span>)",
+                                          "jsx": [
+                                            {
+                                              "type": "element",
+                                              "tag": "span",
+                                              "props": {
+                                                "key": "{wallet.currency}"
+                                              },
+                                              "orderedProps": [
+                                                {
+                                                  "type": "attribute",
+                                                  "name": "key",
+                                                  "text": "{wallet.currency}",
+                                                  "valueKind": "JsxExpression",
+                                                  "expression": {
+                                                    "kind": "PropertyAccessExpression",
+                                                    "text": "wallet.currency",
+                                                    "jsx": []
+                                                  }
+                                                }
+                                              ],
+                                              "children": [
+                                                {
+                                                  "type": "expression",
+                                                  "kind": "CallExpression",
+                                                  "text": "formatBalance(wallet.balance, wallet.currency === 'CNY' ? '¥' : '$')",
+                                                  "jsx": []
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "element",
+                                      "tag": "span",
+                                      "props": {
+                                        "className": "{css.unavailable}"
+                                      },
+                                      "orderedProps": [
+                                        {
+                                          "type": "attribute",
+                                          "name": "className",
+                                          "text": "{css.unavailable}",
+                                          "valueKind": "JsxExpression",
+                                          "expression": {
+                                            "kind": "PropertyAccessExpression",
+                                            "text": "css.unavailable",
+                                            "jsx": []
+                                          }
+                                        }
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "expression",
+                                          "kind": "CallExpression",
+                                          "text": "t('loading')",
+                                          "jsx": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.divider}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.divider}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.divider",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.row}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.row}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.row",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.secondary}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.secondary}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.secondary",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('more')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.links}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.links}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.links",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "platformLink(t('usage'), css.linkButton)",
+                          "jsx": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "a",
+                          "props": {
+                            "className": "{`${css.linkButton} ${css.primary}`}",
+                            "href": "{state?.links.topUpUrl}",
+                            "aria-disabled": "{state === undefined}",
+                            "target": "\"_blank\"",
+                            "rel": "\"noreferrer\"",
+                            "onClick": "{(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{`${css.linkButton} ${css.primary}`}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "TemplateExpression",
+                                "text": "`${css.linkButton} ${css.primary}`",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "href",
+                              "text": "{state?.links.topUpUrl}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "state?.links.topUpUrl",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "aria-disabled",
+                              "text": "{state === undefined}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "BinaryExpression",
+                                "text": "state === undefined",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "target",
+                              "text": "\"_blank\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "rel",
+                              "text": "\"noreferrer\"",
+                              "valueKind": "StringLiteral",
+                              "expression": null
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "onClick",
+                              "text": "{(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "ArrowFunction",
+                                "text": "(event) => { if (openPlatformPage !== undefined && signedIn) { event.preventDefault(); showPage(openPlatformPage, 'top-up') } }",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "type": "expression",
+                              "kind": "CallExpression",
+                              "text": "t('topUp')",
+                              "jsx": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-settings-account/src/client/index.ts",
+      "bytes": 18097,
+      "lines": 340,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-product-analytics/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TranscriptViewMode",
+                "local": "TranscriptViewMode"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-theme/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-chat/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-deepseek-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountUpdate",
+                "local": "AccountUpdate"
+              },
+              {
+                "imported": "AccountDetails",
+                "local": "AccountDetails"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./onboarding-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "OnboardingChange",
+                "local": "OnboardingChange"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./PlatformOverlay.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PlatformBridge",
+                "local": "PlatformBridge"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contact-config.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContactConfig",
+                "local": "ContactConfig"
+              },
+              {
+                "imported": "CONTACT_CONFIG_GLOBAL",
+                "local": "CONTACT_CONFIG_GLOBAL"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./contact-url.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "contactUrl",
+                "local": "contactUrl"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./authorize-url.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "authorizeUrlWithTheme",
+                "local": "authorizeUrlWithTheme"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./browser-login.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "BrowserLogin",
+                "local": "BrowserLogin"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountOnboarding.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountOnboarding",
+                "local": "AccountOnboarding"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountPlatformHost.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountPlatformHost",
+                "local": "AccountPlatformHost"
+              },
+              {
+                "imported": "AccountPlatformHostInjected",
+                "local": "AccountPlatformHostInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountMenu.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountMenu",
+                "local": "AccountMenu"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountNotices.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountNotices",
+                "local": "AccountNotices"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./platform-pages.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createPlatformPages",
+                "local": "createPlatformPages"
+              },
+              {
+                "imported": "PlatformPages",
+                "local": "PlatformPages"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountSection.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountSection",
+                "local": "AccountSection"
+              },
+              {
+                "imported": "AccountSnapshot",
+                "local": "AccountSnapshot"
+              },
+              {
+                "imported": "AccountSectionInjected",
+                "local": "AccountSectionInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./client-metadata.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "accountClientMetadata",
+                "local": "accountClientMetadata"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "AccountKey",
+                "local": "AccountKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./AccountQuotaNotice.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountQuotaNotice",
+                "local": "AccountQuotaNotice"
+              },
+              {
+                "imported": "AccountQuotaNoticeInjected",
+                "local": "AccountQuotaNoticeInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../onboarding-settings.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DESKTOP_ONBOARDING_NAMESPACE",
+                "local": "DESKTOP_ONBOARDING_NAMESPACE"
+              },
+              {
+                "imported": "OnboardingSettings",
+                "local": "OnboardingSettings"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./onboarding-state.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopOnboardingController",
+                "local": "DesktopOnboardingController"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopOnboardingEntry.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopOnboardingEntry",
+                "local": "DesktopOnboardingEntry"
+              },
+              {
+                "imported": "DesktopOnboardingInjected",
+                "local": "DesktopOnboardingInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./onboarding-credentials.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readOnboardingApiKeyPresence",
+                "local": "readOnboardingApiKeyPresence"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./account-refresh.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "refreshAfterReturn",
+                "local": "refreshAfterReturn"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./account-avatar.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountAvatarLoader",
+                "local": "AccountAvatarLoader"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { AccountSectionInjected, AccountSectionProps } from './AccountSection.tsx'",
+          "module": "./AccountSection.tsx",
+          "typeOnly": true,
+          "exportClause": "{ AccountSectionInjected, AccountSectionProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { AccountMenuProps } from './AccountMenu.tsx'",
+          "module": "./AccountMenu.tsx",
+          "typeOnly": true,
+          "exportClause": "{ AccountMenuProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { AccountSnapshot } from './AccountSection.tsx'",
+          "module": "./AccountSection.tsx",
+          "typeOnly": true,
+          "exportClause": "{ AccountSnapshot }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { AccountKey } from './locales.ts'",
+          "module": "./locales.ts",
+          "typeOnly": true,
+          "exportClause": "{ AccountKey }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { AccountUi, AccountUiState, AccountNotificationsOwnerProps } from './account-ui.ts'",
+          "module": "./account-ui.ts",
+          "typeOnly": true,
+          "exportClause": "{ AccountUi, AccountUiState, AccountNotificationsOwnerProps }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap { 'settings.account': AccountKey }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap { 'settings.account': AccountKey }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'remote', 'remote.account', 'remote.session', 'theme', 'configForms', 'remoteAccess']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'remote', 'remote.account', 'remote.session', 'theme', 'configForms', 'remoteAccess']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: Context): void {\n  const desktop = 'dshDesktop' in globalThis\n  ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')\n  const t = ctx.locale.bind('settings.account')\n  const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>\n  const config = ContactConfig(page[CONTACT_CONFIG_GLOBAL] ?? {})\n  let snapshot: AccountSnapshot = {\n    view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false, desktopOnboardingVisible: desktop,\n  }\n  // Desktop main opens the authorization page natively; a plain browser opens it in a tab it owns.\n  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme))\n  ctx.effect(() => () => { browser.dispose() }, 'account: pending browser window')\n  const listeners = new Set<() => void>()\n  const publish = (value: AccountSnapshot) => { snapshot = value; for (const listener of listeners) listener() }\n  const avatar = new AccountAvatarLoader((value) => { publish({ ...snapshot, avatar: value }) })\n  ctx.effect(() => () => { avatar.dispose() }, 'account: profile picture lifetime')\n  /** @param locale - requested language. @returns client metadata with the current timezone. */\n  const client = (locale: string) => accountClientMetadata(locale, process.env.DSH_CLIENT_VERSION)\n  ctx.provide('accountUi', { getSnapshot: () => snapshot, clientMetadata: client })\n  let revision = 0\n  let refreshing: Promise<void> | undefined\n  const refresh = (): Promise<void> => {\n    if (snapshot.view?.status !== 'credential-stored') return Promise.resolve()\n    if (refreshing !== undefined) return refreshing\n    const generation = revision\n    const read = async <K extends keyof AccountDetails>(field: K,\n      query: () => Promise<AccountDetails[K] | null>) => {\n      let value: AccountDetails[K] | null\n      try { value = await query() }\n      catch { value = { status: 'failed' } }\n      if (value?.status === 'failed') console.error('[deepseek-account] account read failed', { field })\n      if (generation === revision && value !== null) publish({ ...snapshot, details: { ...snapshot.details, [field]: value } })\n    }\n    const request = Promise.all([\n      read('profile', async () => {\n        const result = await ctx.remote.account.getProfile(client(ctx.locale.getSnapshot().active))\n        if (!result.ok) throw new Error('account profile failed')\n        if (generation === revision && result.value?.status === 'ready') avatar.setUrl(result.value.value.avatarUrl)\n        return result.value\n      }),\n      read('balance', async () => {\n        const result = await ctx.remote.account.getBalance(client(ctx.locale.getSnapshot().active))\n        if (!result.ok) throw new Error('account balance failed')\n        return result.value\n      }),\n    ]).then(() => undefined)\n    refreshing = request\n    void request.finally(() => { if (refreshing === request) refreshing = undefined })\n    return request\n  }\n  ctx.effect(() => () => { revision++ }, 'account: details request lifetime')\n  // The account stream, and the reads it starts, follow access to this host's account state.\n  ctx.remoteAccess.whenAccess('account/watch', function* () {\n    const stream = ctx.remote.$stream<AccountUpdate>({\n      name: 'account', open: signal => ctx.remote.account.watch(signal), ended: () => new Error('account stream ended'),\n      carrierFailed: () => {\n        publish({ ...snapshot, failed: true })\n        ctx.emit('account-ui/change', snapshot, true)\n      },\n    })\n    let accountGeneration = 0\n    // Read across closures: the disposer ends this grant while the frame loop awaits.\n    const grant = { ended: false }\n    // Revocation clears shared account state before another access grant can start.\n    yield () => {\n      grant.ended = true\n      revision++\n      refreshing = undefined\n      avatar.reset()\n      browser.dispose()\n      const { loginFailed: _loginFailed, ...current } = snapshot\n      publish({ ...current, view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false })\n      ctx.emit('account-ui/change', snapshot, true)\n      return stream.dispose()\n    }\n    void (async () => {\n      for await (const frame of stream) {\n        // A frame the stream delivered before the revocation is not this grant's to apply.\n        if (grant.ended) return\n        const credentialsChanged = frame.value.type === 'credentials-changed'\n        const view = frame.value.state\n        const generationChanged = frame.generation !== accountGeneration\n        const reset = credentialsChanged || generationChanged || snapshot.view?.status !== view.status || snapshot.failed\n        accountGeneration = frame.generation\n        revision++\n        refreshing = undefined\n        avatar.reset()\n        const initialize = view.status === 'credential-stored' && view.attempt?.phase === 'succeeded'\n          && snapshot.view?.attempt?.phase !== 'succeeded'\n        publish({ ...snapshot, view, details: undefined, avatar: undefined, failed: false })\n        browser.update(view)\n        frame.accept()\n        ctx.emit('account-ui/change', snapshot, reset)\n        if (initialize) void (async () => {\n          try {\n            const initialized = await ctx.remote.session.initializeDefaultModel()\n            if (!initialized.ok) console.error('[deepseek-account] default model initialization failed', { reason: 'refused' })\n          } catch (_error) {\n            console.error('[deepseek-account] default model initialization failed', { reason: 'disconnected' })\n          }\n        })()\n        void refresh()\n      }\n    })().catch(() => {\n      if (!grant.ended) {\n        publish({ ...snapshot, failed: true })\n        ctx.emit('account-ui/change', snapshot, true)\n      }\n    })\n  })\n  const nativePlatform = (globalThis as typeof globalThis & { dshPlatform?: PlatformBridge }).dshPlatform\n  // One request channel for the single native Platform view. It always exists\n  // so every entry can observe whether a page is showing; only a native bridge\n  // lets an entry request one.\n  const platformPages = createPlatformPages()\n  ctx.effect(() => () => { platformPages.dispose() }, 'account: platform page request')\n  // Extensions share explicit refreshes; profile and wallet reads remain coalesced.\n  const refreshAccount = async (): Promise<void> => {\n    avatar.retry()\n    await Promise.all([refresh(), ctx.parallel('account-ui/refresh')])\n  }\n  /**\n   * Narrow the shared channel to one surface's post-return read: only a viewer\n   * returning from top-up re-reads, so a superseded page or a plugin teardown\n   * never triggers account work.\n   * @param reRead - that surface's read after a returned top-up page.\n   * @returns the opener that surface injects.\n   */\n  const platformPageOpener = (reRead: () => Promise<void>): PlatformPages['open'] =>\n    (page, onClose) => platformPages.open(page, (reason) => {\n      onClose(reason)\n      if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)\n    })\n  const operations: AccountSectionInjected = {\n    avatarFailed: (value) => { avatar.failed(value) },\n    subscribeSessionExpired: listener => ctx.remote.$on('deepseek-account/session-expired', listener),\n    subscribeModelSignInRequired: listener => ctx.remote.$on('deepseek-account/model-sign-in-required', listener),\n    ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshAccount) },\n    refreshAccount,\n    contactUs() {\n      // Sample the account, build and environment before awaiting native information, so\n      // a profile the read outlasts cannot replace the UID this click reported.\n      const profile = snapshot.details?.profile\n      const context = {\n        uid: profile?.status === 'ready' ? profile.value.id : null,\n        version: process.env.DSH_CLIENT_VERSION,\n        width: window.screen.width, height: window.screen.height, pixelRatio: window.devicePixelRatio,\n      }\n      const openForm = (deviceInfo: string): void => {\n        window.open(contactUrl(config, { ...context, deviceInfo }), '_blank', 'noopener,noreferrer')\n      }\n      const readDeviceInfo = (globalThis as typeof globalThis & {\n        dshDesktop?: { deviceInfo?: () => Promise<string> }\n      }).dshDesktop?.deviceInfo\n      if (readDeviceInfo === undefined) {\n        // A plain browser, or a Desktop bridge without the optional reader, reports the renderer user agent.\n        openForm(navigator.userAgent)\n        return\n      }\n      void (async () => {\n        let deviceInfo = ''\n        try { deviceInfo = await readDeviceInfo() }\n        catch (_error) {\n          // Native information is optional; the questionnaire opens without it.\n        }\n        openForm(deviceInfo)\n      })()\n    },\n    showLogin(visible) { publish({ ...snapshot, loginVisible: visible }) },\n    setOnboarding(active) { publish({ ...snapshot, onboarding: active }) },\n    hooks: {\n      account: {\n        getSnapshot: () => snapshot,\n        subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },\n      },\n      theme: {\n        getSnapshot: () => ctx.theme.getTheme(),\n        subscribe: listener => ctx.on('theme/change', listener),\n      },\n    },\n    async start() {\n      publish({ ...snapshot, loginVisible: true, loginFailed: false })\n      const transport = (globalThis as typeof globalThis & {\n        __DSH_TRANSPORT__?: { streamBaseUrl?: string }\n      }).__DSH_TRANSPORT__\n      const request = async () => {\n        const result = await ctx.remote.account.startSignIn(client(ctx.locale.getSnapshot().active),\n          desktop && transport?.streamBaseUrl !== undefined ? new URL(transport.streamBaseUrl).origin : window.location.origin,\n          desktop ? 'desktop' : 'web')\n        if (!result.ok) throw new Error('account start failed')\n        return result.value\n      }\n      try {\n        if (desktop) await request()\n        else await browser.start(request, () => snapshot.view)\n      } catch (error) {\n        publish({ ...snapshot, loginFailed: true })\n        throw error\n      }\n    },\n    async cancel(id) { const result = await ctx.remote.account.cancelSignIn(id); if (!result.ok) throw new Error('account cancel failed') },\n    async hasRunningAccountTasks() {\n      const result = await ctx.remote.account.hasRunningAccountTasks()\n      if (!result.ok) throw new Error('account task query failed')\n      return result.value\n    },\n    async signOut() {\n      const result = await ctx.remote.account.signOut(client(ctx.locale.getSnapshot().active))\n      if (result.ok) return\n      throw result.error\n    },\n  }\n  if (desktop) {\n    const controller = new DesktopOnboardingController(\n      ctx.configForms.get<OnboardingSettings>(DESKTOP_ONBOARDING_NAMESPACE),\n      ctx.configForms.get<{ transcriptView?: TranscriptViewMode | null; performanceUsage: 'compact' | 'detailed' }>('ui-chat'),\n      enabled => ctx.configForms.developerTools.setEnabled(enabled),\n      operations.hooks.account,\n      readOnboardingApiKeyPresence,\n      ctx.configForms.describe(),\n    )\n    ctx.effect(() => () => { controller.dispose() }, 'account: desktop onboarding lifetime')\n    ctx.effect(() => {\n      const refreshCredentials = () => { controller.invalidateCredentials() }\n      const disposers = [\n        ctx.remote.$on('credentials/reference-updated', refreshCredentials),\n        ctx.remote.$on('llm/adapters-updated', refreshCredentials),\n        ctx.configForms.describe().subscribe(refreshCredentials),\n      ]\n      return () => { for (const dispose of disposers) dispose() }\n    }, 'account: desktop credential readiness')\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-onboarding', locale: 'settings.account',\n      inject: (): DesktopOnboardingInjected => ({\n        hooks: { account: operations.hooks.account, onboarding: controller.state },\n        setVisible: (visible: boolean) => {\n          if (snapshot.desktopOnboardingVisible !== visible) publish({ ...snapshot, desktopOnboardingVisible: visible })\n        },\n        // Onboarding's recharge return re-reads profile and balance only.\n        ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refresh) },\n        update: (change: OnboardingChange) => controller.update(change),\n        complete: (reason: 'completed' | 'skipped') => controller.complete(reason),\n        retry: () => controller.retry(),\n        track: (name, attributes) => ctx.get('productAnalytics')?.track(name, attributes),\n      }),\n    }, DesktopOnboardingEntry))\n  }\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.models.sign-in', () => ctx.slots.register({\n    name: 'settings.models.sign-in', locale: 'settings.account', inject: () => operations,\n  }, AccountOnboarding)))\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('shell.quota-notice', () => ctx.slots.register({\n    name: 'shell.quota-notice', locale: 'settings.account',\n    select: owner => owner.code === 'ACCOUNT_QUOTA' ? owner : null,\n    inject: (): AccountQuotaNoticeInjected => ({\n      hooks: { account: operations.hooks.account, platformPage: platformPages },\n      ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshAccount) },\n    }),\n  }, AccountQuotaNotice)))\n  if (nativePlatform !== undefined) {\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'account.platform-page', locale: 'settings.account',\n      inject: (): AccountPlatformHostInjected => ({\n        platform: nativePlatform, hooks: { page: platformPages },\n        closePage: platformPages.close,\n      }),\n    }, AccountPlatformHost))\n  }\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.launcher', () => ctx.slots.register({\n    name: 'settings.launcher', locale: 'settings.account', inject: () => operations,\n  }, AccountMenu)))\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.notice', () => ctx.slots.register({\n    name: 'settings.notice', inject: () => operations,\n    children: { 'settings.launcher.notifications': { kind: 'single', scope: 'root' } },\n  }, AccountNotices)))\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {\n    let unregister: (() => void) | undefined\n    const update = () => {\n      if (snapshot.view?.status === 'credential-stored') {\n        unregister ??= ctx.slots.register({\n          name: 'settings.section', id: 'account', order: -10, label: () => t('nav'),\n          locale: 'settings.account', inject: () => operations,\n        }, AccountSection)\n      } else {\n        unregister?.()\n        unregister = undefined\n      }\n    }\n    listeners.add(update)\n    update()\n    return () => { listeners.delete(update); unregister?.() }\n  }))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const desktop = 'dshDesktop' in globalThis\n  ctx.effect(() => ctx.locale.register('settings.account', { en, zh, ja, es, fr, de, ru, pt }), 'account: dictionaries')\n  const t = ctx.locale.bind('settings.account')\n  const page = globalThis as Partial<Record<typeof CONTACT_CONFIG_GLOBAL, unknown>>\n  const config = ContactConfig(page[CONTACT_CONFIG_GLOBAL] ?? {})\n  let snapshot: AccountSnapshot = {\n    view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false, desktopOnboardingVisible: desktop,\n  }\n  // Desktop main opens the authorization page natively; a plain browser opens it in a tab it owns.\n  const browser = new BrowserLogin(url => authorizeUrlWithTheme(url, ctx.theme.getTheme().active.colorScheme))\n  ctx.effect(() => () => { browser.dispose() }, 'account: pending browser window')\n  const listeners = new Set<() => void>()\n  const publish = (value: AccountSnapshot) => { snapshot = value; for (const listener of listeners) listener() }\n  const avatar = new AccountAvatarLoader((value) => { publish({ ...snapshot, avatar: value }) })\n  ctx.effect(() => () => { avatar.dispose() }, 'account: profile picture lifetime')\n  /** @param locale - requested language. @returns client metadata with the current timezone. */\n  const client = (locale: string) => accountClientMetadata(locale, process.env.DSH_CLIENT_VERSION)\n  ctx.provide('accountUi', { getSnapshot: () => snapshot, clientMetadata: client })\n  let revision = 0\n  let refreshing: Promise<void> | undefined\n  const refresh = (): Promise<void> => {\n    if (snapshot.view?.status !== 'credential-stored') return Promise.resolve()\n    if (refreshing !== undefined) return refreshing\n    const generation = revision\n    const read = async <K extends keyof AccountDetails>(field: K,\n      query: () => Promise<AccountDetails[K] | null>) => {\n      let value: AccountDetails[K] | null\n      try { value = await query() }\n      catch { value = { status: 'failed' } }\n      if (value?.status === 'failed') console.error('[deepseek-account] account read failed', { field })\n      if (generation === revision && value !== null) publish({ ...snapshot, details: { ...snapshot.details, [field]: value } })\n    }\n    const request = Promise.all([\n      read('profile', async () => {\n        const result = await ctx.remote.account.getProfile(client(ctx.locale.getSnapshot().active))\n        if (!result.ok) throw new Error('account profile failed')\n        if (generation === revision && result.value?.status === 'ready') avatar.setUrl(result.value.value.avatarUrl)\n        return result.value\n      }),\n      read('balance', async () => {\n        const result = await ctx.remote.account.getBalance(client(ctx.locale.getSnapshot().active))\n        if (!result.ok) throw new Error('account balance failed')\n        return result.value\n      }),\n    ]).then(() => undefined)\n    refreshing = request\n    void request.finally(() => { if (refreshing === request) refreshing = undefined })\n    return request\n  }\n  ctx.effect(() => () => { revision++ }, 'account: details request lifetime')\n  // The account stream, and the reads it starts, follow access to this host's account state.\n  ctx.remoteAccess.whenAccess('account/watch', function* () {\n    const stream = ctx.remote.$stream<AccountUpdate>({\n      name: 'account', open: signal => ctx.remote.account.watch(signal), ended: () => new Error('account stream ended'),\n      carrierFailed: () => {\n        publish({ ...snapshot, failed: true })\n        ctx.emit('account-ui/change', snapshot, true)\n      },\n    })\n    let accountGeneration = 0\n    // Read across closures: the disposer ends this grant while the frame loop awaits.\n    const grant = { ended: false }\n    // Revocation clears shared account state before another access grant can start.\n    yield () => {\n      grant.ended = true\n      revision++\n      refreshing = undefined\n      avatar.reset()\n      browser.dispose()\n      const { loginFailed: _loginFailed, ...current } = snapshot\n      publish({ ...current, view: undefined, details: undefined, avatar: undefined, failed: false, loginVisible: false })\n      ctx.emit('account-ui/change', snapshot, true)\n      return stream.dispose()\n    }\n    void (async () => {\n      for await (const frame of stream) {\n        // A frame the stream delivered before the revocation is not this grant's to apply.\n        if (grant.ended) return\n        const credentialsChanged = frame.value.type === 'credentials-changed'\n        const view = frame.value.state\n        const generationChanged = frame.generation !== accountGeneration\n        const reset = credentialsChanged || generationChanged || snapshot.view?.status !== view.status || snapshot.failed\n        accountGeneration = frame.generation\n        revision++\n        refreshing = undefined\n        avatar.reset()\n        const initialize = view.status === 'credential-stored' && view.attempt?.phase === 'succeeded'\n          && snapshot.view?.attempt?.phase !== 'succeeded'\n        publish({ ...snapshot, view, details: undefined, avatar: undefined, failed: false })\n        browser.update(view)\n        frame.accept()\n        ctx.emit('account-ui/change', snapshot, reset)\n        if (initialize) void (async () => {\n          try {\n            const initialized = await ctx.remote.session.initializeDefaultModel()\n            if (!initialized.ok) console.error('[deepseek-account] default model initialization failed', { reason: 'refused' })\n          } catch (_error) {\n            console.error('[deepseek-account] default model initialization failed', { reason: 'disconnected' })\n          }\n        })()\n        void refresh()\n      }\n    })().catch(() => {\n      if (!grant.ended) {\n        publish({ ...snapshot, failed: true })\n        ctx.emit('account-ui/change', snapshot, true)\n      }\n    })\n  })\n  const nativePlatform = (globalThis as typeof globalThis & { dshPlatform?: PlatformBridge }).dshPlatform\n  // One request channel for the single native Platform view. It always exists\n  // so every entry can observe whether a page is showing; only a native bridge\n  // lets an entry request one.\n  const platformPages = createPlatformPages()\n  ctx.effect(() => () => { platformPages.dispose() }, 'account: platform page request')\n  // Extensions share explicit refreshes; profile and wallet reads remain coalesced.\n  const refreshAccount = async (): Promise<void> => {\n    avatar.retry()\n    await Promise.all([refresh(), ctx.parallel('account-ui/refresh')])\n  }\n  /**\n   * Narrow the shared channel to one surface's post-return read: only a viewer\n   * returning from top-up re-reads, so a superseded page or a plugin teardown\n   * never triggers account work.\n   * @param reRead - that surface's read after a returned top-up page.\n   * @returns the opener that surface injects.\n   */\n  const platformPageOpener = (reRead: () => Promise<void>): PlatformPages['open'] =>\n    (page, onClose) => platformPages.open(page, (reason) => {\n      onClose(reason)\n      if (reason === 'returned' && page === 'top-up') void refreshAfterReturn(refreshing, reRead)\n    })\n  const operations: AccountSectionInjected = {\n    avatarFailed: (value) => { avatar.failed(value) },\n    subscribeSessionExpired: listener => ctx.remote.$on('deepseek-account/session-expired', listener),\n    subscribeModelSignInRequired: listener => ctx.remote.$on('deepseek-account/model-sign-in-required', listener),\n    ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshAccount) },\n    refreshAccount,\n    contactUs() {\n      // Sample the account, build and environment before awaiting native information, so\n      // a profile the read outlasts cannot replace the UID this click reported.\n      const profile = snapshot.details?.profile\n      const context = {\n        uid: profile?.status === 'ready' ? profile.value.id : null,\n        version: process.env.DSH_CLIENT_VERSION,\n        width: window.screen.width, height: window.screen.height, pixelRatio: window.devicePixelRatio,\n      }\n      const openForm = (deviceInfo: string): void => {\n        window.open(contactUrl(config, { ...context, deviceInfo }), '_blank', 'noopener,noreferrer')\n      }\n      const readDeviceInfo = (globalThis as typeof globalThis & {\n        dshDesktop?: { deviceInfo?: () => Promise<string> }\n      }).dshDesktop?.deviceInfo\n      if (readDeviceInfo === undefined) {\n        // A plain browser, or a Desktop bridge without the optional reader, reports the renderer user agent.\n        openForm(navigator.userAgent)\n        return\n      }\n      void (async () => {\n        let deviceInfo = ''\n        try { deviceInfo = await readDeviceInfo() }\n        catch (_error) {\n          // Native information is optional; the questionnaire opens without it.\n        }\n        openForm(deviceInfo)\n      })()\n    },\n    showLogin(visible) { publish({ ...snapshot, loginVisible: visible }) },\n    setOnboarding(active) { publish({ ...snapshot, onboarding: active }) },\n    hooks: {\n      account: {\n        getSnapshot: () => snapshot,\n        subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },\n      },\n      theme: {\n        getSnapshot: () => ctx.theme.getTheme(),\n        subscribe: listener => ctx.on('theme/change', listener),\n      },\n    },\n    async start() {\n      publish({ ...snapshot, loginVisible: true, loginFailed: false })\n      const transport = (globalThis as typeof globalThis & {\n        __DSH_TRANSPORT__?: { streamBaseUrl?: string }\n      }).__DSH_TRANSPORT__\n      const request = async () => {\n        const result = await ctx.remote.account.startSignIn(client(ctx.locale.getSnapshot().active),\n          desktop && transport?.streamBaseUrl !== undefined ? new URL(transport.streamBaseUrl).origin : window.location.origin,\n          desktop ? 'desktop' : 'web')\n        if (!result.ok) throw new Error('account start failed')\n        return result.value\n      }\n      try {\n        if (desktop) await request()\n        else await browser.start(request, () => snapshot.view)\n      } catch (error) {\n        publish({ ...snapshot, loginFailed: true })\n        throw error\n      }\n    },\n    async cancel(id) { const result = await ctx.remote.account.cancelSignIn(id); if (!result.ok) throw new Error('account cancel failed') },\n    async hasRunningAccountTasks() {\n      const result = await ctx.remote.account.hasRunningAccountTasks()\n      if (!result.ok) throw new Error('account task query failed')\n      return result.value\n    },\n    async signOut() {\n      const result = await ctx.remote.account.signOut(client(ctx.locale.getSnapshot().active))\n      if (result.ok) return\n      throw result.error\n    },\n  }\n  if (desktop) {\n    const controller = new DesktopOnboardingController(\n      ctx.configForms.get<OnboardingSettings>(DESKTOP_ONBOARDING_NAMESPACE),\n      ctx.configForms.get<{ transcriptView?: TranscriptViewMode | null; performanceUsage: 'compact' | 'detailed' }>('ui-chat'),\n      enabled => ctx.configForms.developerTools.setEnabled(enabled),\n      operations.hooks.account,\n      readOnboardingApiKeyPresence,\n      ctx.configForms.describe(),\n    )\n    ctx.effect(() => () => { controller.dispose() }, 'account: desktop onboarding lifetime')\n    ctx.effect(() => {\n      const refreshCredentials = () => { controller.invalidateCredentials() }\n      const disposers = [\n        ctx.remote.$on('credentials/reference-updated', refreshCredentials),\n        ctx.remote.$on('llm/adapters-updated', refreshCredentials),\n        ctx.configForms.describe().subscribe(refreshCredentials),\n      ]\n      return () => { for (const dispose of disposers) dispose() }\n    }, 'account: desktop credential readiness')\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-onboarding', locale: 'settings.account',\n      inject: (): DesktopOnboardingInjected => ({\n        hooks: { account: operations.hooks.account, onboarding: controller.state },\n        setVisible: (visible: boolean) => {\n          if (snapshot.desktopOnboardingVisible !== visible) publish({ ...snapshot, desktopOnboardingVisible: visible })\n        },\n        // Onboarding's recharge return re-reads profile and balance only.\n        ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refresh) },\n        update: (change: OnboardingChange) => controller.update(change),\n        complete: (reason: 'completed' | 'skipped') => controller.complete(reason),\n        retry: () => controller.retry(),\n        track: (name, attributes) => ctx.get('productAnalytics')?.track(name, attributes),\n      }),\n    }, DesktopOnboardingEntry))\n  }\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.models.sign-in', () => ctx.slots.register({\n    name: 'settings.models.sign-in', locale: 'settings.account', inject: () => operations,\n  }, AccountOnboarding)))\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('shell.quota-notice', () => ctx.slots.register({\n    name: 'shell.quota-notice', locale: 'settings.account',\n    select: owner => owner.code === 'ACCOUNT_QUOTA' ? owner : null,\n    inject: (): AccountQuotaNoticeInjected => ({\n      hooks: { account: operations.hooks.account, platformPage: platformPages },\n      ...nativePlatform === undefined ? {} : { openPlatformPage: platformPageOpener(refreshAccount) },\n    }),\n  }, AccountQuotaNotice)))\n  if (nativePlatform !== undefined) {\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'account.platform-page', locale: 'settings.account',\n      inject: (): AccountPlatformHostInjected => ({\n        platform: nativePlatform, hooks: { page: platformPages },\n        closePage: platformPages.close,\n      }),\n    }, AccountPlatformHost))\n  }\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.launcher', () => ctx.slots.register({\n    name: 'settings.launcher', locale: 'settings.account', inject: () => operations,\n  }, AccountMenu)))\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.notice', () => ctx.slots.register({\n    name: 'settings.notice', inject: () => operations,\n    children: { 'settings.launcher.notifications': { kind: 'single', scope: 'root' } },\n  }, AccountNotices)))\n  ctx.remoteAccess.whenAccess('account/watch', () => ctx.slots.inject('settings.section', () => {\n    let unregister: (() => void) | undefined\n    const update = () => {\n      if (snapshot.view?.status === 'credential-stored') {\n        unregister ??= ctx.slots.register({\n          name: 'settings.section', id: 'account', order: -10, label: () => t('nav'),\n          locale: 'settings.account', inject: () => operations,\n        }, AccountSection)\n      } else {\n        unregister?.()\n        unregister = undefined\n      }\n    }\n    listeners.add(update)\n    update()\n    return () => { listeners.delete(update); unregister?.() }\n  }))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

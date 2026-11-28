@@ -9,6 +9,7 @@ pub mod client;
 pub mod close_requests;
 pub mod inventory;
 pub mod model;
+pub(crate) mod reconnect;
 pub mod remote;
 pub mod retention;
 pub mod roster;

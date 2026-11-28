@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-ts2rust-010-u115a-oracle-code-is-fragmen",
+  "file_count": 4,
+  "files": [
+    "packages/client/ui-chat/src/client/chat/AssistantMarkdown.tsx",
+    "packages/client/ui-chat/src/client/chat/ChatView.tsx",
+    "packages/client/ui-chat/src/client/chat/StatsPills.tsx",
+    "packages/client/ui-chat/src/client/chat/TurnNavigator.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

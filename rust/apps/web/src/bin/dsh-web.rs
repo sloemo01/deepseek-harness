@@ -9,11 +9,35 @@ use std::sync::Arc;
 use dsh_api_gateway::units::u001::host_api::TypertGatewayRuntime;
 use dsh_api_gateway::units::u001::host_events::RemoteEventBroker;
 use dsh_app_web::webhost::admission::AdmissionController;
-use dsh_app_web::webhost::{WebHostConfig, WebHostState, init_tracing, serve_until};
+use dsh_app_web::webhost::{
+    WebHostConfig, WebHostState, init_tracing, load_web_assets, serve_until,
+    validate_index_asset_links, validate_shell_html,
+};
 use dsh_host_authentication_token::units::u010c::{
     AuthenticationTokenRuntime, Config as AuthenticationConfig, CredentialProviderFacade,
     InMemoryCredentialProvider, ProcessOwner,
 };
+
+/// Bounded shell HTML input consumed once during launcher validation.
+const MAX_INDEX_HTML_BYTES: u64 = 1024 * 1024;
+const REQUIRED_FONT_STEMS: &[&str] = &[
+    "montserrat-regular",
+    "montserrat-light",
+    "montserrat-medium",
+];
+
+fn font_asset_present(dist: &Path, stem: &str) -> bool {
+    let exact = format!("{stem}.woff2");
+    let hashed_prefix = format!("{stem}-");
+    let Ok(entries) = std::fs::read_dir(dist) else {
+        return false;
+    };
+    entries.filter_map(Result::ok).any(|entry| {
+        entry.file_name().to_str().is_some_and(|name| {
+            name == exact || (name.starts_with(&hashed_prefix) && name.ends_with(".woff2"))
+        })
+    })
+}
 
 const HELP: &str = "Usage: dsh-web [options]\n\n\
 Serve the DeepSeek Harness Rust/WASM browser UI.\n\n\
@@ -163,6 +187,44 @@ async fn run(options: LauncherOptions) -> Result<(), String> {
             "dist directory {} does not contain index.html; build it with `cargo run -p dsh-app-web --bin dsh-web-build`",
             dist.display()
         ));
+    }
+    let index_metadata = std::fs::metadata(&index)
+        .map_err(|error| format!("cannot inspect {}: {error}", index.display()))?;
+    if index_metadata.len() > MAX_INDEX_HTML_BYTES {
+        return Err(format!(
+            "{} is {} bytes, above the {MAX_INDEX_HTML_BYTES} byte shell HTML validation budget",
+            index.display(),
+            index_metadata.len()
+        ));
+    }
+    let index_html = std::fs::read_to_string(&index)
+        .map_err(|error| format!("cannot read {}: {error}", index.display()))?;
+    validate_shell_html(&index_html).map_err(|error| error.to_string())?;
+    validate_index_asset_links(&index_html).map_err(|error| error.to_string())?;
+    let web_assets = load_web_assets(&dist)
+        .await
+        .map_err(|error| error.to_string())?;
+    for required in web_assets.required_dist_files() {
+        if !dist.join(&required).is_file() {
+            return Err(format!(
+                "dist directory {} is missing required install asset {required}",
+                dist.display()
+            ));
+        }
+    }
+    if !dist.join("Montserrat-OFL.txt").is_file() {
+        return Err(format!(
+            "dist directory {} is missing required font license Montserrat-OFL.txt",
+            dist.display()
+        ));
+    }
+    for stem in REQUIRED_FONT_STEMS {
+        if !font_asset_present(&dist, stem) {
+            return Err(format!(
+                "dist directory {} is missing required font asset {stem}.woff2 or its hashed build artifact",
+                dist.display()
+            ));
+        }
     }
 
     let mut config = WebHostConfig {

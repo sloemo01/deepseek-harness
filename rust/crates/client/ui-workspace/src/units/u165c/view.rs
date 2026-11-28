@@ -40,6 +40,7 @@ use crate::units::u163a::tree::{
     SessionRowState, TreeView, UNGROUPED_KEY, derive_flat, derive_groups, derive_search_results,
     session_search_index,
 };
+use crate::units::u163c::menus::{SessionMenuAction, SessionMenuContext, resolve_session_menu};
 use crate::units::u165c::browser_state::BrowserChrome;
 use crate::units::u165c::drag::{
     DragOver, DragState, DropHalf, WorkspaceDragOver, WorkspaceDragState, normalize_half,
@@ -131,6 +132,10 @@ pub enum WorkspaceBrowserEvent {
     ArchiveSession(SessionId),
     PinSession(SessionId),
     UnpinSession(SessionId),
+    /// Context-menu copy entry: write the Session id to the clipboard.
+    CopySessionId(SessionId),
+    /// Context-menu fork entry: branch the Session at its latest completed turn.
+    ForkSession(SessionId),
     RenameSessionRequest {
         session_id: SessionId,
         current_title: String,
@@ -173,6 +178,7 @@ pub struct WorkspaceBrowser {
     search_input: Entity<ComposerInput>,
     scroll: ScrollHandle,
     menu_open: bool,
+    session_menu: Option<String>,
     drag: Option<DragState>,
     pending_drag: Option<PendingDrag>,
     workspace_drag: Option<WorkspaceDragState>,
@@ -226,6 +232,7 @@ impl WorkspaceBrowser {
             search_input,
             scroll: ScrollHandle::new(),
             menu_open: false,
+            session_menu: None,
             drag: None,
             pending_drag: None,
             workspace_drag: None,
@@ -388,10 +395,14 @@ impl WorkspaceBrowser {
     /// reveal target. Mirroring the during-render raise, this converges in one
     /// pass because raising never lowers a mark.
     fn sync_watermarks(&mut self) {
+        let tree = self.derive_tree();
+        let active_groups: HashSet<&str> =
+            tree.groups.iter().map(|group| group.key.as_str()).collect();
+        self.watermarks
+            .drop_matching(|key| !active_groups.contains(key));
         if self.snapshot.group_by == SessionGroupBy::Flat {
             return;
         }
-        let tree = self.derive_tree();
         let current = self.current_session();
         let reveal = self.chrome.reveal_session_id().cloned();
         let reveal_group = compute_reveal_group(
@@ -1115,6 +1126,22 @@ impl WorkspaceBrowser {
                 this.chrome.acknowledge_reveal(&reveal_id);
             }));
         }
+        // Context menu: secondary click opens the structured Session menu
+        // for this row; entries dispatch as plain intents.
+        if !node.blank {
+            let menu_target = node.id.clone();
+            row = row.on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, _, cx| {
+                    this.session_menu = Some(menu_target.clone());
+                    cx.stop_propagation();
+                    cx.notify();
+                }),
+            );
+            if self.session_menu.as_deref() == Some(node.id.as_str()) {
+                row = row.child(self.render_session_menu(node, cx));
+            }
+        }
         // Drag start: press on the row body, moved past the threshold.
         let drag_account = group_key.to_owned();
         let drag_id = node.id.clone();
@@ -1514,6 +1541,158 @@ impl WorkspaceBrowser {
         }
         let _ = tree;
         row.into_any_element()
+    }
+
+    /// The structured Session context menu of `session-actions/context-menus.tsx`,
+    /// anchored to the row the secondary click landed on. The access map mirrors
+    /// the endpoints the native shell wires: reading marks stay absent until the
+    /// session-status seam lands, exactly like a refused access snapshot.
+    fn render_session_menu(&self, node: &SessionNode, cx: &mut Context<Self>) -> AnyElement {
+        let p = cx.theme().palette;
+        let copy = self.copy;
+        let access: std::collections::HashMap<String, bool> = [
+            "workspace/pinSession",
+            "workspace/unpinSession",
+            "workspace/archiveSession",
+            "workspace/unarchiveSession",
+            "session/rename",
+            "session/fork",
+        ]
+        .iter()
+        .map(|endpoint| ((*endpoint).to_string(), true))
+        .collect();
+        let context = SessionMenuContext {
+            pinned: node.pinned,
+            archived: node.archived,
+            access,
+            unread: node.completed,
+            reading_ready: false,
+        };
+        let items = resolve_session_menu(&context, copy);
+        let mut list = div()
+            .id(SharedString::from(format!("session-menu:{}", node.id)))
+            .flex()
+            .flex_col()
+            .min_w(px(180.0))
+            .py(px(4.0))
+            .rounded(px(radius::MD))
+            .bg(p.alias_bg_layer_2)
+            .border(px(0.5))
+            .border_color(p.alias_border_l3)
+            .shadow(cx.theme().elevation_soft(p.alias_border_l2))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|_, _, _, cx| cx.stop_propagation()),
+            );
+        for entry in items {
+            if entry.separator_before {
+                list = list.child(
+                    div()
+                        .h(px(1.0))
+                        .mx(px(8.0))
+                        .my(px(4.0))
+                        .bg(p.alias_border_l3),
+                );
+            }
+            let glyph = match entry.action {
+                SessionMenuAction::Pin => Some("pin-outline"),
+                SessionMenuAction::Unpin => Some("pin-fill"),
+                SessionMenuAction::Rename => Some("edit-outline"),
+                SessionMenuAction::Fork => Some("branch-outline"),
+                SessionMenuAction::CopySessionId => Some("copy-outline"),
+                SessionMenuAction::Archive => Some("archive-outline"),
+                SessionMenuAction::Unarchive => Some("unarchive-outline"),
+                SessionMenuAction::MarkRead | SessionMenuAction::MarkUnread => None,
+            };
+            let session_id = node.id.clone();
+            let title = node.title.clone();
+            let action = entry.action;
+            let disabled = entry.disabled;
+            let hover = p.alias_interactive_bg_hover;
+            list = list.child(
+                div()
+                    .id(SharedString::from(format!(
+                        "session-menu-{}-{}",
+                        node.id, entry.id
+                    )))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .h(px(28.0))
+                    .px(px(12.0))
+                    .text_size(px(13.0))
+                    .line_height(px(18.0))
+                    .text_color(if disabled {
+                        p.alias_label_caption
+                    } else {
+                        p.alias_label_primary
+                    })
+                    .when(!disabled, |frame| {
+                        frame
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(hover))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                cx.stop_propagation();
+                                this.session_menu = None;
+                                match action {
+                                    SessionMenuAction::Pin => {
+                                        cx.emit(WorkspaceBrowserEvent::PinSession(
+                                            session_id.clone(),
+                                        ));
+                                    }
+                                    SessionMenuAction::Unpin => {
+                                        cx.emit(WorkspaceBrowserEvent::UnpinSession(
+                                            session_id.clone(),
+                                        ));
+                                    }
+                                    SessionMenuAction::Archive => {
+                                        cx.emit(WorkspaceBrowserEvent::ArchiveSession(
+                                            session_id.clone(),
+                                        ));
+                                    }
+                                    SessionMenuAction::Unarchive => {
+                                        cx.emit(WorkspaceBrowserEvent::UnarchiveSession(
+                                            session_id.clone(),
+                                        ));
+                                    }
+                                    SessionMenuAction::Rename => {
+                                        cx.emit(WorkspaceBrowserEvent::RenameSessionRequest {
+                                            session_id: session_id.clone(),
+                                            current_title: title.clone(),
+                                        });
+                                    }
+                                    SessionMenuAction::CopySessionId => {
+                                        cx.emit(WorkspaceBrowserEvent::CopySessionId(
+                                            session_id.clone(),
+                                        ));
+                                    }
+                                    SessionMenuAction::Fork => {
+                                        cx.emit(WorkspaceBrowserEvent::ForkSession(
+                                            session_id.clone(),
+                                        ));
+                                    }
+                                    SessionMenuAction::MarkRead | SessionMenuAction::MarkUnread => {
+                                    }
+                                }
+                                cx.notify();
+                            }))
+                    })
+                    .child(div().flex_none().w(px(16.0)).children(
+                        glyph.map(|glyph| icon(glyph).size(14.0).color(p.alias_label_secondary)),
+                    ))
+                    .child(div().flex_1().min_w_0().child(entry.label.clone())),
+            );
+        }
+        // Deferred paint lifts the card above the rows that follow it in
+        // tree order; anchored keeps it inside the window while using the
+        // row-end layout position as its anchor, the same composition the
+        // web menu achieves with a portal at the pointer.
+        gpui::deferred(
+            gpui::anchored()
+                .offset(gpui::point(px(0.0), px(16.0)))
+                .child(list),
+        )
+        .into_any_element()
     }
 
     // ---- list bodies ----------------------------------------------------------
@@ -2182,6 +2361,25 @@ impl Render for WorkspaceBrowser {
                         this.commit_workspace_drag(drag, over, cx);
                     } else if this.workspace_drag.is_some() {
                         this.workspace_drag = None;
+                        cx.notify();
+                    }
+                }),
+            );
+        // Any press outside the row menu dismisses it; the row secondary
+        // handler stops propagation so reopening never self-dismisses.
+        root = root
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| {
+                    if this.session_menu.take().is_some() {
+                        cx.notify();
+                    }
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, _, _, cx| {
+                    if this.session_menu.take().is_some() {
                         cx.notify();
                     }
                 }),

@@ -1,7 +1,7 @@
 //! Conversion between the browser boot wire and native static composition rows.
 
 use dsh_client_modules::units::u137c::{BootManifest as ModuleBootManifest, SyncedConfigValues};
-use dsh_ui_prelude::serde_json::{Map as JsonMap, Value};
+use serde_json::{Map as JsonMap, Value};
 
 use crate::composition::{StaticCompositionManifest, StaticPluginRow};
 use crate::units::u143c::{BootManifest, BootPluginRow};
@@ -79,7 +79,7 @@ pub fn static_manifest_from_boot_rows(
 mod tests {
     use super::*;
     use dsh_client_modules::units::u137c::{BootPluginRow as ModulePluginRow, WebBootRelease};
-    use dsh_ui_prelude::serde_json::json;
+    use serde_json::json;
 
     #[test]
     fn module_rows_preserve_plugin_composition_fields() {

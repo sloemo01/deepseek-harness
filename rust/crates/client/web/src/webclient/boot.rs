@@ -20,6 +20,16 @@ use url::Url;
 
 /// Page global carrying [`BootConfig`].
 pub const BOOT_CONFIG_GLOBAL: &str = "__DSH_BOOT_CONFIG__";
+/// HTML data element carrying [`BootConfig`] without executable inline script.
+pub const BOOT_CONFIG_ELEMENT_ID: &str = "dsh-boot-config";
+/// Serialized boot-config byte budget. Boot data is a small routing/artifact
+/// contract; bounding it prevents a corrupt document or host row from making
+/// client startup memory proportional to attacker-controlled markup.
+pub const MAX_BOOT_CONFIG_BYTES: usize = 16 * 1024;
+/// Bounded number of stylesheet artifacts in one generated asset manifest.
+pub const MAX_ASSET_MANIFEST_CSS: usize = 16;
+/// Bounded byte length of one generated asset reference.
+pub const MAX_ASSET_REFERENCE_BYTES: usize = 512;
 /// Document-relative unary API base used by the served application.
 pub const DEFAULT_API_BASE: &str = "api";
 /// Asset references already include their `plugins/...` route, so their default
@@ -227,6 +237,53 @@ impl<'de> Deserialize<'de> for InitialRoute {
     }
 }
 
+/// Generated immutable browser-artifact references. The names are data, not
+/// executable input: the generated HTML selects them at build time, while the
+/// manifest lets host/client validation detect a mismatched artifact set.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct AssetManifest {
+    /// Generated wasm-bindgen JavaScript glue module.
+    pub glue_js: String,
+    /// Compiled Rust WASM artifact referenced by the glue module.
+    pub wasm: String,
+    /// External stylesheet artifacts required before the application shell mounts.
+    pub css: Vec<String>,
+}
+
+impl AssetManifest {
+    /// Validate artifact references at the host/document boundary.
+    pub fn validate(&self) -> Result<(), BootConfigError> {
+        validate_generated_asset("assetManifest.glue_js", &self.glue_js, ".js")?;
+        validate_generated_asset("assetManifest.wasm", &self.wasm, ".wasm")?;
+        if self.css.is_empty() || self.css.len() > MAX_ASSET_MANIFEST_CSS {
+            return Err(BootConfigError::new(format!(
+                "web boot: assetManifest.css must contain 1 through {MAX_ASSET_MANIFEST_CSS} stylesheets"
+            )));
+        }
+        for css in &self.css {
+            validate_generated_asset("assetManifest.css", css, ".css")?;
+        }
+        Ok(())
+    }
+}
+
+fn validate_generated_asset(
+    field: &str,
+    value: &str,
+    extension: &str,
+) -> Result<(), BootConfigError> {
+    if value.len() > MAX_ASSET_REFERENCE_BYTES
+        || !valid_asset_reference(value)
+        || !value.ends_with(extension)
+    {
+        return Err(BootConfigError::new(format!(
+            "web boot: {field} must be a bounded safe relative {extension} reference"
+        )));
+    }
+    Ok(())
+}
+
 /// JSON boot configuration injected by the host.
 ///
 /// All base fields are optional for compatibility with a directly served
@@ -234,7 +291,7 @@ impl<'de> Deserialize<'de> for InitialRoute {
 /// field is present it must be a non-empty HTTP(S) URL or document-relative
 /// reference; `webSocketBase` additionally accepts WS(S).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct BootConfig {
     /// Unary API base. The browser oracle's default is document-relative `api`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -251,6 +308,11 @@ pub struct BootConfig {
     /// already contain `plugins/<package>/assets/...`; the default is `./`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub asset_base: Option<String>,
+    /// Generated immutable artifact manifest. It is optional because native
+    /// shells and tests consume routing/transport configuration without a WASM
+    /// artifact set; the browser dist always declares it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub asset_manifest: Option<AssetManifest>,
     /// Workspace/session route selected before ordinary startup restoration.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub initial_route: Option<InitialRoute>,
@@ -270,6 +332,9 @@ impl BootConfig {
         }
         if let Some(value) = &self.asset_base {
             validate_base_text("assetBase", value, &["http", "https"])?;
+        }
+        if let Some(manifest) = &self.asset_manifest {
+            manifest.validate()?;
         }
         if let Some(route) = &self.initial_route {
             route.validate()?;
@@ -291,6 +356,51 @@ pub fn parse_boot_config(wire: &Value) -> Result<BootConfig, BootConfigError> {
         .map_err(|error| BootConfigError::new(format!("web boot: invalid boot config: {error}")))?;
     config.validate()?;
     Ok(config)
+}
+
+/// Parse the serialized content of the boot-config data element. Unlike the
+/// document's total HTML, this input is explicitly byte-bounded before JSON
+/// materialization.
+pub fn parse_boot_config_text(text: &str) -> Result<BootConfig, BootConfigError> {
+    if text.len() > MAX_BOOT_CONFIG_BYTES {
+        return Err(BootConfigError::new(format!(
+            "web boot: boot config exceeds the {MAX_BOOT_CONFIG_BYTES}-byte budget"
+        )));
+    }
+    if text.trim().is_empty() {
+        return Err(BootConfigError::new(
+            "web boot: boot config data element is empty",
+        ));
+    }
+    let wire: Value = serde_json::from_str(text).map_err(|error| {
+        BootConfigError::new(format!("web boot: invalid boot config JSON: {error}"))
+    })?;
+    parse_boot_config(&wire)
+}
+
+/// Serialize a validated boot config for embedding in a JSON data element.
+/// `<` is escaped so host-controlled values cannot terminate the raw-text
+/// script element; the result remains exactly valid JSON after XML/HTML text
+/// extraction because JSON string escapes are part of the serialized value.
+pub fn boot_config_json_text(config: &BootConfig) -> Result<String, BootConfigError> {
+    config.validate()?;
+    Ok(serde_json::to_string(config)
+        .map_err(|error| {
+            BootConfigError::new(format!(
+                "web boot: boot config cannot be represented as JSON: {error}"
+            ))
+        })?
+        .replace('<', "\\u003c"))
+}
+
+/// Render the non-executable boot configuration data element consumed by the
+/// WASM client. This is deliberately not a `global` index-injection row: the
+/// product CSP never executes inline JavaScript.
+pub fn render_boot_config_element(config: &BootConfig) -> Result<String, BootConfigError> {
+    Ok(format!(
+        "<script id=\"{BOOT_CONFIG_ELEMENT_ID}\" type=\"application/json\">{}</script>",
+        boot_config_json_text(config)?
+    ))
 }
 
 fn validate_base_text(
@@ -759,6 +869,7 @@ mod tests {
             stream_base_url: Some("http://127.0.0.1:3080".into()),
             web_socket_base: None,
             asset_base: Some("./".into()),
+            asset_manifest: None,
             initial_route: Some(InitialRoute::Session {
                 workspace_id: Some("ws".into()),
                 session_id: "s".into(),
@@ -848,6 +959,55 @@ mod tests {
         ] {
             assert!(parse_boot_config(&value).is_err(), "{value}");
         }
+    }
+
+    #[test]
+    fn data_element_json_round_trips_and_escapes_script_termination() {
+        let config = BootConfig {
+            api_base: Some("api".into()),
+            stream_base_url: Some("https://host.test".into()),
+            web_socket_base: None,
+            asset_base: Some("./".into()),
+            asset_manifest: Some(AssetManifest {
+                glue_js: "dsh_client_web-abc123.js".into(),
+                wasm: "dsh_client_web_bg-abc123.wasm".into(),
+                css: vec!["dsh_client_web-abc123.css".into()],
+            }),
+            initial_route: Some(InitialRoute::Workspace {
+                workspace_id: "w</script>".into(),
+            }),
+        };
+        let text = boot_config_json_text(&config).unwrap();
+        assert!(!text.contains("</script>"));
+        assert!(text.contains("assetManifest"));
+        assert_eq!(parse_boot_config_text(&text).unwrap(), config);
+        let element = render_boot_config_element(&config).unwrap();
+        assert!(element.starts_with("<script id=\"dsh-boot-config\" type=\"application/json\">"));
+    }
+
+    #[test]
+    fn boot_config_text_and_manifest_are_bounded_and_strict() {
+        assert!(parse_boot_config_text("").is_err());
+        assert!(
+            parse_boot_config_text(&format!("{{{}json", " ".repeat(MAX_BOOT_CONFIG_BYTES)))
+                .is_err()
+        );
+        assert!(parse_boot_config_text(r#"{"api_base":"/api"}"#).is_err());
+        let mut config = BootConfig {
+            asset_manifest: Some(AssetManifest {
+                glue_js: "../glue.js".into(),
+                wasm: "app.wasm".into(),
+                css: vec!["app.css".into()],
+            }),
+            ..BootConfig::default()
+        };
+        assert!(config.validate().is_err());
+        config.asset_manifest = Some(AssetManifest {
+            glue_js: "app.js".into(),
+            wasm: "app.wasm".into(),
+            css: vec!["app.css".repeat(MAX_ASSET_REFERENCE_BYTES)],
+        });
+        assert!(config.validate().is_err());
     }
 
     #[test]

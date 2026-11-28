@@ -15,6 +15,12 @@ use dsh_prelude::serde::{Deserialize, Serialize};
 pub type WorkspaceId = String;
 pub type SessionId = String;
 
+/// Oracle Host searches return at most twenty rows. Retain that bound at the
+/// client projection boundary even when an adapter is defective.
+pub const SESSION_SEARCH_RESULT_LIMIT: usize = 20;
+const MAX_PROJECTION_INVALIDATIONS: usize = 256;
+const MAX_NAVIGATION_DIAGNOSTICS: usize = 128;
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct WorkspaceRecord {
@@ -22,6 +28,12 @@ pub struct WorkspaceRecord {
     pub title: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
+    /// Accounted Sessions in the Host Workspace's manual order. This
+    /// membership list is authoritative; Session `workspace_id` is retained
+    /// only as a compatibility hint for adapters that predate workspace
+    /// membership frames.
+    #[serde(default)]
+    pub session_ids: Vec<SessionId>,
     #[serde(default)]
     pub created_at: i64,
     #[serde(default)]
@@ -103,6 +115,13 @@ pub struct SidebarBaseline {
     pub workspace_order: Vec<WorkspaceId>,
     #[serde(default)]
     pub sessions: Vec<SessionRecord>,
+    /// Complete archived set from the Workspace follow baseline.
+    #[serde(default)]
+    pub archived_session_ids: Vec<SessionId>,
+    /// Complete pin set from the Workspace follow baseline, most recently
+    /// pinned first.
+    #[serde(default)]
+    pub pinned_session_ids: Vec<SessionId>,
 }
 
 /// Complete remote workspace/order/session frame. Frames carry no wall-clock
@@ -113,6 +132,8 @@ pub enum NavigationStreamEvent {
     WorkspaceUpserted(WorkspaceRecord),
     WorkspaceRemoved { workspace_id: WorkspaceId },
     WorkspaceOrder(Vec<WorkspaceId>),
+    ArchivedSessions(Vec<SessionId>),
+    PinnedSessions(Vec<SessionId>),
     SessionUpserted(SessionRecord),
     SessionRemoved { session_id: SessionId },
     SessionsRemoved { session_ids: Vec<SessionId> },
@@ -136,7 +157,12 @@ pub enum ProjectionInvalidation {
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct SessionSearchHit {
     pub session_id: SessionId,
-    pub title: String,
+    /// Host content excerpt. The oracle wire field is `snippet`; the older
+    /// migration name `excerpt` remains as a populated compatibility alias.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snippet: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_id: Option<WorkspaceId>,
     #[serde(default)]
@@ -153,6 +179,8 @@ pub struct SearchState {
     pub searching: bool,
     #[serde(default)]
     pub hits: Vec<SessionSearchHit>,
+    #[serde(default)]
+    pub has_more: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
@@ -249,8 +277,22 @@ pub enum NavigationAction {
         before_workspace_id: Option<WorkspaceId>,
     },
     InsertSessionBefore {
+        workspace_id: WorkspaceId,
         session_id: SessionId,
         before_session_id: Option<SessionId>,
+    },
+    ArchiveSession {
+        session_id: SessionId,
+        stop_activity: bool,
+    },
+    UnarchiveSession {
+        session_id: SessionId,
+    },
+    PinSession {
+        session_id: SessionId,
+    },
+    UnpinSession {
+        session_id: SessionId,
     },
     OpenRename(RenameTarget),
     RenameDraftChanged(String),
@@ -294,8 +336,22 @@ pub enum NavigationEffect {
         before_workspace_id: Option<WorkspaceId>,
     },
     ReorderSession {
+        workspace_id: WorkspaceId,
         session_id: SessionId,
         before_session_id: Option<SessionId>,
+    },
+    ArchiveSession {
+        session_id: SessionId,
+        stop_activity: bool,
+    },
+    UnarchiveSession {
+        session_id: SessionId,
+    },
+    PinSession {
+        session_id: SessionId,
+    },
+    UnpinSession {
+        session_id: SessionId,
     },
     RenameWorkspace {
         workspace_id: WorkspaceId,
@@ -373,10 +429,34 @@ pub trait BrowserNavigationBackend {
 
     fn reorder_session(
         &self,
+        _workspace_id: WorkspaceId,
         _session_id: SessionId,
         _before_session_id: Option<SessionId>,
     ) -> NavigationFuture<'_, Result<(), String>> {
         Box::pin(async { Err(unsupported_navigation_operation("reorder session")) })
+    }
+
+    fn archive_session(
+        &self,
+        _session_id: SessionId,
+        _stop_activity: bool,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("archive session")) })
+    }
+
+    fn unarchive_session(
+        &self,
+        _session_id: SessionId,
+    ) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("unarchive session")) })
+    }
+
+    fn pin_session(&self, _session_id: SessionId) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("pin session")) })
+    }
+
+    fn unpin_session(&self, _session_id: SessionId) -> NavigationFuture<'_, Result<(), String>> {
+        Box::pin(async { Err(unsupported_navigation_operation("unpin session")) })
     }
 
     fn rename_workspace(
@@ -470,12 +550,38 @@ where
             Ok(NavigationEffectOutcome::Completed)
         }
         NavigationEffect::ReorderSession {
+            workspace_id,
             session_id,
             before_session_id,
         } => {
             backend
-                .reorder_session(session_id.clone(), before_session_id.clone())
+                .reorder_session(
+                    workspace_id.clone(),
+                    session_id.clone(),
+                    before_session_id.clone(),
+                )
                 .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::ArchiveSession {
+            session_id,
+            stop_activity,
+        } => {
+            backend
+                .archive_session(session_id.clone(), *stop_activity)
+                .await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::UnarchiveSession { session_id } => {
+            backend.unarchive_session(session_id.clone()).await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::PinSession { session_id } => {
+            backend.pin_session(session_id.clone()).await?;
+            Ok(NavigationEffectOutcome::Completed)
+        }
+        NavigationEffect::UnpinSession { session_id } => {
+            backend.unpin_session(session_id.clone()).await?;
             Ok(NavigationEffectOutcome::Completed)
         }
         NavigationEffect::RenameWorkspace {
@@ -515,23 +621,16 @@ pub enum NavigationActionResult {
     },
 }
 
-#[derive(Clone, Debug, PartialEq)]
-enum SessionOrderOp {
-    InsertBefore {
-        session_id: SessionId,
-        before_session_id: Option<SessionId>,
-    },
-}
-
 pub struct NavigationController {
     workspaces: BTreeMap<WorkspaceId, WorkspaceRecord>,
     workspace_order: Vec<WorkspaceId>,
     sessions: BTreeMap<SessionId, SessionRecord>,
     session_order: Vec<SessionId>,
+    archived_session_ids: BTreeSet<SessionId>,
+    pinned_session_ids: Vec<SessionId>,
     expanded: BTreeSet<WorkspaceId>,
     search: SearchState,
     rename_dialog: Option<RenameDialogState>,
-    pending_session_order: Vec<SessionOrderOp>,
     revision: u64,
     invalidations: Vec<ProjectionInvalidation>,
     diagnostics: Vec<String>,
@@ -544,10 +643,11 @@ impl Default for NavigationController {
             workspace_order: Vec::new(),
             sessions: BTreeMap::new(),
             session_order: Vec::new(),
+            archived_session_ids: BTreeSet::new(),
+            pinned_session_ids: Vec::new(),
             expanded: BTreeSet::new(),
             search: SearchState::default(),
             rename_dialog: None,
-            pending_session_order: Vec::new(),
             revision: 0,
             invalidations: Vec::new(),
             diagnostics: Vec::new(),
@@ -574,13 +674,21 @@ fn reconcile_order(order: &[String], existing: &BTreeMap<String, WorkspaceRecord
 fn sort_sessions<'a>(
     sessions: impl IntoIterator<Item = &'a SessionRecord>,
     order: &[SessionId],
+    pinned_order: &[SessionId],
 ) -> Vec<&'a SessionRecord> {
     let position = |id: &str| order.iter().position(|row| row == id).unwrap_or(usize::MAX);
+    let pin_position = |id: &str| {
+        pinned_order
+            .iter()
+            .position(|row| row == id)
+            .unwrap_or(usize::MAX)
+    };
     let mut rows: Vec<_> = sessions.into_iter().collect();
     rows.sort_by(|left, right| {
         right
             .pinned
             .cmp(&left.pinned)
+            .then_with(|| pin_position(&left.id).cmp(&pin_position(&right.id)))
             .then_with(|| position(&left.id).cmp(&position(&right.id)))
             .then_with(|| right.activity_at.cmp(&left.activity_at))
             .then_with(|| left.created_at.cmp(&right.created_at))
@@ -612,7 +720,19 @@ impl NavigationController {
 
     fn invalidate(&mut self, cause: ProjectionInvalidation) {
         self.revision += 1;
+        // Invalidation causes are diagnostic ring-buffer entries, not an
+        // unbounded session-history copy.
+        if self.invalidations.len() >= MAX_PROJECTION_INVALIDATIONS {
+            self.invalidations.remove(0);
+        }
         self.invalidations.push(cause);
+    }
+
+    fn diagnostic(&mut self, message: String) {
+        if self.diagnostics.len() >= MAX_NAVIGATION_DIAGNOSTICS {
+            self.diagnostics.remove(0);
+        }
+        self.diagnostics.push(message);
     }
 
     /// Replace baseline state. Duplicate committed frames are ignored so the
@@ -630,10 +750,25 @@ impl NavigationController {
             .map(|session| (session.id.clone(), session))
             .collect();
         let session_order: Vec<_> = sessions.keys().cloned().collect();
+        let mut archived: BTreeSet<_> = baseline.archived_session_ids.into_iter().collect();
+        let mut pinned = baseline.pinned_session_ids;
+        // Compatibility adapters may still carry archive/pin bits on Session
+        // rows. Merge those hints without weakening a complete explicit set.
+        for session in sessions.values() {
+            if session.archived {
+                archived.insert(session.id.clone());
+            }
+            if session.pinned && !pinned.iter().any(|id| id == &session.id) {
+                pinned.push(session.id.clone());
+            }
+        }
+        let pinned_set: BTreeSet<_> = pinned.iter().cloned().collect();
         if self.workspaces == workspaces
             && self.workspace_order == order
             && self.sessions == sessions
             && self.session_order == session_order
+            && self.archived_session_ids == archived
+            && self.pinned_session_ids == pinned
         {
             return false;
         }
@@ -641,6 +776,12 @@ impl NavigationController {
         self.workspace_order = order;
         self.sessions = sessions;
         self.session_order = session_order;
+        self.archived_session_ids = archived;
+        self.pinned_session_ids = pinned;
+        for session in self.sessions.values_mut() {
+            session.archived = self.archived_session_ids.contains(&session.id);
+            session.pinned = pinned_set.contains(&session.id);
+        }
         self.invalidate(ProjectionInvalidation::Baseline);
         true
     }
@@ -680,8 +821,41 @@ impl NavigationController {
                 }
                 (changed, ProjectionInvalidation::WorkspaceStream)
             }
+            NavigationStreamEvent::ArchivedSessions(session_ids) => {
+                let next: BTreeSet<_> = session_ids.into_iter().collect();
+                let changed = next != self.archived_session_ids;
+                if changed {
+                    self.archived_session_ids = next;
+                    for session in self.sessions.values_mut() {
+                        session.archived = self.archived_session_ids.contains(&session.id);
+                    }
+                }
+                (changed, ProjectionInvalidation::WorkspaceStream)
+            }
+            NavigationStreamEvent::PinnedSessions(session_ids) => {
+                let changed = session_ids != self.pinned_session_ids;
+                if changed {
+                    self.pinned_session_ids = session_ids;
+                    let pinned: BTreeSet<_> = self.pinned_session_ids.iter().cloned().collect();
+                    for session in self.sessions.values_mut() {
+                        session.pinned = pinned.contains(&session.id);
+                    }
+                }
+                (changed, ProjectionInvalidation::WorkspaceStream)
+            }
             NavigationStreamEvent::SessionUpserted(session) => {
                 let id = session.id.clone();
+                let mut session = session;
+                session.archived = self.archived_session_ids.contains(&id)
+                    || (session.archived && !self.archived_session_ids.is_empty());
+                session.pinned = self.pinned_session_ids.iter().any(|pinned| pinned == &id)
+                    || (session.pinned && !self.pinned_session_ids.is_empty());
+                if session.archived {
+                    self.archived_session_ids.insert(id.clone());
+                }
+                if session.pinned && !self.pinned_session_ids.iter().any(|pinned| pinned == &id) {
+                    self.pinned_session_ids.push(id.clone());
+                }
                 let changed = self.sessions.get(&id) != Some(&session);
                 if changed {
                     if !self.session_order.iter().any(|row| row == &id) {
@@ -746,8 +920,14 @@ impl NavigationController {
                 (stored, false)
             }
         };
+        // Workspace rename follows the oracle's no-op/duplicate/empty guard.
+        // Session rename has no client-side conflict rule and an unchanged
+        // title is not blocked; an initially unnamed Session still requires a
+        // non-empty draft.
+        let unchanged_blocked =
+            matches!(target, RenameTarget::Workspace { .. }) && trimmed == stored_title;
         RenameValidation {
-            blocked: busy || trimmed.is_empty() || trimmed == stored_title || duplicate,
+            blocked: busy || trimmed.is_empty() || unchanged_blocked || duplicate,
             trimmed,
             duplicate,
         }
@@ -765,8 +945,7 @@ impl NavigationController {
                 .map(|session| session.title.clone()),
         };
         let Some(title) = title else {
-            self.diagnostics
-                .push(format!("rename target missing: {}", target.id()));
+            self.diagnostic(format!("rename target missing: {}", target.id()));
             return false;
         };
         let mut dialog = RenameDialogState::new(target, title);
@@ -799,8 +978,7 @@ impl NavigationController {
                 match path {
                     Some(path) => vec![NavigationEffect::OpenPath { session_id, path }],
                     None => {
-                        self.diagnostics
-                            .push(format!("session path unavailable: {session_id}"));
+                        self.diagnostic(format!("session path unavailable: {session_id}"));
                         Vec::new()
                     }
                 }
@@ -824,16 +1002,23 @@ impl NavigationController {
             NavigationAction::ClearSearch => self.clear_search(),
             NavigationAction::DeleteWorkspace { workspace_id } => {
                 if !self.workspaces.contains_key(&workspace_id) {
-                    self.diagnostics
-                        .push(format!("workspace delete target missing: {workspace_id}"));
+                    self.diagnostic(format!("workspace delete target missing: {workspace_id}"));
                     return Vec::new();
                 }
-                let member_session_ids = self
-                    .sessions
-                    .values()
-                    .filter(|session| session.workspace_id.as_deref() == Some(&workspace_id))
-                    .map(|session| session.id.clone())
-                    .collect();
+                let workspace_member_ids = self
+                    .workspaces
+                    .get(&workspace_id)
+                    .map(|workspace| workspace.session_ids.clone())
+                    .unwrap_or_default();
+                let member_session_ids = if workspace_member_ids.is_empty() {
+                    self.sessions
+                        .values()
+                        .filter(|session| session.workspace_id.as_deref() == Some(&workspace_id))
+                        .map(|session| session.id.clone())
+                        .collect()
+                } else {
+                    workspace_member_ids
+                };
                 vec![NavigationEffect::DeleteWorkspace {
                     workspace_id,
                     member_session_ids,
@@ -847,8 +1032,7 @@ impl NavigationController {
                     return Vec::new();
                 }
                 if !self.workspaces.contains_key(&workspace_id) {
-                    self.diagnostics
-                        .push(format!("workspace reorder target missing: {workspace_id}"));
+                    self.diagnostic(format!("workspace reorder target missing: {workspace_id}"));
                     return Vec::new();
                 }
                 self.workspace_order.retain(|id| id != &workspace_id);
@@ -864,6 +1048,7 @@ impl NavigationController {
                 }]
             }
             NavigationAction::InsertSessionBefore {
+                workspace_id,
                 session_id,
                 before_session_id,
             } => {
@@ -871,26 +1056,47 @@ impl NavigationController {
                     return Vec::new();
                 }
                 if !self.sessions.contains_key(&session_id) {
-                    self.diagnostics
-                        .push(format!("session reorder target missing: {session_id}"));
+                    self.diagnostic(format!("session reorder target missing: {session_id}"));
                     return Vec::new();
                 }
-                self.session_order.retain(|id| id != &session_id);
+                let Some(workspace) = self.workspaces.get_mut(&workspace_id) else {
+                    self.diagnostic(format!("session reorder workspace missing: {workspace_id}"));
+                    return Vec::new();
+                };
+                if !workspace.session_ids.iter().any(|id| id == &session_id) {
+                    self.diagnostic(format!(
+                        "session {session_id} is not accounted to workspace {workspace_id}"
+                    ));
+                    return Vec::new();
+                }
+                workspace.session_ids.retain(|id| id != &session_id);
                 let position = before_session_id
                     .as_ref()
-                    .and_then(|before| self.session_order.iter().position(|id| id == before))
-                    .unwrap_or(self.session_order.len());
-                self.session_order.insert(position, session_id.clone());
-                self.pending_session_order
-                    .push(SessionOrderOp::InsertBefore {
-                        session_id: session_id.clone(),
-                        before_session_id: before_session_id.clone(),
-                    });
+                    .and_then(|before| workspace.session_ids.iter().position(|id| id == before))
+                    .unwrap_or(workspace.session_ids.len());
+                workspace.session_ids.insert(position, session_id.clone());
                 self.invalidate(ProjectionInvalidation::OptimisticEcho);
                 vec![NavigationEffect::ReorderSession {
+                    workspace_id,
                     session_id,
                     before_session_id,
                 }]
+            }
+            NavigationAction::ArchiveSession {
+                session_id,
+                stop_activity,
+            } => vec![NavigationEffect::ArchiveSession {
+                session_id,
+                stop_activity,
+            }],
+            NavigationAction::UnarchiveSession { session_id } => {
+                vec![NavigationEffect::UnarchiveSession { session_id }]
+            }
+            NavigationAction::PinSession { session_id } => {
+                vec![NavigationEffect::PinSession { session_id }]
+            }
+            NavigationAction::UnpinSession { session_id } => {
+                vec![NavigationEffect::UnpinSession { session_id }]
             }
             NavigationAction::OpenRename(target) => {
                 self.open_rename(target);
@@ -975,7 +1181,8 @@ impl NavigationController {
         if generation != self.search.generation || self.search.query.is_empty() {
             return false;
         }
-        self.search.hits = hits;
+        self.search.hits = hits.into_iter().take(SESSION_SEARCH_RESULT_LIMIT).collect();
+        self.search.has_more = self.search.hits.len() == SESSION_SEARCH_RESULT_LIMIT;
         self.search.searching = false;
         self.search.error = None;
         self.invalidate(ProjectionInvalidation::Search);
@@ -1034,7 +1241,7 @@ impl NavigationController {
                 workspace_id,
                 message,
             } => {
-                self.diagnostics.push(format!(
+                self.diagnostic(format!(
                     "workspace delete failed for {workspace_id}: {message}"
                 ));
                 true
@@ -1088,7 +1295,7 @@ impl NavigationController {
                         .cloned()
                         .unwrap_or_else(|| SessionRecord {
                             id: hit.session_id.clone(),
-                            title: hit.title.clone(),
+                            title: hit.title.clone().unwrap_or_else(|| hit.session_id.clone()),
                             workspace_id: hit.workspace_id.clone(),
                             cwd: None,
                             created_at: 0,
@@ -1113,6 +1320,12 @@ impl NavigationController {
             self.sessions.values().cloned().collect()
         };
 
+        let accounted_ids: HashSet<&str> = self
+            .workspace_order
+            .iter()
+            .filter_map(|id| self.workspaces.get(id))
+            .flat_map(|workspace| workspace.session_ids.iter().map(String::as_str))
+            .collect();
         let mut rows = Vec::new();
         for (position, workspace_id) in self.workspace_order.iter().enumerate() {
             let Some(workspace) = self.workspaces.get(workspace_id) else {
@@ -1120,12 +1333,17 @@ impl NavigationController {
             };
             let members: Vec<_> = visible_sessions
                 .iter()
-                .filter(|session| session.workspace_id.as_deref() == Some(workspace_id))
+                .filter(|session| {
+                    workspace.session_ids.iter().any(|id| id == &session.id)
+                        || (workspace.session_ids.is_empty()
+                            && !accounted_ids.contains(session.id.as_str())
+                            && session.workspace_id.as_deref() == Some(workspace_id))
+                })
                 .collect();
             let ordered = if search_active {
                 members
             } else {
-                sort_sessions(members, &self.session_order)
+                sort_sessions(members, &self.session_order, &self.pinned_session_ids)
             };
             let session_rows: Vec<_> = ordered
                 .iter()
@@ -1144,12 +1362,23 @@ impl NavigationController {
         }
         let ungrouped_records: Vec<_> = visible_sessions
             .iter()
-            .filter(|session| session.workspace_id.is_none())
+            .filter(|session| {
+                !accounted_ids.contains(session.id.as_str())
+                    && (session.workspace_id.is_none()
+                        || !self
+                            .workspace_order
+                            .iter()
+                            .any(|id| Some(id) == session.workspace_id.as_ref()))
+            })
             .collect();
         let ungrouped_ordered = if search_active {
             ungrouped_records
         } else {
-            sort_sessions(ungrouped_records, &self.session_order)
+            sort_sessions(
+                ungrouped_records,
+                &self.session_order,
+                &self.pinned_session_ids,
+            )
         };
         let ungrouped: Vec<_> = ungrouped_ordered
             .iter()
@@ -1229,6 +1458,7 @@ mod tests {
             id: id.into(),
             title: title.into(),
             path: Some(format!("/tmp/{id}")),
+            session_ids: Vec::new(),
             created_at: 1,
             updated_at: 1,
         }
@@ -1258,6 +1488,8 @@ mod tests {
             workspaces: vec![workspace("a", "A"), workspace("b", "B")],
             workspace_order: vec!["a".into(), "b".into()],
             sessions: vec![],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
         });
         let effects = controller.dispatch(NavigationAction::InsertWorkspaceBefore {
             workspace_id: "b".into(),
@@ -1294,7 +1526,8 @@ mod tests {
             1,
             vec![SessionSearchHit {
                 session_id: "s".into(),
-                title: "stale".into(),
+                snippet: Some("stale".into()),
+                title: Some("stale".into()),
                 workspace_id: None,
                 rank: 0,
                 excerpt: None,
@@ -1310,6 +1543,8 @@ mod tests {
             workspaces: vec![workspace("a", "Alpha"), workspace("b", "Beta")],
             workspace_order: vec!["a".into(), "b".into()],
             sessions: vec![],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
         });
         controller.dispatch(NavigationAction::OpenRename(RenameTarget::Workspace {
             workspace_id: "a".into(),
@@ -1341,6 +1576,8 @@ mod tests {
             workspaces: vec![workspace("w", "Work")],
             workspace_order: vec!["w".into()],
             sessions: vec![session("s", Some("w"), "Session")],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
         });
         assert_eq!(
             controller.dispatch(NavigationAction::DeleteWorkspace {
@@ -1370,6 +1607,58 @@ mod tests {
                 session_id: "s".into(),
                 path: "/tmp/s".into()
             }]
+        );
+    }
+
+    #[test]
+    fn continuous_archived_pinned_frames_reconcile_complete_sets() {
+        let mut controller = NavigationController::new();
+        let mut owning_workspace = workspace("w", "Work");
+        owning_workspace.session_ids = vec!["s".into()];
+        controller.replace_baseline(SidebarBaseline {
+            workspaces: vec![owning_workspace],
+            workspace_order: vec!["w".into()],
+            sessions: vec![session("s", Some("w"), "Session")],
+            archived_session_ids: vec!["s".into()],
+            pinned_session_ids: vec!["s".into()],
+        });
+        let projection = controller.projection();
+        assert!(projection.rows[0].sessions[0].archived);
+        assert!(projection.rows[0].sessions[0].pinned);
+        assert!(controller.apply_stream_event(NavigationStreamEvent::ArchivedSessions(Vec::new())));
+        assert!(controller.apply_stream_event(NavigationStreamEvent::PinnedSessions(Vec::new())));
+        let projection = controller.projection();
+        assert!(!projection.rows[0].sessions[0].archived);
+        assert!(!projection.rows[0].sessions[0].pinned);
+    }
+
+    #[test]
+    fn session_reorder_uses_workspace_membership_and_emits_oracle_request() {
+        let mut controller = NavigationController::new();
+        let mut owning_workspace = workspace("w", "Work");
+        owning_workspace.session_ids = vec!["a".into(), "b".into()];
+        controller.replace_baseline(SidebarBaseline {
+            workspaces: vec![owning_workspace],
+            workspace_order: vec!["w".into()],
+            sessions: vec![session("a", Some("w"), "A"), session("b", Some("w"), "B")],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
+        });
+        assert_eq!(
+            controller.dispatch(NavigationAction::InsertSessionBefore {
+                workspace_id: "w".into(),
+                session_id: "b".into(),
+                before_session_id: Some("a".into()),
+            }),
+            vec![NavigationEffect::ReorderSession {
+                workspace_id: "w".into(),
+                session_id: "b".into(),
+                before_session_id: Some("a".into())
+            }]
+        );
+        assert_eq!(
+            controller.workspaces["w"].session_ids,
+            vec!["b".to_owned(), "a".to_owned()]
         );
     }
 
@@ -1417,6 +1706,8 @@ mod tests {
             workspaces: vec![workspace("a", "Alpha")],
             workspace_order: vec!["a".into()],
             sessions: vec![],
+            archived_session_ids: Vec::new(),
+            pinned_session_ids: Vec::new(),
         });
         controller.dispatch(NavigationAction::OpenRename(RenameTarget::Workspace {
             workspace_id: "a".into(),

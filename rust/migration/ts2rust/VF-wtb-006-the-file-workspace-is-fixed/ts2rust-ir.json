@@ -1,0 +1,2015 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+      "bytes": 2885,
+      "lines": 68,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              },
+              {
+                "imported": "RemoteResult",
+                "local": "RemoteResult"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./search-tree.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SearchMatch",
+                "local": "SearchMatch"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkspaceSearchRequest",
+        "WorkspaceSearchAnswer",
+        "SearchWorkspace",
+        "WorkspaceFilesSearchRemote",
+        "createSearch"
+      ],
+      "exportDetails": [
+        {
+          "name": "WorkspaceSearchRequest",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "WorkspaceSearchAnswer",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "SearchWorkspace",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "WorkspaceFilesSearchRemote",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "createSearch",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceSearchRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WorkspaceSearchRequest {\n  /** The query without surrounding whitespace; never empty. */\n  readonly query: string\n  /** The paths of the enabled exclusion rules, in list order, as `search-rules.ts` defines them. */\n  readonly excludedPaths: readonly string[]\n  /** Whether hidden entries may match: names starting with `.`, and on a Windows Host also entries with the hidden file attribute. */\n  readonly includeHidden: boolean\n  /** Whether entries the workspace's `.gitignore` files ignore are left out. */\n  readonly respectGitignore: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "query",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "excludedPaths",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly string[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "includeHidden",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "respectGitignore",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceSearchAnswer",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface WorkspaceSearchAnswer {\n  /** The matches, in the Host's order. */\n  readonly matches: readonly SearchMatch[]\n  /** The Host returned only its first matches because more matched than it returns. */\n  readonly truncated: boolean\n  /**\n   * Part of the workspace was not searched: the Host's search passed its file\n   * limit, or a directory could not be read.\n   */\n  readonly incomplete: boolean\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "matches",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "readonly SearchMatch[]",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "truncated",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "incomplete",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SearchWorkspace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type SearchWorkspace = (\n  sessionId: SessionId,\n  request: WorkspaceSearchRequest,\n  signal: AbortSignal,\n) => Promise<RemoteResult<WorkspaceSearchAnswer>>",
+          "aliasType": "(\n  sessionId: SessionId,\n  request: WorkspaceSearchRequest,\n  signal: AbortSignal,\n) => Promise<RemoteResult<WorkspaceSearchAnswer>>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceFilesSearchRemote",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type WorkspaceFilesSearchRemote = {\n  readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'search'>\n}",
+          "aliasType": "{\n  readonly workspaceFiles: Pick<ClientRemote['workspaceFiles'], 'search'>\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "createSearch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function createSearch(remote: WorkspaceFilesSearchRemote): SearchWorkspace {\n  return (sessionId, request, signal) => remote.workspaceFiles.search(sessionId, request, signal)\n}",
+          "params": [
+            {
+              "name": "remote",
+              "type": "WorkspaceFilesSearchRemote",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SearchWorkspace",
+          "body": "{\n  return (sessionId, request, signal) => remote.workspaceFiles.search(sessionId, request, signal)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/navigation.ts",
+      "bytes": 26478,
+      "lines": 611,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccessEffect",
+                "local": "AccessEffect"
+              },
+              {
+                "imported": "RemoteEndpoint",
+                "local": "RemoteEndpoint"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientRemote",
+                "local": "ClientRemote"
+              },
+              {
+                "imported": "DirectoryListing",
+                "local": "DirectoryListing"
+              },
+              {
+                "imported": "RemoteFailure",
+                "local": "RemoteFailure"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ISessions",
+                "local": "ISessions"
+              },
+              {
+                "imported": "SessionCreateError",
+                "local": "SessionCreateError"
+              },
+              {
+                "imported": "SessionBinding",
+                "local": "SessionBinding"
+              },
+              {
+                "imported": "SessionReference",
+                "local": "SessionReference"
+              },
+              {
+                "imported": "SessionTarget",
+                "local": "SessionTarget"
+              },
+              {
+                "imported": "SessionListState",
+                "local": "SessionListState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent-preset-registry/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSnapshotStore",
+                "local": "createSnapshotStore"
+              },
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session-status/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SubagentAddress",
+                "local": "SubagentAddress"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IWorkspaces",
+                "local": "IWorkspaces"
+              },
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              },
+              {
+                "imported": "WorkspaceSnapshot",
+                "local": "WorkspaceSnapshot"
+              },
+              {
+                "imported": "WorkspaceView",
+                "local": "WorkspaceView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DraftInitializationOptions",
+                "local": "DraftInitializationOptions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RowToast",
+                "local": "RowToast"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./pin-order.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "pinOrderAccounts",
+                "local": "pinOrderAccounts"
+              },
+              {
+                "imported": "pinOrderSource",
+                "local": "pinOrderSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./recent-views.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RecentSessionViews",
+                "local": "RecentSessionViews"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./stores.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceViewStoreActions",
+                "local": "WorkspaceViewStoreActions"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "StartSessionOptions",
+        "UiWorkspace",
+        "DirectoryBrowseError"
+      ],
+      "exportDetails": [
+        {
+          "name": "StartSessionOptions",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "UiWorkspace",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "DirectoryBrowseError",
+          "kind": "ClassDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "MainSelection",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "interface MainSelection {\n  readonly sessionId?: SessionId\n  readonly subagentAddress?: SubagentAddress\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "SessionId",
+              "optional": true,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "subagentAddress",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "SubagentAddress",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "StartSessionOptions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface StartSessionOptions extends DraftInitializationOptions {\n  /** Agent preset the Session runs; the Host default when omitted. */\n  readonly agentPreset?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends DraftInitializationOptions"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "agentPreset",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "string",
+              "optional": true,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "UiWorkspace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface UiWorkspace {\n  /**\n   * Select a Session and show its Conversation as one UI navigation action.\n   * @param target - known Session identity or durable direct-parent subagent address to display.\n   */\n  openSession(target: SessionTarget): void\n  /**\n   * Connect a Workspace and open its Session unless a later navigation supersedes it.\n   * @param workspaceId - target Workspace.\n   * @param beforeOpen - optional synchronous preparation for the selected Session,\n   * skipped after supersession; a throw aborts the open and releases the retained reference.\n   * @param options - choices for the Session the connection creates or reuses.\n   * @returns completion; a superseded request may create a Session but does not open it.\n   * @throws on failure; a refused creation is also shown through the Workspace\n   * notice unless a later navigation or disposal superseded the request.\n   */\n  openWorkspace(\n    workspaceId: WorkspaceId,\n    beforeOpen?: (sessionId: SessionId) => void,\n    options?: Pick<StartSessionOptions, 'agentPreset'>,\n  ): Promise<void>\n  /**\n   * Fork a Session without changing the current selection.\n   * @param sessionId - source Session.\n   * @param onCreated - observer before the optional child-title update.\n   * @param options - optional permission to start source migration; omission preserves the Host default.\n   * @returns the child SessionId after creation and inherited-title increment.\n   */\n  forkSession(\n    sessionId: SessionId,\n    onCreated?: (childId: SessionId) => void,\n    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>,\n  ): Promise<SessionId>\n  /**\n   * Resolve the Session for a new conversation in a Workspace: navigation names the first reusable\n   * blank member — listed in the Workspace, not archived, and listing no preset or the requested one —\n   * and the Host reuses it under the requested preset or its default, creating another Session when it\n   * reuses none. Concurrent calls for the same Workspace and preset share one attempt.\n   * @param workspaceId - target Workspace.\n   * @param options - choices for the created or reused Session.\n   * @returns a Session already addressable through the Session Controller.\n   */\n  connectWorkspace(workspaceId: WorkspaceId, options?: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId>\n  /**\n   * Open the Workspace blank `connectWorkspace` resolves, so New Session returns to that blank's\n   * unsent draft. A creation the Host refuses is shown through the Workspace notice and leaves the\n   * selection as it was.\n   * @param workspaceId - explicit target; absent inherits the current or most recent Workspace.\n   * @param options - initial content, the blank's preset, and `whenDraftExists`, which decides\n   * whether existing text or attachments are kept, replaced, or followed by the prompt.\n   */\n  startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void\n  /**\n   * Archive a Session and clear it when it is the current selection.\n   * @param sessionId - Session to archive.\n   * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.\n   */\n  archiveSession(sessionId: SessionId, options?: { readonly stopActivity?: boolean }): Promise<void>\n  /**\n   * Unarchive a Session, restoring it to its recorded Workspace position.\n   * @param sessionId - Session to unarchive.\n   */\n  unarchiveSession(sessionId: SessionId): Promise<void>\n  /**\n   * Pin a Session on the Host, then lead it in its accounts' saved orders\n   * (its Workspace group or Ungrouped, and the flat list). The order write\n   * reads the memberships current at completion, so reorders that landed\n   * while the Host call was pending keep their positions.\n   * @param sessionId - Session to pin.\n   */\n  pinSession(sessionId: SessionId): Promise<void>\n  /**\n   * Unpin a Session on the Host; saved positions stay as they are.\n   * @param sessionId - Session to unpin.\n   */\n  unpinSession(sessionId: SessionId): Promise<void>\n  /**\n   * Open the Host-native directory picker.\n   * @returns the selected directory, or null when cancelled.\n   */\n  pickDirectory(): Promise<string | null>\n  /**\n   * List one Host directory level.\n   * @param path - directory path; absent selects the Host home.\n   * @param signal - cancellation for a superseded scan.\n   * @returns directory entries and breadcrumb ancestry.\n   */\n  listDirectory(path?: string, signal?: AbortSignal): Promise<DirectoryListing>\n  /**\n   * Create a child directory.\n   * @param path - existing parent directory.\n   * @param name - child directory name.\n   * @returns created absolute path.\n   */\n  createDirectory(path: string, name: string): Promise<string>\n  /**\n   * Keep `callback`'s effects installed while the current Peer may call\n   * `action` on one Workspace resource, with the semantics of\n   * `ctx.remoteAccess.whenAccess`: `useWorkspaceAccess` answers the same\n   * question during render.\n   * @param workspaceId - the Workspace resource the guarded effects depend on.\n   * @param action - endpoint action the guarded effects depend on.\n   * @param callback - creates one disposer or an iterable of disposers.\n   * @returns idempotent disposer owned by the caller's Cordis fiber.\n   */\n  whenAccess(workspaceId: WorkspaceId, action: RemoteEndpoint, callback: () => AccessEffect): () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "openSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "SessionTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "openWorkspace",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeOpen",
+                  "type": "(sessionId: SessionId) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "forkSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "onCreated",
+                  "type": "(childId: SessionId) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "connectWorkspace",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "startSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "StartSessionOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "archiveSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "{ readonly stopActivity?: boolean }",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "unarchiveSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "pinSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "unpinSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "pickDirectory",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<string | null>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<string | null>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "listDirectory",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<DirectoryListing>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<DirectoryListing>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "createDirectory",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "whenAccess",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "action",
+                  "type": "RemoteEndpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "callback",
+                  "type": "() => AccessEffect",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    /** Cross-Controller Workspace navigation and directory UI capability. */\n    uiWorkspace: UiWorkspace\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    /** Cross-Controller Workspace navigation and directory UI capability. */\n    uiWorkspace: UiWorkspace\n  }\n}"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "DirectoryBrowseError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export class DirectoryBrowseError extends Error {\n  override readonly name = 'DirectoryBrowseError'\n\n  /** @param rpcError - Host directory business failure. */\n  constructor(readonly rpcError: RemoteFailure) {\n    super(`directory browse failed: ${rpcError.code}: ${rpcError.message}`)\n  }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "name",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "'DirectoryBrowseError'",
+              "initializerKind": "StringLiteral",
+              "callable": null
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "rpcError",
+                  "type": "RemoteFailure",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(`directory browse failed: ${rpcError.code}: ${rpcError.message}`)\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "UiWorkspaceService",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "class UiWorkspaceService extends Service implements UiWorkspace {\n  /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset. */\n  private readonly connecting = new Map<WorkspaceId, {\n    readonly agentPreset: string | undefined\n    readonly attempt: Promise<SessionId>\n  }>()\n  private readonly lifetime = new AbortController()\n  private readonly selection = createSnapshotStore<MainSelection>(\n    {}, { persist: { name: 'dsh.sessions.current' } },\n  )\n  private mainReference: SessionReference | undefined\n  private readonly recentViews: RecentSessionViews\n  private restorationNavigation: AbortSignal | undefined\n\n  /**\n   * @param ctx - Client root Context.\n   * @param directoryPicker - the directory-picking Remote namespace.\n   * @param workspaces - pure Workspace Controller.\n   * @param sessions - pure Session Controller.\n   * @param view - the browser's viewing-store write set (one instance shared with its registration).\n   * @param notify - show one notice through the Workspace notice channel.\n   * @param recentViewLimit - Host-synced count of recently viewed Sessions needing no attention kept\n   * besides the main-view Session; absent until a value arrives, and followed while it changes.\n   */\n  constructor(\n    ctx: Context,\n    private readonly directoryPicker: ClientRemote['directoryPicker'],\n    private readonly workspaces: IWorkspaces,\n    private readonly sessions: ISessions,\n    private readonly view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder'>,\n    private readonly notify: (toast: RowToast) => void,\n    recentViewLimit: ObservableSnapshot<number | undefined>,\n  ) {\n    super(ctx, 'uiWorkspace')\n    this.recentViews = new RecentSessionViews(sessions, workspaces, ctx.uiSession.sessionStatus, recentViewLimit)\n    ctx.effect(() => {\n      const stop = this.watchNavigation()\n      const stopRecentViews = this.recentViews.start()\n      return () => {\n        stop()\n        this.lifetime.abort()\n        const reference = this.mainReference\n        this.mainReference = undefined\n        reference?.release()\n        stopRecentViews()\n      }\n    }, 'ui-workspace: Workspace navigation policy')\n  }\n\n  connectWorkspace(workspaceId: WorkspaceId, options: Pick<StartSessionOptions, 'agentPreset'> = {}): Promise<SessionId> {\n    return this.connectBlank(workspaceId, options)\n  }\n\n  /**\n   * @param reuse - preset for the reused or created blank.\n   */\n  private async connectBlank(\n    workspaceId: WorkspaceId,\n    reuse: Pick<StartSessionOptions, 'agentPreset'>,\n  ): Promise<SessionId> {\n    const workspace = this.workspaces.list.getSnapshot().items\n      .find(item => item.workspaceId === workspaceId)\n    if (workspace === undefined) {\n      throw new Error(`uiWorkspace.connectWorkspace: unknown workspace ${workspaceId}`)\n    }\n    const inflight = this.connecting.get(workspaceId)\n    if (inflight !== undefined && inflight.agentPreset === reuse.agentPreset) return inflight.attempt\n\n    const attempt = this.createInWorkspace(workspace, reuse).finally(() => {\n      if (this.connecting.get(workspaceId)?.attempt === attempt) this.connecting.delete(workspaceId)\n    })\n    this.connecting.set(workspaceId, { agentPreset: reuse.agentPreset, attempt })\n    return attempt\n  }\n\n  /** Name the first reusable member blank; a requested preset also skips blanks listing another preset. */\n  private createInWorkspace(workspace: WorkspaceView, options: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId> {\n    const archived = this.workspaces.list.getSnapshot().archivedSessionIds\n    const sessions = this.sessions.list.getSnapshot()\n    const blank = sessions.ids.find((id) => {\n      const summary = sessions.byId[id]\n      const listed = summary?.projectionValues?.agentPreset\n      return summary !== undefined && summary.blank && summary.cwd === workspace.path\n        && workspace.sessionIds.includes(id) && !archived.includes(id)\n        && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)\n    })\n    return this.createNamed({\n      workspaceId: workspace.workspaceId,\n      ...(blank === undefined ? {} : { sessionId: blank }),\n      ...(options.agentPreset === undefined ? {} : { agentPreset: options.agentPreset }),\n    })\n  }\n\n  /**\n   * Create through the Host. A named blank the Host declined may still read as\n   * blank from stale cached list metadata, which hides it from the Session tree;\n   * its projections are reloaded so the row reflects its log.\n   */\n  private async createNamed(request: {\n    readonly workspaceId: WorkspaceId\n    readonly sessionId?: SessionId\n    readonly agentPreset?: string\n  }): Promise<SessionId> {\n    const sessionId = await this.sessions.create(request)\n    const named = request.sessionId\n    if (named !== undefined && named !== sessionId) {\n      void this.sessions.refreshProjections(named).catch((reason: unknown) => {\n        console.warn('declined blank Session projection reload failed:', reason)\n      })\n    }\n    return sessionId\n  }\n\n  /**\n   * Reopen a saved blank Session under the preset its log recorded, or under\n   * the Host default once that preset no longer activates. Listed values are\n   * cached hints that can lag the log after an unclean Host exit, so the\n   * Session's projections are reloaded before the preset is read; a Session\n   * that still awaits a format migration reloads only those cached hints.\n   */\n  private async restoreBlank(workspaceId: WorkspaceId, sessionId: SessionId): Promise<SessionId> {\n    await this.sessions.refreshProjections(sessionId)\n    const recorded = this.sessions.list.getSnapshot().byId[sessionId]?.projectionValues?.agentPreset\n    const request = { workspaceId, sessionId }\n    if (typeof recorded !== 'string') return this.createNamed(request)\n    try {\n      return await this.createNamed({ ...request, agentPreset: recorded })\n    } catch (error: unknown) {\n      const code = sessionCreateErrorOf(error)?.rpcError.code\n      if (code !== 'agent-preset/not-found' && code !== 'agent-preset/invalid') throw error\n      return this.createNamed(request)\n    }\n  }\n\n  openSession(target: SessionTarget): void {\n    this.replaceMain(target, this.lifetime.signal, 'reveal')\n  }\n\n  openWorkspace(\n    workspaceId: WorkspaceId,\n    beforeOpen?: (sessionId: SessionId) => void,\n    options: Pick<StartSessionOptions, 'agentPreset'> = {},\n  ): Promise<void> {\n    return this.openWorkspaceSession(workspaceId, beforeOpen, options)\n  }\n\n  private async openWorkspaceSession(\n    workspaceId: WorkspaceId,\n    beforeOpen: ((sessionId: SessionId) => void) | undefined,\n    reuse: Pick<StartSessionOptions, 'agentPreset'>,\n  ): Promise<void> {\n    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])\n    let sessionId: SessionId\n    try {\n      sessionId = await this.connectBlank(workspaceId, reuse)\n    } catch (error: unknown) {\n      // Reported here, not in connectWorkspace: startup restoration calls that\n      // directly and stays console-only.\n      if (!navigation.aborted) this.notify({ kind: 'createFailed', message: creationFailureMessage(error) })\n      throw error\n    }\n    if (navigation.aborted) return\n    this.replaceMain(sessionId, navigation, 'reveal', beforeOpen)\n  }\n\n  async forkSession(\n    sessionId: SessionId,\n    onCreated?: (childId: SessionId) => void,\n    options?: Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>,\n  ): Promise<SessionId> {\n    return this.sessions.fork({\n      sessionId,\n      increaseTitle: true,\n      ...onCreated === undefined ? {} : { onCreated },\n      ...options?.allowMigration === undefined ? {} : { allowMigration: options.allowMigration },\n    })\n  }\n\n  startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void {\n    const { agentPreset, ...draft } = options ?? {}\n    const draftOptions = options === undefined ? undefined : draft\n    const initializeDraft = draftOptions !== undefined && (draftOptions.prompt !== undefined\n      || (draftOptions.whenDraftExists ?? (draftOptions.clearPreviousDraft === true ? 'replace' : 'keep')) === 'replace')\n    const workspace = this.workspaces.list.getSnapshot()\n    const sessions = this.sessions.list.getSnapshot()\n    const current = this.mainReference?.sessionId\n    const currentWorkspaceId = current === undefined\n      ? undefined\n      : workspace.items.find(item => item.sessionIds.includes(current))?.workspaceId\n    const recent = workspace.phase === 'ready' && sessions.phase === 'ready'\n      ? recentWorkspace(workspace.items, sessions.byId)\n      : undefined\n    const target = workspaceId ?? currentWorkspaceId ?? recent\n    if (target === undefined) {\n      if (initializeDraft) {\n        this.notify({ kind: 'createFailed', message: this.ctx.locale.bind('workspace')('draft.workspaceRequired') })\n        return\n      }\n      this.clearMain()\n      return\n    }\n    const opening = this.openWorkspace(target, initializeDraft ? (id) => {\n      const binding = this.sessions.binding(id)\n      if (binding === undefined) this.draftPreparationFailed()\n      this.prepareDraft(binding, draftOptions)\n    } : undefined, agentPreset === undefined ? {} : { agentPreset })\n    void opening.catch(\n      (reason: unknown) => { console.warn('new session failed:', reason) },\n    )\n  }\n\n  private prepareDraft(binding: SessionBinding, options: DraftInitializationOptions): void {\n    const conversation = this.ctx.get('conversation')\n    if (conversation === undefined) this.draftPreparationFailed()\n    if (conversation.input.requestDraftInitialization(binding, options) === 'blocked') this.draftPreparationFailed()\n  }\n\n  private draftPreparationFailed(): never {\n    const message = this.ctx.locale.bind('workspace')('draft.initializationFailed')\n    this.notify({ kind: 'createFailed', message })\n    throw new Error(message)\n  }\n\n  async archiveSession(sessionId: SessionId, options: { readonly stopActivity?: boolean } = {}): Promise<void> {\n    await this.workspaces.archiveSession(sessionId, options)\n    if (this.mainReference?.sessionId === sessionId) this.clearMain()\n  }\n\n  async unarchiveSession(sessionId: SessionId): Promise<void> {\n    await this.workspaces.unarchiveSession(sessionId)\n  }\n\n  async pinSession(sessionId: SessionId): Promise<void> {\n    await this.workspaces.pinSession(sessionId)\n    const { items, pinnedSessionIds, archivedSessionIds } = this.workspaces.list.getSnapshot()\n    this.view.pinSessionOrder(\n      sessionId,\n      pinOrderAccounts(items, sessionId),\n      pinOrderSource(items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }),\n    )\n  }\n\n  async unpinSession(sessionId: SessionId): Promise<void> {\n    await this.workspaces.unpinSession(sessionId)\n  }\n\n  async pickDirectory(): Promise<string | null> {\n    const result = await this.directoryPicker.pick()\n    if (!result.ok) throw new Error(`directory picker failed: ${result.error.message}`)\n    return result.value\n  }\n\n  async listDirectory(path?: string, signal?: AbortSignal): Promise<DirectoryListing> {\n    const result = await this.directoryPicker.list(path, signal)\n    if (!result.ok) throw new DirectoryBrowseError(result.error)\n    return result.value\n  }\n\n  async createDirectory(path: string, name: string): Promise<string> {\n    const result = await this.directoryPicker.createDirectory(path, name)\n    if (!result.ok) throw new DirectoryBrowseError(result.error)\n    return result.value\n  }\n\n  whenAccess(workspaceId: WorkspaceId, action: RemoteEndpoint, callback: () => AccessEffect): () => void {\n    // `ctx.get` traces the service to the caller's Context, which then owns the controller.\n    const access = this.ctx.get('remoteAccess')\n    /* v8 ignore next -- this plugin injects remoteAccess, so the service is active while uiWorkspace is reachable. */\n    if (access === undefined) throw new Error('ui-workspace: whenAccess requires the remoteAccess service')\n    return access.whenResourceAccess('workspace', workspaceId, action, callback)\n  }\n\n  private watchNavigation(): () => void {\n    let initial: 'waiting' | 'connecting' | 'done' = 'waiting'\n    const reconcile = (): void => {\n      if (this.lifetime.signal.aborted) return\n      if (this.clearArchivedCurrent()) return\n      if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return\n      const workspace = this.workspaces.list.getSnapshot()\n      const sessions = this.sessions.list.getSnapshot()\n      if (workspace.phase !== 'ready' || sessions.phase !== 'ready') return\n      if (this.mainReference !== undefined) {\n        initial = 'done'\n        return\n      }\n      initial = 'connecting'\n      void this.restoreSelection(workspace, sessions).then(\n        () => { initial = 'done' },\n        (reason: unknown) => {\n          if (this.lifetime.signal.aborted) return\n          initial = 'waiting'\n          console.warn('initial Session restoration failed:', reason)\n        },\n      )\n    }\n\n    const disposeWorkspaces = this.workspaces.list.subscribe(reconcile)\n    const disposeSessions = this.sessions.list.subscribe(reconcile)\n    reconcile()\n    return () => {\n      this.lifetime.abort()\n      disposeSessions()\n      disposeWorkspaces()\n    }\n  }\n\n  private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {\n    const saved = this.selection.getSnapshot()\n    if (saved.subagentAddress !== undefined) {\n      this.replaceMain(saved.subagentAddress, this.lifetime.signal, 'preserve')\n      return\n    }\n    const summary = saved.sessionId === undefined ? undefined : sessions.byId[saved.sessionId]\n    const workspace = summary === undefined ? undefined\n      : workspaces.items.find(item => item.sessionIds.includes(summary.id))\n    if (summary !== undefined && (!summary.blank || workspace === undefined)) {\n      this.replaceMain(summary.id, this.lifetime.signal, 'preserve')\n      return\n    }\n    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])\n    this.restorationNavigation = navigation\n    let sessionId: SessionId | undefined\n    if (summary !== undefined && workspace !== undefined && summary.cwd === workspace.path\n      && !workspaces.archivedSessionIds.includes(summary.id)) {\n      sessionId = await this.restoreBlank(workspace.workspaceId, summary.id)\n    }\n    let target = workspace?.workspaceId ?? recentWorkspace(workspaces.items, sessions.byId)\n    if (target === undefined && workspaces.items.length === 0 && sessions.ids.length === 0) {\n      const prepared = await this.initializeDefaultWorkspace(navigation)\n      if (navigation.aborted) return\n      target = prepared?.workspaceId\n    }\n    if (sessionId === undefined && target !== undefined) sessionId = await this.connectWorkspace(target)\n    if (sessionId !== undefined && !navigation.aborted) {\n      this.replaceMain(sessionId, navigation, 'preserve')\n    }\n  }\n\n  private async initializeDefaultWorkspace(signal: AbortSignal): Promise<WorkspaceView | undefined> {\n    try {\n      return await this.workspaces.initializeDefault(signal)\n    } catch (_error: unknown) {\n      if (!signal.aborted) this.notify({ kind: 'defaultWorkspaceFailed' })\n      return undefined\n    }\n  }\n\n  /** @returns true when an archived current selection was cleared. */\n  private clearArchivedCurrent(): boolean {\n    const current = this.mainReference?.sessionId\n    if (current === undefined\n      || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false\n    this.clearMain()\n    return true\n  }\n\n  private clearMain(): void {\n    const previous = this.mainReference\n    this.mainReference = undefined\n    this.selection.set({})\n    this.recentViews.show(undefined)\n    previous?.release()\n    this.ctx.layout.selectPanel(null)\n  }\n\n  private replaceMain(\n    target: SessionTarget,\n    signal: AbortSignal,\n    panel: 'reveal' | 'preserve',\n    beforeOpen?: (sessionId: SessionId) => void,\n  ): void {\n    signal.throwIfAborted()\n    const reference = this.sessions.retain(target, { source: 'mainView', facets: { conversation: true } })\n    try {\n      signal.throwIfAborted()\n      beforeOpen?.(reference.sessionId)\n      if (signal.aborted) {\n        reference.release()\n        return\n      }\n      const subagentAddress = typeof target === 'string'\n        ? this.sessions.subagentAddress(reference.sessionId)\n        : target\n      this.selection.set({\n        sessionId: reference.sessionId,\n        ...(subagentAddress === undefined ? {} : { subagentAddress }),\n      })\n    } catch (error: unknown) {\n      reference.release()\n      throw error\n    }\n    const previous = this.mainReference\n    this.mainReference = reference\n    // Both main references are held here, so the previous Session moves to the recent views without a gap.\n    this.recentViews.show(reference.sessionId)\n    previous?.release()\n    if (panel === 'reveal') this.ctx.layout.selectPanel(null)\n  }\n\n}",
+          "heritage": [
+            "extends Service",
+            "implements UiWorkspace"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "connecting",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<WorkspaceId, {\n    readonly agentPreset: string | undefined\n    readonly attempt: Promise<SessionId>\n  }>()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "lifetime",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new AbortController()",
+              "initializerKind": "NewExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "selection",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "createSnapshotStore<MainSelection>(\n    {}, { persist: { name: 'dsh.sessions.current' } },\n  )",
+              "initializerKind": "CallExpression",
+              "callable": null
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "mainReference",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "SessionReference | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "recentViews",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "decorators": [],
+              "type": "RecentSessionViews",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "restorationNavigation",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "AbortSignal | undefined",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "decorators": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "directoryPicker",
+                  "type": "ClientRemote['directoryPicker']",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "workspaces",
+                  "type": "IWorkspaces",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sessions",
+                  "type": "ISessions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "view",
+                  "type": "Pick<WorkspaceViewStoreActions, 'pinSessionOrder'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "notify",
+                  "type": "(toast: RowToast) => void",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "recentViewLimit",
+                  "type": "ObservableSnapshot<number | undefined>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'uiWorkspace')\n    this.recentViews = new RecentSessionViews(sessions, workspaces, ctx.uiSession.sessionStatus, recentViewLimit)\n    ctx.effect(() => {\n      const stop = this.watchNavigation()\n      const stopRecentViews = this.recentViews.start()\n      return () => {\n        stop()\n        this.lifetime.abort()\n        const reference = this.mainReference\n        this.mainReference = undefined\n        reference?.release()\n        stopRecentViews()\n      }\n    }, 'ui-workspace: Workspace navigation policy')\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "connectWorkspace",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": "{\n    return this.connectBlank(workspaceId, options)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "connectBlank",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reuse",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": "{\n    const workspace = this.workspaces.list.getSnapshot().items\n      .find(item => item.workspaceId === workspaceId)\n    if (workspace === undefined) {\n      throw new Error(`uiWorkspace.connectWorkspace: unknown workspace ${workspaceId}`)\n    }\n    const inflight = this.connecting.get(workspaceId)\n    if (inflight !== undefined && inflight.agentPreset === reuse.agentPreset) return inflight.attempt\n\n    const attempt = this.createInWorkspace(workspace, reuse).finally(() => {\n      if (this.connecting.get(workspaceId)?.attempt === attempt) this.connecting.delete(workspaceId)\n    })\n    this.connecting.set(workspaceId, { agentPreset: reuse.agentPreset, attempt })\n    return attempt\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "createInWorkspace",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspace",
+                  "type": "WorkspaceView",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": "{\n    const archived = this.workspaces.list.getSnapshot().archivedSessionIds\n    const sessions = this.sessions.list.getSnapshot()\n    const blank = sessions.ids.find((id) => {\n      const summary = sessions.byId[id]\n      const listed = summary?.projectionValues?.agentPreset\n      return summary !== undefined && summary.blank && summary.cwd === workspace.path\n        && workspace.sessionIds.includes(id) && !archived.includes(id)\n        && (options.agentPreset === undefined || typeof listed !== 'string' || listed === options.agentPreset)\n    })\n    return this.createNamed({\n      workspaceId: workspace.workspaceId,\n      ...(blank === undefined ? {} : { sessionId: blank }),\n      ...(options.agentPreset === undefined ? {} : { agentPreset: options.agentPreset }),\n    })\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "createNamed",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "request",
+                  "type": "{\n    readonly workspaceId: WorkspaceId\n    readonly sessionId?: SessionId\n    readonly agentPreset?: string\n  }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": "{\n    const sessionId = await this.sessions.create(request)\n    const named = request.sessionId\n    if (named !== undefined && named !== sessionId) {\n      void this.sessions.refreshProjections(named).catch((reason: unknown) => {\n        console.warn('declined blank Session projection reload failed:', reason)\n      })\n    }\n    return sessionId\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "restoreBlank",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": "{\n    await this.sessions.refreshProjections(sessionId)\n    const recorded = this.sessions.list.getSnapshot().byId[sessionId]?.projectionValues?.agentPreset\n    const request = { workspaceId, sessionId }\n    if (typeof recorded !== 'string') return this.createNamed(request)\n    try {\n      return await this.createNamed({ ...request, agentPreset: recorded })\n    } catch (error: unknown) {\n      const code = sessionCreateErrorOf(error)?.rpcError.code\n      if (code !== 'agent-preset/not-found' && code !== 'agent-preset/invalid') throw error\n      return this.createNamed(request)\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "SessionTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    this.replaceMain(target, this.lifetime.signal, 'reveal')\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openWorkspace",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeOpen",
+                  "type": "(sessionId: SessionId) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    return this.openWorkspaceSession(workspaceId, beforeOpen, options)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "openWorkspaceSession",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeOpen",
+                  "type": "((sessionId: SessionId) => void) | undefined",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "reuse",
+                  "type": "Pick<StartSessionOptions, 'agentPreset'>",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])\n    let sessionId: SessionId\n    try {\n      sessionId = await this.connectBlank(workspaceId, reuse)\n    } catch (error: unknown) {\n      // Reported here, not in connectWorkspace: startup restoration calls that\n      // directly and stays console-only.\n      if (!navigation.aborted) this.notify({ kind: 'createFailed', message: creationFailureMessage(error) })\n      throw error\n    }\n    if (navigation.aborted) return\n    this.replaceMain(sessionId, navigation, 'reveal', beforeOpen)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "forkSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<SessionId>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "onCreated",
+                  "type": "(childId: SessionId) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "Pick<Parameters<ISessions['fork']>[0], 'allowMigration'>",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<SessionId>",
+              "body": "{\n    return this.sessions.fork({\n      sessionId,\n      increaseTitle: true,\n      ...onCreated === undefined ? {} : { onCreated },\n      ...options?.allowMigration === undefined ? {} : { allowMigration: options.allowMigration },\n    })\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "startSession",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "StartSessionOptions",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const { agentPreset, ...draft } = options ?? {}\n    const draftOptions = options === undefined ? undefined : draft\n    const initializeDraft = draftOptions !== undefined && (draftOptions.prompt !== undefined\n      || (draftOptions.whenDraftExists ?? (draftOptions.clearPreviousDraft === true ? 'replace' : 'keep')) === 'replace')\n    const workspace = this.workspaces.list.getSnapshot()\n    const sessions = this.sessions.list.getSnapshot()\n    const current = this.mainReference?.sessionId\n    const currentWorkspaceId = current === undefined\n      ? undefined\n      : workspace.items.find(item => item.sessionIds.includes(current))?.workspaceId\n    const recent = workspace.phase === 'ready' && sessions.phase === 'ready'\n      ? recentWorkspace(workspace.items, sessions.byId)\n      : undefined\n    const target = workspaceId ?? currentWorkspaceId ?? recent\n    if (target === undefined) {\n      if (initializeDraft) {\n        this.notify({ kind: 'createFailed', message: this.ctx.locale.bind('workspace')('draft.workspaceRequired') })\n        return\n      }\n      this.clearMain()\n      return\n    }\n    const opening = this.openWorkspace(target, initializeDraft ? (id) => {\n      const binding = this.sessions.binding(id)\n      if (binding === undefined) this.draftPreparationFailed()\n      this.prepareDraft(binding, draftOptions)\n    } : undefined, agentPreset === undefined ? {} : { agentPreset })\n    void opening.catch(\n      (reason: unknown) => { console.warn('new session failed:', reason) },\n    )\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "prepareDraft",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "binding",
+                  "type": "SessionBinding",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "DraftInitializationOptions",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    const conversation = this.ctx.get('conversation')\n    if (conversation === undefined) this.draftPreparationFailed()\n    if (conversation.input.requestDraftInitialization(binding, options) === 'blocked') this.draftPreparationFailed()\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "draftPreparationFailed",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "never",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "never",
+              "body": "{\n    const message = this.ctx.locale.bind('workspace')('draft.initializationFailed')\n    this.notify({ kind: 'createFailed', message })\n    throw new Error(message)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "archiveSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "options",
+                  "type": "{ readonly stopActivity?: boolean }",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.workspaces.archiveSession(sessionId, options)\n    if (this.mainReference?.sessionId === sessionId) this.clearMain()\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unarchiveSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.workspaces.unarchiveSession(sessionId)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pinSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.workspaces.pinSession(sessionId)\n    const { items, pinnedSessionIds, archivedSessionIds } = this.workspaces.list.getSnapshot()\n    this.view.pinSessionOrder(\n      sessionId,\n      pinOrderAccounts(items, sessionId),\n      pinOrderSource(items, this.sessions.list.getSnapshot(), { pinnedSessionIds, archivedSessionIds }),\n    )\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "unpinSession",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sessionId",
+                  "type": "SessionId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    await this.workspaces.unpinSession(sessionId)\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "pickDirectory",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<string | null>",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "Promise<string | null>",
+              "body": "{\n    const result = await this.directoryPicker.pick()\n    if (!result.ok) throw new Error(`directory picker failed: ${result.error.message}`)\n    return result.value\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "listDirectory",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<DirectoryListing>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<DirectoryListing>",
+              "body": "{\n    const result = await this.directoryPicker.list(path, signal)\n    if (!result.ok) throw new DirectoryBrowseError(result.error)\n    return result.value\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "createDirectory",
+              "modifiers": [
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<string>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "path",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<string>",
+              "body": "{\n    const result = await this.directoryPicker.createDirectory(path, name)\n    if (!result.ok) throw new DirectoryBrowseError(result.error)\n    return result.value\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "whenAccess",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaceId",
+                  "type": "WorkspaceId",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "action",
+                  "type": "RemoteEndpoint",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "callback",
+                  "type": "() => AccessEffect",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    // `ctx.get` traces the service to the caller's Context, which then owns the controller.\n    const access = this.ctx.get('remoteAccess')\n    /* v8 ignore next -- this plugin injects remoteAccess, so the service is active while uiWorkspace is reachable. */\n    if (access === undefined) throw new Error('ui-workspace: whenAccess requires the remoteAccess service')\n    return access.whenResourceAccess('workspace', workspaceId, action, callback)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "watchNavigation",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "() => void",
+              "body": "{\n    let initial: 'waiting' | 'connecting' | 'done' = 'waiting'\n    const reconcile = (): void => {\n      if (this.lifetime.signal.aborted) return\n      if (this.clearArchivedCurrent()) return\n      if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return\n      const workspace = this.workspaces.list.getSnapshot()\n      const sessions = this.sessions.list.getSnapshot()\n      if (workspace.phase !== 'ready' || sessions.phase !== 'ready') return\n      if (this.mainReference !== undefined) {\n        initial = 'done'\n        return\n      }\n      initial = 'connecting'\n      void this.restoreSelection(workspace, sessions).then(\n        () => { initial = 'done' },\n        (reason: unknown) => {\n          if (this.lifetime.signal.aborted) return\n          initial = 'waiting'\n          console.warn('initial Session restoration failed:', reason)\n        },\n      )\n    }\n\n    const disposeWorkspaces = this.workspaces.list.subscribe(reconcile)\n    const disposeSessions = this.sessions.list.subscribe(reconcile)\n    reconcile()\n    return () => {\n      this.lifetime.abort()\n      disposeSessions()\n      disposeWorkspaces()\n    }\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "restoreSelection",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "workspaces",
+                  "type": "WorkspaceSnapshot",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "sessions",
+                  "type": "SessionListState",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": "{\n    const saved = this.selection.getSnapshot()\n    if (saved.subagentAddress !== undefined) {\n      this.replaceMain(saved.subagentAddress, this.lifetime.signal, 'preserve')\n      return\n    }\n    const summary = saved.sessionId === undefined ? undefined : sessions.byId[saved.sessionId]\n    const workspace = summary === undefined ? undefined\n      : workspaces.items.find(item => item.sessionIds.includes(summary.id))\n    if (summary !== undefined && (!summary.blank || workspace === undefined)) {\n      this.replaceMain(summary.id, this.lifetime.signal, 'preserve')\n      return\n    }\n    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])\n    this.restorationNavigation = navigation\n    let sessionId: SessionId | undefined\n    if (summary !== undefined && workspace !== undefined && summary.cwd === workspace.path\n      && !workspaces.archivedSessionIds.includes(summary.id)) {\n      sessionId = await this.restoreBlank(workspace.workspaceId, summary.id)\n    }\n    let target = workspace?.workspaceId ?? recentWorkspace(workspaces.items, sessions.byId)\n    if (target === undefined && workspaces.items.length === 0 && sessions.ids.length === 0) {\n      const prepared = await this.initializeDefaultWorkspace(navigation)\n      if (navigation.aborted) return\n      target = prepared?.workspaceId\n    }\n    if (sessionId === undefined && target !== undefined) sessionId = await this.connectWorkspace(target)\n    if (sessionId !== undefined && !navigation.aborted) {\n      this.replaceMain(sessionId, navigation, 'preserve')\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "initializeDefaultWorkspace",
+              "modifiers": [
+                "PrivateKeyword",
+                "AsyncKeyword"
+              ],
+              "decorators": [],
+              "type": "Promise<WorkspaceView | undefined>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<WorkspaceView | undefined>",
+              "body": "{\n    try {\n      return await this.workspaces.initializeDefault(signal)\n    } catch (_error: unknown) {\n      if (!signal.aborted) this.notify({ kind: 'defaultWorkspaceFailed' })\n      return undefined\n    }\n  }",
+              "async": true,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "clearArchivedCurrent",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "boolean",
+              "body": "{\n    const current = this.mainReference?.sessionId\n    if (current === undefined\n      || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false\n    this.clearMain()\n    return true\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "clearMain",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": "{\n    const previous = this.mainReference\n    this.mainReference = undefined\n    this.selection.set({})\n    this.recentViews.show(undefined)\n    previous?.release()\n    this.ctx.layout.selectPanel(null)\n  }",
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "replaceMain",
+              "modifiers": [
+                "PrivateKeyword"
+              ],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "target",
+                  "type": "SessionTarget",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "signal",
+                  "type": "AbortSignal",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "panel",
+                  "type": "'reveal' | 'preserve'",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "beforeOpen",
+                  "type": "(sessionId: SessionId) => void",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": "{\n    signal.throwIfAborted()\n    const reference = this.sessions.retain(target, { source: 'mainView', facets: { conversation: true } })\n    try {\n      signal.throwIfAborted()\n      beforeOpen?.(reference.sessionId)\n      if (signal.aborted) {\n        reference.release()\n        return\n      }\n      const subagentAddress = typeof target === 'string'\n        ? this.sessions.subagentAddress(reference.sessionId)\n        : target\n      this.selection.set({\n        sessionId: reference.sessionId,\n        ...(subagentAddress === undefined ? {} : { subagentAddress }),\n      })\n    } catch (error: unknown) {\n      reference.release()\n      throw error\n    }\n    const previous = this.mainReference\n    this.mainReference = reference\n    // Both main references are held here, so the previous Session moves to the recent views without a gap.\n    this.recentViews.show(reference.sessionId)\n    previous?.release()\n    if (panel === 'reveal') this.ctx.layout.selectPanel(null)\n  }",
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "sessionCreateErrorOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function sessionCreateErrorOf(error: unknown): SessionCreateError | undefined {\n  return error instanceof Error && error.name === 'SessionCreateError' ? error as SessionCreateError : undefined\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SessionCreateError | undefined",
+          "body": "{\n  return error instanceof Error && error.name === 'SessionCreateError' ? error as SessionCreateError : undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "creationFailureMessage",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function creationFailureMessage(error: unknown): string {\n  const refused = sessionCreateErrorOf(error)\n  if (refused !== undefined) return `${refused.rpcError.code}: ${refused.rpcError.message}`\n  return error instanceof Error ? error.message : String(error)\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const refused = sessionCreateErrorOf(error)\n  if (refused !== undefined) return `${refused.rpcError.code}: ${refused.rpcError.message}`\n  return error instanceof Error ? error.message : String(error)\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "recentWorkspace",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function recentWorkspace(\n  workspaces: readonly WorkspaceView[],\n  sessions: SessionListState['byId'],\n): WorkspaceId | undefined {\n  let selected: WorkspaceId | undefined\n  let selectedTime = Number.NEGATIVE_INFINITY\n  for (const workspace of workspaces) {\n    let latest = Number.NEGATIVE_INFINITY\n    for (const sessionId of workspace.sessionIds) {\n      const session = sessions[sessionId]\n      if (session !== undefined) latest = Math.max(latest, session.updatedAt)\n    }\n    if (latest === Number.NEGATIVE_INFINITY) latest = Date.parse(workspace.createdAt)\n    if (selected === undefined || latest > selectedTime) {\n      selected = workspace.workspaceId\n      selectedTime = latest\n    }\n  }\n  return selected\n}",
+          "params": [
+            {
+              "name": "workspaces",
+              "type": "readonly WorkspaceView[]",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "sessions",
+              "type": "SessionListState['byId']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "WorkspaceId | undefined",
+          "body": "{\n  let selected: WorkspaceId | undefined\n  let selectedTime = Number.NEGATIVE_INFINITY\n  for (const workspace of workspaces) {\n    let latest = Number.NEGATIVE_INFINITY\n    for (const sessionId of workspace.sessionIds) {\n      const session = sessions[sessionId]\n      if (session !== undefined) latest = Math.max(latest, session.updatedAt)\n    }\n    if (latest === Number.NEGATIVE_INFINITY) latest = Date.parse(workspace.createdAt)\n    if (selected === undefined || latest > selectedTime) {\n      selected = workspace.workspaceId\n      selectedTime = latest\n    }\n  }\n  return selected\n}",
+          "async": false
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { UiWorkspaceService }",
+          "module": null,
+          "typeOnly": false,
+          "exportClause": "{ UiWorkspaceService }"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

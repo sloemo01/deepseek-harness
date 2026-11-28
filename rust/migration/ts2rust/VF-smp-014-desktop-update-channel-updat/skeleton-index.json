@@ -1,0 +1,43 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopChannelRow.tsx",
+      "lines": 70,
+      "bytes": 3818,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx",
+      "lines": 108,
+      "bytes": 5904,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "lines": 290,
+      "bytes": 14617,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "DesktopChannelRowInjected",
+    "DesktopChannelToastInjected"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SettingsTranslate",
+    "BadgeProps"
+  ],
+  "classes": [],
+  "functions": [
+    "DesktopChannelRow",
+    "DesktopChannelToast",
+    "updateCopy",
+    "DesktopUpdateIndicator",
+    "DesktopUpdateBadge",
+    "apply"
+  ],
+  "jsxRoots": 4,
+  "typeConversionNotes": 12
+}

@@ -27,7 +27,7 @@ use dsh_host_authentication_token::units::u010c::{
     ResponseHeaderValue,
 };
 use dsh_host_webserver::units::u007c::{
-    RegistrationGuard, WebCompression, WebServer, WebServerConfig,
+    READY_MARKUP, RegistrationGuard, WebCompression, WebServer, WebServerConfig,
 };
 use serde_json::{Value, json};
 
@@ -37,9 +37,10 @@ pub use assets::{
     APPLE_TOUCH_ICON_FILE, BootConfigInjectionHook, ConsumedManifestIcon, FAVICON_DARK_FILE,
     FAVICON_LIGHT_FILE, WEB_ASSET_MANIFEST_FILE, WebAssetError, WebAssetManifest, WebAssets,
     WebIconPurpose, WebManifestIcon, boot_config_injection, boot_config_injection_hook,
-    host_boot_config, load_web_assets, oracle_web_asset_manifest, parse_icon_sizes,
-    parse_web_asset_manifest, prepend_boot_config_injection, register_boot_config_injection,
-    validate_fixed_favicons, validate_index_asset_links,
+    dynamic_boot_config_injection_hook, host_boot_config, load_web_assets,
+    oracle_web_asset_manifest, parse_icon_sizes, parse_web_asset_manifest,
+    prepend_boot_config_injection, register_boot_config_injection,
+    register_dynamic_boot_config_injection, validate_fixed_favicons, validate_index_asset_links,
 };
 pub use security::{
     WEB_SHELL_CSP, WEB_SHELL_SECURITY_HEADERS, WebSecurityHeaders, inline_style_boot_error,
@@ -168,6 +169,8 @@ pub struct WebHostState {
     gateway: Option<Arc<TypertGatewayRuntime>>,
     assets: Option<Arc<AssetService>>,
     _static_seat: tokio::sync::Mutex<Option<RegistrationGuard>>,
+    _boot_config_seat: Option<RegistrationGuard>,
+    _strict_index_seat: Option<RegistrationGuard>,
 }
 
 impl WebHostState {
@@ -210,7 +213,17 @@ impl WebHostState {
         let webserver = WebServer::new(config.webserver_config())?;
         let mut static_seat = None;
         let mut assets = None;
+        let mut boot_config_seat = None;
+        let mut strict_index_seat = None;
         if let Some(dist_index) = config.dist_index.clone() {
+            boot_config_seat = Some(assets::register_dynamic_boot_config_injection(&webserver));
+            // The lower webserver compatibility renderer always appends the
+            // oracle's inline readiness settlement. This host's product CSP is
+            // strict and the Rust/WASM entry is directly module-loaded, so the
+            // browser host strips that executable compatibility tail after row
+            // rendering while preserving the non-executable boot JSON element.
+            strict_index_seat =
+                Some(webserver.tap_index(Arc::new(|html| html.replace(READY_MARKUP, ""))));
             let installed = AssetService::install(webserver.clone(), dist_index)
                 .map_err(WebHostError::StaticRegistration)?;
             assets = Some(installed.service);
@@ -224,6 +237,8 @@ impl WebHostState {
             gateway,
             assets: assets.clone(),
             _static_seat: tokio::sync::Mutex::new(static_seat),
+            _boot_config_seat: boot_config_seat,
+            _strict_index_seat: strict_index_seat,
         });
         Ok((state, assets))
     }

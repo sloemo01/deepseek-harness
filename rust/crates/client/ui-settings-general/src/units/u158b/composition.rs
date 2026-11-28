@@ -14,7 +14,33 @@ use std::rc::{Rc, Weak};
 use dsh_ui_prelude::gpui::{AnyElement, Context, Window};
 use dsh_ui_prelude::{Locale, icon};
 
-use super::super::u158a::nav_icon_glyph;
+use super::super::u158a::{SettingsSectionRow, nav_icon_glyph};
+
+/// Maximum live section contributions in one shell composition. The browser
+/// composition plane uses the same 256-entry slot budget; this cap keeps a
+/// faulty deployment from turning registration churn into unbounded shell
+/// residency while leaving the oracle's product roster orders of magnitude
+/// below the limit.
+pub const MAX_SETTINGS_SECTIONS: usize = 256;
+/// Section ids are composition identifiers, not user documents. Rejecting an
+/// oversized id keeps the id index bounded without silently changing identity.
+pub const MAX_SETTINGS_SECTION_ID_BYTES: usize = 256;
+/// Navigation labels are short chrome copy. Resolved labels are truncated at a
+/// Unicode boundary to keep the one-row-cache snapshot byte-bounded even when a
+/// faulty feature supplies unbounded text.
+pub const MAX_SETTINGS_SECTION_LABEL_BYTES: usize = 1024;
+
+fn bounded_section_label(mut label: String) -> String {
+    if label.len() <= MAX_SETTINGS_SECTION_LABEL_BYTES {
+        return label;
+    }
+    let mut end = MAX_SETTINGS_SECTION_LABEL_BYTES;
+    while !label.is_char_boundary(end) {
+        end -= 1;
+    }
+    label.truncate(end);
+    label
+}
 
 /// Renderer-owned input passed through the shell boundary. Implementations are
 /// type-erased because each feature page owns a different controller type; the
@@ -39,11 +65,11 @@ pub enum SettingsSectionLabel {
 
 impl SettingsSectionLabel {
     pub fn resolve(&self, locale: Locale) -> String {
-        match self {
+        bounded_section_label(match self {
             Self::Static(label) => (*label).to_owned(),
             Self::Owned(label) => label.clone(),
             Self::Localized(resolve) => resolve(locale),
-        }
+        })
     }
 }
 
@@ -118,15 +144,10 @@ impl SettingsSectionContribution {
     }
 }
 
-/// Projected navigation row. Equality is structural because rows cross into
-/// render code as ordinary data.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ComposedSettingsSectionRow {
-    pub id: String,
-    pub order: i32,
-    pub label: String,
-    pub icon: Option<&'static str>,
-}
+/// Projected navigation row. This is exactly the shell's render contract;
+/// dynamic icons resolve at paint time through the registry rather than being
+/// frozen into the locale-keyed row snapshot.
+pub type ComposedSettingsSectionRow = SettingsSectionRow;
 
 struct StoredContribution {
     id: String,
@@ -184,9 +205,16 @@ impl SettingsSectionRegistry {
         if contribution.id.is_empty() {
             panic!("settings section id must not be empty");
         }
+        if contribution.id.len() > MAX_SETTINGS_SECTION_ID_BYTES {
+            panic!("settings section id byte budget exceeded");
+        }
         let (entry_id, sequence) = {
             let mut inner = self.inner.borrow_mut();
-            if let Some(existing) = inner.ids.get(&contribution.id).copied() {
+            let existing = inner.ids.get(&contribution.id).copied();
+            if existing.is_none() && inner.entries.len() >= MAX_SETTINGS_SECTIONS {
+                panic!("settings section registry memory budget exceeded");
+            }
+            if let Some(existing) = existing {
                 inner.entries.remove(&existing);
             }
             inner.next_entry += 1;
@@ -270,7 +298,6 @@ impl SettingsSectionRegistry {
                             .as_ref()
                             .map(|label| label.resolve(locale))
                             .unwrap_or_default(),
-                        icon: entry.icon.clone().map(|icon| icon.resolve(false)),
                     })
                     .collect::<Vec<_>>(),
             )
@@ -333,6 +360,9 @@ impl SettingsSectionRegistry {
     pub fn subscribe(&self, listener: Rc<dyn Fn()>) -> SettingsSectionSubscription {
         let id = {
             let mut inner = self.inner.borrow_mut();
+            if inner.listeners.len() >= MAX_SETTINGS_SECTIONS {
+                panic!("settings section listener memory budget exceeded");
+            }
             inner.next_listener += 1;
             let id = inner.next_listener;
             inner.listeners.insert(id, listener);
@@ -451,6 +481,32 @@ mod tests {
         assert_eq!(registry.rows(Locale::En)[0].label, "New");
         drop(current);
         assert!(registry.rows(Locale::En).is_empty());
+    }
+
+    #[test]
+    fn resolved_labels_obey_the_byte_budget_at_unicode_boundaries() {
+        let label = SettingsSectionLabel::Owned(format!("{}é", "a".repeat(1023)));
+        let resolved = label.resolve(Locale::En);
+        assert_eq!(resolved.len(), 1023);
+        assert!(resolved.ends_with('a'));
+    }
+
+    #[test]
+    #[should_panic(expected = "settings section registry memory budget exceeded")]
+    fn live_contributions_obey_the_slot_memory_budget() {
+        let registry = SettingsSectionRegistry::new();
+        let _live: Vec<_> = (0..MAX_SETTINGS_SECTIONS)
+            .map(|index| {
+                registry.register(SettingsSectionContribution::bare(
+                    format!("section-{index}"),
+                    unused_factory(),
+                ))
+            })
+            .collect();
+        let _overflow = registry.register(SettingsSectionContribution::bare(
+            "overflow",
+            unused_factory(),
+        ));
     }
 
     #[test]

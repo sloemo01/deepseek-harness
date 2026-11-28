@@ -11,6 +11,52 @@ use dsh_ui_prelude::gpui::http_client::Url;
 const OFFICIAL_NPM: &str = "https://registry.npmjs.org/";
 const NPMMIRROR: &str = "https://registry.npmmirror.com/";
 
+/// Maximum retained pnpm output per process. The terminal folds display output,
+/// but the wire is potentially unbounded; retaining only head and tail keeps this
+/// native copy memory-bounded while preserving the exact evidence users inspect.
+const INSTALL_RUN_OUTPUT_BYTES: usize = 256 * 1024;
+/// Registry fallback can create several process runs. Their count is still bounded
+/// so retained install diagnostics have a fixed worst-case size.
+const INSTALL_RUN_COUNT: usize = 16;
+
+fn floor_char_boundary(text: &str, mut index: usize) -> usize {
+    while index > 0 && !text.is_char_boundary(index) {
+        index -= 1;
+    }
+    index
+}
+
+fn ceil_char_boundary(text: &str, mut index: usize) -> usize {
+    while index < text.len() && !text.is_char_boundary(index) {
+        index += 1;
+    }
+    index
+}
+
+fn bound_output(output: &mut String) {
+    if output.len() <= INSTALL_RUN_OUTPUT_BYTES {
+        return;
+    }
+    const MARKER: &str = "\n…\n";
+    let half = (INSTALL_RUN_OUTPUT_BYTES - MARKER.len()) / 2;
+    let head_end = floor_char_boundary(output, half);
+    let tail_start = ceil_char_boundary(output, output.len() - half);
+    let tail = output[tail_start..].to_owned();
+    output.truncate(head_end);
+    output.push_str(MARKER);
+    output.push_str(&tail);
+}
+
+fn bound_runs(runs: &mut Vec<InstallRun>) {
+    for run in runs.iter_mut() {
+        bound_output(&mut run.output);
+    }
+    if runs.len() > INSTALL_RUN_COUNT {
+        let excess = runs.len() - INSTALL_RUN_COUNT;
+        runs.drain(..excess);
+    }
+}
+
 /// Registry equality follows the Host's normalized http(s) URL, or the original on a parse failure.
 pub fn registry_key(registry: Option<&str>, resolved: Option<&str>) -> String {
     let Some(raw) = registry.or(resolved) else {
@@ -642,6 +688,7 @@ impl Manager {
         let runs = &mut self.state.install.runs;
         if let Some(run) = runs.iter_mut().find(|run| run.job_id == chunk.job_id) {
             run.output.push_str(&chunk.text);
+            bound_output(&mut run.output);
             if chunk.exit_code.is_some() {
                 run.exit_code = chunk.exit_code;
             }
@@ -657,6 +704,7 @@ impl Manager {
                 output: chunk.text,
                 exit_code: chunk.exit_code.or_else(|| settled.then_some(None)),
             });
+            bound_runs(runs);
         }
     }
 
@@ -994,5 +1042,33 @@ fn catalog_subject(
             registry: None,
             host: None,
         },
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+
+    #[test]
+    fn install_output_stays_within_byte_budget_on_utf8_boundaries() {
+        let mut output = "é".repeat(INSTALL_RUN_OUTPUT_BYTES);
+        bound_output(&mut output);
+        assert!(output.len() <= INSTALL_RUN_OUTPUT_BYTES);
+        assert!(output.contains("\n…\n"));
+    }
+
+    #[test]
+    fn install_run_count_is_bounded() {
+        let mut runs = (0..INSTALL_RUN_COUNT + 2)
+            .map(|index| InstallRun {
+                job_id: index.to_string(),
+                command: String::new(),
+                cwd: String::new(),
+                output: String::new(),
+                exit_code: None,
+            })
+            .collect::<Vec<_>>();
+        bound_runs(&mut runs);
+        assert_eq!(runs.len(), INSTALL_RUN_COUNT);
     }
 }

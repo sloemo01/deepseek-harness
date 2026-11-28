@@ -128,3 +128,15 @@ textarea.dsh-input { min-height: 74px; resize: vertical; }
 .dsh-markdown table { border-collapse: collapse; display: block; overflow-x: auto; }
 .dsh-markdown th, .dsh-markdown td { border: 1px solid var(--dsw-alias-border-l2); padding: 4px 8px; }
 .dsh-markdown img { max-width: 100%; }
+
+/* Transient clipboard fallback field: present for selection/execCommand but
+   never part of the visible layout. */
+.dsh-offscreen {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

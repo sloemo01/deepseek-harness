@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-ps-011-large-generated-locale-icon",
+  "file_count": 3,
+  "files": [
+    "packages/client/ui-primitives/src/icons/artwork.ts",
+    "packages/client/ui-theme/src/client/icon-sprite.ts",
+    "packages/client/ui-theme/src/client/locales.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

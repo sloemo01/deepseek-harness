@@ -44,6 +44,26 @@ pub fn client_boot_release() -> Option<WebBootRelease> {
     })
 }
 
+/// Upper bound for one release identity field; longer values are not a
+/// plausible Host release and are dropped rather than retained.
+const RELEASE_FIELD_BUDGET: usize = 256;
+
+fn decode_release(boot: &Value) -> Option<WebBootRelease> {
+    let release = boot.get("release")?;
+    let version = release.get("version").and_then(Value::as_str)?;
+    if version.len() > RELEASE_FIELD_BUDGET {
+        return None;
+    }
+    let commit = release
+        .get("commit")
+        .and_then(Value::as_str)
+        .filter(|commit| commit.len() <= RELEASE_FIELD_BUDGET);
+    Some(WebBootRelease {
+        version: version.to_owned(),
+        commit: commit.map(str::to_owned),
+    })
+}
+
 /// Extract the Host-published boot release from structured index injections.
 pub fn host_release_from_injections(injections: &[Value]) -> Option<WebBootRelease> {
     let boot = injections.iter().find_map(|injection| {
@@ -51,13 +71,24 @@ pub fn host_release_from_injections(injections: &[Value]) -> Option<WebBootRelea
             && injection.get("name").and_then(Value::as_str) == Some("__DSH_BOOT__"))
         .then(|| injection.get("value"))?
     })?;
-    let release = boot.get("release")?;
-    let version = release.get("version").and_then(Value::as_str)?;
-    let commit = release.get("commit").and_then(Value::as_str);
-    Some(WebBootRelease {
-        version: version.to_owned(),
-        commit: commit.map(str::to_owned),
-    })
+    decode_release(boot)
+}
+
+/// Marker of the served `__DSH_BOOT__` global row: the webserver renders the
+/// structured injection as `<script>globalThis["__DSH_BOOT__"] = {json}</script>`
+/// with the name JSON-escaped exactly once.
+const BOOT_GLOBAL_MARKER: &str = "globalThis[\"__DSH_BOOT__\"] =";
+
+/// Extract the Host-published boot release from served index HTML. The native
+/// shell boots no module graph of its own; the release identity the Host
+/// publishes in its index injections is the only Host-release signal its
+/// HTTP surface carries, so the probe reads the same row the Web page reads.
+pub fn host_release_from_index_html(html: &str) -> Option<WebBootRelease> {
+    let start = html.find(BOOT_GLOBAL_MARKER)? + BOOT_GLOBAL_MARKER.len();
+    let rest = html.get(start..)?.trim_start();
+    let end = rest.find("</script")?;
+    let boot: Value = dsh_prelude::serde_json::from_str(rest.get(..end)?.trim()).ok()?;
+    decode_release(&boot)
 }
 
 /// Native shell adapter for the client module release gate semantics.
@@ -84,13 +115,17 @@ impl HostReleaseTracker {
             let mut host = self.host.lock().expect("host release tracker poisoned");
             std::mem::replace(&mut *host, release.clone())
         };
-        let matches = same_release(
-            self.host
-                .lock()
-                .expect("host release tracker poisoned")
-                .as_ref(),
-            self.page.as_ref(),
-        );
+        // A shell carrying no build identity cannot establish a mismatch, so
+        // absence of the page release suppresses the comparison entirely —
+        // otherwise every release-publishing Host would prompt a local build.
+        let matches = self.page.is_none()
+            || same_release(
+                self.host
+                    .lock()
+                    .expect("host release tracker poisoned")
+                    .as_ref(),
+                self.page.as_ref(),
+            );
         let quiet = matches
             || self
                 .dismissed
@@ -174,6 +209,49 @@ mod tests {
         let release = host_release_from_injections(&injections).expect("boot release");
         assert_eq!(release.version, "1.2.3");
         assert_eq!(release.commit.as_deref(), Some("abc"));
+    }
+
+    #[test]
+    fn served_index_html_yields_boot_release() {
+        let html = concat!(
+            "<html><head><script>globalThis[\"__DSH_BOOT__\"] = ",
+            "{\"rev\":\"abc\",\"release\":{\"version\":\"2.0.0\",\"commit\":\"def\"},\"entries\":[],\"batches\":[]}",
+            "</script></head><body></body></html>"
+        );
+        let release = host_release_from_index_html(html).expect("served release");
+        assert_eq!(release.version, "2.0.0");
+        assert_eq!(release.commit.as_deref(), Some("def"));
+    }
+
+    #[test]
+    fn served_index_html_without_release_or_row_yields_none() {
+        let without_row = "<html><head></head><body>shell</body></html>";
+        assert_eq!(host_release_from_index_html(without_row), None);
+        let without_release = concat!(
+            "<script>globalThis[\"__DSH_BOOT__\"] = ",
+            "{\"rev\":\"abc\",\"entries\":[],\"batches\":[]}</script>"
+        );
+        assert_eq!(host_release_from_index_html(without_release), None);
+    }
+
+    #[test]
+    fn served_index_html_escaped_markup_inside_strings_still_parses() {
+        let html = concat!(
+            "<script>globalThis[\"__DSH_BOOT__\"] = ",
+            "{\"rev\":\"\\u003cb\",\"release\":{\"version\":\"1.0.0\"},\"entries\":[],\"batches\":[]}</script>"
+        );
+        let release = host_release_from_index_html(html).expect("escaped release");
+        assert_eq!(release.version, "1.0.0");
+        assert_eq!(release.commit, None);
+    }
+
+    #[test]
+    fn oversized_release_fields_are_dropped() {
+        let long = "x".repeat(300);
+        let html = format!(
+            "<script>globalThis[\"__DSH_BOOT__\"] = {{\"release\":{{\"version\":\"{long}\"}},\"entries\":[]}}</script>"
+        );
+        assert_eq!(host_release_from_index_html(&html), None);
     }
 
     #[test]

@@ -1,0 +1,18 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-wtb-006-the-file-workspace-is-fixed",
+  "file_count": 2,
+  "files": [
+    "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+    "packages/client/ui-workspace/src/client/navigation.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}

@@ -1,8 +1,11 @@
 //! Workspace picker and session navigation adapters.
 
 use dsh_client_ui_core::conversation::SessionSummary;
+use dsh_client_ui_core::locale::{BrowserChromeCopy, PresentationCopy};
 use dsh_client_ui_core::workspace::WorkspaceView;
 use leptos::prelude::*;
+
+use crate::platform::use_message_catalog;
 
 fn session_title(session: &SessionSummary) -> String {
     session
@@ -21,6 +24,7 @@ fn SessionRow(
     selected: bool,
     archived: bool,
     pinned: bool,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     on_select: UnsyncCallback<String>,
     on_archive: UnsyncCallback<String>,
     on_pin: UnsyncCallback<String>,
@@ -32,23 +36,55 @@ fn SessionRow(
     let pin_id = id.clone();
     let rename_id = id.clone();
     let title = session_title(&session);
+    let catalog = use_message_catalog();
     view! {
         <li class=if selected { "dsh-session-row dsh-selected" } else { "dsh-session-row" }>
             <button type="button" class="dsh-session-main" on:click=move |_| on_select.run(select_id.clone())>
                 <span class="dsh-session-title">{title}</span>
                 <span class="dsh-session-meta">
-                    {if session.running { "running" } else if session.blank { "blank" } else { "idle" }}
-                    {pinned.then_some(" · pinned")}
-                    {archived.then_some(" · archived")}
+                    {move || copy.with(|copy| {
+                        if session.running {
+                            copy.status_running.clone()
+                        } else if session.blank {
+                            copy.session_new.clone()
+                        } else {
+                            copy.status_idle.clone()
+                        }
+                    })}
+                    {move || pinned.then(|| {
+                        let separator = catalog.with(|catalog| PresentationCopy::ListSeparator.resolve(catalog));
+                        format!("{}{}", separator, copy.with(|copy| copy.row_pinned.clone()))
+                    })}
+                    {move || archived.then(|| {
+                        let separator = catalog.with(|catalog| PresentationCopy::ListSeparator.resolve(catalog));
+                        format!("{}{}", separator, copy.with(|copy| copy.row_archived.clone()))
+                    })}
                 </span>
             </button>
             <span class="dsh-session-actions">
-                <button type="button" title="Rename session" on:click=move |_| on_rename.run(rename_id.clone())>"Rename"</button>
-                <button type="button" title="Pin session" on:click=move |_| on_pin.run(pin_id.clone())>
-                    {if pinned { "Unpin" } else { "Pin" }}
+                <button
+                    type="button"
+                    title=move || copy.with(|copy| copy.rename_session_title.clone())
+                    aria-label=move || copy.with(|copy| copy.rename_session_title.clone())
+                    on:click=move |_| on_rename.run(rename_id.clone())
+                >
+                    {move || copy.with(|copy| copy.rename.clone())}
                 </button>
-                <button type="button" title="Archive session" on:click=move |_| on_archive.run(archive_id.clone())>
-                    {if archived { "Unarchive" } else { "Archive" }}
+                <button
+                    type="button"
+                    title=move || copy.with(|copy| if pinned { copy.unpin.clone() } else { copy.pin.clone() })
+                    aria-label=move || copy.with(|copy| if pinned { copy.unpin.clone() } else { copy.pin.clone() })
+                    on:click=move |_| on_pin.run(pin_id.clone())
+                >
+                    {move || copy.with(|copy| if pinned { copy.unpin.clone() } else { copy.pin.clone() })}
+                </button>
+                <button
+                    type="button"
+                    title=move || copy.with(|copy| if archived { copy.unarchive.clone() } else { copy.archive.clone() })
+                    aria-label=move || copy.with(|copy| if archived { copy.unarchive.clone() } else { copy.archive.clone() })
+                    on:click=move |_| on_archive.run(archive_id.clone())
+                >
+                    {move || copy.with(|copy| if archived { copy.unarchive.clone() } else { copy.archive.clone() })}
                 </button>
             </span>
         </li>
@@ -65,6 +101,7 @@ pub fn WorkspaceNavigator(
     pinned_session_ids: ReadSignal<Vec<String>>,
     selected_workspace: RwSignal<Option<String>>,
     selected_session: RwSignal<Option<String>>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     on_create_workspace: UnsyncCallback<String>,
     on_rename_workspace: UnsyncCallback<String>,
     on_new_session: UnsyncCallback<()>,
@@ -107,23 +144,23 @@ pub fn WorkspaceNavigator(
         })
     };
     view! {
-        <aside class="dsh-workspace-nav" aria-label="Workspace navigation">
+        <aside class="dsh-workspace-nav" aria-label=move || copy.with(|copy| copy.workspace_navigation.clone())>
             <div class="dsh-nav-heading">
-                <h2>"Workspaces"</h2>
+                <h2>{move || copy.with(|copy| copy.workspaces.clone())}</h2>
             </div>
             <div class="dsh-workspace-create">
                 <input
                     bind:value=workspace_path
-                    placeholder="/path/to/workspace"
-                    aria-label="Workspace path"
+                    placeholder=move || copy.with(|copy| copy.workspace_path_placeholder.clone())
+                    aria-label=move || copy.with(|copy| copy.workspace_path.clone())
                 />
-                <button type="button" on:click=move |_| {
+                <button type="button" aria-label=move || copy.with(|copy| copy.add_workspace.clone()) on:click=move |_| {
                     let path = workspace_path.get();
                     if !path.trim().is_empty() {
                         workspace_path.set(String::new());
                         on_create_workspace.run(path);
                     }
-                }>"Add"</button>
+                }>{move || copy.with(|copy| copy.add_workspace.clone())}</button>
             </div>
             <ul class="dsh-workspace-list">
                 <For
@@ -142,15 +179,24 @@ pub fn WorkspaceNavigator(
                                     <strong>{workspace.title}</strong>
                                     <small>{workspace.path}</small>
                                 </button>
-                                <button type="button" title="Rename workspace" on:click=move |_| on_rename_workspace.run(rename_id.clone())>"Rename"</button>
+                                <button
+                                    type="button"
+                                    title=move || copy.with(|copy| copy.rename_workspace_title.clone())
+                                    aria-label=move || copy.with(|copy| copy.rename_workspace_title.clone())
+                                    on:click=move |_| on_rename_workspace.run(rename_id.clone())
+                                >
+                                    {move || copy.with(|copy| copy.rename.clone())}
+                                </button>
                             </li>
                         }
                     }
                 />
             </ul>
             <div class="dsh-nav-heading">
-                <h2>"Sessions"</h2>
-                <button type="button" on:click=move |_| on_new_session.run(())>"New"</button>
+                <h2>{move || copy.with(|copy| copy.sessions.clone())}</h2>
+                <button type="button" aria-label=move || copy.with(|copy| copy.new_session.clone()) on:click=move |_| on_new_session.run(())>
+                    {move || copy.with(|copy| copy.new_session.clone())}
+                </button>
             </div>
             <ul class="dsh-session-list">
                 <For
@@ -164,6 +210,7 @@ pub fn WorkspaceNavigator(
                                 selected=selected_session.get().as_deref() == Some(id.as_str())
                                 archived=archived_session_ids.with(|ids| ids.contains(&id))
                                 pinned=pinned_session_ids.with(|ids| ids.contains(&id))
+                                copy=copy
                                 on_select=UnsyncCallback::new(move |value| selected_session.set(Some(value)))
                                 on_archive=on_archive_session
                                 on_pin=on_pin_session

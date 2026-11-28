@@ -1,0 +1,1395 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-agent-preset/src/client/AgentPresetSection.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "Tooltip",
+        "props": {
+          "label": "{text}",
+          "side": "\"bottom\"",
+          "delayMs": "{400}",
+          "disabled": "{!truncated}",
+          "maxWidth": "{360}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "label",
+            "text": "{text}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "Identifier",
+              "text": "text",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "side",
+            "text": "\"bottom\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "delayMs",
+            "text": "{400}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "FirstLiteralToken",
+              "text": "400",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "disabled",
+            "text": "{!truncated}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PrefixUnaryExpression",
+              "text": "!truncated",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "maxWidth",
+            "text": "{360}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "FirstLiteralToken",
+              "text": "360",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "expression",
+            "kind": null,
+            "text": "",
+            "jsx": []
+          },
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "ref": "{ref}",
+              "className": "{css.cardDesc}",
+              "title": "\"\""
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "ref",
+                "text": "{ref}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "ref",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.cardDesc}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.cardDesc",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "title",
+                "text": "\"\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "Identifier",
+                "text": "text",
+                "jsx": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-agent-preset/src/client/AgentPresetSection.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "button",
+        "props": {
+          "type": "\"button\"",
+          "className": "{css.creatorButton}",
+          "disabled": "{state.saving}",
+          "onClick": "{() => { creator(); closeSettings() }}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "type",
+            "text": "\"button\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.creatorButton}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.creatorButton",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "disabled",
+            "text": "{state.saving}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "state.saving",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onClick",
+            "text": "{() => { creator(); closeSettings() }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { creator(); closeSettings() }",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "IconPlusOutlineRegular",
+            "props": {
+              "size": "{14}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "size",
+                "text": "{14}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "FirstLiteralToken",
+                  "text": "14",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "t('creatorDraft')",
+            "jsx": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-agent-preset/src/client/AgentPresetSection.tsx",
+      "rootIndex": 2,
+      "tree": {
+        "type": "element",
+        "tag": "section",
+        "props": {
+          "className": "{css.section}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.section}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.section",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.sectionHeader}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.sectionHeader}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.sectionHeader",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "h2",
+                "props": {
+                  "className": "{css.title}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.title}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.title",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('nav')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "className": "{css.intro}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.intro}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.intro",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('sectionIntro')",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "ConditionalExpression",
+            "text": "state.error === null ? null : <p className={css.error} role=\"alert\">{state.error}</p>",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "p",
+                "props": {
+                  "className": "{css.error}",
+                  "role": "\"alert\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.error}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.error",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "role",
+                    "text": "\"alert\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "PropertyAccessExpression",
+                    "text": "state.error",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "CallExpression",
+            "text": "([true, false] as const).map((builtIn) => {\n      const rows = state.rows.filter(row => isBuiltInPreset(row) === builtIn\n        && (developerTools || !requiresCodingTools(row)))\n      const entry = builtIn ? null : creatorButton\n      if (rows.length === 0 && entry === null) return null\n      return <section key={String(builtIn)} className={css.group}>\n        <h3 className={css.groupHead}>{t(builtIn ? 'builtInGroup' : 'customGroup')}</h3>\n        {rows.length === 0 ? null : <ul className={css.cards}>\n          {rows.map((row) => {\n            const display = presetDisplayText(row, t)\n            const help = presetGuide(row.id, builtIn ? 'system' : 'user')\n            const selectionAction = row.broken !== undefined ? t('brokenBadge')\n              : t(row.isDefault ? 'inUse' : 'setDefault')\n            return <li key={row.id} data-agent-preset-id={row.id} className={[\n              css.card, row.broken === undefined ? undefined : css.cardBroken,\n              row.isDefault ? css.cardActive : undefined,\n            ].filter(Boolean).join(' ')}>\n              <button type=\"button\" className={css.cardMain} aria-pressed={row.isDefault}\n                disabled={row.isDefault || (row.broken === undefined && state.saving)}\n                aria-disabled={row.broken !== undefined} aria-label={`${selectionAction}: ${display.name}`} title={selectionAction}\n                onClick={() => { if (row.broken === undefined) void makeDefault(row.id) }}>\n                <span className={css.cardHead}>\n                  <span className={css.cardIdentity}>\n                    <span className={css.cardName} title={display.name}>{display.name}</span>\n                    {row.broken === undefined ? null : <span className={css.brokenBadge}>\n                      {t('brokenBadge')}<span className={css.brokenTip} aria-hidden=\"true\">{row.broken}</span>\n                    </span>}\n                    <Tag tone={row.isDefault ? 'solid' : 'outline'}>\n                      {row.isDefault ? t('inUse') : t(builtIn ? 'builtInGroup' : 'customGroup')}\n                    </Tag>\n                  </span>\n                  <code className={css.cardId} title={row.id}>{row.id}</code>\n                </span>\n                <CardDescription text={display.description ?? t('noDescription')} />\n                {row.broken === undefined ? null : <span className={css.cardBrokenReason} role=\"alert\">{row.broken}</span>}\n              </button>\n              <div className={css.cardFoot}>\n                {help === undefined ? null : <div className={css.cardHelp}>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('modeExplanation')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'explanation' }) }}>{t('modeExplanation')}</Button>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('howToUse')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'usage' }) }}>{t('howToUse')}</Button>\n                </div>}\n                {/* Reading the declaration is the one thing this page offers\n                  beyond choosing: a broken preset's YAML is also where its\n                  diagnostic points, so the viewer stays available for it. */}\n                <button type=\"button\" className={css.iconButton} data-tip={t('view')} aria-label={`${t('view')}: ${display.name}`}\n                  onClick={(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}>\n                  <IconBrowseOutlineRegular />\n                </button>\n              </div>\n            </li>\n          })}\n        </ul>}\n        {entry}\n      </section>\n    })",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "section",
+                "props": {
+                  "key": "{String(builtIn)}",
+                  "className": "{css.group}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "key",
+                    "text": "{String(builtIn)}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "CallExpression",
+                      "text": "String(builtIn)",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.group}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.group",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "element",
+                    "tag": "h3",
+                    "props": {
+                      "className": "{css.groupHead}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.groupHead}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.groupHead",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(builtIn ? 'builtInGroup' : 'customGroup')",
+                        "jsx": []
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "ConditionalExpression",
+                    "text": "rows.length === 0 ? null : <ul className={css.cards}>\n          {rows.map((row) => {\n            const display = presetDisplayText(row, t)\n            const help = presetGuide(row.id, builtIn ? 'system' : 'user')\n            const selectionAction = row.broken !== undefined ? t('brokenBadge')\n              : t(row.isDefault ? 'inUse' : 'setDefault')\n            return <li key={row.id} data-agent-preset-id={row.id} className={[\n              css.card, row.broken === undefined ? undefined : css.cardBroken,\n              row.isDefault ? css.cardActive : undefined,\n            ].filter(Boolean).join(' ')}>\n              <button type=\"button\" className={css.cardMain} aria-pressed={row.isDefault}\n                disabled={row.isDefault || (row.broken === undefined && state.saving)}\n                aria-disabled={row.broken !== undefined} aria-label={`${selectionAction}: ${display.name}`} title={selectionAction}\n                onClick={() => { if (row.broken === undefined) void makeDefault(row.id) }}>\n                <span className={css.cardHead}>\n                  <span className={css.cardIdentity}>\n                    <span className={css.cardName} title={display.name}>{display.name}</span>\n                    {row.broken === undefined ? null : <span className={css.brokenBadge}>\n                      {t('brokenBadge')}<span className={css.brokenTip} aria-hidden=\"true\">{row.broken}</span>\n                    </span>}\n                    <Tag tone={row.isDefault ? 'solid' : 'outline'}>\n                      {row.isDefault ? t('inUse') : t(builtIn ? 'builtInGroup' : 'customGroup')}\n                    </Tag>\n                  </span>\n                  <code className={css.cardId} title={row.id}>{row.id}</code>\n                </span>\n                <CardDescription text={display.description ?? t('noDescription')} />\n                {row.broken === undefined ? null : <span className={css.cardBrokenReason} role=\"alert\">{row.broken}</span>}\n              </button>\n              <div className={css.cardFoot}>\n                {help === undefined ? null : <div className={css.cardHelp}>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('modeExplanation')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'explanation' }) }}>{t('modeExplanation')}</Button>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('howToUse')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'usage' }) }}>{t('howToUse')}</Button>\n                </div>}\n                {/* Reading the declaration is the one thing this page offers\n                  beyond choosing: a broken preset's YAML is also where its\n                  diagnostic points, so the viewer stays available for it. */}\n                <button type=\"button\" className={css.iconButton} data-tip={t('view')} aria-label={`${t('view')}: ${display.name}`}\n                  onClick={(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}>\n                  <IconBrowseOutlineRegular />\n                </button>\n              </div>\n            </li>\n          })}\n        </ul>",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "ul",
+                        "props": {
+                          "className": "{css.cards}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.cards}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.cards",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "CallExpression",
+                            "text": "rows.map((row) => {\n            const display = presetDisplayText(row, t)\n            const help = presetGuide(row.id, builtIn ? 'system' : 'user')\n            const selectionAction = row.broken !== undefined ? t('brokenBadge')\n              : t(row.isDefault ? 'inUse' : 'setDefault')\n            return <li key={row.id} data-agent-preset-id={row.id} className={[\n              css.card, row.broken === undefined ? undefined : css.cardBroken,\n              row.isDefault ? css.cardActive : undefined,\n            ].filter(Boolean).join(' ')}>\n              <button type=\"button\" className={css.cardMain} aria-pressed={row.isDefault}\n                disabled={row.isDefault || (row.broken === undefined && state.saving)}\n                aria-disabled={row.broken !== undefined} aria-label={`${selectionAction}: ${display.name}`} title={selectionAction}\n                onClick={() => { if (row.broken === undefined) void makeDefault(row.id) }}>\n                <span className={css.cardHead}>\n                  <span className={css.cardIdentity}>\n                    <span className={css.cardName} title={display.name}>{display.name}</span>\n                    {row.broken === undefined ? null : <span className={css.brokenBadge}>\n                      {t('brokenBadge')}<span className={css.brokenTip} aria-hidden=\"true\">{row.broken}</span>\n                    </span>}\n                    <Tag tone={row.isDefault ? 'solid' : 'outline'}>\n                      {row.isDefault ? t('inUse') : t(builtIn ? 'builtInGroup' : 'customGroup')}\n                    </Tag>\n                  </span>\n                  <code className={css.cardId} title={row.id}>{row.id}</code>\n                </span>\n                <CardDescription text={display.description ?? t('noDescription')} />\n                {row.broken === undefined ? null : <span className={css.cardBrokenReason} role=\"alert\">{row.broken}</span>}\n              </button>\n              <div className={css.cardFoot}>\n                {help === undefined ? null : <div className={css.cardHelp}>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('modeExplanation')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'explanation' }) }}>{t('modeExplanation')}</Button>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('howToUse')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'usage' }) }}>{t('howToUse')}</Button>\n                </div>}\n                {/* Reading the declaration is the one thing this page offers\n                  beyond choosing: a broken preset's YAML is also where its\n                  diagnostic points, so the viewer stays available for it. */}\n                <button type=\"button\" className={css.iconButton} data-tip={t('view')} aria-label={`${t('view')}: ${display.name}`}\n                  onClick={(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}>\n                  <IconBrowseOutlineRegular />\n                </button>\n              </div>\n            </li>\n          })",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "li",
+                                "props": {
+                                  "key": "{row.id}",
+                                  "data-agent-preset-id": "{row.id}",
+                                  "className": "{[\n              css.card, row.broken === undefined ? undefined : css.cardBroken,\n              row.isDefault ? css.cardActive : undefined,\n            ].filter(Boolean).join(' ')}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "key",
+                                    "text": "{row.id}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "row.id",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "data-agent-preset-id",
+                                    "text": "{row.id}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "row.id",
+                                      "jsx": []
+                                    }
+                                  },
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{[\n              css.card, row.broken === undefined ? undefined : css.cardBroken,\n              row.isDefault ? css.cardActive : undefined,\n            ].filter(Boolean).join(' ')}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "CallExpression",
+                                      "text": "[\n              css.card, row.broken === undefined ? undefined : css.cardBroken,\n              row.isDefault ? css.cardActive : undefined,\n            ].filter(Boolean).join(' ')",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": [
+                                  {
+                                    "type": "element",
+                                    "tag": "button",
+                                    "props": {
+                                      "type": "\"button\"",
+                                      "className": "{css.cardMain}",
+                                      "aria-pressed": "{row.isDefault}",
+                                      "disabled": "{row.isDefault || (row.broken === undefined && state.saving)}",
+                                      "aria-disabled": "{row.broken !== undefined}",
+                                      "aria-label": "{`${selectionAction}: ${display.name}`}",
+                                      "title": "{selectionAction}",
+                                      "onClick": "{() => { if (row.broken === undefined) void makeDefault(row.id) }}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "type",
+                                        "text": "\"button\"",
+                                        "valueKind": "StringLiteral",
+                                        "expression": null
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{css.cardMain}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "css.cardMain",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "aria-pressed",
+                                        "text": "{row.isDefault}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "row.isDefault",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "disabled",
+                                        "text": "{row.isDefault || (row.broken === undefined && state.saving)}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "BinaryExpression",
+                                          "text": "row.isDefault || (row.broken === undefined && state.saving)",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "aria-disabled",
+                                        "text": "{row.broken !== undefined}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "BinaryExpression",
+                                          "text": "row.broken !== undefined",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "aria-label",
+                                        "text": "{`${selectionAction}: ${display.name}`}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "TemplateExpression",
+                                          "text": "`${selectionAction}: ${display.name}`",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "title",
+                                        "text": "{selectionAction}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "Identifier",
+                                          "text": "selectionAction",
+                                          "jsx": []
+                                        }
+                                      },
+                                      {
+                                        "type": "attribute",
+                                        "name": "onClick",
+                                        "text": "{() => { if (row.broken === undefined) void makeDefault(row.id) }}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "ArrowFunction",
+                                          "text": "() => { if (row.broken === undefined) void makeDefault(row.id) }",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "element",
+                                        "tag": "span",
+                                        "props": {
+                                          "className": "{css.cardHead}"
+                                        },
+                                        "orderedProps": [
+                                          {
+                                            "type": "attribute",
+                                            "name": "className",
+                                            "text": "{css.cardHead}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "PropertyAccessExpression",
+                                              "text": "css.cardHead",
+                                              "jsx": []
+                                            }
+                                          }
+                                        ],
+                                        "children": [
+                                          {
+                                            "type": "element",
+                                            "tag": "span",
+                                            "props": {
+                                              "className": "{css.cardIdentity}"
+                                            },
+                                            "orderedProps": [
+                                              {
+                                                "type": "attribute",
+                                                "name": "className",
+                                                "text": "{css.cardIdentity}",
+                                                "valueKind": "JsxExpression",
+                                                "expression": {
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "css.cardIdentity",
+                                                  "jsx": []
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "type": "element",
+                                                "tag": "span",
+                                                "props": {
+                                                  "className": "{css.cardName}",
+                                                  "title": "{display.name}"
+                                                },
+                                                "orderedProps": [
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "className",
+                                                    "text": "{css.cardName}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "PropertyAccessExpression",
+                                                      "text": "css.cardName",
+                                                      "jsx": []
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "title",
+                                                    "text": "{display.name}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "PropertyAccessExpression",
+                                                      "text": "display.name",
+                                                      "jsx": []
+                                                    }
+                                                  }
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "type": "expression",
+                                                    "kind": "PropertyAccessExpression",
+                                                    "text": "display.name",
+                                                    "jsx": []
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "expression",
+                                                "kind": "ConditionalExpression",
+                                                "text": "row.broken === undefined ? null : <span className={css.brokenBadge}>\n                      {t('brokenBadge')}<span className={css.brokenTip} aria-hidden=\"true\">{row.broken}</span>\n                    </span>",
+                                                "jsx": [
+                                                  {
+                                                    "type": "element",
+                                                    "tag": "span",
+                                                    "props": {
+                                                      "className": "{css.brokenBadge}"
+                                                    },
+                                                    "orderedProps": [
+                                                      {
+                                                        "type": "attribute",
+                                                        "name": "className",
+                                                        "text": "{css.brokenBadge}",
+                                                        "valueKind": "JsxExpression",
+                                                        "expression": {
+                                                          "kind": "PropertyAccessExpression",
+                                                          "text": "css.brokenBadge",
+                                                          "jsx": []
+                                                        }
+                                                      }
+                                                    ],
+                                                    "children": [
+                                                      {
+                                                        "type": "expression",
+                                                        "kind": "CallExpression",
+                                                        "text": "t('brokenBadge')",
+                                                        "jsx": []
+                                                      },
+                                                      {
+                                                        "type": "element",
+                                                        "tag": "span",
+                                                        "props": {
+                                                          "className": "{css.brokenTip}",
+                                                          "aria-hidden": "\"true\""
+                                                        },
+                                                        "orderedProps": [
+                                                          {
+                                                            "type": "attribute",
+                                                            "name": "className",
+                                                            "text": "{css.brokenTip}",
+                                                            "valueKind": "JsxExpression",
+                                                            "expression": {
+                                                              "kind": "PropertyAccessExpression",
+                                                              "text": "css.brokenTip",
+                                                              "jsx": []
+                                                            }
+                                                          },
+                                                          {
+                                                            "type": "attribute",
+                                                            "name": "aria-hidden",
+                                                            "text": "\"true\"",
+                                                            "valueKind": "StringLiteral",
+                                                            "expression": null
+                                                          }
+                                                        ],
+                                                        "children": [
+                                                          {
+                                                            "type": "expression",
+                                                            "kind": "PropertyAccessExpression",
+                                                            "text": "row.broken",
+                                                            "jsx": []
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "element",
+                                                "tag": "Tag",
+                                                "props": {
+                                                  "tone": "{row.isDefault ? 'solid' : 'outline'}"
+                                                },
+                                                "orderedProps": [
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "tone",
+                                                    "text": "{row.isDefault ? 'solid' : 'outline'}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "ConditionalExpression",
+                                                      "text": "row.isDefault ? 'solid' : 'outline'",
+                                                      "jsx": []
+                                                    }
+                                                  }
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "type": "expression",
+                                                    "kind": "ConditionalExpression",
+                                                    "text": "row.isDefault ? t('inUse') : t(builtIn ? 'builtInGroup' : 'customGroup')",
+                                                    "jsx": []
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "element",
+                                            "tag": "code",
+                                            "props": {
+                                              "className": "{css.cardId}",
+                                              "title": "{row.id}"
+                                            },
+                                            "orderedProps": [
+                                              {
+                                                "type": "attribute",
+                                                "name": "className",
+                                                "text": "{css.cardId}",
+                                                "valueKind": "JsxExpression",
+                                                "expression": {
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "css.cardId",
+                                                  "jsx": []
+                                                }
+                                              },
+                                              {
+                                                "type": "attribute",
+                                                "name": "title",
+                                                "text": "{row.id}",
+                                                "valueKind": "JsxExpression",
+                                                "expression": {
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "row.id",
+                                                  "jsx": []
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "type": "expression",
+                                                "kind": "PropertyAccessExpression",
+                                                "text": "row.id",
+                                                "jsx": []
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "element",
+                                        "tag": "CardDescription",
+                                        "props": {
+                                          "text": "{display.description ?? t('noDescription')}"
+                                        },
+                                        "orderedProps": [
+                                          {
+                                            "type": "attribute",
+                                            "name": "text",
+                                            "text": "{display.description ?? t('noDescription')}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "BinaryExpression",
+                                              "text": "display.description ?? t('noDescription')",
+                                              "jsx": []
+                                            }
+                                          }
+                                        ],
+                                        "children": []
+                                      },
+                                      {
+                                        "type": "expression",
+                                        "kind": "ConditionalExpression",
+                                        "text": "row.broken === undefined ? null : <span className={css.cardBrokenReason} role=\"alert\">{row.broken}</span>",
+                                        "jsx": [
+                                          {
+                                            "type": "element",
+                                            "tag": "span",
+                                            "props": {
+                                              "className": "{css.cardBrokenReason}",
+                                              "role": "\"alert\""
+                                            },
+                                            "orderedProps": [
+                                              {
+                                                "type": "attribute",
+                                                "name": "className",
+                                                "text": "{css.cardBrokenReason}",
+                                                "valueKind": "JsxExpression",
+                                                "expression": {
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "css.cardBrokenReason",
+                                                  "jsx": []
+                                                }
+                                              },
+                                              {
+                                                "type": "attribute",
+                                                "name": "role",
+                                                "text": "\"alert\"",
+                                                "valueKind": "StringLiteral",
+                                                "expression": null
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "type": "expression",
+                                                "kind": "PropertyAccessExpression",
+                                                "text": "row.broken",
+                                                "jsx": []
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "element",
+                                    "tag": "div",
+                                    "props": {
+                                      "className": "{css.cardFoot}"
+                                    },
+                                    "orderedProps": [
+                                      {
+                                        "type": "attribute",
+                                        "name": "className",
+                                        "text": "{css.cardFoot}",
+                                        "valueKind": "JsxExpression",
+                                        "expression": {
+                                          "kind": "PropertyAccessExpression",
+                                          "text": "css.cardFoot",
+                                          "jsx": []
+                                        }
+                                      }
+                                    ],
+                                    "children": [
+                                      {
+                                        "type": "expression",
+                                        "kind": "ConditionalExpression",
+                                        "text": "help === undefined ? null : <div className={css.cardHelp}>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('modeExplanation')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'explanation' }) }}>{t('modeExplanation')}</Button>\n                  <Button variant=\"ghost\" className={css.helpButton} aria-label={`${t('howToUse')}: ${display.name}`}\n                    onClick={() => { setGuide({ content: help, page: 'usage' }) }}>{t('howToUse')}</Button>\n                </div>",
+                                        "jsx": [
+                                          {
+                                            "type": "element",
+                                            "tag": "div",
+                                            "props": {
+                                              "className": "{css.cardHelp}"
+                                            },
+                                            "orderedProps": [
+                                              {
+                                                "type": "attribute",
+                                                "name": "className",
+                                                "text": "{css.cardHelp}",
+                                                "valueKind": "JsxExpression",
+                                                "expression": {
+                                                  "kind": "PropertyAccessExpression",
+                                                  "text": "css.cardHelp",
+                                                  "jsx": []
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "type": "element",
+                                                "tag": "Button",
+                                                "props": {
+                                                  "variant": "\"ghost\"",
+                                                  "className": "{css.helpButton}",
+                                                  "aria-label": "{`${t('modeExplanation')}: ${display.name}`}",
+                                                  "onClick": "{() => { setGuide({ content: help, page: 'explanation' }) }}"
+                                                },
+                                                "orderedProps": [
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "variant",
+                                                    "text": "\"ghost\"",
+                                                    "valueKind": "StringLiteral",
+                                                    "expression": null
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "className",
+                                                    "text": "{css.helpButton}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "PropertyAccessExpression",
+                                                      "text": "css.helpButton",
+                                                      "jsx": []
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "aria-label",
+                                                    "text": "{`${t('modeExplanation')}: ${display.name}`}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "TemplateExpression",
+                                                      "text": "`${t('modeExplanation')}: ${display.name}`",
+                                                      "jsx": []
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "onClick",
+                                                    "text": "{() => { setGuide({ content: help, page: 'explanation' }) }}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "ArrowFunction",
+                                                      "text": "() => { setGuide({ content: help, page: 'explanation' }) }",
+                                                      "jsx": []
+                                                    }
+                                                  }
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "type": "expression",
+                                                    "kind": "CallExpression",
+                                                    "text": "t('modeExplanation')",
+                                                    "jsx": []
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "element",
+                                                "tag": "Button",
+                                                "props": {
+                                                  "variant": "\"ghost\"",
+                                                  "className": "{css.helpButton}",
+                                                  "aria-label": "{`${t('howToUse')}: ${display.name}`}",
+                                                  "onClick": "{() => { setGuide({ content: help, page: 'usage' }) }}"
+                                                },
+                                                "orderedProps": [
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "variant",
+                                                    "text": "\"ghost\"",
+                                                    "valueKind": "StringLiteral",
+                                                    "expression": null
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "className",
+                                                    "text": "{css.helpButton}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "PropertyAccessExpression",
+                                                      "text": "css.helpButton",
+                                                      "jsx": []
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "aria-label",
+                                                    "text": "{`${t('howToUse')}: ${display.name}`}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "TemplateExpression",
+                                                      "text": "`${t('howToUse')}: ${display.name}`",
+                                                      "jsx": []
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "attribute",
+                                                    "name": "onClick",
+                                                    "text": "{() => { setGuide({ content: help, page: 'usage' }) }}",
+                                                    "valueKind": "JsxExpression",
+                                                    "expression": {
+                                                      "kind": "ArrowFunction",
+                                                      "text": "() => { setGuide({ content: help, page: 'usage' }) }",
+                                                      "jsx": []
+                                                    }
+                                                  }
+                                                ],
+                                                "children": [
+                                                  {
+                                                    "type": "expression",
+                                                    "kind": "CallExpression",
+                                                    "text": "t('howToUse')",
+                                                    "jsx": []
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "expression",
+                                        "kind": null,
+                                        "text": "",
+                                        "jsx": []
+                                      },
+                                      {
+                                        "type": "element",
+                                        "tag": "button",
+                                        "props": {
+                                          "type": "\"button\"",
+                                          "className": "{css.iconButton}",
+                                          "data-tip": "{t('view')}",
+                                          "aria-label": "{`${t('view')}: ${display.name}`}",
+                                          "onClick": "{(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}"
+                                        },
+                                        "orderedProps": [
+                                          {
+                                            "type": "attribute",
+                                            "name": "type",
+                                            "text": "\"button\"",
+                                            "valueKind": "StringLiteral",
+                                            "expression": null
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "className",
+                                            "text": "{css.iconButton}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "PropertyAccessExpression",
+                                              "text": "css.iconButton",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "data-tip",
+                                            "text": "{t('view')}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "CallExpression",
+                                              "text": "t('view')",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "aria-label",
+                                            "text": "{`${t('view')}: ${display.name}`}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "TemplateExpression",
+                                              "text": "`${t('view')}: ${display.name}`",
+                                              "jsx": []
+                                            }
+                                          },
+                                          {
+                                            "type": "attribute",
+                                            "name": "onClick",
+                                            "text": "{(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }}",
+                                            "valueKind": "JsxExpression",
+                                            "expression": {
+                                              "kind": "ArrowFunction",
+                                              "text": "(event) => { viewTrigger.current = event.currentTarget; void view(row.id) }",
+                                              "jsx": []
+                                            }
+                                          }
+                                        ],
+                                        "children": [
+                                          {
+                                            "type": "element",
+                                            "tag": "IconBrowseOutlineRegular",
+                                            "props": {},
+                                            "orderedProps": [],
+                                            "children": []
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "entry",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "expression",
+            "kind": "ConditionalExpression",
+            "text": "guide === null ? null : <PresetGuideDialog guide={guide.content} initialPage={guide.page} t={t} onClose={() => { setGuide(null) }} />",
+            "jsx": [
+              {
+                "type": "element",
+                "tag": "PresetGuideDialog",
+                "props": {
+                  "guide": "{guide.content}",
+                  "initialPage": "{guide.page}",
+                  "t": "{t}",
+                  "onClose": "{() => { setGuide(null) }}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "guide",
+                    "text": "{guide.content}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "guide.content",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "initialPage",
+                    "text": "{guide.page}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "guide.page",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "t",
+                    "text": "{t}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "Identifier",
+                      "text": "t",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "onClose",
+                    "text": "{() => { setGuide(null) }}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ArrowFunction",
+                      "text": "() => { setGuide(null) }",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "Modal",
+            "props": {
+              "open": "{viewed !== null}",
+              "onClose": "{closeViewer}",
+              "closeLabel": "{t('close')}",
+              "onKeyDownCapture": "{(event) => {\n        if (event.key === 'Escape') {\n          event.preventDefault()\n          event.stopPropagation()\n          closeViewer()\n        } else trapPresetReaderTab(event)\n      }}",
+              "title": "{viewed === null ? '' : `${t('view')} · ${viewedTitle}`}",
+              "className": "{css.dialog as string}",
+              "footer": "{<Button variant=\"outline\" autoFocus onClick={closeViewer}>{t('close')}</Button>}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "open",
+                "text": "{viewed !== null}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "viewed !== null",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onClose",
+                "text": "{closeViewer}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "closeViewer",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "closeLabel",
+                "text": "{t('close')}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "CallExpression",
+                  "text": "t('close')",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onKeyDownCapture",
+                "text": "{(event) => {\n        if (event.key === 'Escape') {\n          event.preventDefault()\n          event.stopPropagation()\n          closeViewer()\n        } else trapPresetReaderTab(event)\n      }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "(event) => {\n        if (event.key === 'Escape') {\n          event.preventDefault()\n          event.stopPropagation()\n          closeViewer()\n        } else trapPresetReaderTab(event)\n      }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "title",
+                "text": "{viewed === null ? '' : `${t('view')} · ${viewedTitle}`}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ConditionalExpression",
+                  "text": "viewed === null ? '' : `${t('view')} · ${viewedTitle}`",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.dialog as string}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "AsExpression",
+                  "text": "css.dialog as string",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "footer",
+                "text": "{<Button variant=\"outline\" autoFocus onClick={closeViewer}>{t('close')}</Button>}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "JsxElement",
+                  "text": "<Button variant=\"outline\" autoFocus onClick={closeViewer}>{t('close')}</Button>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "Button",
+                      "props": {
+                        "variant": "\"outline\"",
+                        "autoFocus": "true",
+                        "onClick": "{closeViewer}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "variant",
+                          "text": "\"outline\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "autoFocus",
+                          "text": "true",
+                          "valueKind": "true",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{closeViewer}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "closeViewer",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('close')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "expression",
+                "kind": "ConditionalExpression",
+                "text": "viewed === null ? null : <pre className={css.viewerCode}>{viewed.content}</pre>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "pre",
+                    "props": {
+                      "className": "{css.viewerCode}"
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "className",
+                        "text": "{css.viewerCode}",
+                        "valueKind": "JsxExpression",
+                        "expression": {
+                          "kind": "PropertyAccessExpression",
+                          "text": "css.viewerCode",
+                          "jsx": []
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "PropertyAccessExpression",
+                        "text": "viewed.content",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

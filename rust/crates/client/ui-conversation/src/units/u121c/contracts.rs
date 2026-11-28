@@ -8,6 +8,10 @@ use dsh_llm_token_meter::units::u090b::{
 };
 use serde_json::Value;
 
+/// Canonical projection keys for shells copying only bounded composer state.
+pub const CONTEXT_PRESSURE_KEY: &str = ContextPressureProjectionDefinition::KEY;
+pub const CONTEXT_BREAKDOWN_KEY: &str = ContextBreakdownProjectionDefinition::KEY;
+
 /// Decode one client-safe `contextPressure` wire value.
 pub fn decode_context_pressure(value: &Value) -> Option<ContextPressureProjection> {
     serde_json::from_value(value.clone()).ok()

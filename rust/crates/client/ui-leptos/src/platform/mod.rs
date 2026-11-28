@@ -7,12 +7,12 @@ use std::{
 };
 
 use dsh_client_ui_core::{
-    locale::Locale,
+    locale::{BrowserChromeCopy, Locale, MessageCatalog, PresentationCopy},
     shortcuts::{
         BindingIssue, NormalizedBinding, ShortcutBinding, ShortcutModifier, ShortcutPlatform,
         ShortcutRuntime, binding_issue, normalize_binding,
     },
-    theme::{ColorScheme, FontSettings, ThemeMode, ThemeTokens},
+    theme::{ColorScheme, FontSettings, ThemeMode},
 };
 use leptos::prelude::*;
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -82,22 +82,75 @@ pub fn system_color_scheme() -> ColorScheme {
     }
 }
 
-fn set_body_property(name: &str, value: &str) {
-    if let Some(body) = document().body() {
-        let _ = body.style().set_property(name, value);
+fn write_theme_class(
+    element: &web_sys::Element,
+    scheme: ColorScheme,
+    reduced_motion: bool,
+    font_size: Option<u32>,
+) {
+    let theme_class = match scheme {
+        ColorScheme::Light => "dsh-theme-light",
+        ColorScheme::Dark => "dsh-theme-dark",
+    };
+    let platform_class = match detect_shortcut_platform() {
+        ShortcutPlatform::MacOs => "dsh-platform-macos",
+        ShortcutPlatform::Windows => "dsh-platform-windows",
+        ShortcutPlatform::Linux => "dsh-platform-linux",
+    };
+    let mut classes = element
+        .get_attribute("class")
+        .unwrap_or_default()
+        .split_whitespace()
+        .filter(|class| {
+            !matches!(
+                *class,
+                "dsh-theme-light"
+                    | "dsh-theme-dark"
+                    | "dsh-platform-macos"
+                    | "dsh-platform-windows"
+                    | "dsh-platform-linux"
+                    | "dsh-reduced-motion"
+                    | "dsh-custom-titlebar"
+            ) && !class.starts_with("dsh-font-text-")
+        })
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    classes.push(theme_class.to_owned());
+    classes.push(platform_class.to_owned());
+    if reduced_motion {
+        classes.push("dsh-reduced-motion".to_owned());
     }
+    if platform_class == "dsh-platform-windows" {
+        classes.push("dsh-custom-titlebar".to_owned());
+    }
+    if let Some(font_size) = font_size {
+        classes.push(format!("dsh-font-text-{font_size}"));
+    }
+    let _ = element.set_attribute("class", &classes.join(" "));
 }
 
-fn set_root_property(name: &str, value: &str) {
-    if let Some(root) = document().document_element() {
-        if let Ok(element) = root.dyn_into::<web_sys::HtmlElement>() {
-            let _ = element.style().set_property(name, value);
-        }
-    }
+fn browser_reduced_motion() -> bool {
+    window()
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|query| query.matches())
 }
 
-/// Install one resolved theme on document and body attributes/properties.
-pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
+fn validated_font_size(fonts: &FontSettings) -> Option<u32> {
+    fonts.size_px.and_then(|size| {
+        let size = size.round();
+        (size >= 10.0 && size <= 22.0).then_some(size as u32)
+    })
+}
+
+fn install_browser_theme(
+    scheme: ColorScheme,
+    mode: ThemeMode,
+    fonts: &FontSettings,
+    reduced_motion: bool,
+) {
+    let font_size = validated_font_size(fonts);
     if let Some(root) = document().document_element() {
         let mode = match mode {
             ThemeMode::Light => "light",
@@ -106,39 +159,50 @@ pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings)
         };
         let _ = root.set_attribute("data-ds-theme-source", mode);
         let _ = root.set_attribute("data-ds-color-scheme", scheme.as_str());
+        write_theme_class(&root, scheme, reduced_motion, font_size);
     }
-    set_root_property("color-scheme", scheme.as_str());
     if let Some(body) = document().body() {
         if scheme == ColorScheme::Dark {
             let _ = body.set_attribute("data-ds-dark-theme", "");
         } else {
             let _ = body.remove_attribute("data-ds-dark-theme");
         }
-    }
-    for variable in ThemeTokens::for_scheme(scheme).variables {
-        set_body_property(variable.name, variable.value);
-    }
-    if let Some(text) = &fonts.text_family {
-        set_body_property("--dsh-font-family-text", text);
-    }
-    if let Some(code) = &fonts.code_family {
-        set_body_property("--dsh-font-family-code", code);
-    }
-    if let Some(size) = fonts.size_px {
-        set_body_property("--dsw-font-size", &format!("{size}px"));
+        write_theme_class(&body, scheme, reduced_motion, font_size);
     }
 }
 
-/// Reactive browser theme binding. It follows system color-scheme changes,
-/// installs token CSS variables, and publishes the same dark-theme selector
-/// used by the oracle stylesheets.
+/// Install one resolved theme as semantic classes and attributes.
+///
+/// Palette values live in the external `theme.css` artifact. This adapter only
+/// changes class tokens, so it remains functional with `style-src 'self'` and
+/// performs no runtime inline-style or `<style>` injection. User font-family
+/// lists are intentionally not written as inline CSS; a deployment that enables
+/// those settings must provide them through a generated external stylesheet.
+/// Validated integer text sizes use the finite `dsh-font-text-*` token sheet.
+pub fn install_theme(scheme: ColorScheme, mode: ThemeMode, fonts: &FontSettings) {
+    install_browser_theme(scheme, mode, fonts, browser_reduced_motion());
+}
+
+fn system_reduced_motion() -> bool {
+    window()
+        .match_media("(prefers-reduced-motion: reduce)")
+        .ok()
+        .flatten()
+        .is_some_and(|query| query.matches())
+}
+
+/// Reactive browser theme binding. It follows system color-scheme and
+/// reduced-motion changes, installs external-token classes, and publishes the
+/// same dark-theme selector used by the oracle stylesheets.
 #[component]
 pub fn ThemeBinding(
     #[prop(into)] mode: Signal<ThemeMode>,
     #[prop(into)] fonts: Signal<FontSettings>,
 ) -> impl IntoView {
     let system = RwSignal::new(system_color_scheme());
+    let reduced_motion = RwSignal::new(system_reduced_motion());
     let media_guard = StoredValue::new_local(None);
+    let motion_guard = StoredValue::new_local(None);
     if let Ok(Some(media)) = window().match_media("(prefers-color-scheme: dark)") {
         if let Ok(guard) = EventGuard::new(
             media.unchecked_into::<web_sys::EventTarget>(),
@@ -151,11 +215,65 @@ pub fn ThemeBinding(
             media_guard.set_value(Some(guard));
         }
     }
+    if let Ok(Some(media)) = window().match_media("(prefers-reduced-motion: reduce)") {
+        if let Ok(guard) = EventGuard::new(
+            media.unchecked_into::<web_sys::EventTarget>(),
+            "change",
+            false,
+            move |_| {
+                reduced_motion.set(system_reduced_motion());
+            },
+        ) {
+            motion_guard.set_value(Some(guard));
+        }
+    }
 
     Effect::new(move |_| {
         let mode = mode.get();
-        install_theme(mode.resolve(system.get()), mode, &fonts.get());
+        install_browser_theme(
+            mode.resolve(system.get()),
+            mode,
+            &fonts.get(),
+            reduced_motion.get(),
+        );
     });
+}
+
+/// Resolve the browser locale using the oracle ordering: an explicit settings
+/// preference first, then each browser language tag in order, then English.
+pub fn detect_browser_locale(preference: Option<&str>) -> Locale {
+    if let Some(locale) = preference.and_then(Locale::from_tag) {
+        return locale;
+    }
+    let navigator = window().navigator();
+    let languages = js_sys::Reflect::get(navigator.as_ref(), &JsValue::from_str("languages"))
+        .ok()
+        .and_then(|value| value.dyn_into::<js_sys::Array>().ok())
+        .map(|languages| {
+            languages
+                .iter()
+                .filter_map(|value| value.as_string())
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    languages
+        .iter()
+        .find_map(|tag| Locale::from_tag(tag))
+        .or_else(|| navigator.language().as_deref().and_then(Locale::from_tag))
+        .unwrap_or_default()
+}
+
+/// Derive the fixed chrome-copy projection from a locale signal.
+///
+/// The full generated catalog is transient construction state here; retained
+/// reactive state is the bounded [`BrowserChromeCopy`] value. Locale changes
+/// replace that fixed-size value rather than appending or caching per-component
+/// copies.
+pub fn chrome_copy(locale: RwSignal<Locale>) -> Memo<BrowserChromeCopy> {
+    Memo::new(move |_| {
+        let catalog = MessageCatalog::new(locale.get());
+        BrowserChromeCopy::resolve(&catalog)
+    })
 }
 
 /// Install the active document language and expose no render output.
@@ -170,15 +288,76 @@ pub fn LocaleBinding(#[prop(into)] locale: Signal<Locale>) -> impl IntoView {
     });
 }
 
-/// Register a locale signal as Leptos context for presentation adapters.
+/// Browser language tags in preference order, falling back to the singular
+/// legacy `navigator.language` when the array is unavailable or empty.
+pub fn browser_languages() -> Vec<String> {
+    let navigator = window().navigator();
+    let languages = navigator
+        .languages()
+        .iter()
+        .filter_map(|value| value.as_string())
+        .collect::<Vec<_>>();
+    if languages.is_empty() {
+        navigator.language().into_iter().collect()
+    } else {
+        languages
+    }
+}
+
+/// Resolve a registered explicit preference before ordered browser tags. Tags
+/// match by exact supported id where available and otherwise by primary subtag;
+/// English remains the terminal fallback through `Locale::default()`.
+pub fn resolve_browser_locale(preference: Option<&str>, languages: &[String]) -> Locale {
+    preference
+        .and_then(Locale::from_tag)
+        .or_else(|| languages.iter().find_map(|tag| Locale::from_tag(tag)))
+        .unwrap_or_default()
+}
+
+/// Create and register the browser-selected locale signal and catalog context.
+/// The returned signal remains writable so settings code can install an
+/// explicit selection after boot without replacing renderer context.
+pub fn provide_browser_locale(preference: Option<&str>) -> RwSignal<Locale> {
+    let locale = resolve_browser_locale(preference, &browser_languages());
+    provide_locale(RwSignal::new(locale))
+}
+
+/// Shared catalog ownership for one Leptos composition. Locale switches mutate
+/// only the locale discriminator; the generated dictionary table is shared
+/// process-wide, never rebuilt, and renderers borrow it synchronously.
+pub type SharedMessageCatalog = MessageCatalog;
+
+/// Register a locale signal and its shared message catalog as Leptos context
+/// for presentation adapters.
 pub fn provide_locale(locale: RwSignal<Locale>) -> RwSignal<Locale> {
     provide_context(locale);
+    let catalog = RwSignal::new(MessageCatalog::new(locale.get_untracked()));
+    Effect::new(move |_| {
+        let locale = locale.get();
+        catalog.update(|current| current.set_locale(locale));
+    });
+    provide_context(catalog);
     locale
 }
 
 /// Read the nearest locale signal supplied by the composition root.
 pub fn use_locale() -> Option<RwSignal<Locale>> {
     use_context()
+}
+
+/// Read the shared catalog installed by `provide_locale`. A missing catalog is
+/// composition misconfiguration and fails loudly instead of silently rendering
+/// English copy.
+pub fn use_message_catalog() -> RwSignal<SharedMessageCatalog> {
+    use_context().expect("Leptos presentation requires platform::provide_locale")
+}
+
+/// Resolve one typed copy key reactively from the shared catalog.
+pub fn localized_copy(
+    catalog: RwSignal<SharedMessageCatalog>,
+    key: PresentationCopy,
+) -> Signal<String> {
+    Signal::derive(move || catalog.with(|catalog| key.resolve(catalog)))
 }
 
 /// Browser document title projection matching the oracle rule:
@@ -479,10 +658,7 @@ fn fallback_clipboard_write(text: &str) -> bool {
     let textarea: web_sys::HtmlTextAreaElement = element.unchecked_into();
     textarea.set_value(text);
     textarea.set_read_only(true);
-    let textarea_html: &web_sys::HtmlElement = textarea.unchecked_ref();
-    let style = textarea_html.style();
-    let _ = style.set_property("position", "fixed");
-    let _ = style.set_property("left", "-9999px");
+    textarea.set_class_name("dsh-offscreen");
     let Some(body) = document().body() else {
         return false;
     };
@@ -554,5 +730,29 @@ pub fn ClipboardCopyButton(
                 _ => label.get().to_string(),
             }}
         </Button>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn browser_locale_resolution_prefers_explicit_then_ordered_tags() {
+        let tags = |values: &[&str]| {
+            values
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            resolve_browser_locale(Some("fr-FR"), &tags(&["zh-CN"])),
+            Locale::Fr
+        );
+        assert_eq!(
+            resolve_browser_locale(None, &tags(&["und", "pt-BR"])),
+            Locale::Pt
+        );
+        assert_eq!(resolve_browser_locale(None, &tags(&["und"])), Locale::En);
     }
 }

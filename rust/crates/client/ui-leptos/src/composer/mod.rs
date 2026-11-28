@@ -4,6 +4,7 @@ use dsh_client_ui_core::composer::{
     AttachmentUploadState, ComposerAttachment, enter_submits, format_quote_text,
     parse_command_line, reference_tokens, splice_utf16,
 };
+use dsh_client_ui_core::locale::{BrowserChromeCopy, interpolate};
 use leptos::prelude::*;
 use web_sys::{DragEvent, HtmlInputElement};
 
@@ -20,13 +21,28 @@ fn file_list_values(files: Option<web_sys::FileList>) -> Vec<web_sys::File> {
     values
 }
 
-fn attachment_state(state: &AttachmentUploadState) -> String {
+fn attachment_state_key(state: &AttachmentUploadState) -> &'static str {
     match state {
-        AttachmentUploadState::Reading => "reading".into(),
-        AttachmentUploadState::Uploading { loaded } => format!("uploading {loaded} bytes"),
-        AttachmentUploadState::Ready => "ready".into(),
-        AttachmentUploadState::Failed { message } => format!("failed: {message}"),
-        AttachmentUploadState::Cancelled => "cancelled".into(),
+        AttachmentUploadState::Reading => "reading",
+        AttachmentUploadState::Uploading { .. } => "uploading",
+        AttachmentUploadState::Ready => "ready",
+        AttachmentUploadState::Failed { .. } => "failed",
+        AttachmentUploadState::Cancelled => "cancelled",
+    }
+}
+
+fn attachment_state_label(state: &AttachmentUploadState, copy: &BrowserChromeCopy) -> String {
+    match state {
+        AttachmentUploadState::Reading => copy.attachment_reading.clone(),
+        AttachmentUploadState::Uploading { loaded } => interpolate(
+            &copy.attachment_uploading,
+            &[("loaded", loaded.to_string().as_str())],
+        ),
+        AttachmentUploadState::Ready => copy.attachment_ready.clone(),
+        AttachmentUploadState::Failed { message } => {
+            interpolate(&copy.attachment_failed, &[("message", message)])
+        }
+        AttachmentUploadState::Cancelled => copy.attachment_cancelled.clone(),
     }
 }
 
@@ -52,6 +68,7 @@ fn utf16_slice_for_quote(text: &str, start: usize, end: usize) -> String {
 #[component]
 fn AttachmentChip(
     attachment: ComposerAttachment,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     on_remove: UnsyncCallback<String>,
     on_retry: UnsyncCallback<String>,
 ) -> impl IntoView {
@@ -61,15 +78,18 @@ fn AttachmentChip(
         attachment.state,
         AttachmentUploadState::Failed { .. } | AttachmentUploadState::Cancelled
     );
-    let state = attachment_state(&attachment.state);
+    let state_key = attachment_state_key(&attachment.state);
+    let attachment_name = attachment.name.clone();
+    let retry_name = attachment.name.clone();
+    let remove_name = attachment.name.clone();
     view! {
-        <li class="dsh-attachment" data-state=state.clone()>
+        <li class="dsh-attachment" data-state=state_key>
             <span class="dsh-attachment-name">{attachment.name}</span>
-            <span class="dsh-attachment-state">{state.clone()}</span>
-            <button type="button" hidden=!retryable aria-label="Retry attachment upload" on:click=move |_| on_retry.run(retry_id.clone())>
-                "Retry"
+            <span class="dsh-attachment-state">{move || copy.with(|copy| attachment_state_label(&attachment.state, copy))}</span>
+            <button type="button" hidden=!retryable aria-label=move || copy.with(|copy| interpolate(&copy.retry_upload, &[("name", retry_name.as_str())])) on:click=move |_| on_retry.run(retry_id.clone())>
+                {move || copy.with(|copy| interpolate(&copy.retry_upload, &[("name", attachment_name.as_str())]))}
             </button>
-            <button type="button" aria-label="Remove attachment" on:click=move |_| on_remove.run(id.clone())>
+            <button type="button" aria-label=move || copy.with(|copy| interpolate(&copy.remove_file, &[("name", remove_name.as_str())])) on:click=move |_| on_remove.run(id.clone())>
                 "×"
             </button>
         </li>
@@ -83,6 +103,7 @@ pub fn ComposerPanel(
     text: RwSignal<String>,
     attachments: ReadSignal<Vec<ComposerAttachment>>,
     busy: ReadSignal<bool>,
+    #[prop(into)] copy: Signal<BrowserChromeCopy>,
     on_submit: UnsyncCallback<()>,
     on_cancel: UnsyncCallback<()>,
     on_files: UnsyncCallback<Vec<web_sys::File>>,
@@ -126,7 +147,7 @@ pub fn ComposerPanel(
     view! {
         <section
             class="dsh-composer"
-            aria-label="Composer"
+            aria-label=move || copy.with(|copy| copy.composer_region.clone())
             on:dragover=move |event: DragEvent| event.prevent_default()
             on:drop=move |event: DragEvent| {
                 event.prevent_default();
@@ -139,11 +160,11 @@ pub fn ComposerPanel(
             <Show when=has_command>
                 <div class="dsh-command-claim" aria-live="polite">
                     <span class="dsh-command-chip">{move || format!("/{}", command_name().unwrap_or_default())}</span>
-                    <span>"Host command claim"</span>
+                    <span>{move || copy.with(|copy| copy.composer_host_command_claim.clone())}</span>
                 </div>
             </Show>
             <Show when=move || !references().is_empty()>
-                <ul class="dsh-reference-chips" aria-label="References">
+                <ul class="dsh-reference-chips" aria-label=move || copy.with(|copy| copy.composer_references.clone())>
                     <For
                         each=references
                         key=|token| token.clone()
@@ -156,7 +177,7 @@ pub fn ComposerPanel(
                     <For
                         each=move || attachments.get()
                         key=|attachment| attachment.id.clone()
-                        children=move |attachment| view! { <AttachmentChip attachment=attachment on_remove=on_remove_attachment on_retry=on_retry_attachment/> }
+                        children=move |attachment| view! { <AttachmentChip attachment=attachment copy=copy on_remove=on_remove_attachment on_retry=on_retry_attachment/> }
                     />
                 </ul>
             </Show>
@@ -164,8 +185,8 @@ pub fn ComposerPanel(
                 node_ref=textarea_ref
                 bind:value=text
                 rows=4
-                placeholder="Message DeepSeek Harness"
-                aria-label="Message"
+                placeholder=move || copy.with(|copy| copy.composer_placeholder.clone())
+                aria-label=move || copy.with(|copy| copy.composer_message.clone())
                 on:keydown=move |event: web_sys::KeyboardEvent| {
                     if enter_submits(&event.key(), event.shift_key(), event.is_composing()) {
                         event.prevent_default();
@@ -196,16 +217,16 @@ pub fn ComposerPanel(
                 }
             />
             <div class="dsh-composer-actions">
-                <button type="button" on:click=choose_files>"Attach"</button>
-                <button type="button" on:click=quote_selection>"Quote"</button>
-                <span class="dsh-composer-hint">"Enter to send · Shift+Enter for a newline"</span>
+                <button type="button" on:click=choose_files>{move || copy.with(|copy| copy.attach.clone())}</button>
+                <button type="button" on:click=quote_selection>{move || copy.with(|copy| copy.composer_quote.clone())}</button>
+                <span class="dsh-composer-hint">{move || copy.with(|copy| copy.composer_hint.clone())}</span>
                 <Show
                     when=move || busy.get()
                     fallback=move || view! {
-                        <button type="button" class="dsh-primary" on:click=move |_| on_submit.run(())>"Send"</button>
+                        <button type="button" class="dsh-primary" on:click=move |_| on_submit.run(())>{move || copy.with(|copy| copy.send.clone())}</button>
                     }
                 >
-                    <button type="button" class="dsh-danger" on:click=move |_| on_cancel.run(())>"Cancel"</button>
+                    <button type="button" class="dsh-danger" on:click=move |_| on_cancel.run(())>{move || copy.with(|copy| copy.stop.clone())}</button>
                 </Show>
             </div>
         </section>

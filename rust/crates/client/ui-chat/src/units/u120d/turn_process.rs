@@ -30,6 +30,14 @@ pub struct TurnProcessChatData {
     pub tool_call_count: u32,
     /// Tool calls whose configured name identifies a subagent delegation.
     pub subagent_count: u32,
+    /// Lifecycle mirrored from the owning Turn location.
+    pub turn_status: LocationStatus,
+    /// Terminal end reason kind mirrored from `turn/end` when present.
+    pub end_reason: Option<String>,
+    /// Real `turn/start` time in Unix epoch ms; absent while paging has not loaded it.
+    pub start_time_ms: Option<i64>,
+    /// Real `turn/end` time in Unix epoch ms; absent while the Turn is open.
+    pub end_time_ms: Option<i64>,
 }
 
 pub type TurnProcessSpec = TurnProcessChatData;
@@ -241,6 +249,20 @@ pub fn process_spec(state: &TurnProcessState, turn: &TurnLocation) -> Option<Tur
             .map(|(_, count)| *count)
             .sum()
     };
+    let end_reason = turn.end.as_ref().and_then(|end| {
+        end.data
+            .get("reason")
+            .and_then(|reason| {
+                reason
+                    .get("kind")
+                    .and_then(Value::as_str)
+                    .or_else(|| reason.as_str())
+            })
+            .map(str::to_owned)
+    });
+    let start_time_ms = turn.start.as_ref().map(|start| start.time as i64);
+    let end_time_ms = turn.end.as_ref().map(|end| end.time as i64);
+    let turn_status = turn.status;
     let counts = |answer_anchor_seq: Option<f64>,
                   answer_step: Option<u32>,
                   inline_reasoning: bool,
@@ -255,6 +277,10 @@ pub fn process_spec(state: &TurnProcessState, turn: &TurnLocation) -> Option<Tur
             message_count,
             tool_call_count: state.tool_call_count,
             subagent_count: state.subagent_count,
+            turn_status,
+            end_reason: end_reason.clone(),
+            start_time_ms,
+            end_time_ms,
         }
     };
     let Some(answer) = answer else {

@@ -1,0 +1,803 @@
+{
+  "schema": "dsh-ts2rust-jsxmap-v2",
+  "sources": [
+    {
+      "source": "packages/client/ui-settings-general/src/client/DesktopChannelRow.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "div",
+        "props": {
+          "className": "{css.row}",
+          "role": "\"group\"",
+          "aria-label": "{t('desktop.channel.title')}"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "className",
+            "text": "{css.row}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "css.row",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "role",
+            "text": "\"group\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          },
+          {
+            "type": "attribute",
+            "name": "aria-label",
+            "text": "{t('desktop.channel.title')}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t('desktop.channel.title')",
+              "jsx": []
+            }
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "div",
+            "props": {
+              "className": "{css.rowText}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.rowText}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.rowText",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.title}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.title}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.title",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('desktop.channel.title')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "div",
+                "props": {
+                  "className": "{css.description}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.description}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.description",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "CallExpression",
+                    "text": "t('desktop.channel.description')",
+                    "jsx": []
+                  }
+                ]
+              },
+              {
+                "type": "expression",
+                "kind": "BinaryExpression",
+                "text": "(failed || state?.error !== undefined) && <div role=\"alert\">{t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')}</div>",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "div",
+                    "props": {
+                      "role": "\"alert\""
+                    },
+                    "orderedProps": [
+                      {
+                        "type": "attribute",
+                        "name": "role",
+                        "text": "\"alert\"",
+                        "valueKind": "StringLiteral",
+                        "expression": null
+                      }
+                    ],
+                    "children": [
+                      {
+                        "type": "expression",
+                        "kind": "CallExpression",
+                        "text": "t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')",
+                        "jsx": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "element",
+            "tag": "Menu",
+            "props": {
+              "open": "{open}",
+              "onClose": "{() => { setOpen(false) }}",
+              "portal": "true",
+              "align": "\"end\"",
+              "selectedId": "{channel ?? ''}",
+              "items": "{[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}",
+              "onSelect": "{(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }}",
+              "anchor": "{<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "open",
+                "text": "{open}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "open",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onClose",
+                "text": "{() => { setOpen(false) }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { setOpen(false) }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "portal",
+                "text": "true",
+                "valueKind": "true",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "align",
+                "text": "\"end\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "selectedId",
+                "text": "{channel ?? ''}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "BinaryExpression",
+                  "text": "channel ?? ''",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "items",
+                "text": "{[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrayLiteralExpression",
+                  "text": "[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onSelect",
+                "text": "{(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "anchor",
+                "text": "{<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "JsxElement",
+                  "text": "<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "button",
+                      "props": {
+                        "type": "\"button\"",
+                        "className": "{css.selector}",
+                        "disabled": "{busy || state === undefined}",
+                        "aria-busy": "{busy}",
+                        "aria-label": "{t('desktop.channel.title')}",
+                        "aria-haspopup": "\"menu\"",
+                        "aria-expanded": "{open}",
+                        "onClick": "{() => { setOpen(!open) }}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "type",
+                          "text": "\"button\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.selector}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.selector",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "disabled",
+                          "text": "{busy || state === undefined}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "BinaryExpression",
+                            "text": "busy || state === undefined",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-busy",
+                          "text": "{busy}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "busy",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-label",
+                          "text": "{t('desktop.channel.title')}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "CallExpression",
+                            "text": "t('desktop.channel.title')",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-haspopup",
+                          "text": "\"menu\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "aria-expanded",
+                          "text": "{open}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "Identifier",
+                            "text": "open",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "onClick",
+                          "text": "{() => { setOpen(!open) }}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ArrowFunction",
+                            "text": "() => { setOpen(!open) }",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "ConditionalExpression",
+                          "text": "channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')",
+                          "jsx": []
+                        },
+                        {
+                          "type": "expression",
+                          "kind": "ConditionalExpression",
+                          "text": "busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />",
+                          "jsx": [
+                            {
+                              "type": "element",
+                              "tag": "IconLoadingOutlineRegular",
+                              "props": {
+                                "className": "{css.spinner}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.spinner}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.spinner",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            },
+                            {
+                              "type": "element",
+                              "tag": "IconChevronDownOutlineRegular",
+                              "props": {
+                                "className": "{css.chevron}"
+                              },
+                              "orderedProps": [
+                                {
+                                  "type": "attribute",
+                                  "name": "className",
+                                  "text": "{css.chevron}",
+                                  "valueKind": "JsxExpression",
+                                  "expression": {
+                                    "kind": "PropertyAccessExpression",
+                                    "text": "css.chevron",
+                                    "jsx": []
+                                  }
+                                }
+                              ],
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-settings-general/src/client/DesktopChannelRow.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "Toast",
+        "props": {
+          "key": "{notice.sequence}",
+          "text": "{t(`desktop.channel.result.${notice.outcome}`)}",
+          "...notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}": "spread",
+          "onDone": "{() => { dismiss(notice.sequence) }}",
+          "...notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }": "spread"
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "key",
+            "text": "{notice.sequence}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "PropertyAccessExpression",
+              "text": "notice.sequence",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "text",
+            "text": "{t(`desktop.channel.result.${notice.outcome}`)}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "CallExpression",
+              "text": "t(`desktop.channel.result.${notice.outcome}`)",
+              "jsx": []
+            }
+          },
+          {
+            "type": "spread",
+            "name": "...notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "onDone",
+            "text": "{() => { dismiss(notice.sequence) }}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ArrowFunction",
+              "text": "() => { dismiss(notice.sequence) }",
+              "jsx": []
+            }
+          },
+          {
+            "type": "spread",
+            "name": "...notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }",
+              "jsx": [
+                {
+                  "type": "element",
+                  "tag": "IconWarningOutlineRegular",
+                  "props": {},
+                  "orderedProps": [],
+                  "children": []
+                }
+              ]
+            }
+          }
+        ],
+        "children": []
+      }
+    },
+    {
+      "source": "packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx",
+      "rootIndex": 0,
+      "tree": {
+        "type": "element",
+        "tag": "Tooltip",
+        "props": {
+          "label": "{failed ? retryLabel : copy.detail}",
+          "side": "\"top\""
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "label",
+            "text": "{failed ? retryLabel : copy.detail}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "failed ? retryLabel : copy.detail",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "side",
+            "text": "\"top\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "button",
+            "props": {
+              "type": "\"button\"",
+              "className": "{css.indicator}",
+              "aria-label": "{label}",
+              "aria-disabled": "{disabled}",
+              "onClick": "{() => { if (!disabled) onOpen() }}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "type",
+                "text": "\"button\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.indicator}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.indicator",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "aria-label",
+                "text": "{label}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "label",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "aria-disabled",
+                "text": "{disabled}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "disabled",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "onClick",
+                "text": "{() => { if (!disabled) onOpen() }}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "ArrowFunction",
+                  "text": "() => { if (!disabled) onOpen() }",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": [
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{css.icon}",
+                  "aria-hidden": "\"true\""
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{css.icon}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "PropertyAccessExpression",
+                      "text": "css.icon",
+                      "jsx": []
+                    }
+                  },
+                  {
+                    "type": "attribute",
+                    "name": "aria-hidden",
+                    "text": "\"true\"",
+                    "valueKind": "StringLiteral",
+                    "expression": null
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "ConditionalExpression",
+                    "text": "error ? <span className={css.errorDot} />\n          : busy ? <IconLoadingOutlineRegular className={css.spinner} size={14} /> : <IconDownloadOutlineRegular size={14} />",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "span",
+                        "props": {
+                          "className": "{css.errorDot}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.errorDot}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.errorDot",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "IconLoadingOutlineRegular",
+                        "props": {
+                          "className": "{css.spinner}",
+                          "size": "{14}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.spinner}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.spinner",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      },
+                      {
+                        "type": "element",
+                        "tag": "IconDownloadOutlineRegular",
+                        "props": {
+                          "size": "{14}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "size",
+                            "text": "{14}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "FirstLiteralToken",
+                              "text": "14",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "element",
+                "tag": "span",
+                "props": {
+                  "className": "{!error && state?.phase === 'downloading' ? css.progress : undefined}"
+                },
+                "orderedProps": [
+                  {
+                    "type": "attribute",
+                    "name": "className",
+                    "text": "{!error && state?.phase === 'downloading' ? css.progress : undefined}",
+                    "valueKind": "JsxExpression",
+                    "expression": {
+                      "kind": "ConditionalExpression",
+                      "text": "!error && state?.phase === 'downloading' ? css.progress : undefined",
+                      "jsx": []
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "type": "expression",
+                    "kind": "Identifier",
+                    "text": "label",
+                    "jsx": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "source": "packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx",
+      "rootIndex": 1,
+      "tree": {
+        "type": "element",
+        "tag": "Tooltip",
+        "props": {
+          "label": "{failed ? label : copy.detail}",
+          "side": "\"right\""
+        },
+        "orderedProps": [
+          {
+            "type": "attribute",
+            "name": "label",
+            "text": "{failed ? label : copy.detail}",
+            "valueKind": "JsxExpression",
+            "expression": {
+              "kind": "ConditionalExpression",
+              "text": "failed ? label : copy.detail",
+              "jsx": []
+            }
+          },
+          {
+            "type": "attribute",
+            "name": "side",
+            "text": "\"right\"",
+            "valueKind": "StringLiteral",
+            "expression": null
+          }
+        ],
+        "children": [
+          {
+            "type": "element",
+            "tag": "span",
+            "props": {
+              "role": "\"img\"",
+              "aria-label": "{label}",
+              "className": "{css.badge}"
+            },
+            "orderedProps": [
+              {
+                "type": "attribute",
+                "name": "role",
+                "text": "\"img\"",
+                "valueKind": "StringLiteral",
+                "expression": null
+              },
+              {
+                "type": "attribute",
+                "name": "aria-label",
+                "text": "{label}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "Identifier",
+                  "text": "label",
+                  "jsx": []
+                }
+              },
+              {
+                "type": "attribute",
+                "name": "className",
+                "text": "{css.badge}",
+                "valueKind": "JsxExpression",
+                "expression": {
+                  "kind": "PropertyAccessExpression",
+                  "text": "css.badge",
+                  "jsx": []
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ]
+}

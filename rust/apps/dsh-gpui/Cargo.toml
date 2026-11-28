@@ -28,6 +28,7 @@ dsh-client-ui-settings-account = { path = "../../crates/client/ui-settings-accou
 dsh-client-ui-account-notifications = { path = "../../crates/client/ui-account-notifications" }
 dsh-client-ui-settings-models = { path = "../../crates/client/ui-settings-models" }
 dsh-client-ui-settings-session-log = { path = "../../crates/client/ui-settings-session-log" }
+dsh-client-ui-action-cards = { path = "../../crates/client/ui-action-cards" }
 dsh-client-ui-theme = { path = "../../crates/client/ui-theme" }
 dsh-client-ui-permission-presets = { path = "../../crates/client/ui-permission-presets" }
 dsh-client-ui-agent-preset = { path = "../../crates/client/ui-agent-preset" }
@@ -57,12 +58,12 @@ dsh-workspace-workspace = { path = "../../crates/workspace/workspace" }
 dsh-fs-fs = { path = "../../crates/fs/fs" }
 dsh-fs-fs-local = { path = "../../crates/fs/fs-local" }
 dsh-host-open-in-app = { path = "../../crates/host/open-in-app" }
-portable-pty = "0.9.0"
 vt100 = "0.18.1"
 dsh-client-ui-sidebar-terminal = { path = "../../crates/client/ui-sidebar-terminal" }
 dsh-client-shortcuts = { path = "../../crates/client/shortcuts" }
 dsh-client-ui-shortcuts = { path = "../../crates/client/ui-shortcuts" }
 dsh-client-store = { path = "../../crates/client/store" }
+dsh-client-remote-connection = { path = "../../crates/client/remote-connection" }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

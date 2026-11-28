@@ -1,0 +1,45 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/workspace-controller/src/client/index.ts",
+      "lines": 130,
+      "bytes": 4779,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/index.ts",
+      "lines": 454,
+      "bytes": 24453,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/context-menus.tsx",
+      "lines": 87,
+      "bytes": 5103,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "WorkspaceStateStreamOptions",
+    "ArchiveNotice"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkspaceBaselineFrame",
+    "WorkspaceStateStream",
+    "Actions"
+  ],
+  "classes": [],
+  "functions": [
+    "apply",
+    "createWorkspaceStateStream",
+    "acceptIncrement",
+    "assertNever",
+    "apply",
+    "activeSessionRefusal",
+    "registerSessionMenus"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 5
+}

@@ -1,0 +1,1945 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 3,
+  "files": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopChannelRow.tsx",
+      "bytes": 3818,
+      "lines": 70,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "Toast",
+                "local": "Toast"
+              },
+              {
+                "imported": "IconWarningOutlineRegular",
+                "local": "IconWarningOutlineRegular"
+              },
+              {
+                "imported": "IconLoadingOutlineRegular",
+                "local": "IconLoadingOutlineRegular"
+              },
+              {
+                "imported": "IconChevronDownOutlineRegular",
+                "local": "IconChevronDownOutlineRegular"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./desktop-channel-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelSource",
+                "local": "DesktopChannelSource"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateChannel",
+                "local": "DesktopUpdateChannel"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./DesktopChannelRow.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DesktopChannelRowInjected",
+        "DesktopChannelRow",
+        "DesktopChannelToastInjected",
+        "DesktopChannelToast"
+      ],
+      "exportDetails": [
+        {
+          "name": "DesktopChannelRowInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "DesktopChannelRow",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "DesktopChannelToastInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "DesktopChannelToast",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopChannelRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface DesktopChannelRowInjected {\n  hooks: { channel: DesktopChannelSource['store'] }\n  select(channel: DesktopUpdateChannel): Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ channel: DesktopChannelSource['store'] }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "select",
+              "modifiers": [],
+              "decorators": [],
+              "type": "Promise<void>",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "channel",
+                  "type": "DesktopUpdateChannel",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "Promise<void>",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "DesktopChannelRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function DesktopChannelRow({ useChannel, select, t }:\n  PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & InjectFace<DesktopChannelRowInjected>) {\n  const { state, failed, pending } = useChannel(value => value)\n  const [open, setOpen] = useState(false)\n  const busy = pending !== undefined || state?.changing === true\n  const channel = pending ?? state?.channel\n  return <div className={css.row} role=\"group\" aria-label={t('desktop.channel.title')}>\n    <div className={css.rowText}>\n      <div className={css.title}>{t('desktop.channel.title')}</div>\n      <div className={css.description}>{t('desktop.channel.description')}</div>\n      {(failed || state?.error !== undefined) && <div role=\"alert\">{t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')}</div>}\n    </div>\n    <Menu open={open} onClose={() => { setOpen(false) }} portal align=\"end\"\n      selectedId={channel ?? ''}\n      items={[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}\n      onSelect={(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }}\n      anchor={<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>} />\n  </div>\n}",
+          "params": [
+            {
+              "name": "{ useChannel, select, t }",
+              "type": "PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & InjectFace<DesktopChannelRowInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { state, failed, pending } = useChannel(value => value)\n  const [open, setOpen] = useState(false)\n  const busy = pending !== undefined || state?.changing === true\n  const channel = pending ?? state?.channel\n  return <div className={css.row} role=\"group\" aria-label={t('desktop.channel.title')}>\n    <div className={css.rowText}>\n      <div className={css.title}>{t('desktop.channel.title')}</div>\n      <div className={css.description}>{t('desktop.channel.description')}</div>\n      {(failed || state?.error !== undefined) && <div role=\"alert\">{t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')}</div>}\n    </div>\n    <Menu open={open} onClose={() => { setOpen(false) }} portal align=\"end\"\n      selectedId={channel ?? ''}\n      items={[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}\n      onSelect={(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }}\n      anchor={<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>} />\n  </div>\n}",
+          "async": false
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopChannelToastInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface DesktopChannelToastInjected {\n  hooks: { channel: DesktopChannelSource['store'] }\n  dismiss(sequence: number): void\n  openConfiguration(): void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{ channel: DesktopChannelSource['store'] }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "dismiss",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "sequence",
+                  "type": "number",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "void",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "openConfiguration",
+              "modifiers": [],
+              "decorators": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "void",
+              "body": null,
+              "async": false,
+              "typeParameters": []
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "DesktopChannelToast",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function DesktopChannelToast({ useChannel, dismiss, openConfiguration, t }:\n  PropsRuntime<'shell.overlay'> & PropsLocale<'settings'> & InjectFace<DesktopChannelToastInjected>) {\n  const notice = useChannel(value => value.notice)\n  if (notice === undefined) return null\n  return <Toast key={notice.sequence} text={t(`desktop.channel.result.${notice.outcome}`)}\n    {...notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}}\n    onDone={() => { dismiss(notice.sequence) }} {...notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }} />\n}",
+          "params": [
+            {
+              "name": "{ useChannel, dismiss, openConfiguration, t }",
+              "type": "PropsRuntime<'shell.overlay'> & PropsLocale<'settings'> & InjectFace<DesktopChannelToastInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const notice = useChannel(value => value.notice)\n  if (notice === undefined) return null\n  return <Toast key={notice.sequence} text={t(`desktop.channel.result.${notice.outcome}`)}\n    {...notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}}\n    onDone={() => { dismiss(notice.sequence) }} {...notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }} />\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.row}",
+            "role": "\"group\"",
+            "aria-label": "{t('desktop.channel.title')}"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "className",
+              "text": "{css.row}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "css.row",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "role",
+              "text": "\"group\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            },
+            {
+              "type": "attribute",
+              "name": "aria-label",
+              "text": "{t('desktop.channel.title')}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t('desktop.channel.title')",
+                "jsx": []
+              }
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.rowText}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.rowText}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.rowText",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.title}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.title}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.title",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('desktop.channel.title')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.description}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.description}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.description",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "CallExpression",
+                      "text": "t('desktop.channel.description')",
+                      "jsx": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "kind": "BinaryExpression",
+                  "text": "(failed || state?.error !== undefined) && <div role=\"alert\">{t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')}</div>",
+                  "jsx": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "role": "\"alert\""
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "role",
+                          "text": "\"alert\"",
+                          "valueKind": "StringLiteral",
+                          "expression": null
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t(failed ? 'desktop.channel.readError' : 'desktop.channel.error')",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Menu",
+              "props": {
+                "open": "{open}",
+                "onClose": "{() => { setOpen(false) }}",
+                "portal": "true",
+                "align": "\"end\"",
+                "selectedId": "{channel ?? ''}",
+                "items": "{[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}",
+                "onSelect": "{(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }}",
+                "anchor": "{<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "open",
+                  "text": "{open}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "open",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClose",
+                  "text": "{() => { setOpen(false) }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => { setOpen(false) }",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "portal",
+                  "text": "true",
+                  "valueKind": "true",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "align",
+                  "text": "\"end\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "selectedId",
+                  "text": "{channel ?? ''}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "BinaryExpression",
+                    "text": "channel ?? ''",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "items",
+                  "text": "{[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrayLiteralExpression",
+                    "text": "[{ id: 'stable', label: t('desktop.channel.stable') }, { id: 'nightly', label: t('desktop.channel.nightly') }]",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onSelect",
+                  "text": "{(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "(id) => {\n        setOpen(false)\n        void select(id as DesktopUpdateChannel)\n      }",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "anchor",
+                  "text": "{<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "JsxElement",
+                    "text": "<button type=\"button\" className={css.selector} disabled={busy || state === undefined}\n        aria-busy={busy} aria-label={t('desktop.channel.title')} aria-haspopup=\"menu\" aria-expanded={open}\n        onClick={() => { setOpen(!open) }}>\n        {channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')}\n        {busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />}\n      </button>",
+                    "jsx": [
+                      {
+                        "type": "element",
+                        "tag": "button",
+                        "props": {
+                          "type": "\"button\"",
+                          "className": "{css.selector}",
+                          "disabled": "{busy || state === undefined}",
+                          "aria-busy": "{busy}",
+                          "aria-label": "{t('desktop.channel.title')}",
+                          "aria-haspopup": "\"menu\"",
+                          "aria-expanded": "{open}",
+                          "onClick": "{() => { setOpen(!open) }}"
+                        },
+                        "orderedProps": [
+                          {
+                            "type": "attribute",
+                            "name": "type",
+                            "text": "\"button\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "className",
+                            "text": "{css.selector}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "PropertyAccessExpression",
+                              "text": "css.selector",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "disabled",
+                            "text": "{busy || state === undefined}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "BinaryExpression",
+                              "text": "busy || state === undefined",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-busy",
+                            "text": "{busy}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "busy",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-label",
+                            "text": "{t('desktop.channel.title')}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "CallExpression",
+                              "text": "t('desktop.channel.title')",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-haspopup",
+                            "text": "\"menu\"",
+                            "valueKind": "StringLiteral",
+                            "expression": null
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "aria-expanded",
+                            "text": "{open}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "Identifier",
+                              "text": "open",
+                              "jsx": []
+                            }
+                          },
+                          {
+                            "type": "attribute",
+                            "name": "onClick",
+                            "text": "{() => { setOpen(!open) }}",
+                            "valueKind": "JsxExpression",
+                            "expression": {
+                              "kind": "ArrowFunction",
+                              "text": "() => { setOpen(!open) }",
+                              "jsx": []
+                            }
+                          }
+                        ],
+                        "children": [
+                          {
+                            "type": "expression",
+                            "kind": "ConditionalExpression",
+                            "text": "channel === undefined || channel === null\n          ? t('desktop.channel.unavailable') : t(channel === 'stable' ? 'desktop.channel.stable' : 'desktop.channel.nightly')",
+                            "jsx": []
+                          },
+                          {
+                            "type": "expression",
+                            "kind": "ConditionalExpression",
+                            "text": "busy ? <IconLoadingOutlineRegular className={css.spinner} /> : <IconChevronDownOutlineRegular className={css.chevron} />",
+                            "jsx": [
+                              {
+                                "type": "element",
+                                "tag": "IconLoadingOutlineRegular",
+                                "props": {
+                                  "className": "{css.spinner}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{css.spinner}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "css.spinner",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": []
+                              },
+                              {
+                                "type": "element",
+                                "tag": "IconChevronDownOutlineRegular",
+                                "props": {
+                                  "className": "{css.chevron}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{css.chevron}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "css.chevron",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Toast",
+          "props": {
+            "key": "{notice.sequence}",
+            "text": "{t(`desktop.channel.result.${notice.outcome}`)}",
+            "...notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}": "spread",
+            "onDone": "{() => { dismiss(notice.sequence) }}",
+            "...notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }": "spread"
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "key",
+              "text": "{notice.sequence}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "PropertyAccessExpression",
+                "text": "notice.sequence",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "text",
+              "text": "{t(`desktop.channel.result.${notice.outcome}`)}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "CallExpression",
+                "text": "t(`desktop.channel.result.${notice.outcome}`)",
+                "jsx": []
+              }
+            },
+            {
+              "type": "spread",
+              "name": "...notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}",
+              "expression": {
+                "kind": "ConditionalExpression",
+                "text": "notice.outcome === 'configuration' ? { holdMs: 10_000,\n      actions: [{ label: t('desktop.channel.details'), onClick: openConfiguration }] } : {}",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "onDone",
+              "text": "{() => { dismiss(notice.sequence) }}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ArrowFunction",
+                "text": "() => { dismiss(notice.sequence) }",
+                "jsx": []
+              }
+            },
+            {
+              "type": "spread",
+              "name": "...notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }",
+              "expression": {
+                "kind": "ConditionalExpression",
+                "text": "notice.outcome === 'applied' ? { tone: 'success' as const } : { icon: <IconWarningOutlineRegular /> }",
+                "jsx": [
+                  {
+                    "type": "element",
+                    "tag": "IconWarningOutlineRegular",
+                    "props": {},
+                    "orderedProps": [],
+                    "children": []
+                  }
+                ]
+              }
+            }
+          ],
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx",
+      "bytes": 5904,
+      "lines": 108,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconDownloadOutlineRegular",
+                "local": "IconDownloadOutlineRegular"
+              },
+              {
+                "imported": "IconLoadingOutlineRegular",
+                "local": "IconLoadingOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./DesktopUpdateIndicator.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateFailureKind",
+                "local": "DesktopUpdateFailureKind"
+              },
+              {
+                "imported": "DesktopUpdatePresentation",
+                "local": "DesktopUpdatePresentation"
+              },
+              {
+                "imported": "DesktopUpdateView",
+                "local": "DesktopUpdateView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRootInjected",
+                "local": "SettingsRootInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "DesktopUpdateIndicator",
+        "DesktopUpdateBadge"
+      ],
+      "exportDetails": [
+        {
+          "name": "DesktopUpdateIndicator",
+          "kind": "FunctionDeclaration",
+          "default": false
+        },
+        {
+          "name": "DesktopUpdateBadge",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SettingsTranslate",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type SettingsTranslate = PropsLocale<'settings'>['t']",
+          "aliasType": "PropsLocale<'settings'>['t']"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const BUSY_PHASES: ReadonlySet<DesktopUpdatePresentation['phase']> = new Set([\n  'checking', 'downloading', 'verifying', 'installing',\n])",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "BUSY_PHASES",
+              "type": "ReadonlySet<DesktopUpdatePresentation['phase']>",
+              "initializer": "new Set([\n  'checking', 'downloading', 'verifying', 'installing',\n])",
+              "initializerKind": "NewExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "updateCopy",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function updateCopy(state: DesktopUpdatePresentation, t: SettingsTranslate): { label: string; detail: string } {\n  if (state.configurationError !== undefined) return { label: t('desktop.channel.unavailable'), detail: t(`desktop.update.configuration.${state.configurationError}`) }\n  const labels: Readonly<Record<DesktopUpdatePresentation['phase'], string>> = {\n    idle: '',\n    checking: t('desktop.update.checking'),\n    available: t('desktop.update.available'),\n    downloading: t('desktop.update.progress', { percent: state.percent ?? 0 }),\n    verifying: t('desktop.update.verifying'),\n    installing: t('desktop.update.installing'),\n    ready: t('desktop.update.ready'),\n    error: t('desktop.update.retry'),\n  }\n  const label = labels[state.phase]\n  if (state.phase === 'checking' || state.phase === 'verifying' || state.phase === 'installing') {\n    return { label, detail: state.version ?? label }\n  }\n  if (state.phase === 'error') {\n    const failures: Readonly<Record<DesktopUpdateFailureKind, string>> = {\n      configuration: t('desktop.update.configurationFailed'),\n      check: t('desktop.update.checkFailed'),\n      'check-network': t('desktop.update.checkNetworkFailed'),\n      download: t('desktop.update.downloadFailed'),\n      'download-space': t('desktop.update.downloadSpaceFailed'),\n      'download-permission': t('desktop.update.downloadPermissionFailed'),\n      'download-busy': t('desktop.update.downloadBusyFailed'),\n      'download-network': t('desktop.update.downloadNetworkFailed'),\n      install: t('desktop.update.installFailed'),\n      'install-network': t('desktop.update.installNetworkFailed'),\n      'stop-failed': t('desktop.update.stopFailed'),\n      'tasks-changed': t('desktop.update.tasksChanged'),\n      'tasks-unavailable': t('desktop.update.tasksUnavailable'),\n      'fullscreen-timeout': t('desktop.update.fullscreenTimeout'),\n    }\n    return { label, detail: failures[state.failure ?? 'install'] }\n  }\n  if (state.phase === 'downloading' && state.version !== undefined) {\n    return { label, detail: t('desktop.update.downloadDetail', { percent: state.percent ?? 0, version: state.version }) }\n  }\n  return { label, detail: state.version === undefined\n    ? label\n    : t('desktop.update.versionDetail', { label, version: state.version }) }\n}",
+          "params": [
+            {
+              "name": "state",
+              "type": "DesktopUpdatePresentation",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "SettingsTranslate",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ label: string; detail: string }",
+          "body": "{\n  if (state.configurationError !== undefined) return { label: t('desktop.channel.unavailable'), detail: t(`desktop.update.configuration.${state.configurationError}`) }\n  const labels: Readonly<Record<DesktopUpdatePresentation['phase'], string>> = {\n    idle: '',\n    checking: t('desktop.update.checking'),\n    available: t('desktop.update.available'),\n    downloading: t('desktop.update.progress', { percent: state.percent ?? 0 }),\n    verifying: t('desktop.update.verifying'),\n    installing: t('desktop.update.installing'),\n    ready: t('desktop.update.ready'),\n    error: t('desktop.update.retry'),\n  }\n  const label = labels[state.phase]\n  if (state.phase === 'checking' || state.phase === 'verifying' || state.phase === 'installing') {\n    return { label, detail: state.version ?? label }\n  }\n  if (state.phase === 'error') {\n    const failures: Readonly<Record<DesktopUpdateFailureKind, string>> = {\n      configuration: t('desktop.update.configurationFailed'),\n      check: t('desktop.update.checkFailed'),\n      'check-network': t('desktop.update.checkNetworkFailed'),\n      download: t('desktop.update.downloadFailed'),\n      'download-space': t('desktop.update.downloadSpaceFailed'),\n      'download-permission': t('desktop.update.downloadPermissionFailed'),\n      'download-busy': t('desktop.update.downloadBusyFailed'),\n      'download-network': t('desktop.update.downloadNetworkFailed'),\n      install: t('desktop.update.installFailed'),\n      'install-network': t('desktop.update.installNetworkFailed'),\n      'stop-failed': t('desktop.update.stopFailed'),\n      'tasks-changed': t('desktop.update.tasksChanged'),\n      'tasks-unavailable': t('desktop.update.tasksUnavailable'),\n      'fullscreen-timeout': t('desktop.update.fullscreenTimeout'),\n    }\n    return { label, detail: failures[state.failure ?? 'install'] }\n  }\n  if (state.phase === 'downloading' && state.version !== undefined) {\n    return { label, detail: t('desktop.update.downloadDetail', { percent: state.percent ?? 0, version: state.version }) }\n  }\n  return { label, detail: state.version === undefined\n    ? label\n    : t('desktop.update.versionDetail', { label, version: state.version }) }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "DesktopUpdateIndicator",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function DesktopUpdateIndicator({ wide, hidden, t, view, onOpen }: {\n  wide: boolean\n  hidden: boolean\n  t: SettingsTranslate\n  view: DesktopUpdateView\n  onOpen: () => void\n}) {\n  const { presentation: state, failed, opening } = view\n  if (!wide || hidden || (!failed && (state === undefined || (state.phase === 'idle' && state.configurationError === undefined)))) return null\n  const retryLabel = t('desktop.update.retry')\n  const copy = state === undefined ? { label: retryLabel, detail: retryLabel } : updateCopy(state, t)\n  const label = failed ? retryLabel : copy.label\n  const error = failed || state?.phase === 'error' || state?.configurationError !== undefined\n  const busy = opening || (state !== undefined && state.configurationError === undefined && BUSY_PHASES.has(state.phase))\n  const disabled = opening || (busy && state?.phase !== 'downloading')\n  return <Tooltip label={failed ? retryLabel : copy.detail} side=\"top\">\n    <button type=\"button\" className={css.indicator}\n      aria-label={label} aria-disabled={disabled} onClick={() => { if (!disabled) onOpen() }}>\n      <span className={css.icon} aria-hidden=\"true\">\n        {error ? <span className={css.errorDot} />\n          : busy ? <IconLoadingOutlineRegular className={css.spinner} size={14} /> : <IconDownloadOutlineRegular size={14} />}\n      </span>\n      <span className={!error && state?.phase === 'downloading' ? css.progress : undefined}>{label}</span>\n    </button>\n  </Tooltip>\n}",
+          "params": [
+            {
+              "name": "{ wide, hidden, t, view, onOpen }",
+              "type": "{\n  wide: boolean\n  hidden: boolean\n  t: SettingsTranslate\n  view: DesktopUpdateView\n  onOpen: () => void\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { presentation: state, failed, opening } = view\n  if (!wide || hidden || (!failed && (state === undefined || (state.phase === 'idle' && state.configurationError === undefined)))) return null\n  const retryLabel = t('desktop.update.retry')\n  const copy = state === undefined ? { label: retryLabel, detail: retryLabel } : updateCopy(state, t)\n  const label = failed ? retryLabel : copy.label\n  const error = failed || state?.phase === 'error' || state?.configurationError !== undefined\n  const busy = opening || (state !== undefined && state.configurationError === undefined && BUSY_PHASES.has(state.phase))\n  const disabled = opening || (busy && state?.phase !== 'downloading')\n  return <Tooltip label={failed ? retryLabel : copy.detail} side=\"top\">\n    <button type=\"button\" className={css.indicator}\n      aria-label={label} aria-disabled={disabled} onClick={() => { if (!disabled) onOpen() }}>\n      <span className={css.icon} aria-hidden=\"true\">\n        {error ? <span className={css.errorDot} />\n          : busy ? <IconLoadingOutlineRegular className={css.spinner} size={14} /> : <IconDownloadOutlineRegular size={14} />}\n      </span>\n      <span className={!error && state?.phase === 'downloading' ? css.progress : undefined}>{label}</span>\n    </button>\n  </Tooltip>\n}",
+          "async": false
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "BadgeProps",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "type BadgeProps = PropsRuntime<'sidebar.toggle.badge'> & PropsLocale<'settings'>\n  & Pick<InjectFace<SettingsRootInjected>, 'useDesktopUpdate' | 'useConnectionState'>",
+          "aliasType": "PropsRuntime<'sidebar.toggle.badge'> & PropsLocale<'settings'>\n  & Pick<InjectFace<SettingsRootInjected>, 'useDesktopUpdate' | 'useConnectionState'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "DesktopUpdateBadge",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function DesktopUpdateBadge({ useDesktopUpdate, useConnectionState, t }: BadgeProps) {\n  const { presentation: state, failed } = useDesktopUpdate(value => value)\n  const connection = useConnectionState(value => value)\n  if (((connection === 'disconnected' || connection === 'connecting') && state?.phase !== 'installing')\n    || (!failed && (state === undefined || (state.phase === 'idle' && state.configurationError === undefined)))) return null\n  const retryLabel = t('desktop.update.retry')\n  const copy = state === undefined ? { label: retryLabel, detail: retryLabel } : updateCopy(state, t)\n  const label = failed ? retryLabel : copy.label\n  return <Tooltip label={failed ? label : copy.detail} side=\"right\">\n    <span role=\"img\" aria-label={label} className={css.badge} />\n  </Tooltip>\n}",
+          "params": [
+            {
+              "name": "{ useDesktopUpdate, useConnectionState, t }",
+              "type": "BadgeProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { presentation: state, failed } = useDesktopUpdate(value => value)\n  const connection = useConnectionState(value => value)\n  if (((connection === 'disconnected' || connection === 'connecting') && state?.phase !== 'installing')\n    || (!failed && (state === undefined || (state.phase === 'idle' && state.configurationError === undefined)))) return null\n  const retryLabel = t('desktop.update.retry')\n  const copy = state === undefined ? { label: retryLabel, detail: retryLabel } : updateCopy(state, t)\n  const label = failed ? retryLabel : copy.label\n  return <Tooltip label={failed ? label : copy.detail} side=\"right\">\n    <span role=\"img\" aria-label={label} className={css.badge} />\n  </Tooltip>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{failed ? retryLabel : copy.detail}",
+            "side": "\"top\""
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "label",
+              "text": "{failed ? retryLabel : copy.detail}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ConditionalExpression",
+                "text": "failed ? retryLabel : copy.detail",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "side",
+              "text": "\"top\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.indicator}",
+                "aria-label": "{label}",
+                "aria-disabled": "{disabled}",
+                "onClick": "{() => { if (!disabled) onOpen() }}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "type",
+                  "text": "\"button\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.indicator}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.indicator",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-label",
+                  "text": "{label}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "label",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-disabled",
+                  "text": "{disabled}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "disabled",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onClick",
+                  "text": "{() => { if (!disabled) onOpen() }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => { if (!disabled) onOpen() }",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.icon}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.icon}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.icon",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "aria-hidden",
+                      "text": "\"true\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "ConditionalExpression",
+                      "text": "error ? <span className={css.errorDot} />\n          : busy ? <IconLoadingOutlineRegular className={css.spinner} size={14} /> : <IconDownloadOutlineRegular size={14} />",
+                      "jsx": [
+                        {
+                          "type": "element",
+                          "tag": "span",
+                          "props": {
+                            "className": "{css.errorDot}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.errorDot}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.errorDot",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "IconLoadingOutlineRegular",
+                          "props": {
+                            "className": "{css.spinner}",
+                            "size": "{14}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "className",
+                              "text": "{css.spinner}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "PropertyAccessExpression",
+                                "text": "css.spinner",
+                                "jsx": []
+                              }
+                            },
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{14}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "14",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        },
+                        {
+                          "type": "element",
+                          "tag": "IconDownloadOutlineRegular",
+                          "props": {
+                            "size": "{14}"
+                          },
+                          "orderedProps": [
+                            {
+                              "type": "attribute",
+                              "name": "size",
+                              "text": "{14}",
+                              "valueKind": "JsxExpression",
+                              "expression": {
+                                "kind": "FirstLiteralToken",
+                                "text": "14",
+                                "jsx": []
+                              }
+                            }
+                          ],
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{!error && state?.phase === 'downloading' ? css.progress : undefined}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{!error && state?.phase === 'downloading' ? css.progress : undefined}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ConditionalExpression",
+                        "text": "!error && state?.phase === 'downloading' ? css.progress : undefined",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "expression",
+                      "kind": "Identifier",
+                      "text": "label",
+                      "jsx": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{failed ? label : copy.detail}",
+            "side": "\"right\""
+          },
+          "orderedProps": [
+            {
+              "type": "attribute",
+              "name": "label",
+              "text": "{failed ? label : copy.detail}",
+              "valueKind": "JsxExpression",
+              "expression": {
+                "kind": "ConditionalExpression",
+                "text": "failed ? label : copy.detail",
+                "jsx": []
+              }
+            },
+            {
+              "type": "attribute",
+              "name": "side",
+              "text": "\"right\"",
+              "valueKind": "StringLiteral",
+              "expression": null
+            }
+          ],
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "role": "\"img\"",
+                "aria-label": "{label}",
+                "className": "{css.badge}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "role",
+                  "text": "\"img\"",
+                  "valueKind": "StringLiteral",
+                  "expression": null
+                },
+                {
+                  "type": "attribute",
+                  "name": "aria-label",
+                  "text": "{label}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "label",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.badge}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.badge",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-settings-general/src/client/index.ts",
+      "bytes": 14617,
+      "lines": 290,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ConnectionHandle",
+                "local": "ConnectionHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-modules/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveSlotLabel",
+                "local": "resolveSlotLabel"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "closeTopModal",
+                "local": "closeTopModal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-product-analytics/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-contract.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsOnboardingStep",
+                "local": "SettingsOnboardingStep"
+              },
+              {
+                "imported": "SettingsRootInjected",
+                "local": "SettingsRootInjected"
+              },
+              {
+                "imported": "SettingsSectionRow",
+                "local": "SettingsSectionRow"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./shell-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createSettingsShellStore",
+                "local": "createSettingsShellStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsRoot.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsRoot",
+                "local": "SettingsRoot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopUpdateIndicator.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateBadge",
+                "local": "DesktopUpdateBadge"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../types.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateBridge",
+                "local": "DesktopUpdateBridge"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./desktop-channel-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelSource",
+                "local": "DesktopChannelSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DesktopChannelRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopChannelRow",
+                "local": "DesktopChannelRow"
+              },
+              {
+                "imported": "DesktopChannelToast",
+                "local": "DesktopChannelToast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-update-source.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdateSource",
+                "local": "DesktopUpdateSource"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./chrome.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CloseLabel",
+                "local": "CloseLabel"
+              },
+              {
+                "imported": "HeaderContent",
+                "local": "HeaderContent"
+              },
+              {
+                "imported": "TriggerContent",
+                "local": "TriggerContent"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./GeneralSection.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "GeneralSection",
+                "local": "GeneralSection"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsSectionView.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsSectionView",
+                "local": "SettingsSectionView"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./CurrentVersionRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CurrentVersionRow",
+                "local": "CurrentVersionRow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./DeveloperToolsRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DeveloperToolsRow",
+                "local": "DeveloperToolsRow"
+              },
+              {
+                "imported": "DeveloperToolsRowInjected",
+                "local": "DeveloperToolsRowInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsDocumentAction.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentAction",
+                "local": "SettingsDocumentAction"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./SettingsDocumentAction.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentActionInjected",
+                "local": "SettingsDocumentActionInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./settings-document-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SettingsDocumentStore",
+                "local": "SettingsDocumentStore"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./HostReleasePrompt.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostReleasePrompt",
+                "local": "HostReleasePrompt"
+              },
+              {
+                "imported": "HostReleasePromptInjected",
+                "local": "HostReleasePromptInjected"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              },
+              {
+                "imported": "SettingsKey",
+                "local": "SettingsKey"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  CloseLabelProps, HeaderContentProps, TriggerContentProps,\n} from './chrome.tsx'",
+          "module": "./chrome.tsx",
+          "typeOnly": true,
+          "exportClause": "{\n  CloseLabelProps, HeaderContentProps, TriggerContentProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  GeneralSectionComponentProps,\n} from './GeneralSection.tsx'",
+          "module": "./GeneralSection.tsx",
+          "typeOnly": true,
+          "exportClause": "{\n  GeneralSectionComponentProps,\n}"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsDocumentActionInjected, SettingsDocumentActionProps } from './SettingsDocumentAction.tsx'",
+          "module": "./SettingsDocumentAction.tsx",
+          "typeOnly": true,
+          "exportClause": "{ SettingsDocumentActionInjected, SettingsDocumentActionProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsDocumentState } from './settings-document-store.ts'",
+          "module": "./settings-document-store.ts",
+          "typeOnly": true,
+          "exportClause": "{ SettingsDocumentState }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export { SettingsDocumentStore } from './settings-document-store.ts'",
+          "module": "./settings-document-store.ts",
+          "typeOnly": false,
+          "exportClause": "{ SettingsDocumentStore }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { SettingsKey } from './locales.ts'",
+          "module": "./locales.ts",
+          "typeOnly": true,
+          "exportClause": "{ SettingsKey }"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Shell chrome + shell-owned General section copy. */\n    settings: SettingsKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Shell chrome + shell-owned General section copy. */\n    settings: SettingsKey\n  }\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "const NS = 'settings'",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "NS",
+              "type": null,
+              "initializer": "'settings'",
+              "initializerKind": "StringLiteral",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: ClientContext): void {\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,\n    inject: (): DeveloperToolsRowInjected => ({\n      hooks: { developerTools: ctx.configForms.developerTools.enabled },\n      setEnabled: async (enabled) => {\n        const settings = ctx.configForms.get<{ enabled: boolean }>('ui-settings')\n        const previous = settings.getSnapshot().value?.enabled\n        const timestamp = Date.now()\n        await ctx.configForms.developerTools.setEnabled(enabled)\n        if (previous !== undefined && previous !== enabled && settings.getSnapshot().value?.enabled === enabled) {\n          ctx.get('productAnalytics')?.track('code_work_view_toggle', { is_enabled: enabled }, timestamp)\n        }\n      },\n    }),\n  }, DeveloperToolsRow))\n  // Version information follows the core preferences.\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,\n  }, CurrentVersionRow))\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')\n  const connection = ctx.get('connection') as ConnectionHandle\n  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop\n  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)\n  ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')\n  const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined\n  if (channelBridge !== undefined) {\n    const channel = new DesktopChannelSource(channelBridge)\n    ctx.effect(() => () => { channel.dispose() }, 'ui-settings-general: desktop channel')\n    ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n      name: 'settings.general.item', id: 'desktop-update-channel', order: 95, locale: NS,\n      inject: () => ({ hooks: { channel: channel.store }, select: (value: 'nightly' | 'stable') => channel.select(value) }),\n    }, DesktopChannelRow))\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,\n      inject: () => ({ hooks: { channel: channel.store },\n        dismiss: (sequence: number) => { channel.dismissNotice(sequence) }, openConfiguration: () => { desktopUpdate.open() } }),\n    }, DesktopChannelToast))\n  }\n\n  ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({\n    name: 'sidebar.toggle.badge', locale: NS,\n    inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),\n  }, DesktopUpdateBadge))\n\n  // Copy freshness is framework-owned: components read the standard `t`\n  // seat, and the nav label is a thunk the owner resolves per render — no\n  // locale/change re-registration wiring.\n  const t = ctx.locale.bind(NS)\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const documentController = ctx.remote.$host.isLoopback\n    ? new SettingsDocumentStore(ctx, ctx.configForms.describe())\n    : undefined\n  const documentInjected = documentController === undefined\n    ? undefined\n    : (): SettingsDocumentActionInjected => ({\n      controller: documentController,\n      hooks: { snapshot: documentController.store },\n    })\n  ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')\n  // The settings shell: this package occupies the sidebar-owned hole and\n  // declares the settings slots. Ledger → nav-row projection as an observable\n  // source (uSES contract: getSnapshot returns the cached rows until the\n  // ledger version moves). Labels may be locale-following thunks, so the cache\n  // key includes the locale revision and subscribers ride both sources.\n  let rowsVersion = -1\n  let rowsRevision = -1\n  let rows: readonly SettingsSectionRow[] = []\n  let onboardingVersion = -1\n  let onboardingSteps: readonly SettingsOnboardingStep[] = []\n  const shellInjected = (): SettingsRootInjected => ({\n    openDesktopUpdate: () => { desktopUpdate.open() },\n    reconnect: () => { connection.reconnect() },\n    hooks: {\n      shortcuts: ctx.shortcuts.catalog,\n      desktopUpdate: desktopUpdate.store,\n      connectionState: connection.state,\n      sections: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.section')\n          const revision = ctx.locale.getSnapshot().revision\n          if (version !== rowsVersion || revision !== rowsRevision) {\n            rowsVersion = version\n            rowsRevision = revision\n            rows = ctx.slots.entries('settings.section')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n                label: resolveSlotLabel(e.options.label) ?? '',\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return rows\n        },\n        subscribe: (listener) => {\n          const offLedger = ctx.slots.subscribe('settings.section', listener)\n          const offLocale = ctx.locale.subscribe(listener)\n          return () => {\n            offLedger()\n            offLocale()\n          }\n        },\n      },\n      onboardingSteps: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.onboarding')\n          if (version !== onboardingVersion) {\n            onboardingVersion = version\n            onboardingSteps = ctx.slots.entries('settings.onboarding')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return onboardingSteps\n        },\n        subscribe: listener => ctx.slots.subscribe('settings.onboarding', listener),\n      },\n    },\n  })\n  // The settings shell reads this host's configuration, so it follows access to its description.\n  ctx.remoteAccess.whenAccess('settings/describe', () =>\n    ctx.slots.inject('sidebar.settings', () => {\n      const shellHandle = createSettingsShellStore()\n      const shellInstance = shellHandle.create()\n      const shellStore: typeof shellHandle = { ...shellHandle, create: () => shellInstance }\n      const disposeCommand = ctx.shortcuts.register({\n        id: 'settings.open' as ShortcutCommandId, label: () => t('shortcut.open'), aliases: ['settings', 'preferences'],\n        defaults: {\n          'desktop:macos': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:windows': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:linux': { code: 'Comma', modifiers: ['primary'] },\n          'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },\n          'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },\n        },\n        regions: ['page', 'editable', 'terminal'], modals: ['settings'],\n        resolve: ({ modal }) => {\n          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }\n          return { status: 'handled', run: () => {\n            if (modal === 'settings') closeTopModal(document)\n            else shellInstance.actions.open()\n          } }\n        },\n      })\n\n      const disposeSlot = ctx.slots.register({\n        name: 'sidebar.settings',\n        locale: NS,\n        store: shellStore,\n        children: {\n          'settings.launcher': { kind: 'single', scope: 'root' },\n          'settings.notice': { kind: 'single', scope: 'root' },\n          'settings.trigger': { kind: 'single', scope: 'root' },\n          'settings.header': { kind: 'single', scope: 'root' },\n          'settings.action': { kind: 'list', scope: 'root' },\n          'settings.close': { kind: 'single', scope: 'root' },\n          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n          'settings.onboarding': { kind: 'list', scope: 'root' },\n        },\n        inject: shellInjected,\n      }, SettingsRoot)\n      return () => { disposeCommand(); disposeSlot() }\n    }))\n\n  ctx.slots.inject('settings.trigger', () =>\n    ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent))\n  ctx.slots.inject('settings.header', () =>\n    ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))\n  if (documentInjected !== undefined) {\n    ctx.slots.inject('settings.action', () => ctx.slots.register({\n      name: 'settings.action',\n      id: 'open-document',\n      order: 0,\n      locale: NS,\n      inject: documentInjected,\n    }, SettingsDocumentAction))\n  }\n  ctx.slots.inject('settings.close', () =>\n    ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))\n  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.\n  ctx.slots.registerFactory({\n    name: 'settings.section.view', scope: 'root',\n    children: { 'settings.section': { kind: 'list', scope: 'root' } },\n  }, SettingsSectionView)\n  ctx.slots.inject('settings.section', () => ctx.slots.register({\n    name: 'settings.section',\n    id: 'general',\n    order: 0,\n    label: () => t('general.nav'),\n    locale: NS,\n    children: { 'settings.general.item': { kind: 'list', scope: 'root' } },\n  }, GeneralSection))\n  // The page's module system applies no plugin update from another Host release; this dialog offers the reload.\n  const releasePromptInjected = (): HostReleasePromptInjected => ({\n    dismissRelease: () => { ctx.modules.entries.dismissRelease() },\n    reloadPage: () => { globalThis.location.reload() },\n    hooks: { releaseChange: ctx.modules.entries.releaseChange },\n  })\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'host-release-change', locale: NS, inject: releasePromptInjected,\n  }, HostReleasePrompt))\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'developer-tools', order: 15, locale: NS,\n    inject: (): DeveloperToolsRowInjected => ({\n      hooks: { developerTools: ctx.configForms.developerTools.enabled },\n      setEnabled: async (enabled) => {\n        const settings = ctx.configForms.get<{ enabled: boolean }>('ui-settings')\n        const previous = settings.getSnapshot().value?.enabled\n        const timestamp = Date.now()\n        await ctx.configForms.developerTools.setEnabled(enabled)\n        if (previous !== undefined && previous !== enabled && settings.getSnapshot().value?.enabled === enabled) {\n          ctx.get('productAnalytics')?.track('code_work_view_toggle', { is_enabled: enabled }, timestamp)\n        }\n      },\n    }),\n  }, DeveloperToolsRow))\n  // Version information follows the core preferences.\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item', id: 'current-version', order: 100, locale: NS,\n  }, CurrentVersionRow))\n  ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')\n  const connection = ctx.get('connection') as ConnectionHandle\n  const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop\n  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)\n  ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')\n  const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined\n  if (channelBridge !== undefined) {\n    const channel = new DesktopChannelSource(channelBridge)\n    ctx.effect(() => () => { channel.dispose() }, 'ui-settings-general: desktop channel')\n    ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n      name: 'settings.general.item', id: 'desktop-update-channel', order: 95, locale: NS,\n      inject: () => ({ hooks: { channel: channel.store }, select: (value: 'nightly' | 'stable') => channel.select(value) }),\n    }, DesktopChannelRow))\n    ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n      name: 'shell.overlay', id: 'desktop-channel-toast', locale: NS,\n      inject: () => ({ hooks: { channel: channel.store },\n        dismiss: (sequence: number) => { channel.dismissNotice(sequence) }, openConfiguration: () => { desktopUpdate.open() } }),\n    }, DesktopChannelToast))\n  }\n\n  ctx.slots.inject('sidebar.toggle.badge', () => ctx.slots.register({\n    name: 'sidebar.toggle.badge', locale: NS,\n    inject: () => ({ hooks: { desktopUpdate: desktopUpdate.store, connectionState: connection.state } }),\n  }, DesktopUpdateBadge))\n\n  // Copy freshness is framework-owned: components read the standard `t`\n  // seat, and the nav label is a thunk the owner resolves per render — no\n  // locale/change re-registration wiring.\n  const t = ctx.locale.bind(NS)\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const documentController = ctx.remote.$host.isLoopback\n    ? new SettingsDocumentStore(ctx, ctx.configForms.describe())\n    : undefined\n  const documentInjected = documentController === undefined\n    ? undefined\n    : (): SettingsDocumentActionInjected => ({\n      controller: documentController,\n      hooks: { snapshot: documentController.store },\n    })\n  ctx.effect(() => () => { documentController?.dispose() }, 'ui-settings-general: document action directory')\n  // The settings shell: this package occupies the sidebar-owned hole and\n  // declares the settings slots. Ledger → nav-row projection as an observable\n  // source (uSES contract: getSnapshot returns the cached rows until the\n  // ledger version moves). Labels may be locale-following thunks, so the cache\n  // key includes the locale revision and subscribers ride both sources.\n  let rowsVersion = -1\n  let rowsRevision = -1\n  let rows: readonly SettingsSectionRow[] = []\n  let onboardingVersion = -1\n  let onboardingSteps: readonly SettingsOnboardingStep[] = []\n  const shellInjected = (): SettingsRootInjected => ({\n    openDesktopUpdate: () => { desktopUpdate.open() },\n    reconnect: () => { connection.reconnect() },\n    hooks: {\n      shortcuts: ctx.shortcuts.catalog,\n      desktopUpdate: desktopUpdate.store,\n      connectionState: connection.state,\n      sections: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.section')\n          const revision = ctx.locale.getSnapshot().revision\n          if (version !== rowsVersion || revision !== rowsRevision) {\n            rowsVersion = version\n            rowsRevision = revision\n            rows = ctx.slots.entries('settings.section')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id (SlotCore rejects an entry without one) */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n                label: resolveSlotLabel(e.options.label) ?? '',\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return rows\n        },\n        subscribe: (listener) => {\n          const offLedger = ctx.slots.subscribe('settings.section', listener)\n          const offLocale = ctx.locale.subscribe(listener)\n          return () => {\n            offLedger()\n            offLocale()\n          }\n        },\n      },\n      onboardingSteps: {\n        getSnapshot: () => {\n          const version = ctx.slots.getVersion('settings.onboarding')\n          if (version !== onboardingVersion) {\n            onboardingVersion = version\n            onboardingSteps = ctx.slots.entries('settings.onboarding')\n              .map(e => ({\n                /* v8 ignore next -- list-slot registration requires id */\n                id: e.options.id ?? '',\n                order: e.options.order ?? 0,\n              }))\n              .sort((a, b) => a.order - b.order)\n          }\n          return onboardingSteps\n        },\n        subscribe: listener => ctx.slots.subscribe('settings.onboarding', listener),\n      },\n    },\n  })\n  // The settings shell reads this host's configuration, so it follows access to its description.\n  ctx.remoteAccess.whenAccess('settings/describe', () =>\n    ctx.slots.inject('sidebar.settings', () => {\n      const shellHandle = createSettingsShellStore()\n      const shellInstance = shellHandle.create()\n      const shellStore: typeof shellHandle = { ...shellHandle, create: () => shellInstance }\n      const disposeCommand = ctx.shortcuts.register({\n        id: 'settings.open' as ShortcutCommandId, label: () => t('shortcut.open'), aliases: ['settings', 'preferences'],\n        defaults: {\n          'desktop:macos': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:windows': { code: 'Comma', modifiers: ['primary'] },\n          'desktop:linux': { code: 'Comma', modifiers: ['primary'] },\n          'web:macos': { code: 'Comma', modifiers: ['primary', 'alt'] },\n          'web:windows': { code: 'Comma', modifiers: ['primary', 'alt'] },\n        },\n        regions: ['page', 'editable', 'terminal'], modals: ['settings'],\n        resolve: ({ modal }) => {\n          if (modal !== null && modal !== 'settings') return { status: 'blocked', reason: 'modal' }\n          return { status: 'handled', run: () => {\n            if (modal === 'settings') closeTopModal(document)\n            else shellInstance.actions.open()\n          } }\n        },\n      })\n\n      const disposeSlot = ctx.slots.register({\n        name: 'sidebar.settings',\n        locale: NS,\n        store: shellStore,\n        children: {\n          'settings.launcher': { kind: 'single', scope: 'root' },\n          'settings.notice': { kind: 'single', scope: 'root' },\n          'settings.trigger': { kind: 'single', scope: 'root' },\n          'settings.header': { kind: 'single', scope: 'root' },\n          'settings.action': { kind: 'list', scope: 'root' },\n          'settings.close': { kind: 'single', scope: 'root' },\n          'settings.section.icon': { kind: 'list', scope: 'root', inline: true },\n          'settings.onboarding': { kind: 'list', scope: 'root' },\n        },\n        inject: shellInjected,\n      }, SettingsRoot)\n      return () => { disposeCommand(); disposeSlot() }\n    }))\n\n  ctx.slots.inject('settings.trigger', () =>\n    ctx.slots.register({ name: 'settings.trigger', locale: NS }, TriggerContent))\n  ctx.slots.inject('settings.header', () =>\n    ctx.slots.register({ name: 'settings.header', locale: NS }, HeaderContent))\n  if (documentInjected !== undefined) {\n    ctx.slots.inject('settings.action', () => ctx.slots.register({\n      name: 'settings.action',\n      id: 'open-document',\n      order: 0,\n      locale: NS,\n      inject: documentInjected,\n    }, SettingsDocumentAction))\n  }\n  ctx.slots.inject('settings.close', () =>\n    ctx.slots.register({ name: 'settings.close', locale: NS }, CloseLabel))\n  // Every surface that shows a settings page renders it through this Factory, which declares `settings.section`.\n  ctx.slots.registerFactory({\n    name: 'settings.section.view', scope: 'root',\n    children: { 'settings.section': { kind: 'list', scope: 'root' } },\n  }, SettingsSectionView)\n  ctx.slots.inject('settings.section', () => ctx.slots.register({\n    name: 'settings.section',\n    id: 'general',\n    order: 0,\n    label: () => t('general.nav'),\n    locale: NS,\n    children: { 'settings.general.item': { kind: 'list', scope: 'root' } },\n  }, GeneralSection))\n  // The page's module system applies no plugin update from another Host release; this dialog offers the reload.\n  const releasePromptInjected = (): HostReleasePromptInjected => ({\n    dismissRelease: () => { ctx.modules.entries.dismissRelease() },\n    reloadPage: () => { globalThis.location.reload() },\n    hooks: { releaseChange: ctx.modules.entries.releaseChange },\n  })\n  ctx.slots.inject('shell.overlay', () => ctx.slots.register({\n    name: 'shell.overlay', id: 'host-release-change', locale: NS, inject: releasePromptInjected,\n  }, HostReleasePrompt))\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

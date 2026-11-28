@@ -1,0 +1,12 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ChatSettings['transcriptView']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "Config.transcriptView"
+    }
+  ]
+}

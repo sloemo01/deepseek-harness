@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/client/ui-settings-general/src/client/SettingsRoot.tsx",
+      "lines": 285,
+      "bytes": 13164,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "PanelProps"
+  ],
+  "classes": [],
+  "functions": [
+    "navIcon",
+    "SettingsPanel",
+    "SettingsRoot"
+  ],
+  "jsxRoots": 9,
+  "typeConversionNotes": 2
+}

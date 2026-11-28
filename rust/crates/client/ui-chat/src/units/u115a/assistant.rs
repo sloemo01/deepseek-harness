@@ -19,38 +19,9 @@ use crate::units::u115a::model::{
 use crate::units::u116b::controls::RowCallback;
 use crate::units::u116b::reasoning::{reasoning_row_model, render_reasoning_row};
 
-fn windows_style_path(value: &str) -> bool {
-    let bytes = value.as_bytes();
-    (bytes.len() >= 3
-        && bytes[0].is_ascii_alphabetic()
-        && bytes[1] == b':'
-        && matches!(bytes[2], b'/' | b'\\'))
-        || value.starts_with("\\\\")
-}
-
-pub fn is_absolute_workspace_path(path: &str) -> bool {
-    path.starts_with('/') || windows_style_path(path)
-}
-
-fn encode_uri_component(value: &str) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut encoded = String::new();
-    for byte in value.as_bytes() {
-        let keep = byte.is_ascii_alphanumeric()
-            || matches!(
-                byte,
-                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
-            );
-        if keep {
-            encoded.push(*byte as char);
-        } else {
-            encoded.push('%');
-            encoded.push(HEX[(byte >> 4) as usize] as char);
-            encoded.push(HEX[(byte & 15) as usize] as char);
-        }
-    }
-    encoded
-}
+// Workspace-path admission and media addressing are owned by
+// `dsh-util-workspace-path`; this unit composes them for Markdown image routing.
+pub use dsh_util_workspace_path::{file_media_url, is_absolute_workspace_path};
 
 fn decode_uri_component(value: &str) -> Option<String> {
     let bytes = value.as_bytes();
@@ -71,39 +42,6 @@ fn decode_uri_component(value: &str) -> Option<String> {
         index += 3;
     }
     String::from_utf8(decoded).ok()
-}
-
-fn join_url(base: &str, relative: &str) -> String {
-    if base.ends_with('/') {
-        format!("{base}{relative}")
-    } else if let Some(scheme) = base.find("://") {
-        let after_scheme = scheme + 3;
-        match base[after_scheme..].rfind('/') {
-            Some(slash) => format!("{}{relative}", &base[..after_scheme + slash + 1]),
-            None => format!("{base}/{relative}"),
-        }
-    } else {
-        format!("{base}/{relative}")
-    }
-}
-
-/// Address a decoded absolute file path through the authenticated file route.
-pub fn file_media_url(base: &str, path: &str) -> Option<String> {
-    let supported_base = base.starts_with("http:")
-        || base.starts_with("https:")
-        || base.starts_with("dsh-app://app/");
-    if !supported_base
-        || !is_absolute_workspace_path(path)
-        || path.starts_with("//")
-        || path.starts_with("\\\\")
-        || path.chars().any(|ch| ch.is_control() || ch == '\u{7f}')
-    {
-        return None;
-    }
-    Some(join_url(
-        base,
-        &format!("api/file?path={}", encode_uri_component(path)),
-    ))
 }
 
 /// Standalone image destination resolution: strip query/fragment, decode URL
@@ -496,6 +434,8 @@ mod tests {
                 turn: 1,
                 status: TurnStatus::Open,
                 start_seq: None,
+                start_time_ms: None,
+                end_time_ms: None,
                 end_reason: None,
             },
         };
@@ -510,6 +450,10 @@ mod tests {
                 message_count: 0,
                 tool_call_count: 0,
                 subagent_count: 0,
+                turn_status: None,
+                end_reason: None,
+                start_time_ms: None,
+                end_time_ms: None,
             },
             foldable: true,
             open: false,

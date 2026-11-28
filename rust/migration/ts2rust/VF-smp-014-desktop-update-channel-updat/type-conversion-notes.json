@@ -1,0 +1,89 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ channel: DesktopChannelSource['store'] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "DesktopChannelRowInjected.hooks"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useChannel, select, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DesktopChannelRow"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.general.item'> & PropsLocale<'settings'> & InjectFace<DesktopChannelRowInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "DesktopChannelRow"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ channel: DesktopChannelSource['store'] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "DesktopChannelToastInjected.hooks"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useChannel, dismiss, openConfiguration, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DesktopChannelToast"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'shell.overlay'> & PropsLocale<'settings'> & InjectFace<DesktopChannelToastInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "DesktopChannelToast"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PropsLocale<'settings'>['t']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "SettingsTranslate"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ label: string; detail: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "updateCopy"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ wide, hidden, t, view, onOpen }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DesktopUpdateIndicator"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "{ wide: boolean hidden: boolean t: SettingsTranslate view: DesktopUpdateView onOpen: () => void }",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "DesktopUpdateIndicator"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'sidebar.toggle.badge'> & PropsLocale<'settings'> & Pick<InjectFace<SettingsRootInjected>, 'useDesktopUpdate' | 'useConnectionState'>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "BadgeProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ useDesktopUpdate, useConnectionState, t }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "DesktopUpdateBadge"
+    }
+  ]
+}

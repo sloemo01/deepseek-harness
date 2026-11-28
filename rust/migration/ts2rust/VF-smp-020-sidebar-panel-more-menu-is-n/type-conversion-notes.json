@@ -1,0 +1,82 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Whether the Plugins page navigation service is present; the discovery row shows only while it is. */ readonly pluginNavigation: HostObservable<boolean> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "EntryMenuInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "EntryMenuInjected.browsePlugins"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "EntryMenuInjected.createPlugin"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'sidebar.panellist.actions'> & PropsRenderFactories & PropsLocale<'entryCustomization'> & InjectFace<EntryMenuInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "EntryMenuContentProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  entries, onOpen, onPinnedChange, region, onDismiss, usePluginNavigation, browsePlugins, createPlugin, t, renderFactorySlot,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "EntryMenuContent"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Pick<SidebarPanelMetadata, 'id' | 'label'> & Pick<SidebarSectionOwnerProps, 'wide'> & Pick<PropsRuntime<'sidebar'>, 'usePanelInfo'> & Pick<InjectFace<SidebarRootInjected>, 'selectPanel' | 'trackEntryClick' | 'setPinned'> & { readonly unpinLabel: string; readonly unpinTooltip: string; readonly canUnpin: boolean } & PropsRenderFactories",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PanelRowProps"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'plugin' | 'cron' | undefined",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "officialEntry"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  id, label, wide, unpinLabel, unpinTooltip, canUnpin, usePanelInfo, selectPanel, setPinned, trackEntryClick, renderFactorySlot,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PanelRow"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Pick<SidebarSectionOwnerProps, 'wide'> & Omit<SidebarPanelActionsOwnerProps, 'onDismiss'> & PropsRenderSlots<'sidebar.panellist.actions'> & Pick<InjectFace<SidebarRootInjected>, 'trackEntryClick'> & { readonly label: string }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PanelMoreMenuProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ wide, label, entries, onOpen, onPinnedChange, trackEntryClick, renderSlot }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PanelMoreMenu"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{\n  collapsed,\n  width,\n  drawer,\n  startSession,\n  toggleSidebar,\n  selectPanel,\n  setPinned,\n  trackEntryClick,\n  useRemoteAccess,\n  usePanels,\n  useEntryPins,\n  useEntryActions,\n  useShortcuts,\n  usePanelInfo,\n  t,\n  renderSlot,\n  renderFactorySlot,\n}",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "SidebarRoot"
+    }
+  ]
+}

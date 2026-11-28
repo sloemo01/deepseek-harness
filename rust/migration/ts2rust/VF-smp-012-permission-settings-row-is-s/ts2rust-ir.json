@@ -1,0 +1,1271 @@
+{
+  "schema": "dsh-ts2rust-ir-v2",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/client/ui-permission-presets/src/client/PermissionRow.tsx",
+      "bytes": 4874,
+      "lines": 136,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SnapshotStore",
+                "local": "SnapshotStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconChevronDownOutlineRegular",
+                "local": "IconChevronDownOutlineRegular"
+              },
+              {
+                "imported": "Menu",
+                "local": "Menu"
+              },
+              {
+                "imported": "RiskConfirmation",
+                "local": "RiskConfirmation"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./settings-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionSettingsState",
+                "local": "PermissionSettingsState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionSettingsKey",
+                "local": "PermissionSettingsKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./presentation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "displayPermissionPreset",
+                "local": "displayPermissionPreset"
+              },
+              {
+                "imported": "FULL_ACCESS_PRESET",
+                "local": "FULL_ACCESS_PRESET"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PermissionRow.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PermissionRowInjected",
+        "PermissionRowProps",
+        "PermissionRow"
+      ],
+      "exportDetails": [
+        {
+          "name": "PermissionRowInjected",
+          "kind": "InterfaceDeclaration",
+          "default": false
+        },
+        {
+          "name": "PermissionRowProps",
+          "kind": "TypeAliasDeclaration",
+          "default": false
+        },
+        {
+          "name": "PermissionRow",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PermissionRowInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export interface PermissionRowInjected {\n  hooks: {\n    /** Permission settings snapshot bound by the renderer as usePermission. */\n    permission: SnapshotStore<PermissionSettingsState>\n  }\n  /** Load the descriptor when the row first renders. */\n  load: () => Promise<void>\n  /** Persist one advertised preset. */\n  select: (preset: string) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "decorators": [],
+              "type": "{\n    /** Permission settings snapshot bound by the renderer as usePermission. */\n    permission: SnapshotStore<PermissionSettingsState>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "load",
+              "modifiers": [],
+              "decorators": [],
+              "type": "() => Promise<void>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "select",
+              "modifiers": [],
+              "decorators": [],
+              "type": "(preset: string) => Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PermissionRowProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type PermissionRowProps =\n  PropsRuntime<'settings.general.item'>\n  & PropsLocale<'settings.permission'>\n  & InjectFace<PermissionRowInjected>",
+          "aliasType": "PropsRuntime<'settings.general.item'>\n  & PropsLocale<'settings.permission'>\n  & InjectFace<PermissionRowInjected>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PermissionRow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function PermissionRow({ load, select, usePermission, t }: PermissionRowProps) {\n  const state = usePermission(snapshot => snapshot)\n  const [open, setOpen] = useState(false)\n  const [confirmingFullAccess, setConfirmingFullAccess] = useState(false)\n  const [acknowledged, setAcknowledged] = useState(false)\n\n  useEffect(() => {\n    void load()\n  }, [load])\n\n  useEffect(() => {\n    if (state.writable && state.status !== 'unavailable') return\n    setOpen(false)\n    setAcknowledged(false)\n    setConfirmingFullAccess(false)\n  }, [state.status, state.writable])\n\n  if (state.status === 'unavailable') return null\n  const selected = state.options.find(option => option.id === state.currentValue)\n  const busy = state.status === 'loading' || state.status === 'saving' || confirmingFullAccess\n  const optionLabel = (option: PermissionSettingsState['options'][number]): string =>\n    displayPermissionPreset(option.id, option.label, t)\n  const label = selected !== undefined ? optionLabel(selected) : (busy ? t('loading') : t('unavailable'))\n  const description: string = state.error ?? t('description')\n\n  return (\n    <>\n      <div className={css.row}>\n        <div className={css.rowText}>\n          <div className={css.title}>{t('title')}</div>\n          <div className={css.desc} role={state.error === null ? undefined : 'alert'}>{description}</div>\n        </div>\n        <Menu\n          open={open}\n          onClose={() => { setOpen(false) }}\n          items={state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}\n          selectedId={state.currentValue}\n          onSelect={(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}\n          align=\"end\"\n          portal\n          anchor={(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}\n        />\n      </div>\n      <RiskConfirmation\n        open={confirmingFullAccess}\n        title={t('confirm.title')}\n        description={t('confirm.description')}\n        acknowledgeLabel={t('confirm.acknowledge')}\n        cancelLabel={t('confirm.cancel')}\n        closeLabel={t('close')}\n        confirmLabel={t('confirm.enable')}\n        acknowledged={acknowledged}\n        disabled={!state.writable || state.status === 'saving'}\n        onAcknowledgedChange={setAcknowledged}\n        onCancel={() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}\n        onConfirm={() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}\n      />\n    </>\n  )\n}",
+          "params": [
+            {
+              "name": "{ load, select, usePermission, t }",
+              "type": "PermissionRowProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const state = usePermission(snapshot => snapshot)\n  const [open, setOpen] = useState(false)\n  const [confirmingFullAccess, setConfirmingFullAccess] = useState(false)\n  const [acknowledged, setAcknowledged] = useState(false)\n\n  useEffect(() => {\n    void load()\n  }, [load])\n\n  useEffect(() => {\n    if (state.writable && state.status !== 'unavailable') return\n    setOpen(false)\n    setAcknowledged(false)\n    setConfirmingFullAccess(false)\n  }, [state.status, state.writable])\n\n  if (state.status === 'unavailable') return null\n  const selected = state.options.find(option => option.id === state.currentValue)\n  const busy = state.status === 'loading' || state.status === 'saving' || confirmingFullAccess\n  const optionLabel = (option: PermissionSettingsState['options'][number]): string =>\n    displayPermissionPreset(option.id, option.label, t)\n  const label = selected !== undefined ? optionLabel(selected) : (busy ? t('loading') : t('unavailable'))\n  const description: string = state.error ?? t('description')\n\n  return (\n    <>\n      <div className={css.row}>\n        <div className={css.rowText}>\n          <div className={css.title}>{t('title')}</div>\n          <div className={css.desc} role={state.error === null ? undefined : 'alert'}>{description}</div>\n        </div>\n        <Menu\n          open={open}\n          onClose={() => { setOpen(false) }}\n          items={state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}\n          selectedId={state.currentValue}\n          onSelect={(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}\n          align=\"end\"\n          portal\n          anchor={(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}\n        />\n      </div>\n      <RiskConfirmation\n        open={confirmingFullAccess}\n        title={t('confirm.title')}\n        description={t('confirm.description')}\n        acknowledgeLabel={t('confirm.acknowledge')}\n        cancelLabel={t('confirm.cancel')}\n        closeLabel={t('close')}\n        confirmLabel={t('confirm.enable')}\n        acknowledged={acknowledged}\n        disabled={!state.writable || state.status === 'saving'}\n        onAcknowledgedChange={setAcknowledged}\n        onCancel={() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}\n        onConfirm={() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}\n      />\n    </>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Permission row copy. */\n    'settings.permission': PermissionSettingsKey\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Permission row copy. */\n    'settings.permission': PermissionSettingsKey\n  }\n}"
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.row}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "className",
+                  "text": "{css.row}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "PropertyAccessExpression",
+                    "text": "css.row",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "div",
+                  "props": {
+                    "className": "{css.rowText}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "className",
+                      "text": "{css.rowText}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "css.rowText",
+                        "jsx": []
+                      }
+                    }
+                  ],
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.title}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.title}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.title",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "CallExpression",
+                          "text": "t('title')",
+                          "jsx": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "element",
+                      "tag": "div",
+                      "props": {
+                        "className": "{css.desc}",
+                        "role": "{state.error === null ? undefined : 'alert'}"
+                      },
+                      "orderedProps": [
+                        {
+                          "type": "attribute",
+                          "name": "className",
+                          "text": "{css.desc}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "PropertyAccessExpression",
+                            "text": "css.desc",
+                            "jsx": []
+                          }
+                        },
+                        {
+                          "type": "attribute",
+                          "name": "role",
+                          "text": "{state.error === null ? undefined : 'alert'}",
+                          "valueKind": "JsxExpression",
+                          "expression": {
+                            "kind": "ConditionalExpression",
+                            "text": "state.error === null ? undefined : 'alert'",
+                            "jsx": []
+                          }
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "expression",
+                          "kind": "Identifier",
+                          "text": "description",
+                          "jsx": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "Menu",
+                  "props": {
+                    "open": "{open}",
+                    "onClose": "{() => { setOpen(false) }}",
+                    "items": "{state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}",
+                    "selectedId": "{state.currentValue}",
+                    "onSelect": "{(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}",
+                    "align": "\"end\"",
+                    "portal": "true",
+                    "anchor": "{(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}"
+                  },
+                  "orderedProps": [
+                    {
+                      "type": "attribute",
+                      "name": "open",
+                      "text": "{open}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "Identifier",
+                        "text": "open",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onClose",
+                      "text": "{() => { setOpen(false) }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "() => { setOpen(false) }",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "items",
+                      "text": "{state.options.map(option => ({ id: option.id, label: optionLabel(option) }))}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "CallExpression",
+                        "text": "state.options.map(option => ({ id: option.id, label: optionLabel(option) }))",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "selectedId",
+                      "text": "{state.currentValue}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "PropertyAccessExpression",
+                        "text": "state.currentValue",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "onSelect",
+                      "text": "{(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ArrowFunction",
+                        "text": "(id) => {\n            setOpen(false)\n            if (id === state.currentValue) return\n            if (id === FULL_ACCESS_PRESET) {\n              setAcknowledged(false)\n              setConfirmingFullAccess(true)\n              return\n            }\n            void select(id)\n          }",
+                        "jsx": []
+                      }
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "align",
+                      "text": "\"end\"",
+                      "valueKind": "StringLiteral",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "portal",
+                      "text": "true",
+                      "valueKind": "true",
+                      "expression": null
+                    },
+                    {
+                      "type": "attribute",
+                      "name": "anchor",
+                      "text": "{(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )}",
+                      "valueKind": "JsxExpression",
+                      "expression": {
+                        "kind": "ParenthesizedExpression",
+                        "text": "(\n            <button\n              type=\"button\"\n              className={css.selector}\n              aria-haspopup=\"menu\"\n              aria-expanded={open}\n              disabled={busy || !state.writable || state.options.length === 0}\n              onClick={() => { setOpen(value => !value) }}\n            >\n              {label}\n              <IconChevronDownOutlineRegular className={css.chevron} />\n            </button>\n          )",
+                        "jsx": [
+                          {
+                            "type": "element",
+                            "tag": "button",
+                            "props": {
+                              "type": "\"button\"",
+                              "className": "{css.selector}",
+                              "aria-haspopup": "\"menu\"",
+                              "aria-expanded": "{open}",
+                              "disabled": "{busy || !state.writable || state.options.length === 0}",
+                              "onClick": "{() => { setOpen(value => !value) }}"
+                            },
+                            "orderedProps": [
+                              {
+                                "type": "attribute",
+                                "name": "type",
+                                "text": "\"button\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "className",
+                                "text": "{css.selector}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "PropertyAccessExpression",
+                                  "text": "css.selector",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "aria-haspopup",
+                                "text": "\"menu\"",
+                                "valueKind": "StringLiteral",
+                                "expression": null
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "aria-expanded",
+                                "text": "{open}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "Identifier",
+                                  "text": "open",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "disabled",
+                                "text": "{busy || !state.writable || state.options.length === 0}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "BinaryExpression",
+                                  "text": "busy || !state.writable || state.options.length === 0",
+                                  "jsx": []
+                                }
+                              },
+                              {
+                                "type": "attribute",
+                                "name": "onClick",
+                                "text": "{() => { setOpen(value => !value) }}",
+                                "valueKind": "JsxExpression",
+                                "expression": {
+                                  "kind": "ArrowFunction",
+                                  "text": "() => { setOpen(value => !value) }",
+                                  "jsx": []
+                                }
+                              }
+                            ],
+                            "children": [
+                              {
+                                "type": "expression",
+                                "kind": "Identifier",
+                                "text": "label",
+                                "jsx": []
+                              },
+                              {
+                                "type": "element",
+                                "tag": "IconChevronDownOutlineRegular",
+                                "props": {
+                                  "className": "{css.chevron}"
+                                },
+                                "orderedProps": [
+                                  {
+                                    "type": "attribute",
+                                    "name": "className",
+                                    "text": "{css.chevron}",
+                                    "valueKind": "JsxExpression",
+                                    "expression": {
+                                      "kind": "PropertyAccessExpression",
+                                      "text": "css.chevron",
+                                      "jsx": []
+                                    }
+                                  }
+                                ],
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "RiskConfirmation",
+              "props": {
+                "open": "{confirmingFullAccess}",
+                "title": "{t('confirm.title')}",
+                "description": "{t('confirm.description')}",
+                "acknowledgeLabel": "{t('confirm.acknowledge')}",
+                "cancelLabel": "{t('confirm.cancel')}",
+                "closeLabel": "{t('close')}",
+                "confirmLabel": "{t('confirm.enable')}",
+                "acknowledged": "{acknowledged}",
+                "disabled": "{!state.writable || state.status === 'saving'}",
+                "onAcknowledgedChange": "{setAcknowledged}",
+                "onCancel": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}",
+                "onConfirm": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}"
+              },
+              "orderedProps": [
+                {
+                  "type": "attribute",
+                  "name": "open",
+                  "text": "{confirmingFullAccess}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "confirmingFullAccess",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "title",
+                  "text": "{t('confirm.title')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('confirm.title')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "description",
+                  "text": "{t('confirm.description')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('confirm.description')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "acknowledgeLabel",
+                  "text": "{t('confirm.acknowledge')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('confirm.acknowledge')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "cancelLabel",
+                  "text": "{t('confirm.cancel')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('confirm.cancel')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "closeLabel",
+                  "text": "{t('close')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('close')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "confirmLabel",
+                  "text": "{t('confirm.enable')}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "CallExpression",
+                    "text": "t('confirm.enable')",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "acknowledged",
+                  "text": "{acknowledged}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "acknowledged",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "disabled",
+                  "text": "{!state.writable || state.status === 'saving'}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "BinaryExpression",
+                    "text": "!state.writable || state.status === 'saving'",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onAcknowledgedChange",
+                  "text": "{setAcknowledged}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "Identifier",
+                    "text": "setAcknowledged",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onCancel",
+                  "text": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n        }",
+                    "jsx": []
+                  }
+                },
+                {
+                  "type": "attribute",
+                  "name": "onConfirm",
+                  "text": "{() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }}",
+                  "valueKind": "JsxExpression",
+                  "expression": {
+                    "kind": "ArrowFunction",
+                    "text": "() => {\n          setAcknowledged(false)\n          setConfirmingFullAccess(false)\n          void select(FULL_ACCESS_PRESET)\n        }",
+                    "jsx": []
+                  }
+                }
+              ],
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-permission-presets/src/client/index.ts",
+      "bytes": 9497,
+      "lines": 203,
+      "parseDiagnostics": [],
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "ClientContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionFace",
+                "local": "SessionFace"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-permission-presets/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionCatalog",
+                "local": "PermissionCatalog"
+              },
+              {
+                "imported": "PermissionSelection",
+                "local": "PermissionSelection"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-connection/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-locale/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-settings/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-renderer/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-commands/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "CommandUiContract",
+                "local": "CommandUiContract"
+              },
+              {
+                "imported": "SelectOption",
+                "local": "SelectOption"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-input-trigger/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ClientSessionContext",
+                "local": "ClientSessionContext"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "TranslateNS",
+                "local": "TranslateNS"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./catalog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionCatalogDirectory",
+                "local": "PermissionCatalogDirectory"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PermissionSelect.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionSelect",
+                "local": "PermissionSelect"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PermissionSelect.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionSelectInjected",
+                "local": "PermissionSelectInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./PermissionRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionRow",
+                "local": "PermissionRow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./PermissionRow.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionRowInjected",
+                "local": "PermissionRowInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./locales.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "accessEn",
+                "local": "accessEn"
+              },
+              {
+                "imported": "accessJa",
+                "local": "accessJa"
+              },
+              {
+                "imported": "accessEs",
+                "local": "accessEs"
+              },
+              {
+                "imported": "accessFr",
+                "local": "accessFr"
+              },
+              {
+                "imported": "accessDe",
+                "local": "accessDe"
+              },
+              {
+                "imported": "accessRu",
+                "local": "accessRu"
+              },
+              {
+                "imported": "accessPt",
+                "local": "accessPt"
+              },
+              {
+                "imported": "accessZh",
+                "local": "accessZh"
+              },
+              {
+                "imported": "en",
+                "local": "en"
+              },
+              {
+                "imported": "ja",
+                "local": "ja"
+              },
+              {
+                "imported": "es",
+                "local": "es"
+              },
+              {
+                "imported": "fr",
+                "local": "fr"
+              },
+              {
+                "imported": "de",
+                "local": "de"
+              },
+              {
+                "imported": "ru",
+                "local": "ru"
+              },
+              {
+                "imported": "pt",
+                "local": "pt"
+              },
+              {
+                "imported": "PERMISSION_ACCESS_NS",
+                "local": "PERMISSION_ACCESS_NS"
+              },
+              {
+                "imported": "zh",
+                "local": "zh"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./presentation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AUTO_REVIEW_PRESET",
+                "local": "AUTO_REVIEW_PRESET"
+              },
+              {
+                "imported": "displayPermissionPreset",
+                "local": "displayPermissionPreset"
+              },
+              {
+                "imported": "FULL_ACCESS_PRESET",
+                "local": "FULL_ACCESS_PRESET"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./settings-store.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PermissionPresetSettingsController",
+                "local": "PermissionPresetSettingsController"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "inject",
+        "apply"
+      ],
+      "exportDetails": [
+        {
+          "name": "inject",
+          "kind": "VariableDeclaration",
+          "default": false
+        },
+        {
+          "name": "apply",
+          "kind": "FunctionDeclaration",
+          "default": false
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { PermissionRowInjected, PermissionRowProps } from './PermissionRow.tsx'",
+          "module": "./PermissionRow.tsx",
+          "typeOnly": true,
+          "exportClause": "{ PermissionRowInjected, PermissionRowProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { PermissionCatalogState } from './catalog.ts'",
+          "module": "./catalog.ts",
+          "typeOnly": true,
+          "exportClause": "{ PermissionCatalogState }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type { PermissionSelectInjected, PermissionSelectProps } from './PermissionSelect.tsx'",
+          "module": "./PermissionSelect.tsx",
+          "typeOnly": true,
+          "exportClause": "{ PermissionSelectInjected, PermissionSelectProps }"
+        },
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export type {\n  PermissionDefaultOption, PermissionSettingsState,\n} from './settings-store.ts'",
+          "module": "./settings-store.ts",
+          "typeOnly": true,
+          "exportClause": "{\n  PermissionDefaultOption, PermissionSettingsState,\n}"
+        },
+        {
+          "kind": "VariableStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export const inject = [\n  'commandUi', 'connection', 'sessions', 'slots', 'locale', 'remote',\n  'remote.permissionPresets', 'remote.settings',\n  'configForms', 'settingsSchema',\n]",
+          "declarationType": "const",
+          "variables": [
+            {
+              "name": "inject",
+              "type": null,
+              "initializer": "[\n  'commandUi', 'connection', 'sessions', 'slots', 'locale', 'remote',\n  'remote.permissionPresets', 'remote.settings',\n  'configForms', 'settingsSchema',\n]",
+              "initializerKind": "ArrayLiteralExpression",
+              "callable": null,
+              "objectLiteral": null
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface LocaleNamespaceMap {\n    /** Current-session permission picker and confirmation copy. */\n    'permission.access': keyof typeof accessEn\n  }\n}",
+          "moduleBody": "{\n  interface LocaleNamespaceMap {\n    /** Current-session permission picker and confirmation copy. */\n    'permission.access': keyof typeof accessEn\n  }\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "selectionOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function selectionOf(session: SessionFace | undefined): PermissionSelection | undefined {\n  return session?.projections.faceOf('permissions').getSnapshot() as PermissionSelection | undefined\n}",
+          "params": [
+            {
+              "name": "session",
+              "type": "SessionFace | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "PermissionSelection | undefined",
+          "body": "{\n  return session?.projections.faceOf('permissions').getSnapshot() as PermissionSelection | undefined\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "optionsOf",
+          "exported": false,
+          "modifiers": [],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "function optionsOf(\n  catalog: PermissionCatalog,\n  currentValue: string,\n  t: TranslateNS<typeof PERMISSION_ACCESS_NS>,\n): SelectOption[] {\n  return catalog.options\n    .map(option => ({\n      id: option.value,\n      label: option.value === AUTO_REVIEW_PRESET\n        ? t('auto.label')\n        : displayPermissionPreset(option.value, option.name, t),\n      ...(option.value === AUTO_REVIEW_PRESET ? { badge: t('auto.badge') } : {}),\n      ...(option.value === AUTO_REVIEW_PRESET\n        ? { detail: t('auto.description') }\n        : option.description !== undefined ? { detail: option.description } : {}),\n      ...(option.value === currentValue ? { active: true } : {}),\n      ...(option.value === FULL_ACCESS_PRESET || option.value === AUTO_REVIEW_PRESET\n        ? {\n          confirmation: {\n            title: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.title' : 'confirm.title'),\n            description: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.description' : 'confirm.description'),\n            acknowledgeLabel: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.acknowledge' : 'confirm.acknowledge'),\n            cancelLabel: t('confirm.cancel'),\n            confirmLabel: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.enable' : 'confirm.enable'),\n          },\n        }\n        : {}),\n    }))\n}",
+          "params": [
+            {
+              "name": "catalog",
+              "type": "PermissionCatalog",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "currentValue",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "TranslateNS<typeof PERMISSION_ACCESS_NS>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "SelectOption[]",
+          "body": "{\n  return catalog.options\n    .map(option => ({\n      id: option.value,\n      label: option.value === AUTO_REVIEW_PRESET\n        ? t('auto.label')\n        : displayPermissionPreset(option.value, option.name, t),\n      ...(option.value === AUTO_REVIEW_PRESET ? { badge: t('auto.badge') } : {}),\n      ...(option.value === AUTO_REVIEW_PRESET\n        ? { detail: t('auto.description') }\n        : option.description !== undefined ? { detail: option.description } : {}),\n      ...(option.value === currentValue ? { active: true } : {}),\n      ...(option.value === FULL_ACCESS_PRESET || option.value === AUTO_REVIEW_PRESET\n        ? {\n          confirmation: {\n            title: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.title' : 'confirm.title'),\n            description: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.description' : 'confirm.description'),\n            acknowledgeLabel: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.acknowledge' : 'confirm.acknowledge'),\n            cancelLabel: t('confirm.cancel'),\n            confirmLabel: t(option.value === AUTO_REVIEW_PRESET ? 'auto.confirm.enable' : 'confirm.enable'),\n          },\n        }\n        : {}),\n    }))\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "decorators": [],
+          "typeParameters": [],
+          "text": "export function apply(ctx: ClientContext): void {\n  const command = ctx.get('commandUi') as CommandUiContract\n  const sessions = ctx.sessions\n  const accessDictionaries = {\n    zh: accessZh,\n    en: accessEn,\n    ja: accessJa,\n    es: accessEs,\n    fr: accessFr,\n    de: accessDe,\n    ru: accessRu,\n    pt: accessPt,\n  }\n  ctx.effect(\n    () => ctx.locale.register(PERMISSION_ACCESS_NS, accessDictionaries),\n    'ui-permission: current-session dictionaries',\n  )\n  const t = ctx.locale.bind(PERMISSION_ACCESS_NS)\n  const sessionFor = (session: ClientSessionContext): SessionFace | undefined =>\n    sessions.binding(session.sessionId)?.session\n  const submit = async (sessionId: SessionId, preset: string): Promise<boolean> => {\n    const live = sessions.binding(sessionId)?.session\n    if (live === undefined) throw new Error('this session is not materialized yet')\n    const result = await live.command(`/permission ${preset}`)\n    if (!result.ok) {\n      throw new Error(`permission switch failed: ${result.error.code}: ${result.error.message}`)\n    }\n    if (!result.value.matched) throw new Error('the host offers no /permission command')\n    return true\n  }\n\n  const catalog = new PermissionCatalogDirectory(ctx)\n  ctx.effect(() => () => { catalog.dispose() }, 'ui-permission: process catalog directory')\n  ctx.effect(\n    // Only an invalidation makes displayed options stale; publishing the result\n    // of a read a displayed picker waits for must leave it open with its failure\n    // and retry state intact.\n    () => catalog.invalidations.subscribe(() => { command.dismiss('permission') }),\n    'ui-permission: dismiss stale slash choices',\n  )\n\n  ctx.effect(() => ctx.locale.register('settings.permission', { zh, en, ja, es, fr, de, ru, pt }), 'ui-permission: settings row dictionaries')\n\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const controller = new PermissionPresetSettingsController(\n    ctx.configForms.describe(), ctx, catalog)\n  const load = (): Promise<void> => controller.load()\n  const select = (preset: string): Promise<void> => controller.select(preset)\n  const injected = (): PermissionRowInjected => ({\n    hooks: { permission: controller.store },\n    load,\n    select,\n  })\n\n  ctx.effect(() => () => { controller.dispose() }, 'ui-permission: settings row directory')\n\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item',\n    id: 'permission',\n    order: -20,\n    locale: 'settings.permission',\n    inject: injected,\n  }, PermissionRow))\n\n  ctx.slots.inject('conversation.input.permission', () => ctx.slots.register({\n    name: 'conversation.input.permission',\n    locale: PERMISSION_ACCESS_NS,\n    inject: (sessionId: SessionId): PermissionSelectInjected => ({\n      hooks: { permissionCatalog: catalog.store },\n      select: preset => submit(sessionId, preset),\n    }),\n  }, PermissionSelect))\n\n  ctx.effect(() => command.decorate({\n    name: 'permission',\n    // The Session's current value alone decides availability. A missing catalog\n    // surfaces through `options()`, which keeps the picker's own retry entry\n    // reachable after a failed read instead of hiding the command.\n    available: session => selectionOf(sessionFor(session)) !== undefined,\n    ui: {\n      kind: 'popupSelect',\n      options: async (session) => {\n        const selection = selectionOf(sessionFor(session))\n        if (selection === undefined) throw new Error('permission presets are not available on this host')\n        return optionsOf(await catalog.load(), selection.currentValue, t)\n      },\n      onSelect: (option, session) => submit(session.sessionId, option.id).then(() => undefined),\n    },\n  }), 'ui-permission: /permission decoration')\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "ClientContext",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const command = ctx.get('commandUi') as CommandUiContract\n  const sessions = ctx.sessions\n  const accessDictionaries = {\n    zh: accessZh,\n    en: accessEn,\n    ja: accessJa,\n    es: accessEs,\n    fr: accessFr,\n    de: accessDe,\n    ru: accessRu,\n    pt: accessPt,\n  }\n  ctx.effect(\n    () => ctx.locale.register(PERMISSION_ACCESS_NS, accessDictionaries),\n    'ui-permission: current-session dictionaries',\n  )\n  const t = ctx.locale.bind(PERMISSION_ACCESS_NS)\n  const sessionFor = (session: ClientSessionContext): SessionFace | undefined =>\n    sessions.binding(session.sessionId)?.session\n  const submit = async (sessionId: SessionId, preset: string): Promise<boolean> => {\n    const live = sessions.binding(sessionId)?.session\n    if (live === undefined) throw new Error('this session is not materialized yet')\n    const result = await live.command(`/permission ${preset}`)\n    if (!result.ok) {\n      throw new Error(`permission switch failed: ${result.error.code}: ${result.error.message}`)\n    }\n    if (!result.value.matched) throw new Error('the host offers no /permission command')\n    return true\n  }\n\n  const catalog = new PermissionCatalogDirectory(ctx)\n  ctx.effect(() => () => { catalog.dispose() }, 'ui-permission: process catalog directory')\n  ctx.effect(\n    // Only an invalidation makes displayed options stale; publishing the result\n    // of a read a displayed picker waits for must leave it open with its failure\n    // and retry state intact.\n    () => catalog.invalidations.subscribe(() => { command.dismiss('permission') }),\n    'ui-permission: dismiss stale slash choices',\n  )\n\n  ctx.effect(() => ctx.locale.register('settings.permission', { zh, en, ja, es, fr, de, ru, pt }), 'ui-permission: settings row dictionaries')\n\n  // The shared ConfigForm mirror updates after document commits and reconnects.\n  const controller = new PermissionPresetSettingsController(\n    ctx.configForms.describe(), ctx, catalog)\n  const load = (): Promise<void> => controller.load()\n  const select = (preset: string): Promise<void> => controller.select(preset)\n  const injected = (): PermissionRowInjected => ({\n    hooks: { permission: controller.store },\n    load,\n    select,\n  })\n\n  ctx.effect(() => () => { controller.dispose() }, 'ui-permission: settings row directory')\n\n  ctx.slots.inject('settings.general.item', () => ctx.slots.register({\n    name: 'settings.general.item',\n    id: 'permission',\n    order: -20,\n    locale: 'settings.permission',\n    inject: injected,\n  }, PermissionRow))\n\n  ctx.slots.inject('conversation.input.permission', () => ctx.slots.register({\n    name: 'conversation.input.permission',\n    locale: PERMISSION_ACCESS_NS,\n    inject: (sessionId: SessionId): PermissionSelectInjected => ({\n      hooks: { permissionCatalog: catalog.store },\n      select: preset => submit(sessionId, preset),\n    }),\n  }, PermissionSelect))\n\n  ctx.effect(() => command.decorate({\n    name: 'permission',\n    // The Session's current value alone decides availability. A missing catalog\n    // surfaces through `options()`, which keeps the picker's own retry entry\n    // reachable after a failed read instead of hiding the command.\n    available: session => selectionOf(sessionFor(session)) !== undefined,\n    ui: {\n      kind: 'popupSelect',\n      options: async (session) => {\n        const selection = selectionOf(sessionFor(session))\n        if (selection === undefined) throw new Error('permission presets are not available on this host')\n        return optionsOf(await catalog.load(), selection.currentValue, t)\n      },\n      onSelect: (option, session) => submit(session.sessionId, option.id).then(() => undefined),\n    },\n  }), 'ui-permission: /permission decoration')\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

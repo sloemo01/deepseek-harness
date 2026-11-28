@@ -1,0 +1,55 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v2",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/index.ts",
+      "lines": 626,
+      "bytes": 27007,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/api/settings-controller/src/index.ts",
+      "lines": 271,
+      "bytes": 11130,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-agent-preset/src/index.ts",
+      "lines": 10,
+      "bytes": 381,
+      "parseDiagnostics": 0
+    },
+    {
+      "path": "packages/client/ui-settings/src/index.ts",
+      "lines": 26,
+      "bytes": 929,
+      "parseDiagnostics": 0
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "SessionControllerInternals",
+    "SettingsControllerInternals",
+    "SettingsConflict",
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ResolvedConfig"
+  ],
+  "classes": [
+    "SessionController",
+    "SettingsController"
+  ],
+  "functions": [
+    "isAborted",
+    "namespaceView",
+    "messageOf",
+    "settingsConflictOf",
+    "rejected",
+    "apply",
+    "apply"
+  ],
+  "jsxRoots": 0,
+  "typeConversionNotes": 17
+}

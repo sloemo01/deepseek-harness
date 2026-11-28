@@ -1,0 +1,285 @@
+{
+  "schema": "dsh-ts2rust-type-notes-v1",
+  "notes": [
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Config & { readonly listWorkSliceMs: number }",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ResolvedConfig"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SessionControllerInternals.openPath"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof nativeFileApplications",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SessionControllerInternals.fileApplications"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof openNativeFileApplication",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SessionControllerInternals.openFileApplication"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SessionControllerInternals.revealPath"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => boolean",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SessionControllerInternals.canOpenPath"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SessionController.openPath"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof nativeFileApplications",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SessionController.fileApplications"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof openNativeFileApplication",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SessionController.openFileApplication"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SessionController.revealPath"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => boolean",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SessionController.canOpenPath"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ name: string; available: boolean; fileManager: 'finder' | 'explorer' | 'directory' | null }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SessionController.workspaceDesktop"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ readonly path: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "SessionController.workspacePathApplications"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SettingsControllerInternals.openTextFile"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(path: string, signal: AbortSignal) => Promise<void>",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "SettingsController.openTextFile"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'update' | 'replace' | 'mutate'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "SettingsController.write"
+    },
+    {
+      "kind": "union-erasure",
+      "typescript": "Record<string, JsonValue> | SettingsPathOpView[]",
+      "rust": "serde_json::Value",
+      "reason": "non-literal or mixed union requires a named serde enum; skeleton avoids inventing a corrupt type name",
+      "context": "SettingsController.write"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "() => void",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "PluginsSettingsLinkInjected.openPlugins"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "PropsRuntime<'settings.section'> & InjectFace<PluginsSettingsLinkInjected>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "PluginsSettingsLinkProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ close, openPlugins }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "PluginsSettingsLink"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ /** Page snapshot bound by the UI renderer as useSnapshot. */ snapshot: ModelsSettingsStore['store'] }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "ModelsSectionInjected.hooks"
+    },
+    {
+      "kind": "function-type-erasure",
+      "typescript": "(key: keyof typeof en) => string",
+      "rust": "serde_json::Value",
+      "reason": "function types need explicit Rust trait/closure design",
+      "context": "ModelsSectionInjected.t"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "PropsRenderSlots<ModelsChildSlots>['renderSlot']",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "ModelsRenderSlot"
+    },
+    {
+      "kind": "intersection-erasure",
+      "typescript": "Partial<InjectFace<ModelsSectionInjected>> & PropsRenderSlots<ModelsChildSlots>",
+      "rust": "serde_json::Value",
+      "reason": "intersection composition cannot be represented mechanically without type resolution",
+      "context": "ModelsSectionProps"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ target, row, ...props }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "renderProviderEditor"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ settingsNs: string; settingsPath: readonly string[]; credentialRef?: string }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "removeProviderProfile"
+    },
+    {
+      "kind": "destructured-parameter-erasure",
+      "typescript": "{ injected, renderSlot }",
+      "rust": "arg_0",
+      "reason": "destructured parameter needs explicit Rust struct/pattern conversion",
+      "context": "Loaded"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ injected: ModelsSectionFace; renderSlot: ModelsRenderSlot }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "Loaded"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ update?: ReturnType<typeof vi.fn> mutate?: ReturnType<typeof vi.fn> set?: ReturnType<typeof vi.fn> unset?: ReturnType<typeof vi.fn> }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "scriptedFace"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "ConstructorParameters<typeof ModelsSettingsStore>[0]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "PageContext"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "{ [key: string]: JsonValue }",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "piAiNamespaceWith"
+    },
+    {
+      "kind": "literal-union-erasure",
+      "typescript": "'defaultBaseURL' | 'baseURLEnv' | 'nativeAuth' | 'credential' | 'credentialChecks'",
+      "rust": "String",
+      "reason": "inline string literal union constraint is not represented without a named enum",
+      "context": "renderPiAiEditor"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "name: string",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RenderSlotCall"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "owner: Record<string, unknown>",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RenderSlotCall"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "opts?: { entryKey?: string }",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "RenderSlotCall"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof stubRenderSlot",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "cardSeatCalls"
+    },
+    {
+      "kind": "advanced-type-erasure",
+      "typescript": "typeof scriptedFace",
+      "rust": "serde_json::Value",
+      "reason": "object, indexed, mapped, conditional, or template literal type requires explicit Rust modeling",
+      "context": "mountFace"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Parameters<typeof scriptedFace>[0]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "mountSection"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Parameters<typeof scriptedFace>[0]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "mountFirstRun"
+    },
+    {
+      "kind": "unrepresented-type",
+      "typescript": "Parameters<typeof scriptedFace>[0]",
+      "rust": "serde_json::Value",
+      "reason": "unrecognized TypeScript type syntax; skeleton uses serde_json::Value instead of fabricating an invalid identifier",
+      "context": "mountDeepSeekCard"
+    }
+  ]
+}

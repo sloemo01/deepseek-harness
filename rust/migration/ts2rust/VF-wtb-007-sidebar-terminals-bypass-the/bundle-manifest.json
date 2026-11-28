@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v2",
+  "lane": "VF-wtb-007-sidebar-terminals-bypass-the",
+  "file_count": 3,
+  "files": [
+    "packages/api/terminal-controller/src/client/model.ts",
+    "packages/api/terminal-controller/src/types.ts",
+    "packages/client/ui-sidebar-terminal/src/client/terminal.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json",
+    "type-conversion-notes.json"
+  ],
+  "fixtures": "fixtures.generated.json"
+}
