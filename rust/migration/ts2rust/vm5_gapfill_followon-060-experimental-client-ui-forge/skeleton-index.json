@@ -1,0 +1,54 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/mount.ts",
+      "lines": 559,
+      "bytes": 29750
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx",
+      "lines": 462,
+      "bytes": 21818
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/index.ts",
+      "lines": 1911,
+      "bytes": 101919
+    }
+  ],
+  "interfaces": [
+    "SessionStores",
+    "ReviewListProps",
+    "ItemProps",
+    "ChangeRequestTarget"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Translate",
+    "ControllerConfig"
+  ],
+  "functions": [
+    "openLink",
+    "registerUi",
+    "mountForgePanel",
+    "chosenLabel",
+    "FilterMenu",
+    "Issues",
+    "ItemMeta",
+    "CompactDetails",
+    "CompactItem",
+    "Item",
+    "SectionFailure",
+    "SkeletonItems",
+    "ReviewList",
+    "isCommit",
+    "validComment",
+    "validWrite",
+    "readError",
+    "reviewError",
+    "diffing",
+    "actionError"
+  ],
+  "jsxRoots": 22
+}

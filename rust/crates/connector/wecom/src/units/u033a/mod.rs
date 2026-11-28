@@ -1,66 +1,59 @@
-//! WeCom CLI account connector registration contract.
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
+//! Native Rust implementation of `packages/connector/wecom`.
+//!
+//! The unit keeps plugin-independent behavior platform-neutral: account
+//! operation scripting, CLI location, pinned upstream-skill metadata,
+//! registration data, localized copy, and the credential-free presentation
+//! model consumed by a native settings/Plugins UI. GPUI rendering is owned by
+//! the settings integration; this connector emits the same display model the
+//! TypeScript presenter emits.
 
-pub const PROVIDER: &str = "wecom";
-pub const PACKAGE_NAME: &str = "@deepseek-ai/dsh-wecom";
+pub mod account;
+pub mod directory;
+pub mod locales;
+pub mod plugin;
+pub mod presentation;
+pub mod skills;
+pub mod types;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Config {
-    #[serde(default = "default_command")]
-    pub command: String,
-    #[serde(default = "default_timeout")]
-    pub timeout_ms: u64,
-}
-fn default_command() -> String {
-    "wecom".into()
-}
-fn default_timeout() -> u64 {
-    10_000
-}
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            command: default_command(),
-            timeout_ms: default_timeout(),
-        }
-    }
-}
-impl Config {
-    pub fn validate(&self) -> Result<(), String> {
-        if self.command.trim().is_empty() {
-            return Err("wecom: command must be non-empty".into());
-        }
-        if self.timeout_ms == 0 {
-            return Err("wecom: timeoutMs must be positive".into());
-        }
-        Ok(())
-    }
-}
+pub use account::{
+    AuthShow, CancellationToken, CliCommandResult, CliRunOptions, OutputStream, WecomError,
+    WecomGuides, WecomOperationControl, WecomPerformer, check, connect, parse_auth_show,
+    parse_authorization_link, perform_with,
+};
+pub use directory::{
+    DirectoryError, PROGRAM, executable_file_name, node_arch, node_platform, platform_directory,
+    platform_package_name, platform_package_name_for, resolve_cli_executable,
+    resolve_cli_executable_in, resolve_cli_executable_with_roots,
+};
+pub use locales::{
+    DICTIONARIES, Text, WecomTextKey, dictionaries, interpolate, localized_text, text,
+};
+pub use plugin::{
+    AppliedWecom, CliAccountHandleLike, CliAccountsServiceLike, CliPathContext, Config,
+    ConfigError, INJECT, NAME, UpstreamSkillsHandleLike, UpstreamSkillsRegistration,
+    UpstreamSkillsServiceLike, WatchEffect, WecomCliAccountRegistration, WecomPerform,
+    WecomPluginError, account_registration, apply, apply_with_services, upstream_registration,
+};
+pub use presentation::{
+    CHECK, CONNECT, ConnectorAccountActivationCopy, ConnectorAccountButton,
+    ConnectorAccountButtonVariant, ConnectorAccountCommand, ConnectorAccountConfirmation,
+    ConnectorAccountCopy, ConnectorAccountDisplay, ConnectorAccountFailure, ConnectorAccountNote,
+    ConnectorAccountOperation, ConnectorAccountPhase, WECOM_PACKAGE, connecting_buttons, copy,
+    failure_details, operations, present_account, skills_notes, with_failure_details,
+};
+pub use skills::{
+    ENTRY_SKILL_CONTENT, PINNED_GUIDES, UpstreamSkillSelection, UpstreamSkillSet, WECOM_SKILLS,
+    WECOM_SKILLS_BYTES, WECOM_SKILLS_COMMIT, WECOM_SKILLS_DIRECTORY, WECOM_SKILLS_LICENSE,
+    WECOM_SKILLS_REPOSITORY, WECOM_SKILLS_SHA256, entry_path, entry_skill_body, indexed_guides,
+    wecom_skills,
+};
+pub use types::{
+    LocalizedText, UpstreamSkillsState, WecomAccountState, WecomAuthorizationState, WecomCommand,
+    WecomCommandFailure, WecomOperation, WecomOperationKind, WecomOperationOutcome,
+    WecomOperationPhase, WecomOperationResult, WecomPhase, WecomState,
+};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AccountIdentity {
-    pub id: String,
-    pub display_name: Option<String>,
-    pub organization: Option<String>,
-}
-
-pub fn project_identity(value: &Value) -> Option<AccountIdentity> {
-    let object = value.as_object()?;
-    let id = ["id", "userId", "openId", "unionId", "email"]
-        .iter()
-        .find_map(|key| object.get(*key).and_then(Value::as_str))?;
-    Some(AccountIdentity {
-        id: id.into(),
-        display_name: ["name", "displayName", "userName"]
-            .iter()
-            .find_map(|key| object.get(*key).and_then(Value::as_str))
-            .map(str::to_string),
-        organization: ["org", "organization", "tenant", "company"]
-            .iter()
-            .find_map(|key| object.get(*key).and_then(Value::as_str))
-            .map(str::to_string),
-    })
-}
-
-pub const MODEL_GUIDANCE: &str = "Use WeCom account tools only after confirming the user wants enterprise WeChat messaging or organization data.";
+/// Stable provider key used by the bundled skill and upstream registrations.
+pub const PROVIDER: &str = NAME;
+/// Stable npm package key used as the Plugins-page account key.
+pub const PACKAGE_NAME: &str = WECOM_PACKAGE;

@@ -1,0 +1,880 @@
+//! Untrusted Markdown presentation, including streaming state and URL policy.
+
+use std::collections::{BTreeMap, HashMap};
+use std::ops::Range;
+use std::rc::Rc;
+
+use dsh_ui_prelude::gpui::{
+    AnyElement, App, FontStyle, FontWeight, HighlightStyle, InteractiveText, SharedString,
+    StrikethroughStyle, StyledText, UnderlineStyle, Window, div, px,
+};
+use dsh_ui_prelude::markdown::{MarkdownKind, MarkdownNode, StreamingMarkdown, Tag, parse};
+use dsh_ui_prelude::{ActiveTheme, FluentBuilder, IntoElement, ParentElement, Styled};
+
+use super::diff::{DiffRowKind, is_diff_fence_language, parse_diff_fence};
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MarkdownCodeLabels {
+    pub copy_label: String,
+    pub copied_label: String,
+    pub toolbar_labels: Option<crate::units::u131a::CodeToolbarLabels>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MarkdownLabels {
+    pub code: MarkdownCodeLabels,
+    pub footnotes: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum MarkdownVariant {
+    #[default]
+    Body,
+    Compact,
+}
+
+pub type MarkdownLinkHandler = Rc<dyn Fn(String, &mut Window, &mut App)>;
+pub type MarkdownPathImages = Rc<dyn Fn(&str) -> Option<String>>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MarkdownFileMention {
+    pub label: String,
+    pub title: String,
+}
+
+pub type MarkdownFileMentions = Rc<dyn Fn(&str) -> Option<MarkdownFileMention>>;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LinkSpan {
+    pub range: Range<usize>,
+    pub destination: String,
+    pub title: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct InlineMarkdown {
+    pub text: String,
+    pub highlights: Vec<(Range<usize>, HighlightStyle)>,
+    pub links: Vec<LinkSpan>,
+}
+
+/// Whether a filesystem prefix makes a Markdown destination unambiguously local.
+pub fn is_explicit_file_path(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if value.starts_with('/') || value.starts_with('\\') {
+        return true;
+    }
+    if value.starts_with("./")
+        || value.starts_with(".\\")
+        || value.starts_with("../")
+        || value.starts_with("..\\")
+    {
+        return true;
+    }
+    bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'/' || bytes[2] == b'\\')
+}
+
+fn url_scheme(value: &str) -> Option<String> {
+    let end = value.find(':')?;
+    if end == 0
+        || !value[..end]
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '+' | '-' | '.'))
+    {
+        return None;
+    }
+    if value[..end].chars().next()?.is_ascii_alphabetic() {
+        Some(value[..end].to_ascii_lowercase())
+    } else {
+        None
+    }
+}
+
+/// Normalize a URI enough for scheme and route security decisions without
+/// silently accepting embedded ASCII whitespace or control characters.
+pub fn normalize_uri(value: &str) -> String {
+    value
+        .chars()
+        .filter(|ch| !matches!(ch, '\t' | '\n' | '\r'))
+        .collect()
+}
+
+/// External links reject executable and embedded-document protocols. Relative
+/// and fragment-only destinations are inert in the native renderer.
+pub fn sanitize_url(url: &str) -> String {
+    if is_explicit_file_path(url) {
+        return String::new();
+    }
+    let Some(scheme) = url_scheme(url) else {
+        return String::new();
+    };
+    if matches!(scheme.as_str(), "javascript" | "vbscript" | "data" | "blob") {
+        String::new()
+    } else {
+        url.to_owned()
+    }
+}
+
+pub fn remote_image_url(url: &str) -> Option<String> {
+    matches!(url_scheme(url)?.as_str(), "http" | "https").then(|| url.to_owned())
+}
+
+pub const DESKTOP_MEDIA_ROUTES: [&str; 3] = [
+    "dsh-app://app/api/file?",
+    "dsh-app://app/api/plugin-market/detail-file?",
+    "dsh-app://app/api/plugin-manager/detail-file?",
+];
+
+pub fn vocabulary_image_url(url: &str) -> Option<String> {
+    if let Some(scheme) = url_scheme(url) {
+        if matches!(scheme.as_str(), "http" | "https" | "blob" | "data") {
+            return Some(url.to_owned());
+        }
+    }
+    DESKTOP_MEDIA_ROUTES
+        .iter()
+        .any(|route| url.starts_with(route))
+        .then(|| url.to_owned())
+}
+
+/// Tag a Host file-route image URL with its mount's load number.
+pub fn fresh_image_url(url: &str, load: u64) -> String {
+    let Some(scheme_end) = url.find("://") else {
+        return url.to_owned();
+    };
+    let after_host = &url[scheme_end + 3..];
+    let Some(slash) = after_host.find('/') else {
+        return url.to_owned();
+    };
+    let path_end = after_host[slash..]
+        .find(['?', '#'])
+        .map_or(after_host.len(), |index| slash + index);
+    if !after_host[slash..path_end].ends_with("/api/file") {
+        return url.to_owned();
+    }
+    let fragment_at = url.find('#');
+    let without_fragment = fragment_at.map_or(url, |index| &url[..index]);
+    let fragment = fragment_at.map_or("", |index| &url[index..]);
+    let separator = if without_fragment.contains('?') {
+        "&"
+    } else {
+        "?"
+    };
+    format!("{without_fragment}{separator}load={load}{fragment}")
+}
+
+pub fn image_source(
+    url: &str,
+    path_images: Option<&MarkdownPathImages>,
+    load: u64,
+) -> Option<String> {
+    let normalized = normalize_uri(url);
+    let sanitized = sanitize_url(&normalized);
+    if let Some(remote) = remote_image_url(&sanitized) {
+        return Some(remote);
+    }
+    let rewritten = path_images.and_then(|resolve| resolve(url))?;
+    let allowed = vocabulary_image_url(&rewritten)?;
+    Some(fresh_image_url(&allowed, load))
+}
+
+fn push_inline(
+    nodes: &[MarkdownNode],
+    out: &mut InlineMarkdown,
+    style: HighlightStyle,
+    palette: &dsh_ui_prelude::theme::Palette,
+) {
+    for node in nodes {
+        let start = out.text.len();
+        match &node.kind {
+            MarkdownKind::Text(text) => out.text.push_str(text),
+            MarkdownKind::InlineCode(code) => {
+                out.text.push_str(code);
+                let end = out.text.len();
+                out.highlights.push((
+                    start..end,
+                    HighlightStyle {
+                        background_color: Some(palette.alias_markdown_inline_code.into()),
+                        ..style
+                    },
+                ));
+                continue;
+            }
+            MarkdownKind::SoftBreak | MarkdownKind::HardBreak => out.text.push('\n'),
+            MarkdownKind::Rule => out.text.push_str("───"),
+            MarkdownKind::TaskMarker(checked) => {
+                out.text.push_str(if *checked { "☑ " } else { "☐ " })
+            }
+            MarkdownKind::FootnoteReference(name) => {
+                out.text.push('[');
+                out.text.push_str(name);
+                out.text.push(']');
+            }
+            MarkdownKind::CodeBlock { text, .. } => out.text.push_str(text),
+            MarkdownKind::Container(tag) => {
+                let mut nested = style;
+                let mut link = None;
+                match tag {
+                    Tag::Strong => nested.font_weight = Some(FontWeight::SEMIBOLD),
+                    Tag::Emphasis => nested.font_style = Some(FontStyle::Italic),
+                    Tag::Strikethrough => {
+                        nested.strikethrough = Some(StrikethroughStyle {
+                            thickness: px(1.0),
+                            color: None,
+                        })
+                    }
+                    Tag::Link {
+                        dest_url, title, ..
+                    } => {
+                        let destination = sanitize_url(&normalize_uri(dest_url));
+                        if !destination.is_empty() {
+                            nested.color = Some(palette.alias_link.into());
+                            nested.underline = Some(UnderlineStyle {
+                                color: Some(palette.alias_link.into()),
+                                thickness: px(1.0),
+                                wavy: false,
+                            });
+                            link = Some((destination, title.to_string()));
+                        }
+                    }
+                    _ => {}
+                }
+                push_inline(&node.children, out, nested, palette);
+                if let Some((destination, title)) = link {
+                    let end = out.text.len();
+                    if end > start {
+                        out.links.push(LinkSpan {
+                            range: start..end,
+                            destination,
+                            title,
+                        });
+                    }
+                }
+                continue;
+            }
+        }
+        let end = out.text.len();
+        if end > start && style != HighlightStyle::default() {
+            out.highlights.push((start..end, style));
+        }
+    }
+}
+
+pub fn inline_markdown(
+    nodes: &[MarkdownNode],
+    palette: &dsh_ui_prelude::theme::Palette,
+) -> InlineMarkdown {
+    let mut out = InlineMarkdown::default();
+    push_inline(nodes, &mut out, HighlightStyle::default(), palette);
+    out.highlights
+        .sort_by_key(|(range, _)| (range.start, range.end));
+    out
+}
+
+fn styled_inline(
+    inline: InlineMarkdown,
+    id: impl Into<dsh_ui_prelude::gpui::ElementId>,
+    handler: Option<&MarkdownLinkHandler>,
+) -> AnyElement {
+    let text = StyledText::new(SharedString::from(inline.text)).with_highlights(inline.highlights);
+    if inline.links.is_empty() {
+        return text.into_any_element();
+    }
+    let ranges: Vec<Range<usize>> = inline.links.iter().map(|link| link.range.clone()).collect();
+    let destinations: Vec<String> = inline
+        .links
+        .iter()
+        .map(|link| link.destination.clone())
+        .collect();
+    let handler = handler.cloned();
+    InteractiveText::new(id, text)
+        .on_click(ranges, move |index, window, cx| {
+            if let (Some(handler), Some(destination)) = (&handler, destinations.get(index)) {
+                handler(destination.clone(), window, cx);
+            }
+        })
+        .into_any_element()
+}
+
+fn text_size_for_heading(
+    level: dsh_ui_prelude::markdown::HeadingLevel,
+    compact: bool,
+) -> (f32, f32) {
+    if compact {
+        return (13.0, 20.0);
+    }
+    match level {
+        dsh_ui_prelude::markdown::HeadingLevel::H1 => (24.0, 32.0),
+        dsh_ui_prelude::markdown::HeadingLevel::H2 => (20.0, 28.0),
+        dsh_ui_prelude::markdown::HeadingLevel::H3 => (17.0, 24.0),
+        dsh_ui_prelude::markdown::HeadingLevel::H4 => (15.0, 22.0),
+        _ => (14.0, 24.0),
+    }
+}
+
+fn diff_code_block(text: &str, compact: bool, cx: &App) -> AnyElement {
+    let p = cx.theme().palette;
+    let diff = parse_diff_fence(text.trim_matches('\n'));
+    let mut rows = div().flex().flex_col().py(px(8.0));
+    for row in &diff.rows {
+        let (foreground, background, marker_color) = match row.kind {
+            DiffRowKind::Add => (
+                p.alias_label_primary,
+                Some(p.alias_file_diff_added_bg),
+                Some(p.alias_file_diff_added_marker),
+            ),
+            DiffRowKind::Del => (
+                p.alias_label_primary,
+                Some(p.alias_file_diff_deleted_bg),
+                Some(p.alias_file_diff_deleted_marker),
+            ),
+            DiffRowKind::Context => (p.alias_label_secondary, None, None),
+            DiffRowKind::Hunk => (p.alias_label_secondary, None, None),
+            DiffRowKind::Meta => (p.alias_label_tertiary, None, None),
+        };
+        let mut line = div()
+            .flex()
+            .flex_row()
+            .w_full()
+            .px(px(16.0))
+            .min_h(px(if compact { 20.0 } else { 22.0 }))
+            .text_color(foreground)
+            .child(
+                div()
+                    .flex_none()
+                    .w(px(18.0))
+                    .when_some(marker_color, |line, color| line.text_color(color))
+                    .child(row.marker.clone()),
+            )
+            .child(div().flex_1().min_w_0().child(if row.marker.is_empty() {
+                row.raw.clone()
+            } else {
+                row.body.clone()
+            }));
+        if let Some(background) = background {
+            line = line.bg(background);
+        }
+        rows = rows.child(line);
+    }
+    rows.into_any_element()
+}
+
+pub fn code_block(
+    info: Option<&str>,
+    text: &str,
+    labels: Option<&MarkdownLabels>,
+    compact: bool,
+    cx: &App,
+) -> AnyElement {
+    let p = cx.theme().palette;
+    let language = info.and_then(|info| info.split_whitespace().next());
+    let body = if is_diff_fence_language(language) {
+        diff_code_block(text, compact, cx)
+    } else {
+        div()
+            .px(px(16.0))
+            .py(px(if compact { 8.0 } else { 16.0 }))
+            .font_family("monospace")
+            .text_size(px(if compact { 12.0 } else { 13.0 }))
+            .line_height(px(if compact { 18.0 } else { 20.0 }))
+            .text_color(p.alias_label_primary)
+            .child(text.trim_end_matches('\n').to_owned())
+            .into_any_element()
+    };
+    let title = language
+        .filter(|language| !language.is_empty())
+        .or(labels.and_then(|labels| labels.code.toolbar_labels.as_ref().map(|_| "")))
+        .unwrap_or("text");
+    div()
+        .flex()
+        .flex_col()
+        .my(px(if compact { 4.0 } else { 16.0 }))
+        .rounded(px(8.0))
+        .bg(p.alias_markdown_code_block)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .justify_between()
+                .px(px(14.0))
+                .py(px(9.0))
+                .bg(p.alias_markdown_code_block_banner)
+                .rounded_t(px(8.0))
+                .text_size(px(11.0))
+                .line_height(px(18.0))
+                .text_color(p.alias_label_primary)
+                .child(div().font_family("monospace").child(title.to_owned()))
+                .child(
+                    div().text_color(p.alias_label_tertiary).child(
+                        labels
+                            .map_or("", |labels| labels.code.copy_label.as_str())
+                            .to_owned(),
+                    ),
+                ),
+        )
+        .child(body)
+        .into_any_element()
+}
+
+fn markdown_list_item(
+    node: &MarkdownNode,
+    marker: String,
+    handler: Option<&MarkdownLinkHandler>,
+    labels: Option<&MarkdownLabels>,
+    variant: MarkdownVariant,
+    cx: &App,
+) -> AnyElement {
+    let compact = variant == MarkdownVariant::Compact;
+    div()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap(px(8.0))
+        .child(
+            div()
+                .flex_none()
+                .w(px(18.0))
+                .text_size(px(if compact { 13.0 } else { 14.0 }))
+                .line_height(px(if compact { 20.0 } else { 24.0 }))
+                .text_color(cx.theme().palette.alias_label_secondary)
+                .child(marker),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(if compact { 2.0 } else { 4.0 }))
+                .children(
+                    node.children
+                        .iter()
+                        .map(|child| markdown_block(child, handler, labels, variant, cx)),
+                ),
+        )
+        .into_any_element()
+}
+
+pub fn markdown_block(
+    node: &MarkdownNode,
+    handler: Option<&MarkdownLinkHandler>,
+    labels: Option<&MarkdownLabels>,
+    variant: MarkdownVariant,
+    cx: &App,
+) -> AnyElement {
+    let p = cx.theme().palette;
+    let compact = variant == MarkdownVariant::Compact;
+    match &node.kind {
+        MarkdownKind::CodeBlock { info, text } => {
+            code_block(info.as_deref(), text, labels, compact, cx)
+        }
+        MarkdownKind::Container(tag) => {
+            let inline = inline_markdown(&node.children, &p);
+            match tag {
+                Tag::Paragraph => div()
+                    .my(px(if compact { 4.0 } else { 16.0 }))
+                    .text_size(px(if compact { 13.0 } else { 14.0 }))
+                    .line_height(px(if compact { 20.0 } else { 24.0 }))
+                    .child(styled_inline(inline, "markdown-paragraph", handler))
+                    .into_any_element(),
+                Tag::Heading { level, .. } => {
+                    let (size, line) = text_size_for_heading(*level, compact);
+                    div()
+                        .mt(px(if compact { 8.0 } else { 32.0 }))
+                        .mb(px(if compact { 4.0 } else { 16.0 }))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_size(px(size))
+                        .line_height(px(line))
+                        .text_color(if compact {
+                            p.alias_label_tertiary
+                        } else {
+                            p.alias_label_primary
+                        })
+                        .child(styled_inline(inline, "markdown-heading", handler))
+                        .into_any_element()
+                }
+                Tag::List(first) => {
+                    let ordered = first.is_some();
+                    let start = first.unwrap_or(1);
+                    div()
+                        .flex()
+                        .flex_col()
+                        .my(px(if compact { 4.0 } else { 16.0 }))
+                        .gap(px(if compact { 2.0 } else { 6.0 }))
+                        .children(node.children.iter().enumerate().map(|(index, child)| {
+                            if matches!(child.kind, MarkdownKind::Container(Tag::Item)) {
+                                let marker = if ordered {
+                                    format!("{}.", start + index as u64)
+                                } else {
+                                    "•".to_owned()
+                                };
+                                markdown_list_item(child, marker, handler, labels, variant, cx)
+                            } else {
+                                markdown_block(child, handler, labels, variant, cx)
+                            }
+                        }))
+                        .into_any_element()
+                }
+                Tag::BlockQuote(_) => div()
+                    .my(px(if compact { 4.0 } else { 16.0 }))
+                    .border_l(px(2.0))
+                    .border_color(p.alias_label_caption)
+                    .pl(px(if compact { 8.0 } else { 14.0 }))
+                    .text_color(if compact {
+                        p.alias_label_tertiary
+                    } else {
+                        p.alias_label_primary
+                    })
+                    .child(
+                        div().flex().flex_col().children(
+                            node.children
+                                .iter()
+                                .map(|child| markdown_block(child, handler, labels, variant, cx)),
+                        ),
+                    )
+                    .into_any_element(),
+                Tag::Item => div()
+                    .children(
+                        node.children
+                            .iter()
+                            .map(|child| markdown_block(child, handler, labels, variant, cx)),
+                    )
+                    .into_any_element(),
+                Tag::Table(_) => div()
+                    .w_full()
+                    .my(px(if compact { 4.0 } else { 16.0 }))
+                    .overflow_hidden()
+                    .children(
+                        node.children
+                            .iter()
+                            .map(|child| markdown_block(child, handler, labels, variant, cx)),
+                    )
+                    .into_any_element(),
+                Tag::TableHead | Tag::TableRow => div()
+                    .flex()
+                    .flex_row()
+                    .border_b(px(0.5))
+                    .border_color(if matches!(tag, Tag::TableHead) {
+                        p.alias_border_l3
+                    } else {
+                        p.alias_border_l2
+                    })
+                    .children(
+                        node.children
+                            .iter()
+                            .map(|child| markdown_block(child, handler, labels, variant, cx)),
+                    )
+                    .into_any_element(),
+                Tag::TableCell => div()
+                    .flex_1()
+                    .min_w_0()
+                    .px(px(if compact { 8.0 } else { 16.0 }))
+                    .py(px(if compact { 4.0 } else { 10.0 }))
+                    .text_size(px(if compact { 13.0 } else { 14.0 }))
+                    .line_height(px(if compact { 20.0 } else { 24.0 }))
+                    .child(styled_inline(inline, "markdown-table-cell", handler))
+                    .into_any_element(),
+                Tag::FootnoteDefinition(_) => div().into_any_element(),
+                _ => div()
+                    .text_size(px(if compact { 13.0 } else { 14.0 }))
+                    .line_height(px(if compact { 20.0 } else { 24.0 }))
+                    .child(styled_inline(inline, "markdown-inline", handler))
+                    .into_any_element(),
+            }
+        }
+        MarkdownKind::Text(text) => div().child(text.clone()).into_any_element(),
+        MarkdownKind::InlineCode(code) => div()
+            .font_family("monospace")
+            .bg(p.alias_markdown_inline_code)
+            .border(px(0.5))
+            .border_color(p.alias_border_l1)
+            .rounded(px(4.0))
+            .px(px(5.0))
+            .child(code.clone())
+            .into_any_element(),
+        MarkdownKind::SoftBreak | MarkdownKind::HardBreak => div().h(px(12.0)).into_any_element(),
+        MarkdownKind::Rule => div()
+            .my(px(if compact { 8.0 } else { 32.0 }))
+            .h(px(0.5))
+            .bg(p.alias_border_l2)
+            .into_any_element(),
+        MarkdownKind::TaskMarker(checked) => div()
+            .child(if *checked { "☑" } else { "☐" })
+            .into_any_element(),
+        MarkdownKind::FootnoteReference(name) => {
+            div().child(format!("[{name}]")).into_any_element()
+        }
+    }
+}
+
+fn collect_footnotes<'a>(
+    nodes: &'a [MarkdownNode],
+    definitions: &mut BTreeMap<String, &'a MarkdownNode>,
+    order: &mut Vec<String>,
+) {
+    for node in nodes {
+        match &node.kind {
+            MarkdownKind::Container(Tag::FootnoteDefinition(identifier)) => {
+                definitions.entry(identifier.to_uppercase()).or_insert(node);
+            }
+            MarkdownKind::FootnoteReference(identifier) => {
+                let key = identifier.to_uppercase();
+                if !order.contains(&key) {
+                    order.push(key);
+                }
+            }
+            _ => {}
+        }
+        collect_footnotes(&node.children, definitions, order);
+    }
+}
+
+fn footnote_section(
+    nodes: &[MarkdownNode],
+    handler: Option<&MarkdownLinkHandler>,
+    labels: Option<&MarkdownLabels>,
+    variant: MarkdownVariant,
+    cx: &App,
+) -> Option<AnyElement> {
+    let mut definitions = BTreeMap::new();
+    let mut order = Vec::new();
+    collect_footnotes(nodes, &mut definitions, &mut order);
+    if order.is_empty() {
+        return None;
+    }
+    let p = cx.theme().palette;
+    let mut section = div()
+        .flex()
+        .flex_col()
+        .gap(px(4.0))
+        .mt(px(16.0))
+        .pt(px(8.0))
+        .border_t(px(0.5))
+        .border_color(p.alias_border_l2)
+        .text_size(px(12.0))
+        .line_height(px(18.0))
+        .text_color(p.alias_label_secondary)
+        .child(
+            div().font_weight(FontWeight::SEMIBOLD).child(
+                labels
+                    .map_or("Footnotes", |labels| labels.footnotes.as_str())
+                    .to_owned(),
+            ),
+        );
+    for (index, key) in order.iter().enumerate() {
+        let mut row = div()
+            .flex()
+            .flex_row()
+            .gap(px(8.0))
+            .child(div().flex_none().child(format!("{}.", index + 1)));
+        if let Some(definition) = definitions.get(key) {
+            row = row.child(
+                div().flex().flex_col().flex_1().children(
+                    definition
+                        .children
+                        .iter()
+                        .map(|child| markdown_block(child, handler, labels, variant, cx)),
+                ),
+            );
+        }
+        section = section.child(row);
+    }
+    Some(section.into_any_element())
+}
+
+pub struct MarkdownRenderOptions {
+    pub labels: Option<MarkdownLabels>,
+    pub file_mentions: Option<MarkdownFileMentions>,
+    pub path_images: Option<MarkdownPathImages>,
+    pub variant: MarkdownVariant,
+    pub omit_html: bool,
+    pub text_interaction_source: bool,
+    pub link_handler: Option<MarkdownLinkHandler>,
+}
+
+impl Default for MarkdownRenderOptions {
+    fn default() -> Self {
+        Self {
+            labels: None,
+            file_mentions: None,
+            path_images: None,
+            variant: MarkdownVariant::Body,
+            omit_html: false,
+            text_interaction_source: false,
+            link_handler: None,
+        }
+    }
+}
+
+/// Render a settled Markdown document. Raw HTML is omitted by the shared parser;
+/// `omit_html` is retained in options because settled/streaming callers key the
+/// render pipeline by this behavioral switch.
+pub fn markdown_document(text: &str, options: &MarkdownRenderOptions, cx: &App) -> AnyElement {
+    let nodes = parse(text);
+    let mut root = div().flex().flex_col().min_w_0().text_color(
+        if options.variant == MarkdownVariant::Compact {
+            cx.theme().palette.alias_label_tertiary
+        } else {
+            cx.theme().palette.alias_label_primary
+        },
+    );
+    for node in &nodes {
+        if matches!(
+            node.kind,
+            MarkdownKind::Container(Tag::FootnoteDefinition(_))
+        ) {
+            continue;
+        }
+        root = root.child(markdown_block(
+            node,
+            options.link_handler.as_ref(),
+            options.labels.as_ref(),
+            options.variant,
+            cx,
+        ));
+    }
+    if let Some(section) = footnote_section(
+        &nodes,
+        options.link_handler.as_ref(),
+        options.labels.as_ref(),
+        options.variant,
+        cx,
+    ) {
+        root = root.child(section);
+    }
+    root.into_any_element()
+}
+
+/// Streaming render state for one growing message. The shared parser freezes
+/// all but the trailing two blocks and retains source-offset identity.
+pub struct StreamingMarkdownRenderer {
+    parser: StreamingMarkdown,
+    last_text: String,
+    pub labels: MarkdownLabels,
+    pub omit_html: bool,
+}
+
+impl StreamingMarkdownRenderer {
+    pub fn new(labels: MarkdownLabels, omit_html: bool) -> Self {
+        Self {
+            parser: StreamingMarkdown::default(),
+            last_text: String::new(),
+            labels,
+            omit_html,
+        }
+    }
+
+    /// Update the accumulated text. Returns whether the visible text changed.
+    pub fn update(&mut self, text: &str) -> bool {
+        if text == self.last_text {
+            return false;
+        }
+        self.parser.update(text);
+        self.last_text = text.to_owned();
+        true
+    }
+
+    pub fn settle(&mut self) {
+        self.parser.settle();
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.parser.generation()
+    }
+
+    pub fn blocks(&self) -> Vec<&MarkdownNode> {
+        self.parser.blocks().collect()
+    }
+
+    pub fn render(&self, options: &MarkdownRenderOptions, cx: &App) -> AnyElement {
+        let mut root = div().flex().flex_col().min_w_0();
+        let nodes: Vec<MarkdownNode> = self.parser.blocks().cloned().collect();
+        for node in &nodes {
+            if matches!(
+                node.kind,
+                MarkdownKind::Container(Tag::FootnoteDefinition(_))
+            ) {
+                continue;
+            }
+            root = root.child(markdown_block(
+                node,
+                options.link_handler.as_ref(),
+                Some(&self.labels),
+                options.variant,
+                cx,
+            ));
+        }
+        if let Some(section) = footnote_section(
+            &nodes,
+            options.link_handler.as_ref(),
+            Some(&self.labels),
+            options.variant,
+            cx,
+        ) {
+            root = root.child(section);
+        }
+        root.into_any_element()
+    }
+}
+
+pub fn footnote_reference_map(nodes: &[MarkdownNode]) -> HashMap<String, usize> {
+    let mut definitions = BTreeMap::new();
+    let mut order = Vec::new();
+    collect_footnotes(nodes, &mut definitions, &mut order);
+    order
+        .into_iter()
+        .enumerate()
+        .map(|(index, key)| (key, index + 1))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dsh_ui_prelude::theme::{Appearance, Platform, Theme, ThemePreference};
+
+    #[test]
+    fn url_policy_rejects_embedded_and_executable_schemes() {
+        assert_eq!(sanitize_url("javascript:alert(1)"), "");
+        assert_eq!(sanitize_url("data:text/html,x"), "");
+        assert_eq!(sanitize_url("blob:https://x/y"), "");
+        assert_eq!(sanitize_url("relative/path"), "");
+        assert_eq!(sanitize_url("/absolute/path"), "");
+        assert_eq!(
+            sanitize_url("https://example.com/x"),
+            "https://example.com/x"
+        );
+        assert!(is_explicit_file_path("./README.md"));
+        assert!(is_explicit_file_path("C:\\docs\\a.md"));
+    }
+
+    #[test]
+    fn rewritten_file_images_receive_a_fresh_load_query() {
+        assert_eq!(
+            fresh_image_url("dsh-app://app/api/file?path=%2Fa", 7),
+            "dsh-app://app/api/file?path=%2Fa&load=7"
+        );
+        assert_eq!(
+            fresh_image_url("https://example.com/image.png", 7),
+            "https://example.com/image.png"
+        );
+        assert_eq!(
+            vocabulary_image_url("dsh-app://app/api/file?path=x").as_deref(),
+            Some("dsh-app://app/api/file?path=x")
+        );
+    }
+
+    #[test]
+    fn inline_markdown_preserves_style_and_safe_link_ranges() {
+        let theme = Theme::new(ThemePreference::Light, Appearance::Light, Platform::MacOs);
+        let parsed = parse("plain **bold [link](https://example.com)** `code` [bad](javascript:x)");
+        let inline = inline_markdown(&parsed[0].children, &theme.palette);
+        assert_eq!(inline.text, "plain bold link code bad");
+        assert_eq!(inline.links.len(), 1);
+        assert_eq!(inline.links[0].destination, "https://example.com");
+    }
+}

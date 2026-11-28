@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-051-extensions-cordis-host-runner",
+  "file_count": 6,
+  "files": [
+    "packages/extensions/cordis-host-runner/src/index.ts",
+    "packages/extensions/cordis-host-runner/src/inspect-registry.ts",
+    "packages/extensions/cordis-host-runner/src/lifecycle.ts",
+    "packages/extensions/cordis-host-runner/src/registry.ts",
+    "packages/extensions/cordis-host-runner/src/sandbox.ts",
+    "packages/extensions/cordis-host-runner/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

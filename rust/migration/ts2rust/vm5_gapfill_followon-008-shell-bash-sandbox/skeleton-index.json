@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/bash-sandbox/src/helpers.ts",
+      "lines": 15,
+      "bytes": 732
+    },
+    {
+      "path": "packages/shell/bash-sandbox/src/index.ts",
+      "lines": 193,
+      "bytes": 8389
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "Config"
+  ],
+  "functions": [
+    "classifyDenial"
+  ],
+  "jsxRoots": 0
+}

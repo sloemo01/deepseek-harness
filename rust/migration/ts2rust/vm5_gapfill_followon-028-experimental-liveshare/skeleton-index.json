@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/liveshare/src/client/locales.ts",
+      "lines": 1931,
+      "bytes": 154480
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [
+    "LiveshareKey",
+    "ViewerTranslate"
+  ],
+  "functions": [
+    "viewerReasonText",
+    "viewerRefusalText"
+  ],
+  "jsxRoots": 0
+}

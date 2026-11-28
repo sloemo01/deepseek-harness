@@ -1,3 +1,32 @@
-//! Migration unit `u116b`.
+//! `u116b` — Chat row chrome, context disclosures, reasoning, usage details,
+//! compaction previews, assistant/turn-tail derivation, and flow ordering.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! The unit keeps behavior logic platform-neutral and isolates GPUI composition
+//! in render functions. Slot-runtime registration and document-preview host
+//! wiring are represented by explicit narrow seams because those shared runtime
+//! services belong to other migration units.
+
+pub mod assistant;
+pub mod chrome;
+pub mod compaction;
+pub mod context_injection;
+pub mod controls;
+pub mod flow;
+pub mod message_actions;
+pub mod process_group;
+pub mod reasoning;
+pub mod registry;
+pub mod turn_tail;
+pub mod usage;
+
+pub use assistant::*;
+pub use chrome::*;
+pub use compaction::*;
+pub use context_injection::*;
+pub use flow::*;
+pub use message_actions::*;
+pub use process_group::*;
+pub use reasoning::*;
+pub use registry::*;
+pub use turn_tail::*;
+pub use usage::*;

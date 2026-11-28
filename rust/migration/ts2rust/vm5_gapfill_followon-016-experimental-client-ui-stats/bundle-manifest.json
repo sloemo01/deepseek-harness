@@ -1,0 +1,19 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-016-experimental-client-ui-stats",
+  "file_count": 5,
+  "files": [
+    "packages/experimental/client-ui-stats/src/client/stats-fold.ts",
+    "packages/experimental/client-ui-stats/src/client/stats-format.ts",
+    "packages/experimental/client-ui-stats/src/client/stats-snapshot-builder.ts",
+    "packages/experimental/client-ui-stats/src/client/stats-totals.ts",
+    "packages/experimental/client-ui-stats/src/client/stats-usage.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

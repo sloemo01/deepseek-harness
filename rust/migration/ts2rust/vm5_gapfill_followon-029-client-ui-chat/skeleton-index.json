@@ -1,0 +1,99 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/chat/AssistantNodeView.tsx",
+      "lines": 68,
+      "bytes": 3475
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ChatFlow.tsx",
+      "lines": 101,
+      "bytes": 5364
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/CompactionItem.tsx",
+      "lines": 107,
+      "bytes": 4201
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ContextInjectionRow.tsx",
+      "lines": 95,
+      "bytes": 4884
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/MessageIconActions.tsx",
+      "lines": 91,
+      "bytes": 3824
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/ReasoningRow.tsx",
+      "lines": 113,
+      "bytes": 4723
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx",
+      "lines": 82,
+      "bytes": 3958
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx",
+      "lines": 111,
+      "bytes": 4289
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/compaction-preview.ts",
+      "lines": 77,
+      "bytes": 3618
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/message-chrome.ts",
+      "lines": 101,
+      "bytes": 3936
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/chat/register-node-renderers.ts",
+      "lines": 105,
+      "bytes": 5796
+    }
+  ],
+  "interfaces": [
+    "AssistantNodeInjected",
+    "CompactionRowInjected",
+    "CompactionItemProps",
+    "ContextInjectionRowProps",
+    "MessageIconActionsProps",
+    "TurnUsagePanelProps",
+    "RunDurationPart"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "AssistantNodeViewProps",
+    "PendingInput",
+    "TurnTailNodeViewProps",
+    "ClockTranslate",
+    "RunDurationTranslate"
+  ],
+  "functions": [
+    "isLocalSubmission",
+    "isTranscriptEcho",
+    "ContextInjectionRow",
+    "MessageIconActions",
+    "firstLine",
+    "latestCompletedParagraphFirstLine",
+    "lastContent",
+    "formatCompactCount",
+    "formatExactCount",
+    "TurnUsagePanel",
+    "compactionRows",
+    "summaryText",
+    "pad2",
+    "startOfLocalDay",
+    "msUntilNextLocalMidnight",
+    "formatRunDuration",
+    "formatTokensPerSecond",
+    "formatMessageClock",
+    "registerChatNodeRenderers"
+  ],
+  "jsxRoots": 17
+}

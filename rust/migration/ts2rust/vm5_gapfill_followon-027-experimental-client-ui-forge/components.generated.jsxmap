@@ -1,0 +1,265 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"4\"",
+        "cy": "\"3.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"4\"",
+        "cy": "\"12.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"12\"",
+        "cy": "\"12.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M12 10.9V6.6C12 5.5 11.1 4.6 10 4.6H8.2\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M9.6 3L8 4.6L9.6 6.2\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "BRANCH_ENDS"
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M4 5.1V10.9\""
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "TOWARD_BASE"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M2.6 2.1L5.4 4.9M5.4 2.1L2.6 4.9\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"4\"",
+        "cy": "\"12.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"12\"",
+        "cy": "\"12.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M4 5.6V10.9\""
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "TOWARD_BASE"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "BRANCH_ENDS"
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M4 5.1V10.9M12 10.4V9.6M12 7.9V7.1M12 5.4V4.6\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"4.5\"",
+        "cy": "\"3.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"4.5\"",
+        "cy": "\"12.5\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"11.5\"",
+        "cy": "\"8\"",
+        "r": "\"1.6\""
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M4.5 5.1V10.9M4.5 5.1C4.5 7 6.5 8 9.9 8\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "BRANCH_ENDS"
+    },
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M4 5.1V10.9M12 10.9V8.6M10.4 3.2L13.6 6.4M13.6 3.2L10.4 6.4\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "stroke": "\"currentColor\"",
+    "strokeWidth": "{1.3}",
+    "strokeLinecap": "\"round\"",
+    "strokeLinejoin": "\"round\"",
+    "className": "{clsx(css.glyph, tinted && css.tinted)}",
+    "data-tone": "{tone}",
+    "data-forge-glyph": "{tone}",
+    "...label === undefined ? { 'aria-hidden': true } : { role: 'img', 'aria-label': label }": "spread"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "SHAPES[tone]"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "checks !== undefined && <circle cx={HEAD[tone][0]} cy={HEAD[tone][1]} r=\"2.3\" stroke=\"none\" className={css.checksMark} data-checks={checks} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/glyphs.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{clsx(css.checkGlyph, CHECK_TONE[state])}",
+    "data-forge-check": "{state}",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "state === 'success' ? <IconCheckCircleFillRegular size={size} /> : (\n        <svg width={size} height={size} viewBox=\"0 0 16 16\" fill=\"none\">\n          <circle cx=\"8\" cy=\"8\" r=\"7.25\" stroke=\"currentColor\" strokeWidth={1.3} />\n          {state === 'failure'\n            ? <path d=\"M5.9 5.9L10.1 10.1M10.1 5.9L5.9 10.1\" stroke=\"currentColor\" strokeWidth={1.5} strokeLinecap=\"square\" />\n            : state === 'pending'\n              ? <path d=\"M8 2.8A5.2 5.2 0 0 1 8 13.2Z\" fill=\"currentColor\" />\n              : <path d=\"M5.5 8H10.5\" stroke=\"currentColor\" strokeWidth={1.5} strokeLinecap=\"round\" />}\n        </svg>\n      )"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/desktop/src/client/WelcomePage.tsx",
+      "lines": 227,
+      "bytes": 11216
+    },
+    {
+      "path": "apps/desktop/src/command-installation.ts",
+      "lines": 269,
+      "bytes": 13664
+    },
+    {
+      "path": "apps/desktop/src/command-management.ts",
+      "lines": 240,
+      "bytes": 12674
+    },
+    {
+      "path": "apps/desktop/src/keyboard.ts",
+      "lines": 304,
+      "bytes": 16227
+    },
+    {
+      "path": "apps/desktop/src/mandatory-update-policy.ts",
+      "lines": 241,
+      "bytes": 11922
+    },
+    {
+      "path": "apps/desktop/src/mandatory-update-window.ts",
+      "lines": 412,
+      "bytes": 19040
+    },
+    {
+      "path": "apps/desktop/src/platform-view.ts",
+      "lines": 274,
+      "bytes": 13796
+    },
+    {
+      "path": "apps/desktop/src/runtime-tree.ts",
+      "lines": 240,
+      "bytes": 11476
+    },
+    {
+      "path": "apps/desktop/src/update-coordinator.ts",
+      "lines": 288,
+      "bytes": 15146
+    }
+  ],
+  "interfaces": [
+    "FileCommandInstallation",
+    "Backup",
+    "Receipt",
+    "CommandInspection",
+    "CommandState",
+    "CommandPresentation",
+    "CommandManagerOptions",
+    "DesktopPolicyIdentity",
+    "DesktopPolicyConfig",
+    "DesktopPolicyState",
+    "MandatoryUpdateView",
+    "MandatoryUpdateApi",
+    "MandatoryUpdateWindowOptions",
+    "PlatformBounds",
+    "DesktopSharedPackage",
+    "DesktopRuntimeFile",
+    "DesktopRuntimeDescriptor"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Page",
+    "Entry",
+    "MandatoryUpdateAction",
+    "PlatformOwner",
+    "PlatformSender"
+  ],
+  "functions": [
+    "Welcome",
+    "digest",
+    "receiptPath",
+    "readEntry",
+    "readReceipt",
+    "available",
+    "readSnapshot",
+    "inspectFileCommand",
+    "restoreEntry",
+    "linkEntry",
+    "withdraw",
+    "installFileCommand",
+    "removeFileCommand",
+    "object",
+    "parseState",
+    "format",
+    "sameCommand",
+    "presentCommandManagement",
+    "shellCommand",
+    "installDesktopShortcuts",
+    "record",
+    "origin",
+    "resolveDesktopPolicyConfig",
+    "desktopPolicyPage",
+    "text",
+    "parsePolicy",
+    "platformBounds",
+    "record",
+    "runtimePath",
+    "runtimeFiles",
+    "runtimeFile",
+    "inventoryDesktopRuntime",
+    "inventoryRuntimeConcurrently",
+    "writeDesktopRuntime",
+    "writeDesktopRuntimeAsync",
+    "runtimeMetadata",
+    "writeRuntimeDescriptor",
+    "readDesktopRuntime",
+    "verifyDesktopRuntime"
+  ],
+  "jsxRoots": 1
+}

@@ -1,0 +1,972 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:47:03.820Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/session-query/session-query/src/types.ts",
+      "bytes": 11400,
+      "lines": 306,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionEvent",
+                "local": "SessionEvent"
+              },
+              {
+                "imported": "SessionEventType",
+                "local": "SessionEventType"
+              },
+              {
+                "imported": "SessionHeader",
+                "local": "SessionHeader"
+              },
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              },
+              {
+                "imported": "SessionLogOffset",
+                "local": "SessionLogOffset"
+              },
+              {
+                "imported": "SessionSeq",
+                "local": "SessionSeq"
+              },
+              {
+                "imported": "OptionalSessionSeq",
+                "local": "OptionalSessionSeq"
+              },
+              {
+                "imported": "SurfaceEvent",
+                "local": "SurfaceEvent"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session-title/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionTitleSnapshot",
+                "local": "SessionTitleSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./cursor.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSearchCursor",
+                "local": "SessionSearchCursor"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SessionListMetadata",
+        "SessionEventSurface",
+        "SessionRecord",
+        "SessionSurfaceSnapshot",
+        "SessionLogSnapshot",
+        "SessionEventRecord",
+        "SessionLineageNode",
+        "SessionLineageTrace",
+        "SessionEventTraceRequest",
+        "SessionEventTrace",
+        "SessionEventTraceObservation",
+        "SessionEventReadRequest",
+        "SessionEventWindow",
+        "SessionTitleObservation",
+        "SessionTitleObservationResult",
+        "SessionResultRange",
+        "SessionAvailability",
+        "SessionResultFilter",
+        "SessionEventResultFilter",
+        "SessionEventMetadataFilter",
+        "SessionEventSearchDocument",
+        "SessionSearchPage",
+        "SessionEventSearchPage",
+        "SessionSearchExecContext",
+        "SessionSearchRequest",
+        "SessionEventSearchRequest",
+        "SessionEventSearchHit",
+        "SessionSearchHit"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export type { SessionSearchCursor } from './cursor.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-session-projection/types'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-session-projection/types' {\n  interface SessionProjectionMap {\n    /** Persisted facts used to summarize a Session without activating it. */\n    sessionListMetadata: SessionListMetadata\n  }\n}",
+          "moduleBody": "{\n  interface SessionProjectionMap {\n    /** Persisted facts used to summarize a Session without activating it. */\n    sessionListMetadata: SessionListMetadata\n  }\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionListMetadata",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionListMetadata {\n  /** Whether the folded prefix contains no turn. */\n  readonly blank: boolean\n  /** Latest human-authored prompt time in the folded prefix. */\n  readonly lastPromptAt: number | null\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "blank",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "boolean",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lastPromptAt",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "number | null",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionEventSurface",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionEventSurface = 'current' | 'shadowed' | 'log-only'",
+          "aliasType": "'current' | 'shadowed' | 'log-only'"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRecord {\n  /** Cloned session header selected from the live-preferred corpus. */\n  header: SessionHeader\n  /** Whether the id currently exists in `ctx.sessions`. */\n  live: boolean\n  /** Whether the active persistence backend currently lists the id, including a created-but-unmaterialized session it already observes. */\n  persisted: boolean\n  /** Current for live Sessions; otherwise the persistence format status when reported. */\n  formatStatus?: 'current' | 'migration-required'\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "header",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "live",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "persisted",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "formatStatus",
+              "modifiers": [],
+              "type": "'current' | 'migration-required'",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSurfaceSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSurfaceSnapshot {\n  /** Cloned session header selected from the same corpus observation as `events`. */\n  session: SessionHeader\n  /** Exact number of fork-inherited events in the observed log. */\n  inheritedEventCount: SessionLogOffset\n  /** Highest raw-log seq included in the observation, or `null` for an empty log. */\n  capturedThroughSeq: OptionalSessionSeq\n  /** Cloned current surface events in model-history order. */\n  events: SurfaceEvent[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inheritedEventCount",
+              "modifiers": [],
+              "type": "SessionLogOffset",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "capturedThroughSeq",
+              "modifiers": [],
+              "type": "OptionalSessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "events",
+              "modifiers": [],
+              "type": "SurfaceEvent[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionLogSnapshot",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionLogSnapshot {\n  /** Cloned session header selected from the same observation as `events`. */\n  session: SessionHeader\n  /** Exact number of fork-inherited events in the observed log. */\n  inheritedEventCount: SessionLogOffset\n  /** Cloned contiguous raw events after in-memory interrupted-turn balancing and replay validation. */\n  events: SessionEvent[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inheritedEventCount",
+              "modifiers": [],
+              "type": "SessionLogOffset",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "events",
+              "modifiers": [],
+              "type": "SessionEvent[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventRecord",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventRecord {\n  /** Session that owns the event. */\n  sessionId: SessionId\n  /** Monotonic event seq within the session. */\n  seq: SessionSeq\n  /** Discriminant of the session event. */\n  type: SessionEventType\n  /** Event timestamp in Unix epoch milliseconds. */\n  time: number\n  /** Event placement in the folded session surface. */\n  surface: SessionEventSurface\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "type",
+              "modifiers": [],
+              "type": "SessionEventType",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "time",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "surface",
+              "modifiers": [],
+              "type": "SessionEventSurface",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionLineageNode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionLineageNode {\n  /** Detached logical-corpus record for this descendant. */\n  session: SessionRecord\n  /** Direct children, each carrying its own recursive descendants. */\n  descendants: SessionLineageNode[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionRecord",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "descendants",
+              "modifiers": [],
+              "type": "SessionLineageNode[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionLineageTrace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionLineageTrace = {\n  /** Detached record for the session that was traced. */\n  target: SessionRecord\n  /** Known parents from the immediate parent outward. */\n  ancestors: SessionRecord[]\n  /** Complete known descendant trees rooted at the target's direct children. */\n  descendants: SessionLineageNode[]\n} & (\n  | {\n    /** The complete parent chain is present in the logical corpus. */\n    complete: true\n    /** Detached record at the top of the complete lineage. */\n    root: SessionRecord\n  }\n  | {\n    /** The parent chain leaves the visible logical corpus. */\n    complete: false\n    /** First parent id that is not present in the logical corpus. */\n    unresolvedParentId: SessionId\n  }\n)",
+          "aliasType": "{\n  /** Detached record for the session that was traced. */\n  target: SessionRecord\n  /** Known parents from the immediate parent outward. */\n  ancestors: SessionRecord[]\n  /** Complete known descendant trees rooted at the target's direct children. */\n  descendants: SessionLineageNode[]\n} & (\n  | {\n    /** The complete parent chain is present in the logical corpus. */\n    complete: true\n    /** Detached record at the top of the complete lineage. */\n    root: SessionRecord\n  }\n  | {\n    /** The parent chain leaves the visible logical corpus. */\n    complete: false\n    /** First parent id that is not present in the logical corpus. */\n    unresolvedParentId: SessionId\n  }\n)"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventTraceRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventTraceRequest {\n  /** Session that owns the target event. */\n  sessionId: SessionId\n  /** Target event seq. */\n  seq: SessionSeq\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventTrace",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventTrace {\n  /** Lightweight target record. */\n  target: SessionEventRecord\n  /** Immediate positional replacement event, when the target was shadowed. */\n  replacedBy?: SessionSeq\n  /** Positional replacers from the immediate replacement to the final replacement. */\n  replacementChain: SessionSeq[]\n  /** Surface nodes directly removed when the target itself performed a replacement. */\n  replacedEventSeqs: SessionSeq[]\n  /** Earlier events cited directly as sources, in their recorded order. */\n  sourceEventSeqs: SessionSeq[]\n  /** Later events that directly cite the target as a source, in log order. */\n  derivedEventSeqs: SessionSeq[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "target",
+              "modifiers": [],
+              "type": "SessionEventRecord",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "replacedBy",
+              "modifiers": [],
+              "type": "SessionSeq",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "replacementChain",
+              "modifiers": [],
+              "type": "SessionSeq[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "replacedEventSeqs",
+              "modifiers": [],
+              "type": "SessionSeq[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sourceEventSeqs",
+              "modifiers": [],
+              "type": "SessionSeq[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "derivedEventSeqs",
+              "modifiers": [],
+              "type": "SessionSeq[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventTraceObservation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventTraceObservation extends SessionEventTrace {\n  /** Cloned header selected with the event log used for the trace. */\n  session: SessionHeader\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SessionEventTrace"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventReadRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventReadRequest {\n  /** Session that owns the target event. */\n  sessionId: SessionId\n  /** Target event seq. */\n  seq: SessionSeq\n  /** Number of preceding raw events to include. */\n  before?: number\n  /** Number of following raw events to include. */\n  after?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "before",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "after",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventWindow",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventWindow {\n  /** Cloned header for the live-preferred source read. */\n  session: SessionHeader\n  /** Exact number of fork-inherited events in the observed log. */\n  inheritedEventCount: SessionLogOffset\n  /** Full cloned target event. */\n  target: SessionEvent\n  /** Full cloned events from `startSeq` through `endSeq`. */\n  events: SessionEvent[]\n  /** First seq included in `events`. */\n  startSeq: SessionSeq\n  /** Last seq included in `events`. */\n  endSeq: SessionSeq\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "inheritedEventCount",
+              "modifiers": [],
+              "type": "SessionLogOffset",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "target",
+              "modifiers": [],
+              "type": "SessionEvent",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "events",
+              "modifiers": [],
+              "type": "SessionEvent[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "startSeq",
+              "modifiers": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "endSeq",
+              "modifiers": [],
+              "type": "SessionSeq",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionTitleObservation",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionTitleObservation {\n  /** Cloned header selected with the event log used for the title fold. */\n  session: SessionHeader\n  /** Latest title snapshot, absent when the observed log has no title. */\n  title?: SessionTitleSnapshot\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "title",
+              "modifiers": [],
+              "type": "SessionTitleSnapshot",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionTitleObservationResult",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionTitleObservationResult =\n  | {\n    /** Requested session id. */\n    sessionId: SessionId\n    /** Successful atomic header/title observation. */\n    status: 'fulfilled'\n    /** Header and optional latest title from one logical source. */\n    value: SessionTitleObservation\n  }\n  | {\n    /** Requested session id. */\n    sessionId: SessionId\n    /** Operational failure isolated to this session. */\n    status: 'rejected'\n    /** Original failure from logical-source resolution or title folding. */\n    reason: unknown\n  }",
+          "aliasType": "| {\n    /** Requested session id. */\n    sessionId: SessionId\n    /** Successful atomic header/title observation. */\n    status: 'fulfilled'\n    /** Header and optional latest title from one logical source. */\n    value: SessionTitleObservation\n  }\n  | {\n    /** Requested session id. */\n    sessionId: SessionId\n    /** Operational failure isolated to this session. */\n    status: 'rejected'\n    /** Original failure from logical-source resolution or title folding. */\n    reason: unknown\n  }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionResultRange",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionResultRange {\n  /** Inclusive lower bound. */\n  from?: number\n  /** Inclusive upper bound. */\n  to?: number\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "from",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "to",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionAvailability",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionAvailability = 'live' | 'persisted'",
+          "aliasType": "'live' | 'persisted'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionResultFilter",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionResultFilter =\n  | { kind: 'id'; values: readonly SessionId[] }\n  | { kind: 'cwd'; values: readonly (string | null)[] }\n  | ({ kind: 'created-at' } & SessionResultRange)\n  | { kind: 'parent'; values: readonly (SessionId | null)[] }\n  | { kind: 'availability'; values: readonly SessionAvailability[] }",
+          "aliasType": "| { kind: 'id'; values: readonly SessionId[] }\n  | { kind: 'cwd'; values: readonly (string | null)[] }\n  | ({ kind: 'created-at' } & SessionResultRange)\n  | { kind: 'parent'; values: readonly (SessionId | null)[] }\n  | { kind: 'availability'; values: readonly SessionAvailability[] }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionEventResultFilter",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionEventResultFilter =\n  | ({ kind: 'seq' } & SessionResultRange)\n  | ({ kind: 'time' } & SessionResultRange)\n  | { kind: 'type'; values: readonly SessionEventType[] }\n  | { kind: 'surface'; values: readonly SessionEventSurface[] }\n  | { kind: 'text'; text: string }",
+          "aliasType": "| ({ kind: 'seq' } & SessionResultRange)\n  | ({ kind: 'time' } & SessionResultRange)\n  | { kind: 'type'; values: readonly SessionEventType[] }\n  | { kind: 'surface'; values: readonly SessionEventSurface[] }\n  | { kind: 'text'; text: string }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionEventMetadataFilter",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionEventMetadataFilter = Exclude<SessionEventResultFilter, { kind: 'text' }>",
+          "aliasType": "Exclude<SessionEventResultFilter, { kind: 'text' }>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventSearchDocument",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventSearchDocument extends SessionEventRecord {\n  /** First-party semantic text used by scan filters and full-text indexes. */\n  text: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SessionEventRecord"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSearchPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSearchPage<T> {\n  /** Results for this page in contract-defined order. */\n  items: readonly T[]\n  /** Opaque continuation cursor, absent on the final page. */\n  nextCursor?: SessionSearchCursor\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "items",
+              "modifiers": [],
+              "type": "readonly T[]",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "nextCursor",
+              "modifiers": [],
+              "type": "SessionSearchCursor",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventSearchPage",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventSearchPage extends SessionSearchPage<SessionEventSearchHit> {\n  /** Cloned target header from the same indexed generation as `items`. */\n  session: SessionHeader\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SessionSearchPage<SessionEventSearchHit>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "session",
+              "modifiers": [],
+              "type": "SessionHeader",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSearchExecContext",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSearchExecContext {\n  /** Abort caller waiting and interrupt provider work where supported. */\n  signal?: AbortSignal\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "signal",
+              "modifiers": [],
+              "type": "AbortSignal",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSearchRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSearchRequest {\n  /** Full-text query interpreted as data, never executable FTS syntax. */\n  query: string\n  /** Logical-session predicates applied before event ranking. */\n  sessionFilters?: readonly SessionResultFilter[]\n  /** Event predicates applied before event ranking. */\n  eventFilters?: readonly SessionEventMetadataFilter[]\n  /** Maximum sessions in this page. */\n  limit?: number\n  /** Opaque cursor returned for the identical normalized request. */\n  cursor?: SessionSearchCursor\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "query",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "sessionFilters",
+              "modifiers": [],
+              "type": "readonly SessionResultFilter[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "eventFilters",
+              "modifiers": [],
+              "type": "readonly SessionEventMetadataFilter[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "limit",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cursor",
+              "modifiers": [],
+              "type": "SessionSearchCursor",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventSearchRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventSearchRequest {\n  /** Session whose live-preferred logical log is searched. */\n  sessionId: SessionId\n  /** Full-text query interpreted as data, never executable FTS syntax. */\n  query: string\n  /** Event predicates applied before ranking. */\n  filters?: readonly SessionEventMetadataFilter[]\n  /** Maximum events in this page. */\n  limit?: number\n  /** Opaque cursor returned for the identical normalized request. */\n  cursor?: SessionSearchCursor\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "query",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "filters",
+              "modifiers": [],
+              "type": "readonly SessionEventMetadataFilter[]",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "limit",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "cursor",
+              "modifiers": [],
+              "type": "SessionSearchCursor",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionEventSearchHit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionEventSearchHit extends SessionEventRecord {\n  /** Plain text excerpt selected around the match. */\n  snippet: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SessionEventRecord"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "snippet",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionSearchHit",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionSearchHit extends SessionRecord {\n  /** Strongest matching event for this session. */\n  bestMatch: SessionEventSearchHit\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends SessionRecord"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "bestMatch",
+              "modifiers": [],
+              "type": "SessionEventSearchHit",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

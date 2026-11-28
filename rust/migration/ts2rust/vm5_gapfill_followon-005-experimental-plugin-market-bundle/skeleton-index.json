@@ -1,0 +1,20 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/plugin-market-bundle/src/index.ts",
+      "lines": 3,
+      "bytes": 102
+    },
+    {
+      "path": "packages/experimental/plugin-market-bundle/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 219
+    }
+  ],
+  "interfaces": [],
+  "enums": [],
+  "typeAliases": [],
+  "functions": [],
+  "jsxRoots": 0
+}

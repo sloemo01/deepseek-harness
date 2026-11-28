@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-074-client-ui-conversation",
+  "file_count": 8,
+  "files": [
+    "packages/client/ui-conversation/src/client/apply.ts",
+    "packages/client/ui-conversation/src/client/contract/conversation.ts",
+    "packages/client/ui-conversation/src/client/contract/input.ts",
+    "packages/client/ui-conversation/src/client/contract/records.ts",
+    "packages/client/ui-conversation/src/client/conversation/assembly.ts",
+    "packages/client/ui-conversation/src/client/input/editor/keymap.ts",
+    "packages/client/ui-conversation/src/client/input/editor/runtime.ts",
+    "packages/client/ui-conversation/src/client/input/hub.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

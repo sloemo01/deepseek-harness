@@ -1,0 +1,2345 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.diff}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.added}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`+${snapshot.additions.toLocaleString(locale)}`"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.deleted}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`−${snapshot.deletions.toLocaleString(locale)}`"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{threadsText}",
+    "side": "\"top\"",
+    "delayMs": "{500}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.threads}",
+        "data-forge-threads": "{threads}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "ThreadGlyph",
+          "props": {
+            "size": "{14}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "threads"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "RowParts",
+      "props": {
+        "label": "{t('change.row.changes')}",
+        "icon": "{<IconFilesDiffOutlineRegular size={16} />}",
+        "value": "{<DiffSize snapshot={snapshot} locale={locale} />}",
+        "trailing": "{trailing}",
+        "opens": "{opens}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "threadsText !== undefined && <span id={described} className={css.visuallyHidden}>{threadsText}</span>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "parts"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "type": "\"button\"",
+    "className": "{clsx(css.row, css.rowButton)}",
+    "aria-label": "{t('change.viewChangesAria', {\n        name,\n        added: snapshot.additions.toLocaleString(locale),\n        deleted: snapshot.deletions.toLocaleString(locale),\n      })}",
+    "aria-describedby": "{threadsText === undefined ? undefined : described}",
+    "onClick": "{() => { viewChanges(entry) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "parts"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "StateDot",
+  "props": {
+    "state": "\"ongoing\"",
+    "size": "{12}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "CheckGlyph",
+  "props": {
+    "state": "{ci.kind === 'cancelled' ? 'cancelled' : ROLLUP[snapshot.checksRollup]}",
+    "size": "{12}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.method}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(`change.mergeMethod.${entry}`)"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.methodNote}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(`change.mergeNote.${entry}`, { base })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{close}",
+    "portal": "true",
+    "align": "\"end\"",
+    "anchor": "{(\n        <Button\n          size=\"sm\"\n          variant=\"primary\"\n          className={clsx(css.primaryAction, css.mergeAction)}\n          aria-haspopup=\"menu\"\n          aria-expanded={open}\n          disabled={busy}\n          onClick={() => {\n            if (!open) setConfirmedHead(snapshot.headSha)\n            setOpen(!open)\n          }}\n        >\n          {t('change.merge')}\n          <IconTriangleRightFillRegular size={10} className={clsx(css.mergeCaret, open && css.mergeCaretOpen)} />\n        </Button>\n      )}",
+    "items": "{items}",
+    "selectedId": "{method}",
+    "onSelect": "{setChosen}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "MenuItemButton",
+      "props": {
+        "separatorBefore": "true",
+        "disabled": "{stale}",
+        "onSelect": "{() => {\n          close()\n          onMerge(method, confirmedHead)\n        }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(stale ? 'change.mergeChanged' : 'change.mergeConfirm')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{className}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "MergeMenu",
+      "props": {
+        "snapshot": "{snapshot}",
+        "name": "{name}",
+        "usual": "{usual}",
+        "busy": "{busy}",
+        "onMerge": "{(method, headSha) => { run(() => merge(entry, { method, headSha })) }}",
+        "t": "{t}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "IconFilesDiffOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "IconRightUpOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "IconCopyOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "IconCheckCircleOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "IconCloseOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{() => { setOpen(false) }}",
+    "portal": "true",
+    "align": "\"end\"",
+    "anchor": "{(\n        <button\n          type=\"button\"\n          aria-label={t('change.actions', { name })}\n          aria-haspopup=\"menu\"\n          aria-expanded={open}\n          onClick={() => { setOpen(!open) }}\n        >\n          <IconEllipsisOutlineRegular size={16} />\n        </button>\n      )}",
+    "items": "{items}",
+    "onSelect": "{select}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "RowParts",
+      "props": {
+        "label": "{undefined}",
+        "icon": "{<ChangeRequestGlyph tone={snapshot.state} tinted={false} size={16} />}",
+        "value": "{finished(snapshot, now, t)}",
+        "tone": "{snapshot.state}",
+        "opens": "{false}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "MergeRow",
+  "props": {
+    "entry": "{entry}",
+    "snapshot": "{snapshot}",
+    "value": "{merge}",
+    "updateBranch": "{updateBranch}",
+    "icon": "{<ChangeRequestGlyph tone=\"merged\" tinted={false} size={16} />}",
+    "tone": "{snapshot.mergeability === 'conflicting' ? 'error' : undefined}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "ChangesRow",
+  "props": {
+    "entry": "{entry}",
+    "snapshot": "{snapshot}",
+    "name": "{name}",
+    "actions": "{actions}",
+    "locale": "{locale}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.rows}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "FinishedRow",
+      "props": {
+        "snapshot": "{snapshot}",
+        "now": "{now}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "changes"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.rows}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "ChecksRow",
+      "props": {
+        "key": "{snapshot.headSha}",
+        "entry": "{entry}",
+        "snapshot": "{snapshot}",
+        "openLink": "{actions.openLink}",
+        "readChecks": "{actions.readChecks}",
+        "rerunChecks": "{actions.rerunChecks}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "ReviewRow",
+      "props": {
+        "entry": "{entry}",
+        "snapshot": "{snapshot}",
+        "tone": "{review.tone}",
+        "openLink": "{actions.openLink}",
+        "value": "{review.value}",
+        "requestReviews": "{actions.requestReviews}",
+        "reviewerCandidates": "{actions.reviewerCandidates}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "MergeStateRow",
+      "props": {
+        "entry": "{entry}",
+        "snapshot": "{snapshot}",
+        "updateBranch": "{actions.updateBranch}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "changes"
+    },
+    {
+      "type": "element",
+      "tag": "IssuesRow",
+      "props": {
+        "snapshot": "{snapshot}",
+        "openLink": "{actions.openLink}",
+        "t": "{t}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.changeHead}",
+    "data-session-panel-row": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "data-row-part": "\"body\"",
+        "data-forge-opens": "{viewChanges === undefined ? 'link' : 'changes'}",
+        "onClick": "{open}",
+        "onAuxClick": "{(event) => { if (event.button === 1) actions.openLink(url) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"icon\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "ChangeRequestGlyph",
+              "props": {
+                "tone": "{tone}",
+                "size": "{16}",
+                "label": "{t('change.stateAria', { state: t(TONE_LABEL[tone]) })}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "data-row-part": "\"content\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "title"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"trailing\"",
+        "className": "{css.status}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "number !== null && <span className={css.number}>{t('change.number', { number })}</span>"
+        },
+        {
+          "type": "expression",
+          "text": "notice === undefined && <Mark snapshot={snapshot} />"
+        },
+        {
+          "type": "expression",
+          "text": "!expanded && notice === undefined && status !== undefined && <span className={css.visuallyHidden}>{status.label}</span>"
+        },
+        {
+          "type": "expression",
+          "text": "actions.renderActions?.({ url: entry.url, ref: entry.ref, headSha: snapshot?.headSha ?? null, state: snapshot?.state ?? null })"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"menu\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "CardMenu",
+          "props": {
+            "entry": "{entry}",
+            "snapshot": "{snapshot}",
+            "name": "{name}",
+            "url": "{url}",
+            "actions": "{actions}",
+            "t": "{t}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "data-row-part": "\"trailing\"",
+        "className": "{css.end}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.expand}",
+            "aria-expanded": "{expanded}",
+            "aria-label": "{t(expanded ? 'change.collapse' : 'change.expand', { name })}",
+            "onClick": "{onToggle}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconChevronDownOutlineRegular",
+              "props": {
+                "size": "{14}",
+                "className": "{clsx(css.chevron, expanded && css.chevronOpen)}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestCard.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {
+    "className": "{css.change}",
+    "data-forge-change": "{entry.url}",
+    "data-expanded": "{expanded ? '' : undefined}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "details === undefined ? head : <HoverCard grouped anchor={head} content={details} />"
+    },
+    {
+      "type": "expression",
+      "text": "notice !== undefined && (\n        <div className={css.notice}>\n          <span>{t(notice)}</span>\n          {entry.ref === null\n            ? <Button size=\"sm\" variant=\"outline\" onClick={() => { actions.openLink(url) }}>{t('change.view')}</Button>\n            : <Button size=\"sm\" variant=\"outline\" onClick={actions.retry}>{t('retry')}</Button>}\n        </div>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "expanded && snapshot !== null && (\n        <Details entry={entry} snapshot={snapshot} name={name} now={now} actions={actions} locale={locale} t={t} />\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "expanded && snapshot !== null && <ChangeRequestPrimary entry={entry} snapshot={snapshot} name={name} actions={actions} t={t} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.rowIcon}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "icon"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.rowValue}",
+        "data-tone": "{tone}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label !== undefined && <span className={css.visuallyHidden}>{label}</span>"
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.ellipsis}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "value"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "trailing !== undefined && <span className={css.rowTrailing}>{trailing}</span>"
+    },
+    {
+      "type": "expression",
+      "text": "opens && <IconChevronRightOutlineRegular size={12} className={css.rowChevron} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{overview.menuStatus}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "StateDot",
+      "props": {
+        "state": "\"ongoing\"",
+        "size": "{12}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "t('change.checks.loading')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{overview.menuStatus}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('change.checks.loadFailed', { message: read.message })"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "variant": "\"outline\"",
+        "onClick": "{retry}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('change.checks.retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "RowParts",
+      "props": {
+        "label": "{t('change.row.checks')}",
+        "icon": "{<CheckGlyph state=\"neutral\" />}",
+        "value": "{t('change.ci.none')}",
+        "opens": "{false}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{group}",
+    "role": "\"group\"",
+    "aria-label": "{t(label)}",
+    "data-forge-check-group": "{group}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{overview.menuLabel}",
+        "role": "\"presentation\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`${t(label)} · ${checks.length}`"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "checks.map((check, index) => {\n        const link = check.url\n        return (\n          // The list is replaced as a whole with each snapshot, and check names can repeat.\n          <MenuItemButton key={index} icon={<CheckGlyph state={check.state} size={14} />} disabled={link === null}\n            onSelect={link === null ? close : () => {\n              close()\n              openLink(link)\n            }}>\n            <span className={overview.check} data-forge-check-item={check.state}>\n              <span className={css.ellipsis}>{check.name}</span>\n              <span className={overview.checkTime}>{checkTime(check, t)}</span>\n            </span>\n          </MenuItemButton>\n        )\n      })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{close}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"end\"",
+    "className": "{overview.rowAnchor}",
+    "listClassName": "{overview.menu}",
+    "anchor": "{(\n        <button type=\"button\" className={clsx(css.row, css.rowButton)} aria-haspopup=\"menu\" aria-expanded={open} data-forge-checks=\"\"\n          onClick={() => { if (open) close(); else setOpen(true) }}>\n          <RowParts label={t('change.row.checks')} icon={<CheckGlyph state={rollup} />} value={checksValue(displayed, t)} opens\n            tone={!displayed.checksTruncated && counts.failed > 0 ? 'error' : undefined} />\n        </button>\n      )}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "rerun !== undefined && (\n        <MenuItemButton icon={<IconRefreshOutlineRegular size={14} />} disabled={busy} onSelect={() => {\n          close()\n          run(() => rerun(entry, { headSha }))\n        }}>\n          {t('checks.rerunFailed')}\n        </MenuItemButton>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "rows('attention')"
+    },
+    {
+      "type": "expression",
+      "text": "quiet ? rows('quiet') : quietCount > 0 && (\n        <MenuItemButton separatorBefore={counts.failed + counts.running + counts.cancelled > 0}\n          icon={<CheckGlyph state={counts.passed > 0 ? 'success' : 'skipped'} size={14} />}\n          onSelect={() => { setQuiet(true) }}>\n          {t('checks.showQuiet', { count: quietCount })}\n        </MenuItemButton>\n      )"
+    },
+    {
+      "type": "element",
+      "tag": "ChecksReadStatus",
+      "props": {
+        "read": "{read}",
+        "retry": "{retry}",
+        "t": "{t}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{overview.avatar}",
+    "style": "{style}",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "login.replace(/^[^a-z0-9]*/i, '').slice(0, 1).toUpperCase()"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "img",
+  "props": {
+    "className": "{overview.avatar}",
+    "style": "{style}",
+    "src": "{url}",
+    "alt": "\"\"",
+    "loading": "\"eager\"",
+    "onError": "{() => { setBroken(true) }}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{overview.avatars}",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "reviewers.slice(0, AVATARS).map(reviewer => (\n        <Avatar key={`${reviewer.kind}:${reviewer.login}`} url={reviewer.avatarUrl} login={reviewer.login} size={18} />\n      ))"
+    },
+    {
+      "type": "expression",
+      "text": "reviewers.length > AVATARS && <span className={overview.moreCount}>{`+${reviewers.length - AVATARS}`}</span>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "RowParts",
+  "props": {
+    "label": "{t('change.row.review')}",
+    "icon": "{<IconUserOutlineRegular size={16} />}",
+    "value": "{value}",
+    "tone": "{tone}",
+    "trailing": "{avatars}",
+    "opens": "{opens}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "parts"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{close}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"end\"",
+    "className": "{overview.rowAnchor}",
+    "listClassName": "{overview.menu}",
+    "anchor": "{(\n        <button type=\"button\" className={clsx(css.row, css.rowButton)} aria-haspopup=\"menu\" aria-expanded={open} data-forge-review=\"\"\n          disabled={busy} onClick={() => { if (open) close(); else setOpen(true) }}>\n          {parts}\n        </button>\n      )}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "searching && request !== undefined && reviewerCandidates !== undefined\n        ? <ReviewerSearch url={snapshot.url} list={reviewerCandidates} choose={(login) => { request({ kind: 'user', login }) }} t={t} />\n        : (\n          <>\n            {reviewers.length === 0 && <div className={overview.menuStatus}>{t('reviewers.none')}</div>}\n            {reviewers.map(reviewer => (\n              <ReviewerLine key={`${reviewer.kind}:${reviewer.login}`} reviewer={reviewer} headSha={snapshot.headSha} t={t} />\n            ))}\n            {snapshot.reviewersTruncated && (\n              <MenuItemButton onSelect={() => {\n                close()\n                openLink(snapshot.url)\n              }}>\n                {t('reviewers.truncated')}\n              </MenuItemButton>\n            )}\n            {request !== undefined && (\n              <ReviewRequestItems again={again} separated onRequest={request} onSearch={() => { setSearching(true) }} t={t} />\n            )}\n          </>\n        )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "again.map((reviewer, index) => (\n        <MenuItemButton key={`${reviewer.kind}:${reviewer.login}`} separatorBefore={separated && index === 0}\n          icon={<IconRefreshOutlineRegular size={14} />} onSelect={() => { onRequest(reviewer) }}>\n          {t('reviewers.rerequestAria', { login: reviewer.login })}\n        </MenuItemButton>\n      ))"
+    },
+    {
+      "type": "element",
+      "tag": "MenuItemButton",
+      "props": {
+        "separatorBefore": "{separated && again.length === 0}",
+        "icon": "{<IconPlusOutlineRegular size={14} />}",
+        "onSelect": "{onSearch}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewers.requestMore')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{overview.reviewer}",
+    "role": "\"presentation\"",
+    "data-forge-reviewer": "{reviewer.login}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Avatar",
+      "props": {
+        "url": "{reviewer.avatarUrl}",
+        "login": "{reviewer.login}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{overview.who}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.ellipsis}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "reviewer.login"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "kind !== undefined && <span className={overview.kind}>{kind}</span>"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{overview.outcome}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "reviewer.requested\n          ? <span data-tone=\"pending\">{t('reviewers.pending')}</span>\n          : verdict !== undefined && <span data-tone={verdict.tone}>{t(verdict.key)}</span>"
+        },
+        {
+          "type": "expression",
+          "text": "older && <span className={overview.older}>{t('reviewers.older')}</span>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{overview.menuStatus}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "StateDot",
+      "props": {
+        "state": "\"ongoing\""
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "t('reviewers.loading')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{overview.menuStatus}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewers.loadFailed')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "variant": "\"outline\"",
+        "onClick": "{() => { setAttempt(value => value + 1) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{overview.menuStatus}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('reviewers.empty')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "MenuItemButton",
+  "props": {
+    "key": "{candidate.login}",
+    "icon": "{<Avatar url={candidate.avatarUrl} login={candidate.login} size={16} />}",
+    "onSelect": "{() => { choose(candidate.login) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{overview.candidate}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.ellipsis}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "candidate.login"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "candidate.name !== null && candidate.name !== candidate.login && <span className={overview.kind}>{candidate.name}</span>"
+        },
+        {
+          "type": "expression",
+          "text": "candidate.suggested && <span className={overview.badge}>{t('reviewers.suggested')}</span>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{overview.menuSearch}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Input",
+          "props": {
+            "ref": "{search}",
+            "icon": "{<IconSearchOutlineRegular size={14} />}",
+            "value": "{query}",
+            "aria-label": "{t('reviewers.search')}",
+            "placeholder": "{t('reviewers.search')}",
+            "onChange": "{(event) => { setQuery(event.target.value) }}",
+            "onKeyDown": "{(event) => { searchFieldKeyDown(event, first === undefined ? undefined : () => { choose(first.login) }) }}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{overview.menuRows}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "body"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "RowParts",
+      "props": {
+        "label": "{t('change.row.merge')}",
+        "icon": "{icon}",
+        "value": "{text}",
+        "tone": "{tone}",
+        "opens": "{false}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.method}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(`branch.method.${entry}`)"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.methodNote}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(`branch.note.${entry}`, { base })"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{() => { setOpen(false) }}",
+    "portal": "true",
+    "align": "\"end\"",
+    "className": "{overview.rowAnchor}",
+    "items": "{items}",
+    "selectedId": "{method}",
+    "onSelect": "{setChosen}",
+    "anchor": "{(\n        <button type=\"button\" className={clsx(css.row, css.rowButton)} aria-haspopup=\"menu\" aria-expanded={open} disabled={busy}\n          data-forge-update-branch=\"\" onClick={() => {\n            if (!open) setConfirmedHead(snapshot.headSha)\n            setOpen(!open)\n          }}>\n          <RowParts label={t('change.row.merge')} icon={icon} value={text} tone={tone} opens\n            trailing={<span className={overview.action}>{t('branch.update')}</span>} />\n        </button>\n      )}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "MenuItemButton",
+      "props": {
+        "separatorBefore": "true",
+        "disabled": "{stale}",
+        "onSelect": "{() => {\n        setOpen(false)\n        run(() => updateBranch(entry, { method, headSha: confirmedHead }))\n      }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t(stale ? 'branch.changed' : 'branch.confirm')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{size}",
+    "height": "{size}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "path",
+      "props": {
+        "d": "\"M3 4.2C3 3.5 3.5 3 4.2 3h7.6c.7 0 1.2.5 1.2 1.2v5.4c0 .7-.5 1.2-1.2 1.2H7.3L4.6 13v-2.2h-.4C3.5 10.8 3 10.3 3 9.6z\"",
+        "stroke": "\"currentColor\"",
+        "strokeWidth": "{1.2}",
+        "strokeLinejoin": "\"round\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "svg",
+  "props": {
+    "width": "{16}",
+    "height": "{16}",
+    "viewBox": "\"0 0 16 16\"",
+    "fill": "\"none\"",
+    "aria-hidden": "\"true\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"8\"",
+        "cy": "\"8\"",
+        "r": "\"6\"",
+        "stroke": "\"currentColor\"",
+        "strokeWidth": "{1.3}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "circle",
+      "props": {
+        "cx": "\"8\"",
+        "cy": "\"8\"",
+        "r": "\"1.5\"",
+        "fill": "\"currentColor\""
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "key": "{issue.url}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "index > 0 && t('issues.separator')"
+    },
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{issue.title}",
+        "side": "\"top\"",
+        "delayMs": "{500}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "a",
+          "props": {
+            "className": "{overview.issue}",
+            "href": "{issue.url}",
+            "target": "\"_blank\"",
+            "rel": "\"noreferrer\"",
+            "data-state": "{issue.state}",
+            "aria-label": "{t('issues.aria', { label, title: issue.title })}",
+            "onClick": "{(event) => {\n              event.preventDefault()\n              openLink(issue.url)\n            }}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/ChangeRequestOverview.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}",
+    "data-forge-closing-issues": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "RowParts",
+      "props": {
+        "label": "{undefined}",
+        "icon": "{<IssueGlyph />}",
+        "opens": "{false}",
+        "value": "{<>{t('issues.label')}{' '}{links}{snapshot.closingIssuesTruncated && t('issues.more')}</>}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {},
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('diff.binaryLabel')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.counts}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.added}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`+${file.additions.toLocaleString('en-US')}`"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.deleted}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`−${file.deletions.toLocaleString('en-US')}`"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.text}",
+    "data-review-code": "\"\"",
+    "data-old-line": "{old ?? undefined}",
+    "data-new-line": "{next ?? undefined}",
+    "data-diff-code": "{spans === undefined ? undefined : ''}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "spans === undefined ? text : spans.map((span, index) => <span key={index} style={span.style}>{span.text}</span>)"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.annotation}",
+    "data-forge-annotation": "{`${item.source}/${item.annotation.key}`}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "handlers.annotation(path, item)"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.number}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "line ?? ''"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{clsx(css.number, reviewCss.gutter)}",
+    "data-review-side": "{side}",
+    "onPointerEnter": "{(event) => { if (dragging.current === 'gutter' && origin.current?.side === side && event.buttons === 1) choose(side, line, true) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{reviewCss.line}",
+        "aria-label": "{t('review.selectLine', { line: `${side}${line}` })}",
+        "aria-pressed": "{selected(side, line)}",
+        "onPointerDown": "{(event) => {\n          if (event.button !== 0) return\n          event.preventDefault()\n          window.getSelection()?.removeAllRanges()\n          setNativeSide(null)\n          dragging.current = 'gutter'\n          setSelecting(true)\n          choose(side, line, event.shiftKey)\n        }}",
+        "onClick": "{(event) => {\n          if (event.detail !== 0) return\n          window.getSelection()?.removeAllRanges()\n          setNativeSide(null)\n          choose(side, line, event.shiftKey)\n        }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "line"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "plus !== null && (\n        <Tooltip label={t('review.addComment')} portal delayMs={500}>\n          <button type=\"button\" className={reviewCss.add} aria-label={t('review.addComment')}\n            onPointerDown={(event) => { event.preventDefault() }} onClick={() => { compose(plus) }}>\n            <IconPlusOutlineRegular size={14} />\n          </button>\n        </Tooltip>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "hover && plus === null && (\n        <span className={reviewCss.hoverAdd} aria-hidden=\"true\" data-review-add={`${side}${line}`}\n          onPointerDown={(event) => {\n            if (event.button !== 0) return\n            event.preventDefault()\n            // A refused range keeps the previous selection, which the release must not open.\n            if (!choose(side, line, event.shiftKey)) return\n            window.getSelection()?.removeAllRanges()\n            setNativeSide(null)\n            dragging.current = 'add'\n            setSelecting(true)\n          }}>\n          <IconPlusOutlineRegular size={14} />\n        </span>\n      )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{clsx(css.cell, css.empty)}",
+    "data-diff-side": "{side}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{clsx(css.cell, css[value.kind], marked(side, value.no) && reviewCss.selected)}",
+    "data-diff-side": "{side}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "number(side, value.no, true)"
+    },
+    {
+      "type": "element",
+      "tag": "Code",
+      "props": {
+        "text": "{value.text}",
+        "spans": "{spans?.get(value.no)}",
+        "old": "{side === 'L' ? value.no : null}",
+        "next": "{side === 'R' ? value.no : null}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "ThreadCard",
+  "props": {
+    "key": "{`thread-${item.thread.id}`}",
+    "thread": "{item.thread}",
+    "place": "{item.place}",
+    "actions": "{item.actions}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "Annotation",
+  "props": {
+    "key": "{`annotation-${item.source}-${item.annotation.key}`}",
+    "path": "{file.path}",
+    "item": "{item}",
+    "handlers": "{handlers}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "ReviewThread",
+  "props": {
+    "key": "{`record-${thread.key}`}",
+    "thread": "{thread}",
+    "actions": "{review}",
+    "locked": "{comments.locked}",
+    "outdated": "{false}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "ReviewComposer",
+  "props": {
+    "key": "{`comment-${rangeKey(item)}`}",
+    "selection": "{item}",
+    "visible": "{visible}",
+    "actions": "{actions}",
+    "close": "{() => { setEditors(list => list.filter(open => !sameRange(open.comment, item.comment))) }}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.noteCell, css[value?.kind ?? 'empty'])}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.number}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.noteStack}",
+        "data-forge-comments": "\"\""
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "nodes"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{key}",
+    "className": "{css.notes}",
+    "data-forge-notes": "\"\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "side(pair.left, left)"
+    },
+    {
+      "type": "expression",
+      "text": "side(pair.right, right)"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "key": "{`gap-${segment.index}`}",
+    "type": "\"button\"",
+    "className": "{css.gap}",
+    "disabled": "{loading}",
+    "data-forge-diff-gap": "{segment.index}",
+    "onClick": "{() => { handlers.expand(file, segment.index, segment.count === null ? 'down' : 'all') }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "IconChevronsUpDownOutlineRegular",
+      "props": {
+        "size": "{12}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "label"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "key": "{expansion}",
+    "label": "{name}",
+    "side": "\"bottom\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.gapStep}",
+        "aria-label": "{name}",
+        "disabled": "{loading}",
+        "data-forge-gap-step": "{expansion}",
+        "onClick": "{() => { handlers.expand(file, segment.index, expansion) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "expansion === 'down' ? <IconChevronDownOutlineRegular size={12} /> : <IconChevronUpOutlineRegular size={12} />"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{`gap-${segment.index}`}",
+    "className": "{css.gapSteps}",
+    "role": "\"group\"",
+    "aria-label": "{label}",
+    "data-forge-diff-gap": "{segment.index}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "segment.edge !== 'leading' && step('down')"
+    },
+    {
+      "type": "expression",
+      "text": "segment.edge !== 'trailing' && step('up')"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "label"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "button",
+  "props": {
+    "key": "{`folded-${segment.hunks.join(',')}`}",
+    "type": "\"button\"",
+    "className": "{clsx(css.gap, css.lensFold)}",
+    "data-forge-lens-fold": "{segment.hunks.join(',')}",
+    "onClick": "{() => { handlers.unfold(file.path) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "IconChevronsUpDownOutlineRegular",
+      "props": {
+        "size": "{12}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.lensFoldText}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('filterLens.folded', { count: String(segment.hunks.length), lens: foldLens })"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.lensFoldAction}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('filterLens.unfold')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{`${at}-${index}`}",
+    "className": "{css.pair}",
+    "data-diff-pair": "{pairKind(pair)}",
+    "onPointerEnter": "{(event) => { extendAdd(event.buttons, pair.left?.no ?? null, pair.right?.no ?? null) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "cell(pair.left, oldSpans, 'L')"
+    },
+    {
+      "type": "expression",
+      "text": "cell(pair.right, newSpans, 'R')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "key": "{`${at}-${index}`}",
+    "className": "{clsx(css.line, css[row.kind], (marked('L', row.old) || marked('R', row.new)) && reviewCss.selected)}",
+    "data-diff-line": "{row.kind}",
+    "onPointerEnter": "{(event) => { extendAdd(event.buttons, row.old, row.new) }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "singleSide !== 'R' && number('L', row.old, row.kind === 'del' && !labeled)"
+    },
+    {
+      "type": "expression",
+      "text": "singleSide !== 'L' && number('R', row.new, row.kind !== 'del' && !labeled)"
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.sign}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "SIGN[row.kind]"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Code",
+      "props": {
+        "text": "{row.text}",
+        "old": "{row.old}",
+        "next": "{row.new}",
+        "spans": "{row.kind === 'del' ? oldSpans?.get(row.old) : newSpans?.get(row.new)}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "ReviewThread",
+  "props": {
+    "key": "{`record-${thread.key}`}",
+    "thread": "{thread}",
+    "actions": "{review}",
+    "locked": "{comments.locked}",
+    "outdated": "true",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{root}",
+    "className": "{css.code}",
+    "style": "{style}",
+    "data-single-side": "{singleSide ?? undefined}",
+    "data-split": "{columns ? '' : undefined}",
+    "data-wrap": "{wrap ? '' : undefined}",
+    "data-review": "{review === undefined ? undefined : ''}",
+    "data-native-side": "{nativeSide ?? undefined}",
+    "onPointerDownCapture": "{(event) => {\n      if (event.button !== 0 || !(event.target instanceof Node)) return\n      const side = codeSideAt(event.currentTarget, event.target)\n      if (side === undefined) return\n      if (!event.shiftKey || nativeSide !== side) window.getSelection()?.removeAllRanges()\n      dragging.current = 'text'\n      // The chosen column must allow selection before the browser starts its native text range.\n      flushSync(() => {\n        setNativeSide(side)\n        select(null)\n        setSelecting(true)\n      })\n    }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "rows"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "ReviewThread",
+  "props": {
+    "key": "{thread.key}",
+    "thread": "{thread}",
+    "actions": "{review}",
+    "locked": "{comments.locked}",
+    "outdated": "{!reviewMatches(thread.selection, review.source, file)}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "threads?.lines.map(item =>\n      <ThreadCard key={item.thread.id} thread={item.thread} place={item.place} actions={threads.actions} t={t} />)"
+    },
+    {
+      "type": "expression",
+      "text": "notes.lines.map(item => <Annotation key={`${item.source}-${item.annotation.key}`} path={file.path} item={item} handlers={handlers} />)"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.fileNote}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('diff.binary')"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "records"
+    },
+    {
+      "type": "expression",
+      "text": "lineThreads"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.fileNote}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('diff.fileTooLarge')"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "records"
+    },
+    {
+      "type": "expression",
+      "text": "lineThreads"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "records"
+    },
+    {
+      "type": "expression",
+      "text": "lineThreads"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.gap}",
+        "onClick": "{() => { handlers.reveal(file.path) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconChevronsUpDownOutlineRegular",
+          "props": {
+            "size": "{12}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "t('diff.largeCollapsed', { count: (file.additions + file.deletions).toLocaleString('en-US') })"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "records"
+    },
+    {
+      "type": "expression",
+      "text": "lineThreads"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "Lines",
+  "props": {
+    "...props": "spread",
+    "comments": "{comments}",
+    "annotations": "{notes.lines}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "Annotation",
+  "props": {
+    "key": "{`${item.source}-${item.annotation.key}`}",
+    "path": "{file.path}",
+    "item": "{item}",
+    "handlers": "{handlers}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "expression",
+      "text": "threads?.file.map(thread => <ThreadCard key={thread.id} thread={thread} place={{ kind: 'file' }} actions={threads.actions} t={t} />)"
+    },
+    {
+      "type": "expression",
+      "text": "notes.file.map(frame)"
+    },
+    {
+      "type": "element",
+      "tag": "Content",
+      "props": {
+        "...props": "spread",
+        "notes": "{notes}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "threads !== undefined && <OutdatedThreads threads={threads.outdated} actions={threads.actions} t={t} />"
+    },
+    {
+      "type": "expression",
+      "text": "notes.outdated.length > 0 && (\n      <div className={css.outdatedAnnotations} data-forge-outdated-annotations=\"\">\n        <div className={css.outdatedAnnotationsTitle}>{t('annotation.outdated', { count: String(notes.outdated.length) })}</div>\n        {notes.outdated.map(frame)}\n      </div>\n    )"
+    },
+    {
+      "type": "expression",
+      "text": "notes.hidden > 0 && <p className={css.fileNote} data-forge-hidden-annotations=\"\">{t('annotation.hidden', { count: String(notes.hidden) })}</p>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{menuOpen}",
+    "portal": "true",
+    "align": "\"end\"",
+    "dense": "true",
+    "autoFocus": "true",
+    "onClose": "{() => { setMenuOpen(false) }}",
+    "anchor": "{(\n        <button\n          type=\"button\"\n          className={css.tool}\n          aria-haspopup=\"menu\"\n          aria-expanded={menuOpen}\n          aria-label={t('diff.moreActions', { name })}\n          onClick={() => { setMenuOpen(value => !value) }}\n        >\n          <IconEllipsisOutlineRegular />\n        </button>\n      )}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "handlers.actions(file).map(action => (\n        <MenuItemButton\n          key={action.label}\n          onSelect={() => {\n            setMenuOpen(false)\n            action.run()\n          }}\n        >\n          {t(action.label)}\n        </MenuItemButton>\n      ))"
+    },
+    {
+      "type": "expression",
+      "text": "menuOpen && <div className={css.menuPlugins}>{handlers.fileMenu(file, () => { setMenuOpen(false) })}</div>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/DiffFile.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "ref": "{sectionRef}",
+    "className": "{css.file}",
+    "data-forge-diff-file": "{file.path}",
+    "data-expanded": "{expanded ? '' : undefined}",
+    "data-viewed": "{viewed}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.fileHeader}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.fileToggle}",
+            "aria-expanded": "{expanded}",
+            "aria-label": "{t(expanded ? 'change.collapse' : 'change.expand', { name })}",
+            "onClick": "{() => { handlers.toggle(file) }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconChevronDownOutlineRegular",
+              "props": {
+                "size": "{14}",
+                "className": "{css.chevron}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.fileTitle}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "FileTypeIcon",
+              "props": {
+                "path": "{file.path}",
+                "size": "{16}",
+                "className": "{css.fileIcon}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.filePath}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "FileLabel",
+                  "props": {
+                    "path": "{file.path}",
+                    "tooltip": "{tooltip}"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "viewed === 'changed' && (\n            <Tag tone=\"warning\" className={css.changedTag}><span className={css.changedText}>{t('viewed.changed')}</span></Tag>\n          )"
+            },
+            {
+              "type": "expression",
+              "text": "threads !== undefined && threads.unresolved > 0 && (\n            <Tooltip label={t('thread.next')} side=\"bottom\" delayMs={500}>\n              <button type=\"button\" className={css.threadCount} aria-label={t('thread.unresolvedAria', { name, count: threads.unresolved })}\n                onClick={() => { handlers.nextThread(file.path) }}>\n                <span className={css.threadCountText}>{t('thread.unresolvedCount', { count: threads.unresolved })}</span>\n                <span className={css.threadCountNumber}>{threads.unresolved}</span>\n              </button>\n            </Tooltip>\n          )"
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.fileSpacer}",
+                "data-forge-path-spacer": "\"\""
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "badge !== '' && <span className={css.badge}>{badge}</span>"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "!file.binary && <Counts file={file} t={t} />"
+        },
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{viewedNote}",
+            "side": "\"bottom\"",
+            "align": "\"end\"",
+            "portal": "true",
+            "delayMs": "{500}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "label",
+              "props": {
+                "className": "{css.viewed}",
+                "data-disabled": "{viewedDisabled ? '' : undefined}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "input",
+                  "props": {
+                    "type": "\"checkbox\"",
+                    "checked": "{viewed === 'viewed'}",
+                    "aria-label": "{t('viewed.aria', { name })}",
+                    "disabled": "{viewedDisabled}",
+                    "onChange": "{(event) => { handlers.view(file, event.target.checked) }}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.viewedLabel}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('viewed.label')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "props.visible && <FileMenu name={name} file={file} handlers={handlers} t={t} />"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "expanded && (waiting ? <div className={css.unreached} style={placeholder} data-forge-diff-unreached=\"\" /> : <Body {...props} />)"
+    }
+  ]
+}

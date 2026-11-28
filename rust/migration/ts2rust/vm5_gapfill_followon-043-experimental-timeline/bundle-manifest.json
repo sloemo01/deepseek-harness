@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-043-experimental-timeline",
+  "file_count": 8,
+  "files": [
+    "packages/experimental/timeline/src/client/Annotations.tsx",
+    "packages/experimental/timeline/src/client/Panel.tsx",
+    "packages/experimental/timeline/src/client/TaskActions.tsx",
+    "packages/experimental/timeline/src/client/TaskCard.tsx",
+    "packages/experimental/timeline/src/client/TaskTree.tsx",
+    "packages/experimental/timeline/src/client/TreeTransfer.tsx",
+    "packages/experimental/timeline/src/client/actions.ts",
+    "packages/experimental/timeline/src/client/index.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

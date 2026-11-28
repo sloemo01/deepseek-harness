@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-035-app-desktop",
+  "file_count": 11,
+  "files": [
+    "apps/desktop/scripts/desktop-package-environment.mjs",
+    "apps/desktop/scripts/development-project.ts",
+    "apps/desktop/scripts/installed-update-publication.ts",
+    "apps/desktop/scripts/packaging-run.mjs",
+    "apps/desktop/scripts/prepare-dsh.ts",
+    "apps/desktop/scripts/prepare-package-set.ts",
+    "apps/desktop/scripts/test-windows-installer.mjs",
+    "apps/desktop/scripts/upload-target.ts",
+    "apps/desktop/scripts/verify-macos-signature.mjs",
+    "apps/desktop/scripts/windows-runtime-signature.mjs",
+    "apps/desktop/scripts/windows-signature-cache.mjs"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

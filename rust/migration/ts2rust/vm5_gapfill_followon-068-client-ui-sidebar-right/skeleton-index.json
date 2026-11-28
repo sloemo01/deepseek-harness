@@ -1,0 +1,228 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/contract/params.ts",
+      "lines": 53,
+      "bytes": 2404
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/contract/seed.ts",
+      "lines": 65,
+      "bytes": 2554
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/contract/slots.ts",
+      "lines": 272,
+      "bytes": 11913
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/session-views.ts",
+      "lines": 81,
+      "bytes": 3423
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shell/ExpandButton.tsx",
+      "lines": 57,
+      "bytes": 3019
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shell/RightbarRoot.tsx",
+      "lines": 39,
+      "bytes": 2122
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shell/SidebarRight.tsx",
+      "lines": 469,
+      "bytes": 24605
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shell/TabMenuContent.tsx",
+      "lines": 20,
+      "bytes": 1092
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shell/close-focus.ts",
+      "lines": 36,
+      "bytes": 1936
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shell/flash.ts",
+      "lines": 30,
+      "bytes": 1744
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/shortcuts.ts",
+      "lines": 101,
+      "bytes": 5757
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/stores.ts",
+      "lines": 524,
+      "bytes": 27688
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tab-domain.ts",
+      "lines": 213,
+      "bytes": 9490
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tab-info.ts",
+      "lines": 65,
+      "bytes": 3055
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tab-inventory.ts",
+      "lines": 62,
+      "bytes": 2713
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tab-registry.ts",
+      "lines": 415,
+      "bytes": 17214
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideBody.tsx",
+      "lines": 179,
+      "bytes": 8551
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideMoreIcon.tsx",
+      "lines": 16,
+      "bytes": 1300
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tabs/guide/GuideTitle.tsx",
+      "lines": 58,
+      "bytes": 2498
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tabs/guide/definition.ts",
+      "lines": 28,
+      "bytes": 970
+    },
+    {
+      "path": "packages/client/ui-sidebar-right/src/client/tabs/guide/guide-pins.ts",
+      "lines": 46,
+      "bytes": 1871
+    }
+  ],
+  "interfaces": [
+    "SidebarRightResourceParamsMap",
+    "SidebarRightTabParamsMap",
+    "SidebarRightSeed",
+    "SidebarRightTabNavigation",
+    "SidebarRightTabPlacement",
+    "SidebarRightTabCommands",
+    "SidebarRightTabActions",
+    "SidebarRightTabInfo",
+    "SidebarRightTabInjected",
+    "SidebarRightTabMenuOwnerProps",
+    "SidebarRightGuideEntryOwnerProps",
+    "SidebarRightGuideActionEntry",
+    "SidebarRightGuideActionsOwnerProps",
+    "SidebarSessionViewSnapshot",
+    "RightbarRootInjected",
+    "SidebarRightPresentation",
+    "SidebarRightInjected",
+    "PanelProps",
+    "TabSlotProps",
+    "SurfaceState",
+    "SidebarRightState",
+    "OpenContentIntent",
+    "SidebarRightNavigator",
+    "TabOccurrence",
+    "Held",
+    "TabHookContext",
+    "SidebarRightOpenTab",
+    "SidebarRightGuideEntry",
+    "SidebarRightGuideBox",
+    "SidebarRightTabDefinition",
+    "SidebarRightTabClaim",
+    "Registered",
+    "KindSlot",
+    "Ranked",
+    "GuideInjected",
+    "GuidePins"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ValuesOf",
+    "SidebarRightResourceParams",
+    "SidebarRightTabParamsFor",
+    "SidebarRightTabParams",
+    "SidebarRightNavigationParams",
+    "SidebarRightDestination",
+    "UseSidebarRightTabInfo",
+    "ExpandButtonProps",
+    "RootProps",
+    "Store",
+    "Children",
+    "RightbarSeatProps",
+    "Props",
+    "SurfacePlan",
+    "SidebarRightActions",
+    "HistoryStepper",
+    "PinResource",
+    "SidebarRightOccurrenceId",
+    "SidebarRightTabPriority",
+    "GuideBodyProps",
+    "GuideMoreMenuProps"
+  ],
+  "functions": [
+    "defaultSeed",
+    "pageAddress",
+    "contentPrefix",
+    "isContentTab",
+    "ExpandButton",
+    "SessionView",
+    "RightbarRoot",
+    "guideIn",
+    "intentsFor",
+    "retainsBody",
+    "TabSlot",
+    "bodiesFor",
+    "titlesFor",
+    "FullscreenGlyph",
+    "ExitFullscreenGlyph",
+    "PanelChrome",
+    "SidebarPanel",
+    "RightbarSeat",
+    "TabMenuContent",
+    "openWithPaneFocus",
+    "closeWithPaneFocus",
+    "flashPane",
+    "registerSidebarShortcuts",
+    "canCloseTab",
+    "seedRecord",
+    "findHostContentTab",
+    "planOpenIn",
+    "counting",
+    "createSurface",
+    "panePage",
+    "pageKind",
+    "soleDockedTab",
+    "planFocusTab",
+    "planFocusPane",
+    "arriving",
+    "advance",
+    "seat",
+    "stepped",
+    "createSidebarRightStore",
+    "coexists",
+    "pathOf",
+    "matcherFor",
+    "EntryBox",
+    "GuideMoreMenu",
+    "ShippedGuide",
+    "GuideBody",
+    "GuideMoreIcon",
+    "CompassGlyph",
+    "CubeGlyph",
+    "GuideTitle",
+    "guideDefinition",
+    "guideEntryId",
+    "createGuidePins"
+  ],
+  "jsxRoots": 21
+}

@@ -1,0 +1,537 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-chat/src/client/chat/AssistantNodeView.tsx
+{
+  "type": "element",
+  "tag": "AssistantMarkdown",
+  "props": {
+    "blocks": "{data.blocks}",
+    "groupPart": "{groupPart}",
+    "useDisclosure": "{useDisclosure}",
+    "streaming": "{data.status === 'running'}",
+    "textInteractionSource": "{data.status === 'settled' && data.finalNode?.messageId !== undefined}",
+    "interrupted": "{data.status === 'interrupted'}",
+    "loadImage": "{loadImage}",
+    "reasoningHidden": "{reasoningHidden}",
+    "useGroupAction": "{useGroupAction}",
+    "usePresentation": "{usePresentation}",
+    "renderSlot": "{renderSlot}",
+    "revealProcess": "{revealProcess}",
+    "mentions": "{mentions}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/ChatFlow.tsx
+{
+  "type": "element",
+  "tag": "ChatNodeSeat",
+  "props": {
+    "...seatProps": "spread",
+    "key": "{chatRenderKey(entry)}",
+    "nodeKey": "{entry.key}",
+    "...entry.groupPart === undefined ? {} : { groupPart: entry.groupPart }": "spread"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/ChatFlow.tsx
+{
+  "type": "element",
+  "tag": "ChatGroupSeat",
+  "props": {
+    "...seatProps": "spread",
+    "key": "{chatRenderKey(entry)}",
+    "groupKey": "{entry.key}",
+    "useChatGroup": "{useChatGroup}",
+    "useGroupHeaderAction": "{useGroupHeaderAction}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/ChatFlow.tsx
+{
+  "type": "element",
+  "tag": "PendingSubmissionBubble",
+  "props": {
+    "key": "{item.requestId}",
+    "submission": "{item}",
+    "loadImage": "{loadImage}",
+    "renderFactorySlot": "{renderFactorySlot}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/ChatFlow.tsx
+{
+  "type": "element",
+  "tag": "PendingSteeringBubble",
+  "props": {
+    "key": "{item.id}",
+    "content": "{item.content}",
+    "loadImage": "{loadImage}",
+    "renderFactorySlot": "{renderFactorySlot}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/ChatFlow.tsx
+{
+  "type": "element",
+  "tag": "RunningStatus",
+  "props": {
+    "key": "\"running\"",
+    "startTime": "{runningStartTime}",
+    "paused": "{disconnected}",
+    "holding": "{holding}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/CompactionItem.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.compactionRow}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{action}",
+        "side": "\"top\"",
+        "portal": "true",
+        "delayMs": "{200}",
+        "disabled": "{!available}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.compactionButton}",
+            "disabled": "{!available || opening}",
+            "aria-busy": "{opening}",
+            "data-compaction-seq": "{node.seq}",
+            "onClick": "{() => { void open() }}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.compactionLeading}",
+                "aria-hidden": "true"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.compactionContextIcon}",
+                    "data-compaction-icon": "\"context\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconApiOutlineRegular",
+                      "props": {},
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.compactionOpenIcon}",
+                    "data-compaction-icon": "\"open\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconChevronRightOutlineRegular",
+                      "props": {},
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.compactionTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "title ?? t('message.compaction')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.compactionSep}",
+                "aria-hidden": "true"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.compactionSummary}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "summary"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "available && <span className={a11yCss.visuallyHidden}>{action}</span>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "failure !== null && <p role=\"alert\">{failure}</p>"
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/ContextInjectionRow.tsx
+{
+  "type": "element",
+  "tag": "DisclosureRow",
+  "props": {
+    "className": "{css.root}",
+    "icon": "{toolBlocks !== undefined ? <IconBrowseOutlineRegular size={14} /> : producer.role === 'recall'\n        ? <span data-context-recall-icon><ReferenceIconRegular kind=\"session\" /></span>\n        : <IconContextInjectionOutlineRegular size={14} />}",
+    "chevronClassName": "{css.chevron}",
+    "title": "{single !== undefined ? t(single.type === 'tool-addition' ? 'message.toolAdded' : 'message.toolRemoved', { name: single.toolName }) : t(toolBlocks !== undefined ? 'message.toolsUpdated' : producer.role === 'recall' ? 'message.contextRecall' : 'message.contextInjection')}",
+    "collapsedContent": "{toolSummary !== null ? (\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.summary}>{toolSummary}</span>\n        </>\n      ) : toolBlocks !== undefined || producer.label === null ? undefined : (\n        /* ToolRow's separator shape: an aria-hidden dot, so the accessible name\n           stays the two readable parts and the two disclosure rows expose one\n           name shape. A source that names no producer drops the dot with it. */\n        <>\n          <span className={css.sep} aria-hidden />\n          <span className={css.source} data-context-source>{producer.label}</span>\n          {summary !== null && (\n            <>\n              <span className={css.sep} aria-hidden />\n              <span className={css.summary} data-context-summary>{summary}</span>\n            </>\n          )}\n        </>\n      )}",
+    "keepContentWhenOpen": "true",
+    "open": "{open && single === undefined}",
+    "expandable": "{single === undefined}",
+    "expandOnRowClick": "true",
+    "onToggle": "{() => { setOpen(value => !value) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.body}",
+        "data-context-injection-body": "true",
+        "data-context-form": "{rendered ?? undefined}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "toolBlocks === undefined ? body : (\n          <div className={css.toolChanges}>\n            {added.length > 0 && <div>{t('message.toolsAdded', { names: added.join(', ') })}</div>}\n            {removed.length > 0 && <div>{t('message.toolsRemoved', { names: removed.join(', ') })}</div>}\n          </div>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/MessageIconActions.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{clock === 'start' ? css.timeStart : css.timeEnd}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "formatMessageClock(time, t, day)"
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/MessageIconActions.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{className === undefined ? css.actions : `${css.actions} ${className}`}",
+    "data-clock": "{clock}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "clock === 'start' ? clockEl : null"
+    },
+    {
+      "type": "element",
+      "tag": "Tooltip",
+      "props": {
+        "label": "{copied ? t('copied') : t('copy')}",
+        "side": "\"bottom\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "button",
+          "props": {
+            "type": "\"button\"",
+            "className": "{css.action}",
+            "aria-label": "{copied ? t('copied') : t('copy')}",
+            "onClick": "{onCopy}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "copied ? <IconCheckOutlineRegular /> : <IconCopyOutlineRegular />"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "extraActions"
+    },
+    {
+      "type": "expression",
+      "text": "onBranch !== undefined && (\n        <Tooltip label={branchUnavailable ? t('message.branchUnavailable') : t('message.branch')} side=\"bottom\" openOnClick={branchUnavailable}>\n          {/* Native disabled buttons do not deliver the hover/focus events Tooltip needs. */}\n          <button\n            type=\"button\"\n            className={css.action}\n            aria-label={t('message.branch')}\n            aria-disabled={branchUnavailable || undefined}\n            aria-describedby={branchUnavailable ? reasonId : undefined}\n            data-unavailable={branchUnavailable || undefined}\n            onClick={branchUnavailable ? undefined : onBranch}\n          >\n            <IconBranchOutlineRegular />\n          </button>\n        </Tooltip>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "onBranch !== undefined && branchUnavailable && (\n        <span id={reasonId} className={css.visuallyHidden}>{t('message.branchUnavailable')}</span>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": "clock === 'end'\n        ? <span className={css.endInfo}>{usageAction}{clockEl}</span>\n        : usageAction"
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/ReasoningRow.tsx
+{
+  "type": "element",
+  "tag": "IconThinkOutlineRegular",
+  "props": {
+    "size": "{14}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-chat/src/client/chat/ReasoningRow.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.separator}",
+        "data-shimmer-decoration": "true",
+        "aria-hidden": "true"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.summary}",
+        "data-streaming": "{running || undefined}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.summaryText}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "TextShimmer",
+              "props": {},
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "summary"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/ReasoningRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.thinkBody}",
+    "data-text-interaction-source": "{textInteractionSource && !running ? '' : undefined}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "renderSlot('conversation.chat.reasoning.body', { rawText, text, running })"
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/ReasoningRow.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-variant": "\"think\"",
+    "data-state": "{running ? 'running' : 'ok'}",
+    "data-expanded": "{expanded || undefined}",
+    "data-preview": "{preview || undefined}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "running && <span className={a11yCss.visuallyHidden}>{t('row.running')}</span>"
+    },
+    {
+      "type": "element",
+      "tag": "DisclosureRow",
+      "props": {
+        "rowClassName": "{css.row}",
+        "leadingClassName": "{css.leading}",
+        "titleClassName": "{css.title}",
+        "icon": "{THINK_ICON}",
+        "title": "{t('message.think')}",
+        "running": "{running}",
+        "open": "{expanded}",
+        "expandable": "true",
+        "expandOnRowClick": "true",
+        "onToggle": "{toggle}",
+        "collapsedContent": "{collapsedContent}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "content"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-turn-tail": "{data.turn}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "tail"
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/TurnTailNodeView.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "data-turn-tail": "{data.turn}",
+    "data-actions-reveal": "{endsWithResponse ? 'always' : 'hover'}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "tail"
+    },
+    {
+      "type": "element",
+      "tag": "MessageIconActions",
+      "props": {
+        "text": "{assistantText(closing.blocks)}",
+        "time": "{closing.time}",
+        "clock": "\"end\"",
+        "onBranch": "{forkAllowed ? () => { forkAt(data.seq) } : undefined}",
+        "branchUnavailable": "{data.branchUnavailable || hasLaterChatNode}",
+        "className": "{css.actions}",
+        "extraActions": "{assistantActions}",
+        "usageAction": "{detailed && data.tokenUsage !== undefined\n          ? <TurnUsagePanel usage={data.tokenUsage} t={t} />\n          : null}",
+        "t": "{t}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-chat/src/client/chat/TurnUsagePanel.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "ref": "{rootRef}",
+    "style": "{{ anchorName }}",
+    "className": "{css.root}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.trigger}",
+        "aria-haspopup": "\"dialog\"",
+        "aria-expanded": "{open}",
+        "onClick": "{() => { setOpen(!open) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconDatabaseOutlineRegular",
+          "props": {},
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.label}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('message.turnUsage.consumed', { total })"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && createPortal(\n        <div\n          ref={panelRef}\n          className={dialogCss.panel}\n          role=\"dialog\"\n          aria-label={t('message.turnUsage.title')}\n          style={{ positionAnchor: anchorName }}\n        >\n          <div className={dialogCss.title}>\n            <span className={dialogCss.titleLabel}>\n              <IconDatabaseOutlineRegular />\n              {t('message.turnUsage.title')}\n            </span>\n            <span className={dialogCss.titleValue}>{formatExactCount(usage.totalTokens, t)}</span>\n          </div>\n          <div className={dialogCss.titleRule} aria-hidden />\n          <dl className={dialogCss.details} data-turn-usage-details>\n            {routes !== '' && (\n              <>\n                <dt>{t('message.turnUsage.model')}</dt>\n                <dd className={dialogCss.route}>{routes}</dd>\n              </>\n            )}\n            {cacheHit !== null && (\n              <>\n                <dt>{t('message.turnUsage.cacheHit')}</dt>\n                <dd>{`${cacheHit}%`}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.input')}</dt>\n            <dd>{formatExactCount(usage.uncachedInputTokens, t)}</dd>\n            {usage.cacheReadTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheRead')}</dt>\n                <dd>{formatExactCount(usage.cacheReadTokens, t)}</dd>\n              </>\n            )}\n            {usage.cacheWriteTokens !== undefined && (\n              <>\n                <dt>{t('message.turnUsage.cacheWrite')}</dt>\n                <dd>{formatExactCount(usage.cacheWriteTokens, t)}</dd>\n              </>\n            )}\n            <dt>{t('message.turnUsage.output')}</dt>\n            <dd>\n              {formatExactCount(usage.outputTokens, t)}\n              {usage.reasoningTokens !== undefined && (\n                <span className={dialogCss.reasoning}>\n                  {t('message.turnUsage.reasoning', { tokens: formatExactCount(usage.reasoningTokens, t) })}\n                </span>\n              )}\n            </dd>\n          </dl>\n        </div>,\n        document.body,\n      )"
+    }
+  ]
+}

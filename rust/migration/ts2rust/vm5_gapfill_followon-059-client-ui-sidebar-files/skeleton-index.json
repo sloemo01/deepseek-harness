@@ -1,0 +1,137 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/directory-node.ts",
+      "lines": 157,
+      "bytes": 5672
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/face.ts",
+      "lines": 961,
+      "bytes": 45116
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/index.ts",
+      "lines": 186,
+      "bytes": 9683
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/locales.ts",
+      "lines": 479,
+      "bytes": 32922
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/navigator-layout.ts",
+      "lines": 8,
+      "bytes": 319
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-preferences.ts",
+      "lines": 117,
+      "bytes": 5261
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-rules.ts",
+      "lines": 234,
+      "bytes": 10813
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-tree.ts",
+      "lines": 75,
+      "bytes": 3354
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/search-workspace.ts",
+      "lines": 68,
+      "bytes": 2885
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/store.ts",
+      "lines": 479,
+      "bytes": 21864
+    },
+    {
+      "path": "packages/client/ui-sidebar-files/src/client/workspace-tree.ts",
+      "lines": 132,
+      "bytes": 6324
+    }
+  ],
+  "interfaces": [
+    "FilesInjected",
+    "TabTypeRegistry",
+    "PaneRecord",
+    "TabHome",
+    "WorkspaceSearchPreferenceBook",
+    "ExclusionRule",
+    "WorkspaceSearchPreferences",
+    "SearchMatch",
+    "WorkspaceSearchRequest",
+    "WorkspaceSearchAnswer",
+    "DirLevel",
+    "FilesTreeState",
+    "FilesSearchState",
+    "FilesPaneState",
+    "FilesState",
+    "TreeFileLocation"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WatchWorkspaceDirectory",
+    "ListWorkspaceDirectory",
+    "WorkspaceFilesListRemote",
+    "PlaceFace",
+    "SidebarFilesKey",
+    "RuleInvalidReason",
+    "RulePathResult",
+    "SearchWorkspace",
+    "WorkspaceFilesSearchRemote",
+    "LevelState",
+    "FilesSearchResult",
+    "FilesActions",
+    "FilesStoreInstance"
+  ],
+  "functions": [
+    "layoutParent",
+    "createWatch",
+    "createList",
+    "canOpenOf",
+    "filesFace",
+    "apply",
+    "workspaceKey",
+    "storedEntry",
+    "createSearchPreferenceBook",
+    "normalizeRulePath",
+    "defaultRules",
+    "defaultSearchPreferences",
+    "addRule",
+    "removeRule",
+    "setRuleEnabled",
+    "enabledPaths",
+    "isDefaultRules",
+    "readSearchPreferences",
+    "readRules",
+    "changedSearchPreferences",
+    "isHiddenEntry",
+    "buildSearchTree",
+    "matchRanges",
+    "createSearch",
+    "navigatorGeometry",
+    "childPath",
+    "windowsRoot",
+    "locateFile",
+    "relativeFileOf",
+    "underRoot",
+    "pane",
+    "tree",
+    "createFilesStore",
+    "failureLine",
+    "treeRootOf",
+    "parentOf",
+    "drawnEntries",
+    "workspaceEntries",
+    "workspaceDirectories",
+    "searchDirectories"
+  ],
+  "jsxRoots": 0
+}

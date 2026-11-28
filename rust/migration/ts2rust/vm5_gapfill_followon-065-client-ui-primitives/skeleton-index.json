@@ -1,0 +1,172 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-primitives/src/BrandWordmark.tsx",
+      "lines": 60,
+      "bytes": 16327
+    },
+    {
+      "path": "packages/client/ui-primitives/src/CodeToolbar.tsx",
+      "lines": 63,
+      "bytes": 2645
+    },
+    {
+      "path": "packages/client/ui-primitives/src/CommandText.tsx",
+      "lines": 47,
+      "bytes": 1906
+    },
+    {
+      "path": "packages/client/ui-primitives/src/ConfigField.tsx",
+      "lines": 54,
+      "bytes": 2553
+    },
+    {
+      "path": "packages/client/ui-primitives/src/ConnectionIndicator.tsx",
+      "lines": 104,
+      "bytes": 3598
+    },
+    {
+      "path": "packages/client/ui-primitives/src/HoverCardGroup.tsx",
+      "lines": 78,
+      "bytes": 3165
+    },
+    {
+      "path": "packages/client/ui-primitives/src/ImageLightbox.tsx",
+      "lines": 74,
+      "bytes": 2942
+    },
+    {
+      "path": "packages/client/ui-primitives/src/InlineEditor.tsx",
+      "lines": 70,
+      "bytes": 2470
+    },
+    {
+      "path": "packages/client/ui-primitives/src/Marquee.tsx",
+      "lines": 110,
+      "bytes": 4351
+    },
+    {
+      "path": "packages/client/ui-primitives/src/MenuGroup.tsx",
+      "lines": 104,
+      "bytes": 5134
+    },
+    {
+      "path": "packages/client/ui-primitives/src/MenuRow.tsx",
+      "lines": 90,
+      "bytes": 4914
+    },
+    {
+      "path": "packages/client/ui-primitives/src/MenuSurface.tsx",
+      "lines": 55,
+      "bytes": 2806
+    },
+    {
+      "path": "packages/client/ui-primitives/src/Modal.tsx",
+      "lines": 97,
+      "bytes": 4165
+    },
+    {
+      "path": "packages/client/ui-primitives/src/ReferenceIcon.tsx",
+      "lines": 50,
+      "bytes": 1964
+    },
+    {
+      "path": "packages/client/ui-primitives/src/RiskConfirmation.tsx",
+      "lines": 80,
+      "bytes": 1970
+    },
+    {
+      "path": "packages/client/ui-primitives/src/markdown/MarkdownText.tsx",
+      "lines": 219,
+      "bytes": 9958
+    },
+    {
+      "path": "packages/client/ui-primitives/src/markdown/diff-fence.ts",
+      "lines": 213,
+      "bytes": 8396
+    },
+    {
+      "path": "packages/client/ui-primitives/src/markdown/plain-text.ts",
+      "lines": 122,
+      "bytes": 3543
+    },
+    {
+      "path": "packages/client/ui-primitives/src/settings-form/fields.tsx",
+      "lines": 152,
+      "bytes": 5815
+    }
+  ],
+  "interfaces": [
+    "BrandWordmarkProps",
+    "CodeToolbarLabels",
+    "CodeToolbarProps",
+    "CommandTextProps",
+    "ConfigFieldProps",
+    "GroupState",
+    "ImageLightboxLabels",
+    "HoverMarquee",
+    "HoverMarqueeOptions",
+    "MenuSurfaceProps",
+    "ModalBaseProps",
+    "ReferenceIconProps",
+    "WeightedReferenceIconProps",
+    "RiskConfirmationProps",
+    "DiffRow",
+    "DiffFence",
+    "HunkRemainder",
+    "MarkdownPlainTextOptions",
+    "MarkdownNode",
+    "SettingsFieldProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ConnectionIndicatorState",
+    "MarqueeTextProps",
+    "OptionalProps",
+    "MenuRowProps",
+    "ModalProps",
+    "ReferenceIconKind",
+    "MarkdownPlainTextMode"
+  ],
+  "functions": [
+    "BrandWordmark",
+    "CodeToolbar",
+    "CommandText",
+    "ConfigField",
+    "ConnectionIndicator",
+    "HoverCardGroup",
+    "ImageLightbox",
+    "InlineEditor",
+    "travel",
+    "rest",
+    "useHoverMarquee",
+    "MenuGroup",
+    "observeStickyMenuGroups",
+    "MenuRow",
+    "menuIconColumns",
+    "renderMenuDecoration",
+    "Modal",
+    "ReferenceIconArtwork",
+    "ReferenceIconRegular",
+    "ReferenceIconMedium",
+    "RiskConfirmation",
+    "renderSettled",
+    "isDiffFenceLanguage",
+    "hunkRemainder",
+    "isDiffMeta",
+    "headerLanguage",
+    "parseDiffFence",
+    "isDiffContent",
+    "diffFenceTokens",
+    "inlineText",
+    "compactInline",
+    "blockText",
+    "findFirstParagraph",
+    "fullText",
+    "extractMarkdownPlainText",
+    "SettingsValueField",
+    "SettingsSecretField"
+  ],
+  "jsxRoots": 25
+}

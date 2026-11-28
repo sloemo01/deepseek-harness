@@ -1,0 +1,23 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-021-session-session-persistence-jsonl",
+  "file_count": 9,
+  "files": [
+    "packages/session/session-persistence-jsonl/src/lease.ts",
+    "packages/session/session-persistence-jsonl/src/migration-verifier.ts",
+    "packages/session/session-persistence-jsonl/src/storage.ts",
+    "packages/session/session-persistence-jsonl/src/testing/generation.ts",
+    "packages/session/session-persistence-jsonl/src/win32.ts",
+    "packages/session/session-persistence-jsonl/src/worker.ts",
+    "packages/session/session-persistence-jsonl/src/zstd-private-decoder.ts",
+    "packages/session/session-persistence-jsonl/src/zstd-public-decoder.ts",
+    "packages/session/session-persistence-jsonl/src/zstd.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

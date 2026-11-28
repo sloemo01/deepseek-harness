@@ -1,0 +1,160 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/client-ui-forge/src/branch-name.ts",
+      "lines": 75,
+      "bytes": 2761
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx",
+      "lines": 312,
+      "bytes": 14771
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx",
+      "lines": 332,
+      "bytes": 15551
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/ReviewPage.tsx",
+      "lines": 288,
+      "bytes": 14212
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx",
+      "lines": 260,
+      "bytes": 11910
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-page/review-mount.ts",
+      "lines": 229,
+      "bytes": 12396
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/review-queue.ts",
+      "lines": 287,
+      "bytes": 12663
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/client/source.ts",
+      "lines": 299,
+      "bytes": 11063
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/commit-range.ts",
+      "lines": 28,
+      "bytes": 1419
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/css-modules.d.ts",
+      "lines": 6,
+      "bytes": 154
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/lens-version.ts",
+      "lines": 28,
+      "bytes": 1240
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/patch-cache.ts",
+      "lines": 74,
+      "bytes": 2662
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/review-cache.ts",
+      "lines": 119,
+      "bytes": 4620
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/src/wildmatch.ts",
+      "lines": 122,
+      "bytes": 4789
+    },
+    {
+      "path": "packages/experimental/client-ui-forge/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 156
+    }
+  ],
+  "interfaces": [
+    "ReviewChatFace",
+    "ReviewConversation",
+    "Held",
+    "ReviewChatProps",
+    "ReviewDetailProps",
+    "DescriptionRead",
+    "ReviewPageInjected",
+    "DetailPaneProps",
+    "StatusProps",
+    "ReviewPageDeps",
+    "RemovedRecord",
+    "FileReviewState",
+    "ReviewQueueState",
+    "StreamSnapshot",
+    "HostStream",
+    "PageVisibility",
+    "StreamSourceDeps",
+    "StreamSource",
+    "PanelSource",
+    "ActionNotice",
+    "NoticeOptions",
+    "NoticeSource",
+    "CachedPatch",
+    "Entry",
+    "Entry"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "BranchNameProblem",
+    "Translate",
+    "ReviewDraft",
+    "ReviewConversationProps",
+    "Translate",
+    "ReviewChangesFace",
+    "ReviewPageProps",
+    "Translate",
+    "ReviewRecord",
+    "ReviewThread",
+    "PanelSnapshot",
+    "PanelStream",
+    "PanelSourceDeps"
+  ],
+  "functions": [
+    "branchNameProblem",
+    "branchLabel",
+    "isRemoteRef",
+    "ReviewChatView",
+    "ReviewConversation",
+    "useReviewConversation",
+    "ReviewChat",
+    "useDescription",
+    "MarkReady",
+    "MoreMenu",
+    "Summary",
+    "ReviewDetail",
+    "fixedHook",
+    "useMinuteClock",
+    "ReviewChanges",
+    "DetailPane",
+    "ReviewPage",
+    "Fold",
+    "CheckLine",
+    "Checks",
+    "Reviewers",
+    "ReviewStatus",
+    "folderName",
+    "registerReviewPage",
+    "sameReviewSource",
+    "createStreamSource",
+    "createPanelSource",
+    "foldStates",
+    "createNoticeSource",
+    "rangeStart",
+    "lensVersion",
+    "literal",
+    "bracket",
+    "wildmatch"
+  ],
+  "jsxRoots": 29
+}

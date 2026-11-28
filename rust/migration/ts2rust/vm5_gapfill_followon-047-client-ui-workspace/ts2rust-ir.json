@@ -1,0 +1,2747 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:23:26.045Z",
+  "fileCount": 12,
+  "files": [
+    {
+      "path": "packages/client/ui-workspace/src/client/contract/slots.ts",
+      "bytes": 27110,
+      "lines": 584,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ContextMenuTarget",
+                "local": "ContextMenuTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FactoryComponentPropsOf",
+                "local": "FactoryComponentPropsOf"
+              },
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsHooks",
+                "local": "PropsHooks"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRenderFactories",
+                "local": "PropsRenderFactories"
+              },
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "PropsStore",
+                "local": "PropsStore"
+              },
+              {
+                "imported": "SlotHookFactory",
+                "local": "SlotHookFactory"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-sidebar/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-conversation/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "EmptyWorkspaceOwnerProps",
+                "local": "EmptyWorkspaceOwnerProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-layout/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-session-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionSearchResultItem",
+                "local": "SessionSearchResultItem"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remotes/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteHostFacts",
+                "local": "RemoteHostFacts"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionActivity",
+                "local": "SessionActivity"
+              },
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              },
+              {
+                "imported": "WorkspaceView",
+                "local": "WorkspaceView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCatalogEntry",
+                "local": "ShortcutCatalogEntry"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../shortcuts.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceShortcutState",
+                "local": "WorkspaceShortcutState"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../navigation.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "StartSessionOptions",
+                "local": "StartSessionOptions"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./toast.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../stores.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createWorkspaceViewStore",
+                "local": "createWorkspaceViewStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "WorkspaceActionRequest",
+        "DirectoryFlowOwnerProps",
+        "SessionRowOwnerProps",
+        "SessionDragType",
+        "MenuOpenState",
+        "UseMenuOpenState",
+        "FirstStatement",
+        "SessionRowScheduleOwnerProps",
+        "SessionRowTrailingOwnerProps",
+        "DirectoryFlowSlotName",
+        "DirectoryPickingInjected",
+        "DirectoryPickingHooks",
+        "WorkspaceBrowserInjected",
+        "WorkspaceViewStoreHandle",
+        "SessionMenuItemProps",
+        "SessionRowActionProps",
+        "RowToast",
+        "RowToastState",
+        "PinSessionInjected",
+        "ArchiveSessionInjected",
+        "SessionArchiveConfirmRequest",
+        "SessionArchiveConfirmInjected",
+        "ForkSessionInjected",
+        "RenameSessionInjected",
+        "SessionIdInjected",
+        "SessionRenameTarget",
+        "SessionRenameDialogInjected",
+        "RowToastInjected",
+        "RowToastActions",
+        "SessionRenameDialogProps",
+        "SessionArchiveConfirmProps",
+        "RowToastProps",
+        "WorkspaceBrowserProps",
+        "WorkspacePickerInjected",
+        "WorkspacePickerProps",
+        "WorkspacePickerInput",
+        "WorkspacePickerFactoryProps"
+      ],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-context-menu/client'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-context-menu/client' {\n  interface ContextMenuTargetMap {\n    /** Registered Workspace header; path and title belong to the clicked row. */\n    workspace: { readonly workspaceId: WorkspaceId; readonly path: string; readonly displayTitle: string }\n  }\n}",
+          "moduleBody": "{\n  interface ContextMenuTargetMap {\n    /** Registered Workspace header; path and title belong to the clicked row. */\n    workspace: { readonly workspaceId: WorkspaceId; readonly path: string; readonly displayTitle: string }\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceActionRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceActionRequest = {\n  readonly action: 'rename' | 'delete'\n  readonly workspaceId: WorkspaceId\n  readonly displayTitle: string\n  readonly storedTitle: string\n}",
+          "aliasType": "{\n  readonly action: 'rename' | 'delete'\n  readonly workspaceId: WorkspaceId\n  readonly displayTitle: string\n  readonly storedTitle: string\n}"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DirectoryFlowOwnerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DirectoryFlowOwnerProps {\n  /** True while a picking interaction is requested; flipping back to false withdraws the request. */\n  open: boolean\n  /** True while the owner adopts a picked path (`createWorkspace` in flight); occupants disable their commit affordances. */\n  busy: boolean\n  /** The operator picked a directory (absolute host path); the owner adopts it. */\n  onPicked: (path: string) => void\n  /** The operator dismissed the interaction; the owner just closes the flow. */\n  onCancel: () => void\n  /** The interaction itself failed (chooser missing, listing denied); the owner shows its error surface. */\n  onError: (message: string) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "open",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "busy",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onPicked",
+              "modifiers": [],
+              "type": "(path: string) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onCancel",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onError",
+              "modifiers": [],
+              "type": "(message: string) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRowOwnerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRowOwnerProps {\n  /** Session the row shows. */\n  sessionId: SessionId\n  /** Row display title: persisted title, or empty when the Session has none. */\n  displayTitle: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "displayTitle",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionDragType",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionDragType = 'application/x-dsh-session'",
+          "aliasType": "'application/x-dsh-session'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "MenuOpenState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type MenuOpenState = readonly [open: boolean, setOpen: (open: boolean) => void]",
+          "aliasType": "readonly [open: boolean, setOpen: (open: boolean) => void]"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "UseMenuOpenState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type UseMenuOpenState = () => MenuOpenState",
+          "aliasType": "() => MenuOpenState"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const menuOpenStateFactory: SlotHookFactory<'sidebar.workspaces.session.menu.item', UseMenuOpenState> =\n  (_standard, state) => () => state",
+          "variables": [
+            {
+              "name": "menuOpenStateFactory",
+              "type": "SlotHookFactory<'sidebar.workspaces.session.menu.item', UseMenuOpenState>",
+              "initializer": "(_standard, state) => () => state"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRowScheduleOwnerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRowScheduleOwnerProps {\n  /** Session this row shows; the occupant addresses its own data by this id. */\n  readonly sessionId: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRowTrailingOwnerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRowTrailingOwnerProps {\n  /** Session this row shows. */\n  readonly sessionId: SessionId\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface SlotMap {\n    /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */\n    'conversation.hero.workspace.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }\n    /** Directory-flow hole under the sidebar browsing region (declared by the WorkspaceBrowser entry). */\n    'sidebar.workspaces.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }\n    /**\n     * Directory-flow hole under every `workspace.picker` Factory occurrence\n     * (declared by the Factory definition). A directory-picker package\n     * registers the same occupant here as in the other two directory-flow\n     * holes; while this hole is empty, Factory occurrences offer no\n     * \"Add workspace…\" entry.\n     */\n    'workspace.picker.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }\n    /**\n     * Leading decoration of one Session row, in the 16px cell before the title\n     * that the row's own state dot otherwise occupies. A higher-priority state\n     * (a pending interaction, a new message, live activity) replaces the seat\n     * with that dot for the same row, so an occupant here never renders beside\n     * a status dot and is mounted only by a row whose primary state is idle.\n     * An archived row keeps that cell blank — neither its status dot nor this\n     * seat renders there, and its live status appears on the hover card only.\n     */\n    'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowScheduleOwnerProps }\n    /**\n     * Non-interactive icons after the row's time label, before its pin marker,\n     * in ascending `order`. On hover-capable devices, hidden while the row is\n     * hovered, has keyboard focus on itself or its actions, or has an open menu.\n     * Hoverless devices keep the icons beside the menu trigger. Blank Sessions\n     * omit the slot. Occupants address their own data by Session id; they must not\n     * bind or retain the Session.\n     */\n    'sidebar.session.row.trailing': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowTrailingOwnerProps }\n    /**\n     * Section of the Session row's hover card between its relative time and\n     * its trailing status line. Mounted only while that card is open.\n     */\n    'sidebar.session.row.hover': { kind: 'list'; scope: 'root'; owner: SessionRowScheduleOwnerProps }\n    /**\n     * Legacy external Session menu rows, in ascending `order`, rendered\n     * together before the built-in Archive action. Built-in actions use\n     * ctx.contextMenus; Slot priority cannot replace them. Each entry renders a\n     * `role=\"menuitem\"` button, owns its visibility and localized label,\n     * and dismisses through `useMenuOpenState`. The shared menu supplies\n     * keyboard navigation and focus return.\n     * @example\n     * return {\n     *   inject: ['slots'],\n     *   apply(ctx) {\n     *     const copyLabel = 'Copy session title' // Localize in the contributing package.\n     *     ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register(\n     *       { name: 'sidebar.workspaces.session.menu.item', id: 'copy-session-title', order: 500 },\n     *       ({ displayTitle, useMenuOpenState }) => {\n     *         const [, setMenuOpen] = useMenuOpenState()\n     *         return React.createElement(\n     *           'button',\n     *           {\n     *             type: 'button', role: 'menuitem',\n     *             onClick: () => { setMenuOpen(false); void navigator.clipboard.writeText(displayTitle) },\n     *           },\n     *           copyLabel,\n     *         )\n     *       },\n     *     ))\n     *   },\n     * }\n     */\n    'sidebar.workspaces.session.menu.item': {\n      kind: 'list'\n      scope: 'root'\n      owner: SessionRowOwnerProps\n      hookContext: MenuOpenState\n      inject: { hooks: {\n        menuOpenState: SlotHookFactory<'sidebar.workspaces.session.menu.item', UseMenuOpenState>\n        shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>\n      } }\n    }\n    /**\n     * The hover buttons at the end of one Session row, in ascending `order`,\n     * after the \"...\" menu trigger. ui-workspace registers `archive` (100) and\n     * `pin` (200) here. An entry renders one icon button (or nothing, when its\n     * action does not apply to the row) and owns the action it performs. Clicks\n     * inside the strip stay in the strip, so the button needs no propagation\n     * handling to keep the row from opening. Hoverless devices hide this slot;\n     * contribute the action to the menu list as well for touch access.\n     */\n    'sidebar.workspaces.session.row.action': { kind: 'list'; scope: 'root'; owner: SessionRowOwnerProps }\n  }\n\n  interface SlotFactoryMap {\n    /**\n     * The blank-session hero's Workspace picker for another plugin's surface:\n     * a menu of the existing Workspaces plus \"Add workspace…\", which runs the\n     * `workspace.picker.directoryFlow` occupant, creates a Workspace from the\n     * picked path, and reports it through `onPick`. The caller owns the anchor\n     * control, its open state, and what a pick means.\n     */\n    'workspace.picker': {\n      scope: 'root'\n      props: WorkspacePickerInput\n      inject: WorkspacePickerInjected\n      locale: 'workspace'\n      children: { 'workspace.picker.directoryFlow': { kind: 'single'; scope: 'root' } }\n    }\n  }\n}",
+          "moduleBody": "{\n  interface SlotMap {\n    /** Directory-flow hole under the conversation empty-state picker (declared by the WorkspacePicker entry). */\n    'conversation.hero.workspace.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }\n    /** Directory-flow hole under the sidebar browsing region (declared by the WorkspaceBrowser entry). */\n    'sidebar.workspaces.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }\n    /**\n     * Directory-flow hole under every `workspace.picker` Factory occurrence\n     * (declared by the Factory definition). A directory-picker package\n     * registers the same occupant here as in the other two directory-flow\n     * holes; while this hole is empty, Factory occurrences offer no\n     * \"Add workspace…\" entry.\n     */\n    'workspace.picker.directoryFlow': { kind: 'single'; scope: 'root'; owner: DirectoryFlowOwnerProps }\n    /**\n     * Leading decoration of one Session row, in the 16px cell before the title\n     * that the row's own state dot otherwise occupies. A higher-priority state\n     * (a pending interaction, a new message, live activity) replaces the seat\n     * with that dot for the same row, so an occupant here never renders beside\n     * a status dot and is mounted only by a row whose primary state is idle.\n     * An archived row keeps that cell blank — neither its status dot nor this\n     * seat renders there, and its live status appears on the hover card only.\n     */\n    'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowScheduleOwnerProps }\n    /**\n     * Non-interactive icons after the row's time label, before its pin marker,\n     * in ascending `order`. On hover-capable devices, hidden while the row is\n     * hovered, has keyboard focus on itself or its actions, or has an open menu.\n     * Hoverless devices keep the icons beside the menu trigger. Blank Sessions\n     * omit the slot. Occupants address their own data by Session id; they must not\n     * bind or retain the Session.\n     */\n    'sidebar.session.row.trailing': { kind: 'list'; scope: 'root'; inline: true; owner: SessionRowTrailingOwnerProps }\n    /**\n     * Section of the Session row's hover card between its relative time and\n     * its trailing status line. Mounted only while that card is open.\n     */\n    'sidebar.session.row.hover': { kind: 'list'; scope: 'root'; owner: SessionRowScheduleOwnerProps }\n    /**\n     * Legacy external Session menu rows, in ascending `order`, rendered\n     * together before the built-in Archive action. Built-in actions use\n     * ctx.contextMenus; Slot priority cannot replace them. Each entry renders a\n     * `role=\"menuitem\"` button, owns its visibility and localized label,\n     * and dismisses through `useMenuOpenState`. The shared menu supplies\n     * keyboard navigation and focus return.\n     * @example\n     * return {\n     *   inject: ['slots'],\n     *   apply(ctx) {\n     *     const copyLabel = 'Copy session title' // Localize in the contributing package.\n     *     ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register(\n     *       { name: 'sidebar.workspaces.session.menu.item', id: 'copy-session-title', order: 500 },\n     *       ({ displayTitle, useMenuOpenState }) => {\n     *         const [, setMenuOpen] = useMenuOpenState()\n     *         return React.createElement(\n     *           'button',\n     *           {\n     *             type: 'button', role: 'menuitem',\n     *             onClick: () => { setMenuOpen(false); void navigator.clipboard.writeText(displayTitle) },\n     *           },\n     *           copyLabel,\n     *         )\n     *       },\n     *     ))\n     *   },\n     * }\n     */\n    'sidebar.workspaces.session.menu.item': {\n      kind: 'list'\n      scope: 'root'\n      owner: SessionRowOwnerProps\n      hookContext: MenuOpenState\n      inject: { hooks: {\n        menuOpenState: SlotHookFactory<'sidebar.workspaces.session.menu.item', UseMenuOpenState>\n        shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>\n      } }\n    }\n    /**\n     * The hover buttons at the end of one Session row, in ascending `order`,\n     * after the \"...\" menu trigger. ui-workspace registers `archive` (100) and\n     * `pin` (200) here. An entry renders one icon button (or nothing, when its\n     * action does not apply to the row) and owns the action it performs. Clicks\n     * inside the strip stay in the strip, so the button needs no propagation\n     * handling to keep the row from opening. Hoverless devices hide this slot;\n     * contribute the action to the menu list as well for touch access.\n     */\n    'sidebar.workspaces.session.row.action': { kind: 'list'; scope: 'root'; owner: SessionRowOwnerProps }\n  }\n\n  interface SlotFactoryMap {\n    /**\n     * The blank-session hero's Workspace picker for another plugin's surface:\n     * a menu of the existing Workspaces plus \"Add workspace…\", which runs the\n     * `workspace.picker.directoryFlow` occupant, creates a Workspace from the\n     * picked path, and reports it through `onPick`. The caller owns the anchor\n     * control, its open state, and what a pick means.\n     */\n    'workspace.picker': {\n      scope: 'root'\n      props: WorkspacePickerInput\n      inject: WorkspacePickerInjected\n      locale: 'workspace'\n      children: { 'workspace.picker.directoryFlow': { kind: 'single'; scope: 'root' } }\n    }\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DirectoryFlowSlotName",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DirectoryFlowSlotName =\n  | 'conversation.hero.workspace.directoryFlow'\n  | 'sidebar.workspaces.directoryFlow'\n  | 'workspace.picker.directoryFlow'",
+          "aliasType": "| 'conversation.hero.workspace.directoryFlow'\n  | 'sidebar.workspaces.directoryFlow'\n  | 'workspace.picker.directoryFlow'"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DirectoryPickingInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DirectoryPickingInjected = {\n  hooks: {\n    /** True while this surface's directory-flow hole is occupied. */\n    directoryFlow: HostObservable<boolean>\n  }\n}",
+          "aliasType": "{\n  hooks: {\n    /** True while this surface's directory-flow hole is occupied. */\n    directoryFlow: HostObservable<boolean>\n  }\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DirectoryPickingHooks",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DirectoryPickingHooks = PropsHooks<DirectoryPickingInjected['hooks']>",
+          "aliasType": "PropsHooks<DirectoryPickingInjected['hooks']>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceBrowserInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceBrowserInjected = {\n  /** Dismiss the settled Workspace dialog. */\n  settleWorkspaceAction: () => void\n  hooks: DirectoryPickingInjected['hooks'] & {\n    workspaceActionRequest: HostObservable<WorkspaceActionRequest | null>\n    contextMenuTarget: HostObservable<ContextMenuTarget | null>\n    /**\n     * Fixed Host facts, reached through a hook rather than injected as values:\n     * the renderer memoizes an entry's inject result for the registration's\n     * lifetime, so facts read there would freeze at whatever the first render\n     * saw. Select the field the surface needs (`info => info.home`).\n     */\n    hostInfo: HostObservable<RemoteHostFacts>\n    workspaceShortcuts: HostObservable<WorkspaceShortcutState>\n    shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>\n  }\n  /** Open the browser search and focus its input. */\n  requestSearch: () => void\n  /** Request the existing directory picker. */\n  requestAddWorkspace: () => void\n  /** Consume the directory-picker opening request. */\n  closeAddWorkspace: () => void\n  /** Publish directory interaction occupancy for command availability. */\n  setDirectoryBusy: (busy: boolean) => void\n  /**\n   * Create a fresh Session, or preserve a reusable blank with explicit draft options.\n   * Without an explicit Workspace, inherit the current Session Workspace,\n   * then the recent Workspace, or clear into the New Session view.\n   */\n  startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void\n  /** Open a real Session. */\n  open: (sessionId: SessionId) => void\n  /**\n   * Search current visible conversation messages. The Host fixes the result\n   * bound; `hasMore` means the query needs narrowing.\n   */\n  searchSessions: (\n    query: string,\n    signal: AbortSignal,\n  ) => Promise<{ items: readonly SessionSearchResultItem[]; hasMore: boolean }>\n  /** Maximum number of merged rows rendered for one search. */\n  searchResultLimit: number\n  /** Open the Session rename dialog (a row title double-click); the rename action entry raises the same request. */\n  requestSessionRename: (sessionId: SessionId, currentTitle: string) => void\n  /** Tell the user an archived row cannot be opened (a click on it). */\n  notifyArchivedNotOpenable: () => void\n  /** Rename a Host Workspace (rejects on name conflict; resolves on durability). */\n  renameWorkspace: (workspaceId: WorkspaceId, title: string) => Promise<void>\n  /** Delete only a Host Workspace registration; directory and Session logs remain. */\n  deleteWorkspace: (workspaceId: WorkspaceId) => Promise<void>\n  /**\n   * Reorder a Workspace in the durable registry display order.\n   * Omitted anchor appends to the end.\n   */\n  insertWorkspaceBefore: (workspaceId: WorkspaceId, beforeWorkspaceId?: WorkspaceId) => Promise<void>\n  /** Remove a Session from the registry-global archived set (the search results' restore button). */\n  unarchiveSession: (sessionId: SessionId) => Promise<void>\n  /** Adopt a picked host directory as a real Workspace before targeting a Session. */\n  createWorkspace: (input: { path: string }) => Promise<WorkspaceView>\n}",
+          "aliasType": "{\n  /** Dismiss the settled Workspace dialog. */\n  settleWorkspaceAction: () => void\n  hooks: DirectoryPickingInjected['hooks'] & {\n    workspaceActionRequest: HostObservable<WorkspaceActionRequest | null>\n    contextMenuTarget: HostObservable<ContextMenuTarget | null>\n    /**\n     * Fixed Host facts, reached through a hook rather than injected as values:\n     * the renderer memoizes an entry's inject result for the registration's\n     * lifetime, so facts read there would freeze at whatever the first render\n     * saw. Select the field the surface needs (`info => info.home`).\n     */\n    hostInfo: HostObservable<RemoteHostFacts>\n    workspaceShortcuts: HostObservable<WorkspaceShortcutState>\n    shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>\n  }\n  /** Open the browser search and focus its input. */\n  requestSearch: () => void\n  /** Request the existing directory picker. */\n  requestAddWorkspace: () => void\n  /** Consume the directory-picker opening request. */\n  closeAddWorkspace: () => void\n  /** Publish directory interaction occupancy for command availability. */\n  setDirectoryBusy: (busy: boolean) => void\n  /**\n   * Create a fresh Session, or preserve a reusable blank with explicit draft options.\n   * Without an explicit Workspace, inherit the current Session Workspace,\n   * then the recent Workspace, or clear into the New Session view.\n   */\n  startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void\n  /** Open a real Session. */\n  open: (sessionId: SessionId) => void\n  /**\n   * Search current visible conversation messages. The Host fixes the result\n   * bound; `hasMore` means the query needs narrowing.\n   */\n  searchSessions: (\n    query: string,\n    signal: AbortSignal,\n  ) => Promise<{ items: readonly SessionSearchResultItem[]; hasMore: boolean }>\n  /** Maximum number of merged rows rendered for one search. */\n  searchResultLimit: number\n  /** Open the Session rename dialog (a row title double-click); the rename action entry raises the same request. */\n  requestSessionRename: (sessionId: SessionId, currentTitle: string) => void\n  /** Tell the user an archived row cannot be opened (a click on it). */\n  notifyArchivedNotOpenable: () => void\n  /** Rename a Host Workspace (rejects on name conflict; resolves on durability). */\n  renameWorkspace: (workspaceId: WorkspaceId, title: string) => Promise<void>\n  /** Delete only a Host Workspace registration; directory and Session logs remain. */\n  deleteWorkspace: (workspaceId: WorkspaceId) => Promise<void>\n  /**\n   * Reorder a Workspace in the durable registry display order.\n   * Omitted anchor appends to the end.\n   */\n  insertWorkspaceBefore: (workspaceId: WorkspaceId, beforeWorkspaceId?: WorkspaceId) => Promise<void>\n  /** Remove a Session from the registry-global archived set (the search results' restore button). */\n  unarchiveSession: (sessionId: SessionId) => Promise<void>\n  /** Adopt a picked host directory as a real Workspace before targeting a Session. */\n  createWorkspace: (input: { path: string }) => Promise<WorkspaceView>\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceViewStoreHandle",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceViewStoreHandle = ReturnType<typeof createWorkspaceViewStore>",
+          "aliasType": "ReturnType<typeof createWorkspaceViewStore>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionMenuItemProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionMenuItemProps<Injected extends object = object> =\n  PropsRuntime<'sidebar.workspaces.session.menu.item'>\n  & PropsLocale<'workspace'>\n  & InjectFace<Injected>",
+          "aliasType": "PropsRuntime<'sidebar.workspaces.session.menu.item'>\n  & PropsLocale<'workspace'>\n  & InjectFace<Injected>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionRowActionProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionRowActionProps<Injected extends object = object> =\n  PropsRuntime<'sidebar.workspaces.session.row.action'>\n  & PropsLocale<'workspace'>\n  & InjectFace<Injected>",
+          "aliasType": "PropsRuntime<'sidebar.workspaces.session.row.action'>\n  & PropsLocale<'workspace'>\n  & InjectFace<Injected>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RowToast",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RowToast =\n  | { kind: 'archived'; sessionId: SessionId; message?: string; tone?: 'success' | 'warning' }\n  | { kind: 'stoppedAndArchived'; sessionId: SessionId; message?: string; tone?: 'success' | 'warning' }\n  | { kind: 'readingFailed' }\n  | { kind: 'sessionIdCopied' }\n  | { kind: 'sessionIdCopyFailed' }\n  | { kind: 'pinFailed' }\n  | { kind: 'unpinFailed' }\n  | { kind: 'archivedNotOpenable' }\n  | { kind: 'defaultWorkspaceFailed' }\n  | { kind: 'forkRequiresOpen'; sessionId: SessionId }\n  | { kind: 'shortcutForkFailed'; reason: 'unavailable' | 'failed' }\n  /**\n   * An explicit New Session request that failed. `message` is untranslated:\n   * a Host refusal as `code: message` — the stable code stays in the copy so\n   * a report can be searched by it — and any other failure's own message.\n   */\n  | { kind: 'createFailed'; message: string }",
+          "aliasType": "| { kind: 'archived'; sessionId: SessionId; message?: string; tone?: 'success' | 'warning' }\n  | { kind: 'stoppedAndArchived'; sessionId: SessionId; message?: string; tone?: 'success' | 'warning' }\n  | { kind: 'readingFailed' }\n  | { kind: 'sessionIdCopied' }\n  | { kind: 'sessionIdCopyFailed' }\n  | { kind: 'pinFailed' }\n  | { kind: 'unpinFailed' }\n  | { kind: 'archivedNotOpenable' }\n  | { kind: 'defaultWorkspaceFailed' }\n  | { kind: 'forkRequiresOpen'; sessionId: SessionId }\n  | { kind: 'shortcutForkFailed'; reason: 'unavailable' | 'failed' }\n  /**\n   * An explicit New Session request that failed. `message` is untranslated:\n   * a Host refusal as `code: message` — the stable code stays in the copy so\n   * a report can be searched by it — and any other failure's own message.\n   */\n  | { kind: 'createFailed'; message: string }"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RowToastState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RowToastState = RowToast & { seq: number }",
+          "aliasType": "RowToast & { seq: number }"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "PinSessionInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface PinSessionInjected {\n  hooks: {\n    /** Pinned Session ids. */\n    pinned: HostObservable<ReadonlySet<SessionId>>\n    /** Archived Session ids (pin does not apply to an archived row). */\n    archived: HostObservable<ReadonlySet<SessionId>>\n  }\n  /** Pin a Session; on success it leads its accounts' saved orders, on failure the notice says so. */\n  pinSession: (sessionId: SessionId) => void\n  /** Unpin a Session; saved positions stay as they are. */\n  unpinSession: (sessionId: SessionId) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{\n    /** Pinned Session ids. */\n    pinned: HostObservable<ReadonlySet<SessionId>>\n    /** Archived Session ids (pin does not apply to an archived row). */\n    archived: HostObservable<ReadonlySet<SessionId>>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "pinSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "unpinSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ArchiveSessionInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ArchiveSessionInjected {\n  hooks: {\n    /** Archived Session ids. */\n    archived: HostObservable<ReadonlySet<SessionId>>\n  }\n  /**\n   * Archive a Session into the registry-global set: the row keeps its\n   * account position and shows per the archived filter; archiving the\n   * current session clears the selection into the New Session view state.\n   * A Session with running work is not archived by this call: the Host's\n   * refusal opens the stop-and-archive confirmation instead.\n   */\n  archiveSession: (sessionId: SessionId) => void\n  /** Remove a Session from the registry-global archived set. */\n  unarchiveSession: (sessionId: SessionId) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{\n    /** Archived Session ids. */\n    archived: HostObservable<ReadonlySet<SessionId>>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "archiveSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "unarchiveSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionArchiveConfirmRequest",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionArchiveConfirmRequest {\n  /** Session to stop and archive. */\n  sessionId: SessionId\n  /** The row's display title, named in the dialog. */\n  displayTitle: string\n  /** What the Host reported running, in family order. */\n  activity: readonly SessionActivity[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "displayTitle",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "activity",
+              "modifiers": [],
+              "type": "readonly SessionActivity[]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionArchiveConfirmInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionArchiveConfirmInjected {\n  hooks: {\n    /** The confirmation asked for, until the dialog consumes or cancels it. */\n    archiveRequest: HostObservable<SessionArchiveConfirmRequest | null>\n  }\n  /** Consume or cancel the pending confirmation. */\n  settleSessionArchive: () => void\n  /**\n   * Archive a Session after the Host stops its running work; resolves once\n   * the archive set is durable (the stops settle in the background) and\n   * raises the stopped-and-archived notice.\n   */\n  stopAndArchiveSession: (sessionId: SessionId) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{\n    /** The confirmation asked for, until the dialog consumes or cancels it. */\n    archiveRequest: HostObservable<SessionArchiveConfirmRequest | null>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "settleSessionArchive",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "stopAndArchiveSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ForkSessionInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ForkSessionInjected {\n  /** Fork a Session at its last completed turn; the child arrives through the Host list. */\n  forkSession: (sessionId: SessionId) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "forkSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RenameSessionInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RenameSessionInjected {\n  /** Ask for the rename dialog, seeded with the row's current title. */\n  requestSessionRename: (sessionId: SessionId, currentTitle: string) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "requestSessionRename",
+              "modifiers": [],
+              "type": "(sessionId: SessionId, currentTitle: string) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionIdInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionIdInjected {\n  /** Copy the complete id and report acceptance or failure through the global toast. */\n  copySessionId: (sessionId: SessionId) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "copySessionId",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRenameTarget",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRenameTarget {\n  /** Session to rename. */\n  sessionId: SessionId\n  /** Title the dialog seeds its draft from. */\n  currentTitle: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "sessionId",
+              "modifiers": [],
+              "type": "SessionId",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "currentTitle",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "SessionRenameDialogInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface SessionRenameDialogInjected {\n  hooks: {\n    /** The rename asked for, until the dialog consumes or cancels it. */\n    renameRequest: HostObservable<SessionRenameTarget | null>\n  }\n  /** Consume or cancel the pending request. */\n  settleSessionRename: () => void\n  /** Rename a Session (explicit user title; resolves on host acceptance). */\n  renameSession: (sessionId: SessionId, title: string) => Promise<void>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{\n    /** The rename asked for, until the dialog consumes or cancels it. */\n    renameRequest: HostObservable<SessionRenameTarget | null>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "settleSessionRename",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "renameSession",
+              "modifiers": [],
+              "type": "(sessionId: SessionId, title: string) => Promise<void>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RowToastInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RowToastInjected {\n  hooks: {\n    /** The notice on display, or none. */\n    toast: HostObservable<RowToastState | null>\n  }\n  /** Take the notice down. */\n  dismissToast: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "hooks",
+              "modifiers": [],
+              "type": "{\n    /** The notice on display, or none. */\n    toast: HostObservable<RowToastState | null>\n  }",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "dismissToast",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "RowToastActions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface RowToastActions {\n  /** Undo an archive from its notice. */\n  undoArchive: (sessionId: SessionId) => void\n  /** Switch the archived filter to \"show\" so the archived row is back in view. */\n  showArchived: () => void\n  /** Open the fork source without retrying the fork. */\n  openForkSource: (sessionId: SessionId) => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "undoArchive",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "showArchived",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "openForkSource",
+              "modifiers": [],
+              "type": "(sessionId: SessionId) => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionRenameDialogProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionRenameDialogProps =\n  PropsRuntime<'shell.overlay'>\n  & PropsLocale<'workspace'>\n  & Omit<SessionRenameDialogInjected, 'hooks'>\n  & PropsHooks<SessionRenameDialogInjected['hooks']>",
+          "aliasType": "PropsRuntime<'shell.overlay'>\n  & PropsLocale<'workspace'>\n  & Omit<SessionRenameDialogInjected, 'hooks'>\n  & PropsHooks<SessionRenameDialogInjected['hooks']>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "SessionArchiveConfirmProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type SessionArchiveConfirmProps =\n  PropsRuntime<'shell.overlay'>\n  & PropsLocale<'workspace'>\n  & Omit<SessionArchiveConfirmInjected, 'hooks'>\n  & PropsHooks<SessionArchiveConfirmInjected['hooks']>",
+          "aliasType": "PropsRuntime<'shell.overlay'>\n  & PropsLocale<'workspace'>\n  & Omit<SessionArchiveConfirmInjected, 'hooks'>\n  & PropsHooks<SessionArchiveConfirmInjected['hooks']>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "RowToastProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type RowToastProps =\n  PropsRuntime<'shell.overlay'>\n  & PropsRenderSlots<'workspace.toast'>\n  & Pick<RowToastInjected, 'dismissToast'>\n  & PropsHooks<RowToastInjected['hooks']>",
+          "aliasType": "PropsRuntime<'shell.overlay'>\n  & PropsRenderSlots<'workspace.toast'>\n  & Pick<RowToastInjected, 'dismissToast'>\n  & PropsHooks<RowToastInjected['hooks']>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceBrowserProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceBrowserProps =\n  PropsRuntime<'sidebar.workspaces'>\n  & PropsRenderFactories\n  & PropsRenderSlots<\n    | 'sidebar.workspaces.directoryFlow'\n    | 'sidebar.workspaces.session.row.action'\n    | 'sidebar.session.row.trailing'\n    | 'sidebar.session.row.leading'\n    | 'sidebar.session.row.hover'\n  >\n  & PropsStore<WorkspaceViewStoreHandle>\n  & Omit<WorkspaceBrowserInjected, 'hooks'>\n  & PropsHooks<WorkspaceBrowserInjected['hooks']>\n  & PropsLocale<'workspace'>",
+          "aliasType": "PropsRuntime<'sidebar.workspaces'>\n  & PropsRenderFactories\n  & PropsRenderSlots<\n    | 'sidebar.workspaces.directoryFlow'\n    | 'sidebar.workspaces.session.row.action'\n    | 'sidebar.session.row.trailing'\n    | 'sidebar.session.row.leading'\n    | 'sidebar.session.row.hover'\n  >\n  & PropsStore<WorkspaceViewStoreHandle>\n  & Omit<WorkspaceBrowserInjected, 'hooks'>\n  & PropsHooks<WorkspaceBrowserInjected['hooks']>\n  & PropsLocale<'workspace'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspacePickerInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspacePickerInjected = DirectoryPickingInjected & {\n  /** Adopt a picked host directory as a real Workspace before targeting a Session. */\n  createWorkspace: (input: { path: string }) => Promise<WorkspaceView>\n}",
+          "aliasType": "DirectoryPickingInjected & {\n  /** Adopt a picked host directory as a real Workspace before targeting a Session. */\n  createWorkspace: (input: { path: string }) => Promise<WorkspaceView>\n}"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspacePickerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspacePickerProps =\n  PropsRuntime<'conversation.hero.workspace'>\n  & PropsRenderSlots<'conversation.hero.workspace.directoryFlow'>\n  & Omit<WorkspacePickerInjected, 'hooks'>\n  & PropsHooks<WorkspacePickerInjected['hooks']>\n  & PropsLocale<'workspace'>",
+          "aliasType": "PropsRuntime<'conversation.hero.workspace'>\n  & PropsRenderSlots<'conversation.hero.workspace.directoryFlow'>\n  & Omit<WorkspacePickerInjected, 'hooks'>\n  & PropsHooks<WorkspacePickerInjected['hooks']>\n  & PropsLocale<'workspace'>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspacePickerInput",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspacePickerInput = EmptyWorkspaceOwnerProps",
+          "aliasType": "EmptyWorkspaceOwnerProps"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspacePickerFactoryProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspacePickerFactoryProps = FactoryComponentPropsOf<'workspace.picker'>",
+          "aliasType": "FactoryComponentPropsOf<'workspace.picker'>"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/contract/toast.ts",
+      "bytes": 3006,
+      "lines": 65,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "FactoryComponentPropsOf",
+                "local": "FactoryComponentPropsOf"
+              },
+              {
+                "imported": "InjectFace",
+                "local": "InjectFace"
+              },
+              {
+                "imported": "PropsLocale",
+                "local": "PropsLocale"
+              },
+              {
+                "imported": "PropsRenderFactories",
+                "local": "PropsRenderFactories"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              },
+              {
+                "imported": "PropsStore",
+                "local": "PropsStore"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RowToastState",
+                "local": "RowToastState"
+              },
+              {
+                "imported": "WorkspaceViewStoreHandle",
+                "local": "WorkspaceViewStoreHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ToastKind",
+        "ToastNotice",
+        "ToastDisplay",
+        "ToastOccurrence",
+        "ToastDisplayInjected",
+        "ToastEntryProps",
+        "ArchiveToastInjected",
+        "ArchiveToastEntryProps",
+        "WorkspaceToastProps",
+        "WorkspaceToastOwnerProps"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ToastKind",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ToastKind = RowToastState['kind']",
+          "aliasType": "RowToastState['kind']"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ToastNotice",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ToastNotice<K extends ToastKind> = Extract<RowToastState, { kind: K }>",
+          "aliasType": "Extract<RowToastState, { kind: K }>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ToastDisplay",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ToastDisplay {\n  text: string\n  tone: 'plain' | 'warning' | 'success'\n  holdMs?: number\n  actions?: readonly { label: string; prefix?: string; onClick: () => void }[]\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "text",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "tone",
+              "modifiers": [],
+              "type": "'plain' | 'warning' | 'success'",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "holdMs",
+              "modifiers": [],
+              "type": "number",
+              "optional": true,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "actions",
+              "modifiers": [],
+              "type": "readonly { label: string; prefix?: string; onClick: () => void }[]",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ToastOccurrence",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ToastOccurrence extends ToastDisplay {\n  seq: number\n  onDone: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ToastDisplay"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "seq",
+              "modifiers": [],
+              "type": "number",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "onDone",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ToastDisplayInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ToastDisplayInjected<K extends ToastKind> {\n  display: (notice: ToastNotice<K>, t: PropsLocale<'workspace'>['t'], dismiss: () => void) => ToastDisplay\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "display",
+              "modifiers": [],
+              "type": "(notice: ToastNotice<K>, t: PropsLocale<'workspace'>['t'], dismiss: () => void) => ToastDisplay",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ToastEntryProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ToastEntryProps<P extends PropsRuntime<'workspace.toast'>> =\n  P & PropsLocale<'workspace'> & PropsRenderFactories & InjectFace<{\n    display: (notice: P, t: PropsLocale<'workspace'>['t'], dismiss: () => void) => ToastDisplay\n  }>",
+          "aliasType": "P & PropsLocale<'workspace'> & PropsRenderFactories & InjectFace<{\n    display: (notice: P, t: PropsLocale<'workspace'>['t'], dismiss: () => void) => ToastDisplay\n  }>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "ArchiveToastInjected",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface ArchiveToastInjected extends ToastDisplayInjected<'archived' | 'stoppedAndArchived'> {\n  filterAction: (t: PropsLocale<'workspace'>['t'], dismiss: () => void) => NonNullable<ToastDisplay['actions']>[number]\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends ToastDisplayInjected<'archived' | 'stoppedAndArchived'>"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "filterAction",
+              "modifiers": [],
+              "type": "(t: PropsLocale<'workspace'>['t'], dismiss: () => void) => NonNullable<ToastDisplay['actions']>[number]",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ArchiveToastEntryProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ArchiveToastEntryProps =\n  PropsRuntime<'workspace.toast', 'archived' | 'stoppedAndArchived'> & PropsLocale<'workspace'> & PropsRenderFactories\n  & PropsStore<WorkspaceViewStoreHandle> & InjectFace<ArchiveToastInjected>",
+          "aliasType": "PropsRuntime<'workspace.toast', 'archived' | 'stoppedAndArchived'> & PropsLocale<'workspace'> & PropsRenderFactories\n  & PropsStore<WorkspaceViewStoreHandle> & InjectFace<ArchiveToastInjected>"
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "WorkspaceToastProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type WorkspaceToastProps = FactoryComponentPropsOf<'workspace.toast.content'>",
+          "aliasType": "FactoryComponentPropsOf<'workspace.toast.content'>"
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "WorkspaceToastOwnerProps",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface WorkspaceToastOwnerProps {\n  /** Dismiss the displayed notice. */\n  dismissToast: () => void\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "dismissToast",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/dsh-client-ui-slots'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/dsh-client-ui-slots' {\n  interface SlotMap {\n    /** Workspace notices selected by their existing business discriminator. */\n    'workspace.toast': {\n      kind: 'keyed'\n      scope: 'root'\n      owner: WorkspaceToastOwnerProps\n      keyProps: { [K in ToastKind]: ToastNotice<K> }\n    }\n  }\n  interface SlotFactoryMap {\n    /** Shared Toast presentation; business registrations supply only display data and callbacks. */\n    'workspace.toast.content': { scope: 'root'; props: ToastOccurrence }\n  }\n}",
+          "moduleBody": "{\n  interface SlotMap {\n    /** Workspace notices selected by their existing business discriminator. */\n    'workspace.toast': {\n      kind: 'keyed'\n      scope: 'root'\n      owner: WorkspaceToastOwnerProps\n      keyProps: { [K in ToastKind]: ToastNotice<K> }\n    }\n  }\n  interface SlotFactoryMap {\n    /** Shared Toast presentation; business registrations supply only display data and callbacks. */\n    'workspace.toast.content': { scope: 'root'; props: ToastOccurrence }\n  }\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/rows/WorkspaceDialogs.tsx",
+      "bytes": 5856,
+      "lines": 142,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useEffect",
+                "local": "useEffect"
+              },
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceId",
+                "local": "WorkspaceId"
+              },
+              {
+                "imported": "WorkspaceView",
+                "local": "WorkspaceView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WorkspaceActionRequest",
+                "local": "WorkspaceActionRequest"
+              },
+              {
+                "imported": "WorkspaceBrowserProps",
+                "local": "WorkspaceBrowserProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./WorkspaceBrowser.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "WorkspaceDialogs"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Props",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Props = Pick<WorkspaceBrowserProps, 'renameWorkspace' | 'deleteWorkspace' | 'settleWorkspaceAction' | 't'> & {\n  request: WorkspaceActionRequest\n  workspaces: readonly WorkspaceView[]\n}",
+          "aliasType": "Pick<WorkspaceBrowserProps, 'renameWorkspace' | 'deleteWorkspace' | 'settleWorkspaceAction' | 't'> & {\n  request: WorkspaceActionRequest\n  workspaces: readonly WorkspaceView[]\n}"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "WorkspaceDialogs",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteWorkspace, settleWorkspaceAction, t }: Props) {\n  const composingRef = useRef(false)\n  const renameTarget = request.action === 'rename' ? request : null\n  const [renameDraft, setRenameDraft] = useState(request.displayTitle)\n  const [renaming, setRenaming] = useState(false)\n  const [renameError, setRenameError] = useState<string | null>(null)\n  const renameTrimmed = renameDraft.trim()\n  // Self is excluded by identity, not by title: the draft is seeded with the\n  // localized label, which for an automatically titled Workspace equals its\n  // own displayed title without being a conflict with itself.\n  const renameDuplicate = renameTarget !== null && renameTrimmed !== ''\n    && workspaces.some(w => w.workspaceId !== renameTarget.workspaceId && w.title === renameTrimmed)\n  const renameBlocked = renaming || renameTrimmed === ''\n    || renameTarget === null || renameTrimmed === renameTarget.storedTitle || renameDuplicate\n  const closeRename = () => {\n    if (renaming) return\n    settleWorkspaceAction()\n    setRenameError(null)\n  }\n  const confirmRename = () => {\n    if (renameBlocked) return\n    setRenaming(true)\n    setRenameError(null)\n    renameWorkspace(renameTarget.workspaceId, renameTrimmed).then(() => {\n      setRenaming(false)\n      settleWorkspaceAction()\n    }).catch((reason: unknown) => {\n      setRenaming(false)\n      setRenameError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n\n  const deleteTarget = request.action === 'delete' ? request : null\n  const [deleting, setDeleting] = useState(false)\n  const [deleteCommittedId, setDeleteCommittedId] = useState<WorkspaceId | null>(null)\n  const [deleteError, setDeleteError] = useState<string | null>(null)\n  useEffect(() => {\n    if (deleteCommittedId === null\n      || workspaces.some(workspace => workspace.workspaceId === deleteCommittedId)) return\n    setDeleting(false)\n    setDeleteCommittedId(null)\n    settleWorkspaceAction()\n  }, [deleteCommittedId, workspaces, settleWorkspaceAction])\n  const closeDelete = () => {\n    if (deleting) return\n    settleWorkspaceAction()\n    setDeleteError(null)\n  }\n  const confirmDelete = () => {\n    /* v8 ignore next -- the Modal is absent without a target and its button is disabled while deleting. */\n    if (deleting || deleteTarget === null) return\n    setDeleting(true)\n    setDeleteCommittedId(null)\n    setDeleteError(null)\n    deleteWorkspace(deleteTarget.workspaceId).then(() => {\n      // Keep the confirmation pending until this component has rendered the\n      // committed list projection without the deleted id. Closing earlier\n      // exposes one stale React frame to the next Create Workspace gesture.\n      setDeleteCommittedId(deleteTarget.workspaceId)\n    }).catch((reason: unknown) => {\n      setDeleting(false)\n      setDeleteError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n\n  return <>\n    <Modal\n      open={renameTarget !== null}\n      onClose={closeRename}\n      closeLabel={t('close')}\n      title={t('rename.workspace.title')}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={closeRename}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={renameBlocked} onClick={confirmRename}>{t('rename')}</Button>\n        </>\n      )}\n    >\n      <input\n        className={css.renameInput}\n        value={renameDraft}\n        aria-label={t('field.workspaceName')}\n        data-modal-autofocus\n        disabled={renaming}\n        onFocus={(e) => { e.target.select() }}\n        onChange={(e) => { setRenameDraft(e.target.value); setRenameError(null) }}\n        onCompositionStart={() => { composingRef.current = true }}\n        onCompositionEnd={() => { composingRef.current = false }}\n        onKeyDown={(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirmRename()\n          }\n        }}\n      />\n      {renameDuplicate && (\n        <div className={css.renameError} role=\"alert\">{t('conflict.named', { name: renameTrimmed })}</div>\n      )}\n      {renameError !== null && <div className={css.renameError} role=\"alert\">{renameError}</div>}\n    </Modal>\n\n    <Modal\n      open={deleteTarget !== null}\n      onClose={closeDelete}\n      closeLabel={t('close')}\n      title={t('delete.workspace')}\n      {...deleteTarget === null\n        ? {}\n        : { description: t('delete.desc', { name: deleteTarget.displayTitle }) }}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={deleting} onClick={closeDelete}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={css.deleteAction}\n            disabled={deleting}\n            onClick={confirmDelete}\n          >\n            {t('delete.workspace')}\n          </Button>\n        </>\n      )}\n    >\n      {deleting && <div className={css.deleteStatus} role=\"status\">{t('delete.pending')}</div>}\n      {deleteError !== null && <div className={css.renameError} role=\"alert\">{deleteError}</div>}\n    </Modal>\n  </>\n}",
+          "params": [
+            {
+              "name": "{ request, workspaces, renameWorkspace, deleteWorkspace, settleWorkspaceAction, t }",
+              "type": "Props",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const composingRef = useRef(false)\n  const renameTarget = request.action === 'rename' ? request : null\n  const [renameDraft, setRenameDraft] = useState(request.displayTitle)\n  const [renaming, setRenaming] = useState(false)\n  const [renameError, setRenameError] = useState<string | null>(null)\n  const renameTrimmed = renameDraft.trim()\n  // Self is excluded by identity, not by title: the draft is seeded with the\n  // localized label, which for an automatically titled Workspace equals its\n  // own displayed title without being a conflict with itself.\n  const renameDuplicate = renameTarget !== null && renameTrimmed !== ''\n    && workspaces.some(w => w.workspaceId !== renameTarget.workspaceId && w.title === renameTrimmed)\n  const renameBlocked = renaming || renameTrimmed === ''\n    || renameTarget === null || renameTrimmed === renameTarget.storedTitle || renameDuplicate\n  const closeRename = () => {\n    if (renaming) return\n    settleWorkspaceAction()\n    setRenameError(null)\n  }\n  const confirmRename = () => {\n    if (renameBlocked) return\n    setRenaming(true)\n    setRenameError(null)\n    renameWorkspace(renameTarget.workspaceId, renameTrimmed).then(() => {\n      setRenaming(false)\n      settleWorkspaceAction()\n    }).catch((reason: unknown) => {\n      setRenaming(false)\n      setRenameError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n\n  const deleteTarget = request.action === 'delete' ? request : null\n  const [deleting, setDeleting] = useState(false)\n  const [deleteCommittedId, setDeleteCommittedId] = useState<WorkspaceId | null>(null)\n  const [deleteError, setDeleteError] = useState<string | null>(null)\n  useEffect(() => {\n    if (deleteCommittedId === null\n      || workspaces.some(workspace => workspace.workspaceId === deleteCommittedId)) return\n    setDeleting(false)\n    setDeleteCommittedId(null)\n    settleWorkspaceAction()\n  }, [deleteCommittedId, workspaces, settleWorkspaceAction])\n  const closeDelete = () => {\n    if (deleting) return\n    settleWorkspaceAction()\n    setDeleteError(null)\n  }\n  const confirmDelete = () => {\n    /* v8 ignore next -- the Modal is absent without a target and its button is disabled while deleting. */\n    if (deleting || deleteTarget === null) return\n    setDeleting(true)\n    setDeleteCommittedId(null)\n    setDeleteError(null)\n    deleteWorkspace(deleteTarget.workspaceId).then(() => {\n      // Keep the confirmation pending until this component has rendered the\n      // committed list projection without the deleted id. Closing earlier\n      // exposes one stale React frame to the next Create Workspace gesture.\n      setDeleteCommittedId(deleteTarget.workspaceId)\n    }).catch((reason: unknown) => {\n      setDeleting(false)\n      setDeleteError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n\n  return <>\n    <Modal\n      open={renameTarget !== null}\n      onClose={closeRename}\n      closeLabel={t('close')}\n      title={t('rename.workspace.title')}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={closeRename}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={renameBlocked} onClick={confirmRename}>{t('rename')}</Button>\n        </>\n      )}\n    >\n      <input\n        className={css.renameInput}\n        value={renameDraft}\n        aria-label={t('field.workspaceName')}\n        data-modal-autofocus\n        disabled={renaming}\n        onFocus={(e) => { e.target.select() }}\n        onChange={(e) => { setRenameDraft(e.target.value); setRenameError(null) }}\n        onCompositionStart={() => { composingRef.current = true }}\n        onCompositionEnd={() => { composingRef.current = false }}\n        onKeyDown={(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirmRename()\n          }\n        }}\n      />\n      {renameDuplicate && (\n        <div className={css.renameError} role=\"alert\">{t('conflict.named', { name: renameTrimmed })}</div>\n      )}\n      {renameError !== null && <div className={css.renameError} role=\"alert\">{renameError}</div>}\n    </Modal>\n\n    <Modal\n      open={deleteTarget !== null}\n      onClose={closeDelete}\n      closeLabel={t('close')}\n      title={t('delete.workspace')}\n      {...deleteTarget === null\n        ? {}\n        : { description: t('delete.desc', { name: deleteTarget.displayTitle }) }}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={deleting} onClick={closeDelete}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={css.deleteAction}\n            disabled={deleting}\n            onClick={confirmDelete}\n          >\n            {t('delete.workspace')}\n          </Button>\n        </>\n      )}\n    >\n      {deleting && <div className={css.deleteStatus} role=\"status\">{t('delete.pending')}</div>}\n      {deleteError !== null && <div className={css.renameError} role=\"alert\">{deleteError}</div>}\n    </Modal>\n  </>\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "fragment",
+          "children": [
+            {
+              "type": "element",
+              "tag": "Modal",
+              "props": {
+                "open": "{renameTarget !== null}",
+                "onClose": "{closeRename}",
+                "closeLabel": "{t('close')}",
+                "title": "{t('rename.workspace.title')}",
+                "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={closeRename}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={renameBlocked} onClick={confirmRename}>{t('rename')}</Button>\n        </>\n      )}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "input",
+                  "props": {
+                    "className": "{css.renameInput}",
+                    "value": "{renameDraft}",
+                    "aria-label": "{t('field.workspaceName')}",
+                    "data-modal-autofocus": "true",
+                    "disabled": "{renaming}",
+                    "onFocus": "{(e) => { e.target.select() }}",
+                    "onChange": "{(e) => { setRenameDraft(e.target.value); setRenameError(null) }}",
+                    "onCompositionStart": "{() => { composingRef.current = true }}",
+                    "onCompositionEnd": "{() => { composingRef.current = false }}",
+                    "onKeyDown": "{(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirmRename()\n          }\n        }}"
+                  },
+                  "children": []
+                },
+                {
+                  "type": "expression",
+                  "text": "renameDuplicate && (\n        <div className={css.renameError} role=\"alert\">{t('conflict.named', { name: renameTrimmed })}</div>\n      )"
+                },
+                {
+                  "type": "expression",
+                  "text": "renameError !== null && <div className={css.renameError} role=\"alert\">{renameError}</div>"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "Modal",
+              "props": {
+                "open": "{deleteTarget !== null}",
+                "onClose": "{closeDelete}",
+                "closeLabel": "{t('close')}",
+                "title": "{t('delete.workspace')}",
+                "...deleteTarget === null\n        ? {}\n        : { description: t('delete.desc', { name: deleteTarget.displayTitle }) }": "spread",
+                "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={deleting} onClick={closeDelete}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={css.deleteAction}\n            disabled={deleting}\n            onClick={confirmDelete}\n          >\n            {t('delete.workspace')}\n          </Button>\n        </>\n      )}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "deleting && <div className={css.deleteStatus} role=\"status\">{t('delete.pending')}</div>"
+                },
+                {
+                  "type": "expression",
+                  "text": "deleteError !== null && <div className={css.renameError} role=\"alert\">{deleteError}</div>"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/ArchiveSession.tsx",
+      "bytes": 5811,
+      "lines": 143,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-workspace-controller/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionActivity",
+                "local": "SessionActivity"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-agent/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-jobs/view",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-schedule/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-subagent/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "IconArchiveOutlineRegular",
+                "local": "IconArchiveOutlineRegular"
+              },
+              {
+                "imported": "IconUnarchiveOutlineRegular",
+                "local": "IconUnarchiveOutlineRegular"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveSessionInjected",
+                "local": "ArchiveSessionInjected"
+              },
+              {
+                "imported": "SessionArchiveConfirmInjected",
+                "local": "SessionArchiveConfirmInjected"
+              },
+              {
+                "imported": "SessionArchiveConfirmProps",
+                "local": "SessionArchiveConfirmProps"
+              },
+              {
+                "imported": "SessionArchiveConfirmRequest",
+                "local": "SessionArchiveConfirmRequest"
+              },
+              {
+                "imported": "SessionRowActionProps",
+                "local": "SessionRowActionProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../rows/Rows.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../rows/WorkspaceBrowser.module.css",
+          "clause": {
+            "default": "browserCss",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "ArchiveSessionRowButton",
+        "SessionArchiveConfirmDialog"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ArchiveSessionRowButton",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ArchiveSessionRowButton({\n  sessionId, useArchived, useSessionAccess, archiveSession, unarchiveSession, t,\n}: SessionRowActionProps<ArchiveSessionInjected>) {\n  const archived = useArchived(set => set.has(sessionId))\n  const allowed = useSessionAccess(sessionId, archived ? 'workspace/unarchiveSession' : 'workspace/archiveSession')\n  if (!allowed) return null\n  return (\n    <Tooltip label={t(archived ? 'actions.unarchive' : 'actions.archive')} side=\"bottom\" align=\"end\" delayMs={500} portal>\n      <button\n        type=\"button\"\n        className={css.iconButton}\n        aria-label={t(archived ? 'menu.unarchiveSession' : 'menu.archiveSession')}\n        onClick={() => { (archived ? unarchiveSession : archiveSession)(sessionId) }}\n      >\n        {archived ? <IconUnarchiveOutlineRegular size={14} /> : <IconArchiveOutlineRegular size={14} />}\n      </button>\n    </Tooltip>\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  sessionId, useArchived, useSessionAccess, archiveSession, unarchiveSession, t,\n}",
+              "type": "SessionRowActionProps<ArchiveSessionInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const archived = useArchived(set => set.has(sessionId))\n  const allowed = useSessionAccess(sessionId, archived ? 'workspace/unarchiveSession' : 'workspace/archiveSession')\n  if (!allowed) return null\n  return (\n    <Tooltip label={t(archived ? 'actions.unarchive' : 'actions.archive')} side=\"bottom\" align=\"end\" delayMs={500} portal>\n      <button\n        type=\"button\"\n        className={css.iconButton}\n        aria-label={t(archived ? 'menu.unarchiveSession' : 'menu.archiveSession')}\n        onClick={() => { (archived ? unarchiveSession : archiveSession)(sessionId) }}\n      >\n        {archived ? <IconUnarchiveOutlineRegular size={14} /> : <IconArchiveOutlineRegular size={14} />}\n      </button>\n    </Tooltip>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SessionArchiveConfirmDialog",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function SessionArchiveConfirmDialog({\n  useArchiveRequest, settleSessionArchive, stopAndArchiveSession, t,\n}: SessionArchiveConfirmProps) {\n  const request = useArchiveRequest(pending => pending)\n  if (request === null) return null\n  return (\n    <ArchiveConfirmForm\n      key={request.sessionId}\n      request={request}\n      stopAndArchiveSession={stopAndArchiveSession}\n      onSettle={settleSessionArchive}\n      t={t}\n    />\n  )\n}",
+          "params": [
+            {
+              "name": "{\n  useArchiveRequest, settleSessionArchive, stopAndArchiveSession, t,\n}",
+              "type": "SessionArchiveConfirmProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const request = useArchiveRequest(pending => pending)\n  if (request === null) return null\n  return (\n    <ArchiveConfirmForm\n      key={request.sessionId}\n      request={request}\n      stopAndArchiveSession={stopAndArchiveSession}\n      onSettle={settleSessionArchive}\n      t={t}\n    />\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ArchiveConfirmForm",
+          "exported": false,
+          "modifiers": [],
+          "text": "function ArchiveConfirmForm({ request, stopAndArchiveSession, onSettle, t }: {\n  request: SessionArchiveConfirmRequest\n  stopAndArchiveSession: SessionArchiveConfirmInjected['stopAndArchiveSession']\n  onSettle: () => void\n  t: SessionArchiveConfirmProps['t']\n}) {\n  const [archiving, setArchiving] = useState(false)\n  const [error, setError] = useState<string | null>(null)\n  const close = () => {\n    if (archiving) return\n    onSettle()\n  }\n  const confirm = () => {\n    setArchiving(true)\n    setError(null)\n    stopAndArchiveSession(request.sessionId).then(() => {\n      setArchiving(false)\n      onSettle()\n    }).catch((reason: unknown) => {\n      setArchiving(false)\n      setError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n  return (\n    <Modal\n      open\n      onClose={close}\n      closeLabel={t('close')}\n      title={t('archive.confirm.title')}\n      description={t('archive.confirm.desc', { title: request.displayTitle })}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={archiving} onClick={close}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={browserCss.deleteAction}\n            disabled={archiving}\n            onClick={confirm}\n          >\n            {t('archive.confirm.action')}\n          </Button>\n        </>\n      )}\n    >\n      <ul className={browserCss.archiveActivity} aria-label={t('archive.confirm.activity')}>\n        {request.activity.map((entry, index) => (\n          <li key={`${entry.kind}-${String(index)}`}>{activityLine(entry, t)}</li>\n        ))}\n      </ul>\n      {archiving && <div className={browserCss.deleteStatus} role=\"status\">{t('archive.confirm.pending')}</div>}\n      {error !== null && <div className={browserCss.renameError} role=\"alert\">{error}</div>}\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "{ request, stopAndArchiveSession, onSettle, t }",
+              "type": "{\n  request: SessionArchiveConfirmRequest\n  stopAndArchiveSession: SessionArchiveConfirmInjected['stopAndArchiveSession']\n  onSettle: () => void\n  t: SessionArchiveConfirmProps['t']\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const [archiving, setArchiving] = useState(false)\n  const [error, setError] = useState<string | null>(null)\n  const close = () => {\n    if (archiving) return\n    onSettle()\n  }\n  const confirm = () => {\n    setArchiving(true)\n    setError(null)\n    stopAndArchiveSession(request.sessionId).then(() => {\n      setArchiving(false)\n      onSettle()\n    }).catch((reason: unknown) => {\n      setArchiving(false)\n      setError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n  return (\n    <Modal\n      open\n      onClose={close}\n      closeLabel={t('close')}\n      title={t('archive.confirm.title')}\n      description={t('archive.confirm.desc', { title: request.displayTitle })}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={archiving} onClick={close}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={browserCss.deleteAction}\n            disabled={archiving}\n            onClick={confirm}\n          >\n            {t('archive.confirm.action')}\n          </Button>\n        </>\n      )}\n    >\n      <ul className={browserCss.archiveActivity} aria-label={t('archive.confirm.activity')}>\n        {request.activity.map((entry, index) => (\n          <li key={`${entry.kind}-${String(index)}`}>{activityLine(entry, t)}</li>\n        ))}\n      </ul>\n      {archiving && <div className={browserCss.deleteStatus} role=\"status\">{t('archive.confirm.pending')}</div>}\n      {error !== null && <div className={browserCss.renameError} role=\"alert\">{error}</div>}\n    </Modal>\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "activityLine",
+          "exported": false,
+          "modifiers": [],
+          "text": "function activityLine(entry: SessionActivity, t: SessionArchiveConfirmProps['t']): string {\n  const items = entry.items ?? []\n  const n = items.length\n  const names = items.map(item => item.label ?? item.id).join(t('archive.confirm.listSeparator'))\n  const plural = n === 1 ? 'one' : 'other'\n  switch (entry.kind) {\n    case 'turn': return t('archive.confirm.turn')\n    case 'subagent': return t(`archive.confirm.subagents.${plural}`, { n, names })\n    case 'job': return t(`archive.confirm.jobs.${plural}`, { n, names })\n    case 'schedule': return t(`archive.confirm.schedules.${plural}`, { n, names })\n    default: return t(`archive.confirm.other.${plural}`, { kind: entry.kind, n })\n  }\n}",
+          "params": [
+            {
+              "name": "entry",
+              "type": "SessionActivity",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "t",
+              "type": "SessionArchiveConfirmProps['t']",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "string",
+          "body": "{\n  const items = entry.items ?? []\n  const n = items.length\n  const names = items.map(item => item.label ?? item.id).join(t('archive.confirm.listSeparator'))\n  const plural = n === 1 ? 'one' : 'other'\n  switch (entry.kind) {\n    case 'turn': return t('archive.confirm.turn')\n    case 'subagent': return t(`archive.confirm.subagents.${plural}`, { n, names })\n    case 'job': return t(`archive.confirm.jobs.${plural}`, { n, names })\n    case 'schedule': return t(`archive.confirm.schedules.${plural}`, { n, names })\n    default: return t(`archive.confirm.other.${plural}`, { kind: entry.kind, n })\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{t(archived ? 'actions.unarchive' : 'actions.archive')}",
+            "side": "\"bottom\"",
+            "align": "\"end\"",
+            "delayMs": "{500}",
+            "portal": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.iconButton}",
+                "aria-label": "{t(archived ? 'menu.unarchiveSession' : 'menu.archiveSession')}",
+                "onClick": "{() => { (archived ? unarchiveSession : archiveSession)(sessionId) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "archived ? <IconUnarchiveOutlineRegular size={14} /> : <IconArchiveOutlineRegular size={14} />"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "ArchiveConfirmForm",
+          "props": {
+            "key": "{request.sessionId}",
+            "request": "{request}",
+            "stopAndArchiveSession": "{stopAndArchiveSession}",
+            "onSettle": "{settleSessionArchive}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "true",
+            "onClose": "{close}",
+            "closeLabel": "{t('close')}",
+            "title": "{t('archive.confirm.title')}",
+            "description": "{t('archive.confirm.desc', { title: request.displayTitle })}",
+            "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={archiving} onClick={close}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={browserCss.deleteAction}\n            disabled={archiving}\n            onClick={confirm}\n          >\n            {t('archive.confirm.action')}\n          </Button>\n        </>\n      )}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "ul",
+              "props": {
+                "className": "{browserCss.archiveActivity}",
+                "aria-label": "{t('archive.confirm.activity')}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "request.activity.map((entry, index) => (\n          <li key={`${entry.kind}-${String(index)}`}>{activityLine(entry, t)}</li>\n        ))"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "archiving && <div className={browserCss.deleteStatus} role=\"status\">{t('archive.confirm.pending')}</div>"
+            },
+            {
+              "type": "expression",
+              "text": "error !== null && <div className={browserCss.renameError} role=\"alert\">{error}</div>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/PinSession.tsx",
+      "bytes": 2140,
+      "lines": 46,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconPinFillRegular",
+                "local": "IconPinFillRegular"
+              },
+              {
+                "imported": "IconPinOutlineRegular",
+                "local": "IconPinOutlineRegular"
+              },
+              {
+                "imported": "Tooltip",
+                "local": "Tooltip"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "clsx",
+          "clause": {
+            "default": "clsx",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PinSessionInjected",
+                "local": "PinSessionInjected"
+              },
+              {
+                "imported": "SessionRowActionProps",
+                "local": "SessionRowActionProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../rows/Rows.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "PinSessionRowButton"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PinState",
+          "exported": false,
+          "modifiers": [],
+          "text": "type PinState = Pick<SessionRowActionProps<PinSessionInjected>, 'sessionId' | 'usePinned' | 'useArchived' | 'useSessionAccess'>",
+          "aliasType": "Pick<SessionRowActionProps<PinSessionInjected>, 'sessionId' | 'usePinned' | 'useArchived' | 'useSessionAccess'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "usePinState",
+          "exported": false,
+          "modifiers": [],
+          "text": "function usePinState({ sessionId, usePinned, useArchived, useSessionAccess }: PinState) {\n  const pinned = usePinned(set => set.has(sessionId))\n  return {\n    pinned,\n    archived: useArchived(archived => archived.has(sessionId)),\n    allowed: useSessionAccess(sessionId, pinned ? 'workspace/unpinSession' : 'workspace/pinSession'),\n  }\n}",
+          "params": [
+            {
+              "name": "{ sessionId, usePinned, useArchived, useSessionAccess }",
+              "type": "PinState",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const pinned = usePinned(set => set.has(sessionId))\n  return {\n    pinned,\n    archived: useArchived(archived => archived.has(sessionId)),\n    allowed: useSessionAccess(sessionId, pinned ? 'workspace/unpinSession' : 'workspace/pinSession'),\n  }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "PinSessionRowButton",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function PinSessionRowButton(props: SessionRowActionProps<PinSessionInjected>) {\n  const { sessionId, pinSession, unpinSession, t } = props\n  const { pinned, archived, allowed } = usePinState(props)\n  if (archived || !allowed) return null\n  return (\n    <Tooltip label={t(pinned ? 'actions.unpin' : 'actions.pin')} side=\"bottom\" align=\"end\" delayMs={500} portal>\n      <button\n        type=\"button\"\n        className={clsx(css.iconButton, pinned && css.pinnedAction)}\n        aria-label={t(pinned ? 'menu.unpinSession' : 'menu.pinSession')}\n        onClick={() => { (pinned ? unpinSession : pinSession)(sessionId) }}\n      >\n        {pinned ? <IconPinFillRegular size={14} /> : <IconPinOutlineRegular size={14} />}\n      </button>\n    </Tooltip>\n  )\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "SessionRowActionProps<PinSessionInjected>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { sessionId, pinSession, unpinSession, t } = props\n  const { pinned, archived, allowed } = usePinState(props)\n  if (archived || !allowed) return null\n  return (\n    <Tooltip label={t(pinned ? 'actions.unpin' : 'actions.pin')} side=\"bottom\" align=\"end\" delayMs={500} portal>\n      <button\n        type=\"button\"\n        className={clsx(css.iconButton, pinned && css.pinnedAction)}\n        aria-label={t(pinned ? 'menu.unpinSession' : 'menu.pinSession')}\n        onClick={() => { (pinned ? unpinSession : pinSession)(sessionId) }}\n      >\n        {pinned ? <IconPinFillRegular size={14} /> : <IconPinOutlineRegular size={14} />}\n      </button>\n    </Tooltip>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{t(pinned ? 'actions.unpin' : 'actions.pin')}",
+            "side": "\"bottom\"",
+            "align": "\"end\"",
+            "delayMs": "{500}",
+            "portal": "true"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{clsx(css.iconButton, pinned && css.pinnedAction)}",
+                "aria-label": "{t(pinned ? 'menu.unpinSession' : 'menu.pinSession')}",
+                "onClick": "{() => { (pinned ? unpinSession : pinSession)(sessionId) }}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "pinned ? <IconPinFillRegular size={14} /> : <IconPinOutlineRegular size={14} />"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/RenameSession.tsx",
+      "bytes": 3437,
+      "lines": 96,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useRef",
+                "local": "useRef"
+              },
+              {
+                "imported": "useState",
+                "local": "useState"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Button",
+                "local": "Button"
+              },
+              {
+                "imported": "Modal",
+                "local": "Modal"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionRenameDialogInjected",
+                "local": "SessionRenameDialogInjected"
+              },
+              {
+                "imported": "SessionRenameDialogProps",
+                "local": "SessionRenameDialogProps"
+              },
+              {
+                "imported": "SessionRenameTarget",
+                "local": "SessionRenameTarget"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../rows/WorkspaceBrowser.module.css",
+          "clause": {
+            "default": "css",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "SessionRenameDialog"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SessionRenameDialog",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function SessionRenameDialog({ useRenameRequest, settleSessionRename, renameSession, t }: SessionRenameDialogProps) {\n  const request = useRenameRequest(pending => pending)\n  if (request === null) return null\n  return (\n    <RenameForm\n      key={request.sessionId}\n      request={request}\n      renameSession={renameSession}\n      onSettle={settleSessionRename}\n      t={t}\n    />\n  )\n}",
+          "params": [
+            {
+              "name": "{ useRenameRequest, settleSessionRename, renameSession, t }",
+              "type": "SessionRenameDialogProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const request = useRenameRequest(pending => pending)\n  if (request === null) return null\n  return (\n    <RenameForm\n      key={request.sessionId}\n      request={request}\n      renameSession={renameSession}\n      onSettle={settleSessionRename}\n      t={t}\n    />\n  )\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "RenameForm",
+          "exported": false,
+          "modifiers": [],
+          "text": "function RenameForm({ request, renameSession, onSettle, t }: {\n  request: SessionRenameTarget\n  renameSession: SessionRenameDialogInjected['renameSession']\n  onSettle: () => void\n  t: SessionRenameDialogProps['t']\n}) {\n  const [draft, setDraft] = useState(request.currentTitle)\n  const [renaming, setRenaming] = useState(false)\n  const [error, setError] = useState<string | null>(null)\n  // IME composition: Enter that commits a composition must not submit.\n  const composingRef = useRef(false)\n  const trimmed = draft.trim()\n  const blocked = renaming || trimmed === ''\n  const close = () => {\n    if (renaming) return\n    onSettle()\n  }\n  const confirm = () => {\n    if (blocked) return\n    setRenaming(true)\n    setError(null)\n    renameSession(request.sessionId, trimmed).then(() => {\n      setRenaming(false)\n      onSettle()\n    }).catch((reason: unknown) => {\n      setRenaming(false)\n      setError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n  return (\n    <Modal\n      open\n      onClose={close}\n      closeLabel={t('close')}\n      title={t('rename.session.title')}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={close}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={blocked} onClick={confirm}>{t('rename')}</Button>\n        </>\n      )}\n    >\n      <input\n        className={css.renameInput}\n        value={draft}\n        aria-label={t('field.sessionName')}\n        data-modal-autofocus\n        disabled={renaming}\n        onFocus={(e) => { e.target.select() }}\n        onChange={(e) => { setDraft(e.target.value); setError(null) }}\n        onCompositionStart={() => { composingRef.current = true }}\n        onCompositionEnd={() => { composingRef.current = false }}\n        onKeyDown={(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirm()\n          }\n        }}\n      />\n      {error !== null && <div className={css.renameError} role=\"alert\">{error}</div>}\n    </Modal>\n  )\n}",
+          "params": [
+            {
+              "name": "{ request, renameSession, onSettle, t }",
+              "type": "{\n  request: SessionRenameTarget\n  renameSession: SessionRenameDialogInjected['renameSession']\n  onSettle: () => void\n  t: SessionRenameDialogProps['t']\n}",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const [draft, setDraft] = useState(request.currentTitle)\n  const [renaming, setRenaming] = useState(false)\n  const [error, setError] = useState<string | null>(null)\n  // IME composition: Enter that commits a composition must not submit.\n  const composingRef = useRef(false)\n  const trimmed = draft.trim()\n  const blocked = renaming || trimmed === ''\n  const close = () => {\n    if (renaming) return\n    onSettle()\n  }\n  const confirm = () => {\n    if (blocked) return\n    setRenaming(true)\n    setError(null)\n    renameSession(request.sessionId, trimmed).then(() => {\n      setRenaming(false)\n      onSettle()\n    }).catch((reason: unknown) => {\n      setRenaming(false)\n      setError(reason instanceof Error ? reason.message : String(reason))\n    })\n  }\n  return (\n    <Modal\n      open\n      onClose={close}\n      closeLabel={t('close')}\n      title={t('rename.session.title')}\n      footer={(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={close}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={blocked} onClick={confirm}>{t('rename')}</Button>\n        </>\n      )}\n    >\n      <input\n        className={css.renameInput}\n        value={draft}\n        aria-label={t('field.sessionName')}\n        data-modal-autofocus\n        disabled={renaming}\n        onFocus={(e) => { e.target.select() }}\n        onChange={(e) => { setDraft(e.target.value); setError(null) }}\n        onCompositionStart={() => { composingRef.current = true }}\n        onCompositionEnd={() => { composingRef.current = false }}\n        onKeyDown={(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirm()\n          }\n        }}\n      />\n      {error !== null && <div className={css.renameError} role=\"alert\">{error}</div>}\n    </Modal>\n  )\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "RenameForm",
+          "props": {
+            "key": "{request.sessionId}",
+            "request": "{request}",
+            "renameSession": "{renameSession}",
+            "onSettle": "{settleSessionRename}",
+            "t": "{t}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "Modal",
+          "props": {
+            "open": "true",
+            "onClose": "{close}",
+            "closeLabel": "{t('close')}",
+            "title": "{t('rename.session.title')}",
+            "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={close}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={blocked} onClick={confirm}>{t('rename')}</Button>\n        </>\n      )}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "input",
+              "props": {
+                "className": "{css.renameInput}",
+                "value": "{draft}",
+                "aria-label": "{t('field.sessionName')}",
+                "data-modal-autofocus": "true",
+                "disabled": "{renaming}",
+                "onFocus": "{(e) => { e.target.select() }}",
+                "onChange": "{(e) => { setDraft(e.target.value); setError(null) }}",
+                "onCompositionStart": "{() => { composingRef.current = true }}",
+                "onCompositionEnd": "{() => { composingRef.current = false }}",
+                "onKeyDown": "{(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirm()\n          }\n        }}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "error !== null && <div className={css.renameError} role=\"alert\">{error}</div>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/RowActionToast.tsx",
+      "bytes": 680,
+      "lines": 15,
+      "imports": [
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RowToastProps",
+                "local": "RowToastProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/toast.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "RowActionToast"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "RowActionToast",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function RowActionToast({ useToast, dismissToast, renderSlot }: RowToastProps) {\n  const notice = useToast(current => current)\n  if (notice === null) return null\n  return renderSlot('workspace.toast', { ...notice, dismissToast }, { entryKey: notice.kind })\n}",
+          "params": [
+            {
+              "name": "{ useToast, dismissToast, renderSlot }",
+              "type": "RowToastProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const notice = useToast(current => current)\n  if (notice === null) return null\n  return renderSlot('workspace.toast', { ...notice, dismissToast }, { entryKey: notice.kind })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/SessionMenu.tsx",
+      "bytes": 814,
+      "lines": 14,
+      "imports": [
+        {
+          "module": "react",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "useMemo",
+                "local": "useMemo"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsRenderSlots",
+                "local": "PropsRenderSlots"
+              },
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "SessionMenu"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Props",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Props = Pick<PropsRuntime<'contextMenu.content'>, 'target' | 'dismiss'> & PropsRenderSlots<'sidebar.workspaces.session.menu.item'>",
+          "aliasType": "Pick<PropsRuntime<'contextMenu.content'>, 'target' | 'dismiss'> & PropsRenderSlots<'sidebar.workspaces.session.menu.item'>"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "SessionMenu",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function SessionMenu({ target, dismiss, renderSlot }: Props) {\n  const hookContext = useMemo<readonly [boolean, (open: boolean) => void]>(() => [true, (open) => { if (!open) dismiss() }], [dismiss])\n  if (target.kind !== 'session') return null\n  return renderSlot('sidebar.workspaces.session.menu.item', target.value, {\n    hookContext,\n  })\n}",
+          "params": [
+            {
+              "name": "{ target, dismiss, renderSlot }",
+              "type": "Props",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const hookContext = useMemo<readonly [boolean, (open: boolean) => void]>(() => [true, (open) => { if (!open) dismiss() }], [dismiss])\n  if (target.kind !== 'session') return null\n  return renderSlot('sidebar.workspaces.session.menu.item', target.value, {\n    hookContext,\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/context-menus.tsx",
+      "bytes": 5103,
+      "lines": 87,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-api-remote-access/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RemoteEndpoint",
+                "local": "RemoteEndpoint"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutCommandId",
+                "local": "ShortcutCommandId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-store",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ObservableSnapshot",
+                "local": "ObservableSnapshot"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-context-menu/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MenuContribution",
+                "local": "MenuContribution"
+              },
+              {
+                "imported": "ContextMenuTargetMap",
+                "local": "ContextMenuTargetMap"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-session/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "SessionId",
+                "local": "SessionId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-session-status/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveSessionInjected",
+                "local": "ArchiveSessionInjected"
+              },
+              {
+                "imported": "ForkSessionInjected",
+                "local": "ForkSessionInjected"
+              },
+              {
+                "imported": "PinSessionInjected",
+                "local": "PinSessionInjected"
+              },
+              {
+                "imported": "RenameSessionInjected",
+                "local": "RenameSessionInjected"
+              },
+              {
+                "imported": "SessionIdInjected",
+                "local": "SessionIdInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "registerSessionMenus"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "Actions",
+          "exported": false,
+          "modifiers": [],
+          "text": "type Actions = Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'>\n  & ForkSessionInjected & RenameSessionInjected & SessionIdInjected\n  & { readonly markSession: (sessionId: SessionId, unread: boolean) => void }",
+          "aliasType": "Omit<PinSessionInjected & ArchiveSessionInjected, 'hooks'>\n  & ForkSessionInjected & RenameSessionInjected & SessionIdInjected\n  & { readonly markSession: (sessionId: SessionId, unread: boolean) => void }"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerSessionMenus",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerSessionMenus(ctx: Context, actions: Actions): void {\n  const t = ctx.locale.bind('workspace')\n  const register = (\n    id: string,\n    order: number,\n    endpoints: readonly RemoteEndpoint[],\n    resolve: MenuContribution<'session'>['resolve'],\n    sources: readonly ObservableSnapshot<unknown>[] = [],\n  ): void => {\n    ctx.effect(() => ctx.contextMenus.register({\n      id: `session.${id}`, target: 'session', order,\n      observe: ({ sessionId }) => [\n        ctx.workspaces.list, ctx.locale, ...sources,\n        ...endpoints.map(action => ctx.remoteAccess.source('session', sessionId, action)),\n      ],\n      resolve,\n    }), `ui-workspace: ${id} menu`)\n  }\n  const allowed = (target: ContextMenuTargetMap['session'], action: RemoteEndpoint): boolean =>\n    ctx.remoteAccess.source('session', target.sessionId, action).getSnapshot()\n  const archived = (target: ContextMenuTargetMap['session']): boolean =>\n    ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(target.sessionId)\n  register('pin', 100, ['workspace/pinSession', 'workspace/unpinSession'], (target) => {\n    const pinned = ctx.workspaces.list.getSnapshot().pinnedSessionIds.includes(target.sessionId)\n    if (archived(target) || !allowed(target, pinned ? 'workspace/unpinSession' : 'workspace/pinSession')) return []\n    return [{\n      id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'), icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },\n      run: () => { (pinned ? actions.unpinSession : actions.pinSession)(target.sessionId) },\n    }]\n  })\n  register('rename', 200, ['session/rename'], target => allowed(target, 'session/rename') ? [{\n    id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' }, commandId: 'session.rename' as ShortcutCommandId,\n    run: () => { actions.requestSessionRename(target.sessionId, target.displayTitle) },\n  }] : [])\n  register('read-state', 250, ['sessionStatus/mark'], (target) => {\n    // Archived rows hide reminders and read as read, so they offer no reading mark.\n    if (archived(target) || !allowed(target, 'sessionStatus/mark')) return []\n    const status = ctx.uiSession.sessionStatus\n    const unread = status.getSnapshot().get(target.sessionId)?.completionUnread === true\n    return [{\n      id: 'mark', label: t(unread ? 'menu.markRead' : 'menu.markUnread'),\n      icon: { key: unread ? 'workspace.markRead' : 'workspace.markUnread' },\n      commandId: 'session.toggleRead' as ShortcutCommandId, disabled: !status.readingReady.getSnapshot(),\n      run: () => { actions.markSession(target.sessionId, !unread) },\n    }]\n  }, [ctx.uiSession.sessionStatus, ctx.uiSession.sessionStatus.readingReady])\n  register('fork', 300, ['session/fork'], target => allowed(target, 'session/fork') ? [{\n    id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,\n    run: () => { actions.forkSession(target.sessionId) },\n  }] : [])\n  register('id', 450, [], target => [{\n    id: 'copy', label: t('menu.sessionId'), icon: { key: 'workspace.copy' }, separatorBefore: true,\n    run: () => actions.copySessionId(target.sessionId),\n  }])\n  register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {\n    const restoring = archived(target)\n    if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []\n    return [{\n      id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),\n      icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,\n      ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },\n      run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(target.sessionId) },\n    }]\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "actions",
+              "type": "Actions",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const t = ctx.locale.bind('workspace')\n  const register = (\n    id: string,\n    order: number,\n    endpoints: readonly RemoteEndpoint[],\n    resolve: MenuContribution<'session'>['resolve'],\n    sources: readonly ObservableSnapshot<unknown>[] = [],\n  ): void => {\n    ctx.effect(() => ctx.contextMenus.register({\n      id: `session.${id}`, target: 'session', order,\n      observe: ({ sessionId }) => [\n        ctx.workspaces.list, ctx.locale, ...sources,\n        ...endpoints.map(action => ctx.remoteAccess.source('session', sessionId, action)),\n      ],\n      resolve,\n    }), `ui-workspace: ${id} menu`)\n  }\n  const allowed = (target: ContextMenuTargetMap['session'], action: RemoteEndpoint): boolean =>\n    ctx.remoteAccess.source('session', target.sessionId, action).getSnapshot()\n  const archived = (target: ContextMenuTargetMap['session']): boolean =>\n    ctx.workspaces.list.getSnapshot().archivedSessionIds.includes(target.sessionId)\n  register('pin', 100, ['workspace/pinSession', 'workspace/unpinSession'], (target) => {\n    const pinned = ctx.workspaces.list.getSnapshot().pinnedSessionIds.includes(target.sessionId)\n    if (archived(target) || !allowed(target, pinned ? 'workspace/unpinSession' : 'workspace/pinSession')) return []\n    return [{\n      id: 'pin', label: t(pinned ? 'menu.unpinSession' : 'menu.pinSession'), icon: { key: pinned ? 'workspace.unpin' : 'workspace.pin' },\n      run: () => { (pinned ? actions.unpinSession : actions.pinSession)(target.sessionId) },\n    }]\n  })\n  register('rename', 200, ['session/rename'], target => allowed(target, 'session/rename') ? [{\n    id: 'rename', label: t('rename'), icon: { key: 'workspace.rename' }, commandId: 'session.rename' as ShortcutCommandId,\n    run: () => { actions.requestSessionRename(target.sessionId, target.displayTitle) },\n  }] : [])\n  register('read-state', 250, ['sessionStatus/mark'], (target) => {\n    // Archived rows hide reminders and read as read, so they offer no reading mark.\n    if (archived(target) || !allowed(target, 'sessionStatus/mark')) return []\n    const status = ctx.uiSession.sessionStatus\n    const unread = status.getSnapshot().get(target.sessionId)?.completionUnread === true\n    return [{\n      id: 'mark', label: t(unread ? 'menu.markRead' : 'menu.markUnread'),\n      icon: { key: unread ? 'workspace.markRead' : 'workspace.markUnread' },\n      commandId: 'session.toggleRead' as ShortcutCommandId, disabled: !status.readingReady.getSnapshot(),\n      run: () => { actions.markSession(target.sessionId, !unread) },\n    }]\n  }, [ctx.uiSession.sessionStatus, ctx.uiSession.sessionStatus.readingReady])\n  register('fork', 300, ['session/fork'], target => allowed(target, 'session/fork') ? [{\n    id: 'fork', label: t('menu.fork'), icon: { key: 'workspace.fork' }, commandId: 'session.fork' as ShortcutCommandId,\n    run: () => { actions.forkSession(target.sessionId) },\n  }] : [])\n  register('id', 450, [], target => [{\n    id: 'copy', label: t('menu.sessionId'), icon: { key: 'workspace.copy' }, separatorBefore: true,\n    run: () => actions.copySessionId(target.sessionId),\n  }])\n  register('archive', 600, ['workspace/archiveSession', 'workspace/unarchiveSession'], (target) => {\n    const restoring = archived(target)\n    if (!allowed(target, restoring ? 'workspace/unarchiveSession' : 'workspace/archiveSession')) return []\n    return [{\n      id: 'archive', label: t(restoring ? 'menu.unarchiveSession' : 'menu.archiveSession'),\n      icon: { key: restoring ? 'workspace.unarchive' : 'workspace.archive' }, separatorBefore: true, afterContent: true,\n      ...restoring ? {} : { commandId: 'session.archive' as ShortcutCommandId },\n      run: () => { (restoring ? actions.unarchiveSession : actions.archiveSession)(target.sessionId) },\n    }]\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/derived.ts",
+      "bytes": 974,
+      "lines": 27,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HostObservable",
+                "local": "HostObservable"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "derive"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "derive",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function derive<S, T>(source: HostObservable<S>, project: (snapshot: S) => T): HostObservable<T> {\n  let seen: S | undefined\n  let value: T | undefined\n  return {\n    getSnapshot: () => {\n      const snapshot = source.getSnapshot()\n      if (value === undefined || snapshot !== seen) {\n        seen = snapshot\n        value = project(snapshot)\n      }\n      return value\n    },\n    subscribe: listener => source.subscribe(listener),\n  }\n}",
+          "params": [
+            {
+              "name": "source",
+              "type": "HostObservable<S>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "project",
+              "type": "(snapshot: S) => T",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "HostObservable<T>",
+          "body": "{\n  let seen: S | undefined\n  let value: T | undefined\n  return {\n    getSnapshot: () => {\n      const snapshot = source.getSnapshot()\n      if (value === undefined || snapshot !== seen) {\n        seen = snapshot\n        value = project(snapshot)\n      }\n      return value\n    },\n    subscribe: listener => source.subscribe(listener),\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/toast/Toast.tsx",
+      "bytes": 2199,
+      "lines": 45,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-primitives",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "IconWarningOutlineRegular",
+                "local": "IconWarningOutlineRegular"
+              },
+              {
+                "imported": "Toast",
+                "local": "Toast"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/toast.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveToastEntryProps",
+                "local": "ArchiveToastEntryProps"
+              },
+              {
+                "imported": "ToastEntryProps",
+                "local": "ToastEntryProps"
+              },
+              {
+                "imported": "WorkspaceToastProps",
+                "local": "WorkspaceToastProps"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "ToastEntry",
+        "ArchiveToastEntry",
+        "WorkspaceToast"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ToastEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ToastEntry<P extends PropsRuntime<'workspace.toast'>>(props: ToastEntryProps<P>) {\n  const { dismissToast, display, t, renderFactorySlot, seq } = props\n  return renderFactorySlot('workspace.toast.content', { ...display(props, t, dismissToast), seq, onDone: dismissToast })\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "ToastEntryProps<P>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { dismissToast, display, t, renderFactorySlot, seq } = props\n  return renderFactorySlot('workspace.toast.content', { ...display(props, t, dismissToast), seq, onDone: dismissToast })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "ArchiveToastEntry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function ArchiveToastEntry(props: ArchiveToastEntryProps) {\n  const { dismissToast, display, filterAction, useStore, t, renderFactorySlot, seq } = props\n  const archivedVisible = useStore(state => (state.archivedFilter ?? 'default') !== 'default')\n  const fields = display(props, t, dismissToast)\n  return renderFactorySlot('workspace.toast.content', {\n    ...fields,\n    actions: [...fields.actions ?? [], ...archivedVisible ? [] : [filterAction(t, dismissToast)]],\n    seq,\n    onDone: dismissToast,\n  })\n}",
+          "params": [
+            {
+              "name": "props",
+              "type": "ArchiveToastEntryProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const { dismissToast, display, filterAction, useStore, t, renderFactorySlot, seq } = props\n  const archivedVisible = useStore(state => (state.archivedFilter ?? 'default') !== 'default')\n  const fields = display(props, t, dismissToast)\n  return renderFactorySlot('workspace.toast.content', {\n    ...fields,\n    actions: [...fields.actions ?? [], ...archivedVisible ? [] : [filterAction(t, dismissToast)]],\n    seq,\n    onDone: dismissToast,\n  })\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "WorkspaceToast",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function WorkspaceToast({ seq, text, tone, holdMs, actions, onDone }: WorkspaceToastProps) {\n  return <Toast key={seq} text={text} onDone={onDone}\n    {...tone === 'success' ? { tone: 'success' as const } : {}}\n    {...tone === 'warning' ? { icon: <IconWarningOutlineRegular /> } : {}}\n    {...holdMs === undefined ? {} : { holdMs }}\n    {...actions === undefined ? {} : { actions }} />\n}",
+          "params": [
+            {
+              "name": "{ seq, text, tone, holdMs, actions, onDone }",
+              "type": "WorkspaceToastProps",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  return <Toast key={seq} text={text} onDone={onDone}\n    {...tone === 'success' ? { tone: 'success' as const } : {}}\n    {...tone === 'warning' ? { icon: <IconWarningOutlineRegular /> } : {}}\n    {...holdMs === undefined ? {} : { holdMs }}\n    {...actions === undefined ? {} : { actions }} />\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Toast",
+          "props": {
+            "key": "{seq}",
+            "text": "{text}",
+            "onDone": "{onDone}",
+            "...tone === 'success' ? { tone: 'success' as const } : {}": "spread",
+            "...tone === 'warning' ? { icon: <IconWarningOutlineRegular /> } : {}": "spread",
+            "...holdMs === undefined ? {} : { holdMs }": "spread",
+            "...actions === undefined ? {} : { actions }": "spread"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/toast/register.ts",
+      "bytes": 5588,
+      "lines": 104,
+      "imports": [
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-slots",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "PropsRuntime",
+                "local": "PropsRuntime"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/slots.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "RowToastActions",
+                "local": "RowToastActions"
+              },
+              {
+                "imported": "WorkspaceViewStoreHandle",
+                "local": "WorkspaceViewStoreHandle"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "../contract/toast.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveToastInjected",
+                "local": "ArchiveToastInjected"
+              },
+              {
+                "imported": "ToastDisplayInjected",
+                "local": "ToastDisplayInjected"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./Toast.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ArchiveToastEntry",
+                "local": "ArchiveToastEntry"
+              },
+              {
+                "imported": "ToastEntry",
+                "local": "ToastEntry"
+              },
+              {
+                "imported": "WorkspaceToast",
+                "local": "WorkspaceToast"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "registerToasts"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "registerToasts",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function registerToasts(\n  ctx: Context,\n  viewStore: WorkspaceViewStoreHandle,\n  actions: Pick<RowToastActions, 'undoArchive' | 'showArchived' | 'openForkSource'>,\n): void {\n  const archiveFilterAction: ArchiveToastInjected['filterAction'] = (t, dismiss) => ({\n    prefix: t('toast.archivedOr'), label: t('toast.archivedFilter'),\n    onClick: () => { dismiss(); actions.showArchived() },\n  })\n  ctx.slots.registerFactory({ name: 'workspace.toast.content', scope: 'root' }, WorkspaceToast)\n  ctx.slots.inject('workspace.toast', function* () {\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'readingFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'readingFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.readingFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'readingFailed'>>)\n\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'sessionIdCopied', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'sessionIdCopied'> => ({\n        display: (_notice, t) => ({ text: t('toast.sessionIdCopied'), tone: 'success' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'sessionIdCopied'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'sessionIdCopyFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'sessionIdCopyFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.sessionIdCopyFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'sessionIdCopyFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'pinFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'pinFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.pinFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'pinFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'unpinFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'unpinFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.unpinFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'unpinFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'archivedNotOpenable', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'archivedNotOpenable'> => ({\n        display: (_notice, t) => ({ text: t('toast.archivedNotOpenable'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'archivedNotOpenable'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'defaultWorkspaceFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'defaultWorkspaceFailed'> => ({\n        display: (_notice, t) => ({ text: t('defaultWorkspace.failed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'defaultWorkspaceFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'shortcutForkFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'shortcutForkFailed'> => ({\n        display: (notice, t) => ({\n          text: t(notice.reason === 'unavailable' ? 'shortcut.noCompletedTurn' : 'shortcut.forkFailed'), tone: 'plain',\n        }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'shortcutForkFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'createFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'createFailed'> => ({\n        display: (notice, t) => ({ text: t('toast.createFailed', { message: notice.message }), tone: 'warning', holdMs: 6000 }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'createFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'forkRequiresOpen', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'forkRequiresOpen'> => ({\n        display: (notice, t, dismiss) => ({\n          text: t('toast.forkRequiresOpen'), tone: 'warning', holdMs: 6000,\n          actions: [{ label: t('toast.openForkSource'), onClick: () => { dismiss(); actions.openForkSource(notice.sessionId) } }],\n        }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'forkRequiresOpen'>>)\n    for (const key of ['archived', 'stoppedAndArchived'] as const) {\n      yield ctx.slots.register({\n        name: 'workspace.toast', key, locale: 'workspace', store: viewStore,\n        inject: (): ArchiveToastInjected => ({\n          display: (notice, t, dismiss) => ({\n            text: notice.message ?? t(`toast.${notice.kind}`), tone: notice.tone ?? 'success', holdMs: 6000,\n            actions: [{ label: t('toast.archivedUndo'), onClick: () => { dismiss(); actions.undoArchive(notice.sessionId) } }],\n          }),\n          filterAction: archiveFilterAction,\n        }),\n      }, ArchiveToastEntry)\n    }\n  })\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "viewStore",
+              "type": "WorkspaceViewStoreHandle",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "actions",
+              "type": "Pick<RowToastActions, 'undoArchive' | 'showArchived' | 'openForkSource'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const archiveFilterAction: ArchiveToastInjected['filterAction'] = (t, dismiss) => ({\n    prefix: t('toast.archivedOr'), label: t('toast.archivedFilter'),\n    onClick: () => { dismiss(); actions.showArchived() },\n  })\n  ctx.slots.registerFactory({ name: 'workspace.toast.content', scope: 'root' }, WorkspaceToast)\n  ctx.slots.inject('workspace.toast', function* () {\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'readingFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'readingFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.readingFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'readingFailed'>>)\n\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'sessionIdCopied', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'sessionIdCopied'> => ({\n        display: (_notice, t) => ({ text: t('toast.sessionIdCopied'), tone: 'success' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'sessionIdCopied'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'sessionIdCopyFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'sessionIdCopyFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.sessionIdCopyFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'sessionIdCopyFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'pinFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'pinFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.pinFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'pinFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'unpinFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'unpinFailed'> => ({\n        display: (_notice, t) => ({ text: t('toast.unpinFailed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'unpinFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'archivedNotOpenable', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'archivedNotOpenable'> => ({\n        display: (_notice, t) => ({ text: t('toast.archivedNotOpenable'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'archivedNotOpenable'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'defaultWorkspaceFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'defaultWorkspaceFailed'> => ({\n        display: (_notice, t) => ({ text: t('defaultWorkspace.failed'), tone: 'warning' }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'defaultWorkspaceFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'shortcutForkFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'shortcutForkFailed'> => ({\n        display: (notice, t) => ({\n          text: t(notice.reason === 'unavailable' ? 'shortcut.noCompletedTurn' : 'shortcut.forkFailed'), tone: 'plain',\n        }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'shortcutForkFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'createFailed', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'createFailed'> => ({\n        display: (notice, t) => ({ text: t('toast.createFailed', { message: notice.message }), tone: 'warning', holdMs: 6000 }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'createFailed'>>)\n    yield ctx.slots.register({\n      name: 'workspace.toast', key: 'forkRequiresOpen', locale: 'workspace',\n      inject: (): ToastDisplayInjected<'forkRequiresOpen'> => ({\n        display: (notice, t, dismiss) => ({\n          text: t('toast.forkRequiresOpen'), tone: 'warning', holdMs: 6000,\n          actions: [{ label: t('toast.openForkSource'), onClick: () => { dismiss(); actions.openForkSource(notice.sessionId) } }],\n        }),\n      }),\n    }, ToastEntry<PropsRuntime<'workspace.toast', 'forkRequiresOpen'>>)\n    for (const key of ['archived', 'stoppedAndArchived'] as const) {\n      yield ctx.slots.register({\n        name: 'workspace.toast', key, locale: 'workspace', store: viewStore,\n        inject: (): ArchiveToastInjected => ({\n          display: (notice, t, dismiss) => ({\n            text: notice.message ?? t(`toast.${notice.kind}`), tone: notice.tone ?? 'success', holdMs: 6000,\n            actions: [{ label: t('toast.archivedUndo'), onClick: () => { dismiss(); actions.undoArchive(notice.sessionId) } }],\n          }),\n          filterAction: archiveFilterAction,\n        }),\n      }, ArchiveToastEntry)\n    }\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

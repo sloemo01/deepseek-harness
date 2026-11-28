@@ -1,0 +1,24 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-071-extensions-cordis-client-runner",
+  "file_count": 10,
+  "files": [
+    "packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+    "packages/extensions/cordis-client-runner/src/client/evaluator.ts",
+    "packages/extensions/cordis-client-runner/src/client/guard.ts",
+    "packages/extensions/cordis-client-runner/src/client/index.ts",
+    "packages/extensions/cordis-client-runner/src/client/inspect-registry.ts",
+    "packages/extensions/cordis-client-runner/src/client/orchestrator.ts",
+    "packages/extensions/cordis-client-runner/src/client/providers.ts",
+    "packages/extensions/cordis-client-runner/src/client/runtime.ts",
+    "packages/extensions/cordis-client-runner/src/index.ts",
+    "packages/extensions/cordis-client-runner/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

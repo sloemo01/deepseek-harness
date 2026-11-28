@@ -1,0 +1,34 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-049-client-ui-chat",
+  "file_count": 20,
+  "files": [
+    "packages/client/ui-chat/src/client/apply.ts",
+    "packages/client/ui-chat/src/client/chat/token-format.ts",
+    "packages/client/ui-chat/src/client/chat/turn-rail-items.ts",
+    "packages/client/ui-chat/src/client/chat/turn-trigger.ts",
+    "packages/client/ui-chat/src/client/chat/use-process-scroll.ts",
+    "packages/client/ui-chat/src/client/contract/chat-nodes.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/common.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/compaction.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/group-tree-segments.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/inbox.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/process-activity.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/request-prompt.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/retry.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/turn-error.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/turn-max-tokens.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/turn-navigation.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/turn-process-presentation.ts",
+    "packages/client/ui-chat/src/client/conversation-nodes/turn-tail.ts",
+    "packages/client/ui-chat/src/client/model/steering-history.ts",
+    "packages/client/ui-chat/src/client/settings/TranscriptViewRow.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

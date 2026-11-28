@@ -1,0 +1,76 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/connector/tencent-meeting/src/account.ts",
+      "lines": 89,
+      "bytes": 4716
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/directory.ts",
+      "lines": 62,
+      "bytes": 2444
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/index.ts",
+      "lines": 69,
+      "bytes": 3244
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/locales.ts",
+      "lines": 288,
+      "bytes": 21289
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/presentation.ts",
+      "lines": 123,
+      "bytes": 6395
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/skills.ts",
+      "lines": 22,
+      "bytes": 962
+    },
+    {
+      "path": "packages/connector/tencent-meeting/src/types.ts",
+      "lines": 30,
+      "bytes": 1530
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Control",
+    "Guides",
+    "TencentMeetingTextKey",
+    "Text",
+    "Operation",
+    "TencentMeetingSignIn",
+    "TencentMeetingAccountState",
+    "TencentMeetingOperationKind",
+    "TencentMeetingPhase",
+    "TencentMeetingCommand",
+    "TencentMeetingState"
+  ],
+  "functions": [
+    "readStatus",
+    "performWith",
+    "signIn",
+    "signOut",
+    "check",
+    "executableFileName",
+    "requireExecutable",
+    "platformExecutable",
+    "resolveCliExecutable",
+    "apply",
+    "operations",
+    "copy",
+    "skillsNotes",
+    "step",
+    "presentOperation",
+    "presentAccount"
+  ],
+  "jsxRoots": 0
+}

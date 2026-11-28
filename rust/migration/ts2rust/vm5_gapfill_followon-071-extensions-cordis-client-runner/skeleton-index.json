@@ -1,0 +1,131 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/api-catalog.ts",
+      "lines": 1217,
+      "bytes": 77585
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/evaluator.ts",
+      "lines": 223,
+      "bytes": 9299
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/guard.ts",
+      "lines": 246,
+      "bytes": 11967
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/index.ts",
+      "lines": 309,
+      "bytes": 15786
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/inspect-registry.ts",
+      "lines": 151,
+      "bytes": 6199
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/orchestrator.ts",
+      "lines": 459,
+      "bytes": 15914
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/providers.ts",
+      "lines": 264,
+      "bytes": 10120
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/client/runtime.ts",
+      "lines": 513,
+      "bytes": 21837
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/src/index.ts",
+      "lines": 10,
+      "bytes": 387
+    },
+    {
+      "path": "packages/extensions/cordis-client-runner/tsdown.config.ts",
+      "lines": 4,
+      "bytes": 135
+    }
+  ],
+  "interfaces": [
+    "ApiParameter",
+    "ServiceApiMethod",
+    "ServiceApiEntry",
+    "EventApiEntry",
+    "InheritedApiEntry",
+    "TypeApiEntry",
+    "DynamicCordisEvaluatedPlugin",
+    "DynamicCordisClosureEnv",
+    "DynamicCordisSlotLedgerRow",
+    "DynamicCordisGuardEnv",
+    "ErasedSlotOptions",
+    "CordisRunnerFace",
+    "ClientCordisInspectQueryContext",
+    "ClientCordisInspectProviderRegistration",
+    "ClientCordisInspectHost",
+    "CordisRunFailure",
+    "CordisRunHostSeam",
+    "CordisRunOrchestratorEnv",
+    "CordisRunRequest",
+    "CordisUserRunRequest",
+    "RunPlan",
+    "CordisObservable",
+    "CordisErrorDetails",
+    "DynamicCordisClientHalf",
+    "DynamicCordisRenderFailure",
+    "ModuleLoaderSink",
+    "LivePackage",
+    "DynamicCordisRunnerEnv",
+    "DynamicCordisLivePackage"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "CordisRunActivity",
+    "LiveCompositionNode",
+    "DynamicCordisLoadErrorCause",
+    "DynamicCordisLoadResult"
+  ],
+  "functions": [
+    "referencedTypeClosure",
+    "contextProperty",
+    "queryServiceApi",
+    "queryEventApi",
+    "closureTraps",
+    "harnessTrap",
+    "errorText",
+    "taggedConsole",
+    "isDynamicCordisPlugin",
+    "evaluateClientHalf",
+    "denyContext",
+    "guardedService",
+    "guardedSlots",
+    "guardedTheme",
+    "dynamicCordisContext",
+    "rejectGuard",
+    "invokeFailure",
+    "invokeError",
+    "wireFailure",
+    "apply",
+    "provideClientCordisInspect",
+    "sameRequest",
+    "clientInspectProviders",
+    "registration",
+    "exactInput",
+    "readExact",
+    "compactSlotTree",
+    "inspectLiveSlot",
+    "inspectSlotCatalog",
+    "moduleIdOf",
+    "settled",
+    "indexable",
+    "errorDetails",
+    "renderFailureMessage",
+    "apply"
+  ],
+  "jsxRoots": 0
+}

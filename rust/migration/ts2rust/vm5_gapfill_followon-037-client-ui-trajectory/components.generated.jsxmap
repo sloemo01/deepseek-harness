@@ -1,0 +1,452 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-trajectory/src/client/TrajectoryCell.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{rootClass}",
+    "data-kind": "{kind}",
+    "data-selected": "{selected || undefined}",
+    "...rest": "spread"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.index}"
+      },
+      "children": [
+        {
+          "type": "text",
+          "text": "#"
+        },
+        {
+          "type": "expression",
+          "text": "index"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.tagSlot}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{[css.tag, TAG_CLASS[kind]].filter((c): c is string => c !== undefined).join(' ')}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t(KIND_LABEL_KEY[kind])"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.text}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "text"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.trailing}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "showMetrics ? (\n          <>\n            <span className={css.metric}>{input ?? ''}</span>\n            <span className={css.metric}>{output ?? ''}</span>\n            <span className={css.metric}>{think ?? ''}</span>\n          </>\n        ) : null"
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.time}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "formatElapsedSeconds(timeSeconds, t)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-trajectory/src/client/TrajectoryGroupHeader.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.title}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "title"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "description !== undefined && description !== ''\n        ? <span className={css.description}>{description}</span>\n        : null"
+    }
+  ]
+}
+
+// source: packages/client/ui-trajectory/src/client/TrajectoryToolbar.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}",
+    "role": "\"toolbar\"",
+    "aria-label": "{t('toolbar.aria')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.inner}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.actions}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.toggle}",
+                "aria-label": "{t('toolbar.useActualDuration')}",
+                "aria-pressed": "{actualDuration}",
+                "title": "{actualDuration ? t('toolbar.useEqualWidth') : t('toolbar.useActualDuration')}",
+                "onClick": "{() => { onActualDurationChange(!actualDuration) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "svg",
+                  "props": {
+                    "className": "{css.toggleIcon}",
+                    "viewBox": "\"0 0 16 16\"",
+                    "fill": "\"none\"",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "circle",
+                      "props": {
+                        "cx": "\"8\"",
+                        "cy": "\"8\"",
+                        "r": "\"5.25\""
+                      },
+                      "children": []
+                    },
+                    {
+                      "type": "element",
+                      "tag": "path",
+                      "props": {
+                        "d": "\"M8 4.75V8l2.25 1.5\""
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "t('toolbar.duration')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.control}",
+                "role": "\"switch\"",
+                "aria-checked": "{actualTime}",
+                "hidden": "true",
+                "onClick": "{() => { onActualTimeChange(!actualTime) }}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {},
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('toolbar.actualTime')"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.controlTrack}",
+                    "data-on": "{actualTime || undefined}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "span",
+                      "props": {
+                        "className": "{css.controlThumb}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.action}",
+                "aria-label": "{allTurnsCollapsed ? t('toolbar.expandTurns') : t('toolbar.collapseTurns')}",
+                "aria-pressed": "{allTurnsCollapsed}",
+                "title": "{allTurnsCollapsed ? t('toolbar.expandTurns') : t('toolbar.collapseTurns')}",
+                "onClick": "{onToggleAllTurns}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.actionIcon}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "allTurnsCollapsed ? '⊞' : '⊟'"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "t('toolbar.turns')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.action}",
+                "aria-label": "{allAssistantsCollapsed ? t('toolbar.expandCalls') : t('toolbar.collapseCalls')}",
+                "aria-pressed": "{allAssistantsCollapsed}",
+                "title": "{allAssistantsCollapsed ? t('toolbar.expandCalls') : t('toolbar.collapseCalls')}",
+                "onClick": "{onToggleAllAssistants}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.actionIcon}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "allAssistantsCollapsed ? '⊞' : '⊟'"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "t('toolbar.calls')"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.action}",
+                "aria-label": "{allSubCallsCollapsed ? t('toolbar.expandSubCalls') : t('toolbar.collapseSubCalls')}",
+                "aria-pressed": "{allSubCallsCollapsed}",
+                "title": "{allSubCallsCollapsed ? t('toolbar.expandSubCalls') : t('toolbar.collapseSubCalls')}",
+                "onClick": "{onToggleAllSubCalls}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "span",
+                  "props": {
+                    "className": "{css.actionIcon}",
+                    "aria-hidden": "\"true\""
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "allSubCallsCollapsed ? '⊞' : '⊟'"
+                    }
+                  ]
+                },
+                {
+                  "type": "expression",
+                  "text": "t('toolbar.subCalls')"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.search}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "IconSearchOutlineRegular",
+              "props": {
+                "size": "{11}",
+                "className": "{css.searchIcon}"
+              },
+              "children": []
+            },
+            {
+              "type": "element",
+              "tag": "input",
+              "props": {
+                "type": "\"search\"",
+                "className": "{css.searchInput}",
+                "aria-label": "{t('toolbar.search')}",
+                "placeholder": "{t('toolbar.searchPlaceholder')}",
+                "value": "{searchQuery}",
+                "onChange": "{(event) => { onSearchQueryChange(event.currentTarget.value) }}"
+              },
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-trajectory/src/client/TrajectoryTurn.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "className": "{css.root}",
+    "data-turn": "{turn}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "TrajectoryTurnHeader",
+      "props": {
+        "turn": "{turn}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.body}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "children"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-trajectory/src/client/TrajectoryTurnHeader.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.root}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.inner}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('turn.label', { turn })"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.columns}",
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "COLUMN_LABEL_KEYS.map(key => (\n            <span key={key} className={css.column}>{t(key)}</span>\n          ))"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

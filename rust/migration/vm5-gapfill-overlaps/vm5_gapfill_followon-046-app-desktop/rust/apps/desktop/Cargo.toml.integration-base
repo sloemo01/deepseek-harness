@@ -1,0 +1,14 @@
+[package]
+name = "dsh-app-desktop"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-prelude = { path = "../../crates/prelude" }
+dsh-ui-prelude = { path = "../../crates/ui-prelude" }
+dsh-host = { path = "../../crates/host", default-features = false }
+url = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }

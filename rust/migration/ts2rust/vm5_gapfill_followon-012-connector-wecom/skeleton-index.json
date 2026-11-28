@@ -1,0 +1,70 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/connector/wecom/src/account.ts",
+      "lines": 70,
+      "bytes": 3589
+    },
+    {
+      "path": "packages/connector/wecom/src/directory.ts",
+      "lines": 44,
+      "bytes": 1786
+    },
+    {
+      "path": "packages/connector/wecom/src/index.ts",
+      "lines": 67,
+      "bytes": 3066
+    },
+    {
+      "path": "packages/connector/wecom/src/locales.ts",
+      "lines": 280,
+      "bytes": 21195
+    },
+    {
+      "path": "packages/connector/wecom/src/presentation.ts",
+      "lines": 117,
+      "bytes": 5893
+    },
+    {
+      "path": "packages/connector/wecom/src/skills.ts",
+      "lines": 19,
+      "bytes": 809
+    },
+    {
+      "path": "packages/connector/wecom/src/types.ts",
+      "lines": 26,
+      "bytes": 1314
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "WecomAccountState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Control",
+    "Guides",
+    "WecomTextKey",
+    "Text",
+    "WecomOperationKind",
+    "WecomPhase",
+    "WecomCommand",
+    "WecomState"
+  ],
+  "functions": [
+    "performWith",
+    "connect",
+    "check",
+    "executableFileName",
+    "platformDirectory",
+    "resolveCliExecutable",
+    "apply",
+    "operations",
+    "copy",
+    "skillsNotes",
+    "connectingButtons",
+    "presentAccount"
+  ],
+  "jsxRoots": 0
+}

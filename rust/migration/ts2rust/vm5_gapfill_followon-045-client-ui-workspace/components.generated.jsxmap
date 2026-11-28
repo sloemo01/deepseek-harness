@@ -1,0 +1,464 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.hoverContent}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.hoverTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "label"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.hoverPath}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "cwd"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.hoverTime}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "createdLabel(createdAt, t)"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "UngroupedProjectRow",
+  "props": {
+    "...props": "spread"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "WorkspaceProjectRow",
+  "props": {
+    "...props": "spread",
+    "workspaceId": "{workspaceId}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "ProjectRow",
+  "props": {
+    "...props": "spread",
+    "actions": "{{ reorder: false }}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "ProjectRow",
+  "props": {
+    "...props": "spread",
+    "actions": "{actions}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.projectRow, menuOpen && css.menuOpen)}",
+    "data-row-key": "{`workspace:${group.key}`}",
+    "role": "\"treeitem\"",
+    "aria-expanded": "{row.expanded}",
+    "onClick": "{onToggle}",
+    "...getTriggerProps(workspaceMenuTarget === undefined ? undefined : { kind: 'workspace', value: { ...workspaceMenuTarget, displayTitle: label } })": "spread",
+    "draggable": "{drag !== undefined}",
+    "onDragStart": "{drag === undefined\n        ? undefined\n        : (e) => {\n          e.dataTransfer.effectAllowed = 'move'\n          e.dataTransfer.setData('text/plain', row.key)\n          drag.start()\n          dragPreview.start(e)\n        }}",
+    "onDragEnd": "{() => { if (dragPreview.clear()) drag?.end() }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{clsx(css.slot, css.folder, active && css.folderActive)}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "row.expanded ? <IconFolderOpenRegular /> : <IconFolderCloseRegular />"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{clsx(css.slot, css.chevron)}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconTriangleRightFillRegular",
+          "props": {
+            "className": "{clsx(css.arrow, row.expanded && css.arrowOpen)}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.projectText}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.title}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "label"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.rowActions}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "workspaceMenuTarget !== undefined && (\n          renderFactorySlot('contextMenu.button', {\n            target: { kind: 'workspace', value: { ...workspaceMenuTarget, displayTitle: label } },\n            label: t('actions.workspace.aria', { name: label }),\n            className: css.iconButton,\n          })\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "create !== undefined && (\n          <Tooltip label={t('actions.newSession')} shortcutKeys={newShortcut?.keys} side=\"bottom\" align=\"end\" delayMs={500} portal>\n            <button\n              type=\"button\"\n              className={css.iconButton}\n              aria-keyshortcuts={newShortcut?.aria}\n              aria-label={t('actions.newSession.aria', { name: label })}\n              onClick={(e) => { e.stopPropagation(); create() }}\n            >\n              <IconNewChatOutlineRegular size={14} />\n            </button>\n          </Tooltip>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "HoverCard",
+  "props": {
+    "anchor": "{ownRow}",
+    "content": "{<WorkspaceHoverContent\n        label={row.label}\n        cwd={row.cwd === undefined ? undefined : abbreviateHomePath(row.cwd, home)}\n        createdAt={row.createdAt}\n        t={t}\n      />}",
+    "openDelayMs": "{800}",
+    "grouped": "true",
+    "disabled": "{menuOpen}",
+    "copyText": "{row.cwd}",
+    "copyLabel": "{t('copy')}",
+    "copiedLabel": "{t('hover.copied')}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "StateDot",
+      "props": {
+        "state": "{statuses[0].state}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "statuses.map(status => (\n        <span className={css.visuallyHidden} key={status.label}>{status.label}</span>\n      ))"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.pinIndicator}",
+    "role": "\"img\"",
+    "aria-label": "{label}",
+    "title": "{label}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "IconPinFillRegular",
+      "props": {
+        "size": "{14}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.hoverContent}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.hoverTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "displayTitle(node, t)"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "cwd !== undefined && <div className={css.hoverPath}>{cwd}</div>"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "!node.blank && <div className={css.hoverTime}>{hoverTimeLabel(node.updatedAt, now, t)}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "renderSlot('sidebar.session.row.hover', { sessionId: node.id })"
+    },
+    {
+      "type": "expression",
+      "text": "statuses.map(status => (\n        <div className={css.hoverStatus} key={status.label}>\n          <StateDot state={status.state} />\n          <span>{status.label}</span>\n        </div>\n      ))"
+    },
+    {
+      "type": "expression",
+      "text": "node.archived && (\n        <div className={clsx(css.hoverStatus, css.hoverArchived)}>\n          <IconArchiveOutlineRegular size={14} />\n          <span>{t('row.archived')}</span>\n        </div>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.searchResultRow, selected && css.selected, result.archived && css.archived)}",
+    "role": "\"treeitem\"",
+    "aria-selected": "{selected}",
+    "aria-description": "{result.archived ? t('toast.archivedNotOpenable') : undefined}",
+    "onClick": "{() => { onOpen(result.id) }}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.searchResultHeading}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": ""
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.slot}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "!result.archived && primaryStatus.state !== 'idle' && (\n            <SessionStatusDots statuses={statuses} />\n          )"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.searchResultTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "result.title || t('session.untitled')"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "result.archived && canUnarchive && (\n          <span className={css.rowActions}>\n            <Tooltip label={t('actions.unarchive')} side=\"bottom\" align=\"end\" delayMs={500} portal>\n              <button\n                type=\"button\"\n                className={css.iconButton}\n                aria-label={t('menu.unarchiveSession')}\n                onClick={(e) => { e.stopPropagation(); onUnarchive(result.id) }}\n              >\n                <IconUnarchiveOutlineRegular size={14} />\n              </button>\n            </Tooltip>\n          </span>\n        )"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.searchResultMeta}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.searchResultWorkspace}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "result.workspace || t('group.ungrouped')"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "result.snippet !== undefined && (\n          <span className={css.searchResultSnippet}>{result.snippet}</span>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "ref": "{rowRef}",
+    "data-row-key": "{`session:${node.id}`}",
+    "className": "{clsx(\n        css.sessionRow, selected && css.selected, menuOpen && css.menuOpen,\n        row.archived && css.archived,\n        drag?.marker === 'before' && css.dropBefore, drag?.marker === 'after' && css.dropAfter,\n      )}",
+    "role": "\"treeitem\"",
+    "aria-selected": "{selected}",
+    "aria-description": "{row.archived ? t('toast.archivedNotOpenable') : undefined}",
+    "tabIndex": "{0}",
+    "onClick": "{() => { onOpen(node.id) }}",
+    "...getTriggerProps(row.blank ? undefined : { kind: 'session', value: { sessionId: node.id, displayTitle: row.title } }, { onKeyDown: (event) => {\n        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return\n        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return\n        event.preventDefault()\n        onOpen(node.id)\n      } })": "spread",
+    "onPointerEnter": "{marquee.onPointerEnter}",
+    "onPointerLeave": "{marquee.onPointerLeave}",
+    "draggable": "{draggable}",
+    "onDragStart": "{!draggable\n        ? undefined\n        : (e) => {\n          e.dataTransfer.effectAllowed = reorderDraggable ? 'copyMove' : 'copy'\n          e.dataTransfer.setData(SESSION_DRAG_TYPE, node.id)\n          if (reorderDraggable) {\n            e.dataTransfer.setData('text/plain', node.id)\n            drag.start()\n          }\n          dragPreview.start(e)\n        }}",
+    "onDragEnd": "{(e) => { if (dragPreview.clear()) drag?.end(e.dataTransfer.dropEffect === 'copy') }}",
+    "onDragOver": "{drag === undefined\n        ? undefined\n        : (e) => {\n          if (!drag.active) return\n          e.preventDefault()\n          e.dataTransfer.dropEffect = 'move'\n          drag.hover(rowHalf(e))\n        }}",
+    "onDrop": "{drag === undefined\n        ? undefined\n        : (e) => {\n          if (!drag.active) return\n          e.preventDefault()\n          drag.drop(rowHalf(e))\n        }}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.slot}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "!row.archived && !row.blank && (showStatus\n          ? <SessionStatusDots statuses={statuses} />\n          : renderSlot('sidebar.session.row.leading', { sessionId: node.id }))"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "MarqueeText",
+      "props": {
+        "ref": "{titleRef}",
+        "className": "{css.title}",
+        "onMouseDown": "{(e) => {\n          if (e.detail !== 1) return\n          renameArmed.current = true\n          // One shared function and options: repeated presses add one listener.\n          window.addEventListener('blur', disarmRename, { once: true })\n        }}",
+        "onDoubleClick": "{row.blank || !renamable\n          ? undefined\n          : (e) => {\n            e.stopPropagation()\n            if (!renameArmed.current) return\n            renameArmed.current = false\n            onRenameRequest(node.id, row.title)\n          }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "title"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "!row.blank && (\n        <span className={css.rowResting}>\n          <span\n            className={clsx(css.time, primaryStatus.trailingLabel === undefined && css.timestamp)}\n            aria-hidden={primaryStatus.trailingLabel === undefined ? undefined : true}\n          >\n            {primaryStatus.trailingLabel ?? timeLabel(row.updatedAt, now, t)}\n          </span>\n          {renderSlot('sidebar.session.row.trailing', { sessionId: node.id })}\n          {row.pinned && !row.archived && <PinnedIndicator t={t} />}\n        </span>\n      )"
+    },
+    {
+      "type": "expression",
+      "text": ""
+    },
+    {
+      "type": "expression",
+      "text": "!row.blank && (\n        <span className={css.rowActions} onClick={(e) => { e.stopPropagation() }}>\n          {renderFactorySlot('contextMenu.button', {\n            target: { kind: 'session', value: { sessionId: node.id, displayTitle: row.title } },\n            label: t('actions.session.aria', { name: title }),\n            className: css.iconButton,\n          })}\n          <span className={css.rowQuickActions}>\n            {renderSlot('sidebar.workspaces.session.row.action', { sessionId: node.id, displayTitle: row.title })}\n          </span>\n        </span>\n      )"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/rows/Rows.tsx
+{
+  "type": "element",
+  "tag": "HoverCard",
+  "props": {
+    "anchor": "{ownRow}",
+    "content": "{<SessionHoverContent\n        node={node}\n        cwd={row.cwd === undefined ? undefined : abbreviateHomePath(row.cwd, home)}\n        now={now}\n        renderSlot={renderSlot}\n        t={t}\n      />}",
+    "openDelayMs": "{800}",
+    "grouped": "true",
+    "disabled": "{menuOpen || drag?.active === true}",
+    "copyText": "{row.blank || row.title === '' ? undefined : row.title}",
+    "copyLabel": "{t('copy')}",
+    "copiedLabel": "{t('hover.copied')}"
+  },
+  "children": []
+}

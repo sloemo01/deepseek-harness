@@ -1,0 +1,3904 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:47:29.851Z",
+  "fileCount": 44,
+  "files": [
+    {
+      "path": "apps/desktop/electron-builder.config.mjs",
+      "bytes": 259,
+      "lines": 6,
+      "imports": [
+        {
+          "module": "./scripts/electron-builder-config.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createElectronBuilderConfig",
+                "local": "createElectronBuilderConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { createElectronBuilderConfig }"
+        },
+        {
+          "kind": "ExportAssignment",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export default createElectronBuilderConfig()"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/renderer/shell-theme.js",
+      "bytes": 440,
+      "lines": 7,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const palette = window.matchMedia('(prefers-color-scheme: dark)')",
+          "variables": [
+            {
+              "name": "palette",
+              "type": null,
+              "initializer": "window.matchMedia('(prefers-color-scheme: dark)')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const applyPalette = () => { document.body.toggleAttribute('data-ds-dark-theme', palette.matches) }",
+          "variables": [
+            {
+              "name": "applyPalette",
+              "type": null,
+              "initializer": "() => { document.body.toggleAttribute('data-ds-dark-theme', palette.matches) }"
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "applyPalette()"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "palette.addEventListener('change', applyPalette)"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "window.addEventListener('pagehide', () => { palette.removeEventListener('change', applyPalette) }, { once: true })"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/build-installed-update-worker.mjs",
+      "bytes": 2004,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              },
+              {
+                "imported": "realpath",
+                "local": "realpath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              },
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./installed-update-qualification.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readInstalledUpdateRun",
+                "local": "readInstalledUpdateRun"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./installed-update-packaging.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "assertInstalledUpdateSigningClear",
+                "local": "assertInstalledUpdateSigningClear"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./installed-update-builder.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createInstalledUpdateBuilderConfig",
+                "local": "createInstalledUpdateBuilderConfig"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./packaging-run.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "packagingOutputRedactor",
+                "local": "packagingOutputRedactor"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "TryStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "try {\n  const [manifest, version, ...extra] = process.argv.slice(2)\n  if (!manifest || !version || extra.length !== 0) throw new Error('invalid worker arguments')\n  const run = await readInstalledUpdateRun(manifest)\n  const record = await realpath(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR ?? '')\n  if (dirname(record) !== await realpath(join(run.root, version, 'packaging'))) throw new Error('wrong packaging record directory')\n  const metadata = JSON.parse(await readFile(join(record, 'run.json'), 'utf8'))\n  if (metadata.mode !== 'operator-authorized-single-version' || metadata.id !== run.id\n    || metadata.version !== version || metadata.pid !== process.ppid) throw new Error('worker is not owned by the authorized parent')\n  await assertInstalledUpdateSigningClear()\n  const config = await createInstalledUpdateBuilderConfig(manifest, version, process.env)\n  const { build, Platform, Arch } = await import('electron-builder')\n  await build({ projectDir: join(import.meta.dirname, '..'), config,\n    targets: Platform.WINDOWS.createTarget(['nsis'], Arch.x64), publish: 'never' })\n} catch (error) {\n  const redactor = packagingOutputRedactor(Object.entries(process.env)\n    .filter(([name]) => /KEY|SECRET|TOKEN|PASSWORD/iu.test(name)).map(([, value]) => value ?? ''), text => process.stderr.write(text))\n  redactor.write(Buffer.from(error instanceof Error ? `${error.stack ?? error.message}\\n` : 'installed update: builder worker failed\\n'))\n  redactor.end()\n  process.exitCode = 1\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/installed-update-identity.mjs",
+      "bytes": 1747,
+      "lines": 28,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdirSync",
+                "local": "mkdirSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "configureInstalledUpdateIdentity"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "configureInstalledUpdateIdentity",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function configureInstalledUpdateIdentity(app, run, metadata, environment) {\n  if (!/^[a-f0-9]{24}$/u.test(run.id) || run.versions.length !== 2\n    || metadata.dshDesktopAppId !== `com.deepseek.dsh.qualification.q${run.id}`\n    || !run.versions.includes(metadata.version)) {\n    throw new Error('installed update: qualification package identity does not match its bootstrap')\n  }\n  const root = join(app.getPath('appData'), 'dsh-update-qualification', run.id)\n  const paths = { root, userData: join(root, 'user-data'), harnessHome: join(root, 'dsh-home'), journals: join(root, 'journals') }\n  for (const directory of [paths.userData, paths.harnessHome, paths.journals]) mkdirSync(directory, { recursive: true })\n  app.setPath('userData', paths.userData)\n  app.setPath('sessionData', paths.userData)\n  environment.DSH_HOME = paths.harnessHome\n  environment.DSH_DESKTOP_UPDATE_JOURNAL_DIR = paths.journals\n  return paths\n}",
+          "params": [
+            {
+              "name": "app",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "run",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "metadata",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "environment",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  if (!/^[a-f0-9]{24}$/u.test(run.id) || run.versions.length !== 2\n    || metadata.dshDesktopAppId !== `com.deepseek.dsh.qualification.q${run.id}`\n    || !run.versions.includes(metadata.version)) {\n    throw new Error('installed update: qualification package identity does not match its bootstrap')\n  }\n  const root = join(app.getPath('appData'), 'dsh-update-qualification', run.id)\n  const paths = { root, userData: join(root, 'user-data'), harnessHome: join(root, 'dsh-home'), journals: join(root, 'journals') }\n  for (const directory of [paths.userData, paths.harnessHome, paths.journals]) mkdirSync(directory, { recursive: true })\n  app.setPath('userData', paths.userData)\n  app.setPath('sessionData', paths.userData)\n  environment.DSH_HOME = paths.harnessHome\n  environment.DSH_DESKTOP_UPDATE_JOURNAL_DIR = paths.journals\n  return paths\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/manage-windows-signature-cache.mjs",
+      "bytes": 1893,
+      "lines": 29,
+      "imports": [
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseArgs",
+                "local": "parseArgs"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-package-environment.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "loadDesktopPackageEnvironment",
+                "local": "loadDesktopPackageEnvironment"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./windows-signature-cache-directory.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "prepareWindowsSignatureCacheDirectory",
+                "local": "prepareWindowsSignatureCacheDirectory"
+              },
+              {
+                "imported": "resolveWindowsSignatureCacheDirectory",
+                "local": "resolveWindowsSignatureCacheDirectory"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./windows-signature-cache.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "maintainSignatureCache",
+                "local": "maintainSignatureCache"
+              },
+              {
+                "imported": "migrateSignatureCache",
+                "local": "migrateSignatureCache"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./windows-signing-stage.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "withWindowsSigningStage",
+                "local": "withWindowsSigningStage"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const { values } = parseArgs({ options: {\n  from: { type: 'string' }, usage: { type: 'boolean' }, clear: { type: 'boolean' }, directory: { type: 'string' },\n} })",
+          "variables": [
+            {
+              "name": "{ values }",
+              "type": null,
+              "initializer": "parseArgs({ options: {\n  from: { type: 'string' }, usage: { type: 'boolean' }, clear: { type: 'boolean' }, directory: { type: 'string' },\n} })"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if ([values.from !== undefined, values.usage === true, values.clear === true].filter(Boolean).length !== 1) {\n  throw new Error('Specify exactly one of --from <old-cache>, --usage or --clear')\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const environment = values.directory === undefined ? loadDesktopPackageEnvironment('win32', process.env, undefined, { unsigned: true })\n  : { DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR: values.directory }",
+          "variables": [
+            {
+              "name": "environment",
+              "type": null,
+              "initializer": "values.directory === undefined ? loadDesktopPackageEnvironment('win32', process.env, undefined, { unsigned: true })\n  : { DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR: values.directory }"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const root = resolveWindowsSignatureCacheDirectory(environment)",
+          "variables": [
+            {
+              "name": "root",
+              "type": null,
+              "initializer": "resolveWindowsSignatureCacheDirectory(environment)"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const record = event => process.stdout.write(`${JSON.stringify(event)}\\n`)",
+          "variables": [
+            {
+              "name": "record",
+              "type": null,
+              "initializer": "event => process.stdout.write(`${JSON.stringify(event)}\\n`)"
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "await withWindowsSigningStage({ stage: values.from !== undefined ? 'cache-migration' : 'cache-maintenance', record }, async () => {\n  await prepareWindowsSignatureCacheDirectory(root)\n  if (values.from !== undefined) {\n    const source = resolveWindowsSignatureCacheDirectory({ DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_DIR: values.from })\n    await prepareWindowsSignatureCacheDirectory(source, true)\n    record({ type: 'signature-cache-migration-summary', ...await migrateSignatureCache({ source, root, record }) })\n    return\n  }\n  record({ type: values.clear ? 'signature-cache-cleared' : 'signature-cache-usage', root,\n    ...await maintainSignatureCache(root, values.clear) })\n})"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/notarize-macos-disk-images.mjs",
+      "bytes": 1375,
+      "lines": 31,
+      "imports": [
+        {
+          "module": "./notarize-macos.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "notarizeMacOS",
+                "local": "notarizeMacOS"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "rmSync",
+                "local": "rmSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-release-environment.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveMacOSNotarizationEnvironment",
+                "local": "resolveMacOSNotarizationEnvironment"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./verify-macos-signature.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "verifyMacOSDiskImage",
+                "local": "verifyMacOSDiskImage"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "notarizeMacOSDiskImageArtifact"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "notarizeMacOSDiskImageArtifact",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function notarizeMacOSDiskImageArtifact(\n  artifact,\n  env,\n  expected,\n  submit = notarizeMacOS,\n  verify = verifyMacOSDiskImage,\n) {\n  if (!artifact.file.endsWith('.dmg')) return\n  rmSync(`${artifact.file}.blockmap`, { force: true })\n  const credentials = resolveMacOSNotarizationEnvironment(env)\n  await submit({ appPath: artifact.file, ...credentials })\n  verify(artifact.file, expected)\n  process.stdout.write(`desktop macOS notarization: verified disk image ${artifact.file}\\n`)\n}",
+          "params": [
+            {
+              "name": "artifact",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "env",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "expected",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "submit",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "notarizeMacOS"
+            },
+            {
+              "name": "verify",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": "verifyMacOSDiskImage"
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  if (!artifact.file.endsWith('.dmg')) return\n  rmSync(`${artifact.file}.blockmap`, { force: true })\n  const credentials = resolveMacOSNotarizationEnvironment(env)\n  await submit({ appPath: artifact.file, ...credentials })\n  verify(artifact.file, expected)\n  process.stdout.write(`desktop macOS notarization: verified disk image ${artifact.file}\\n`)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/notarize-macos.mjs",
+      "bytes": 902,
+      "lines": 16,
+      "imports": [
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@electron/notarize",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "notarize",
+                "local": "notarize"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./packaging-step.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "packagingStep",
+                "local": "packagingStep"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "notarizeMacOS"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "notarizeMacOS",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function notarizeMacOS(options) {\n  const secrets = Object.entries(options).filter(([name]) => /password|key|appleId/iu.test(name)).map(([, value]) => String(value))\n  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'notarize-and-staple',\n    () => notarize({ ...options, notarytoolPath: fileURLToPath(new URL('./logged-notarytool.mjs', import.meta.url)) }), secrets)\n}",
+          "params": [
+            {
+              "name": "options",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const secrets = Object.entries(options).filter(([name]) => /password|key|appleId/iu.test(name)).map(([, value]) => String(value))\n  await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'notarize-and-staple',\n    () => notarize({ ...options, notarytoolPath: fileURLToPath(new URL('./logged-notarytool.mjs', import.meta.url)) }), secrets)\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/pack-local-packages.ts",
+      "bytes": 1275,
+      "lines": 29,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseArgs",
+                "local": "parseArgs"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../../../scripts/client-build-environment.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readClientBuildRecord",
+                "local": "readClientBuildRecord"
+              },
+              {
+                "imported": "repositoryClientBuildEnvironment",
+                "local": "repositoryClientBuildEnvironment"
+              },
+              {
+                "imported": "resolveClientBuildEnvironment",
+                "local": "resolveClientBuildEnvironment"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../../../scripts/release/families.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "releaseFamily",
+                "local": "releaseFamily"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../../../scripts/release/pack.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "packFamilyMembers",
+                "local": "packFamilyMembers"
+              },
+              {
+                "imported": "parsePackConcurrency",
+                "local": "parsePackConcurrency"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "main",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function main(): Promise<void> {\n  const { values } = parseArgs({\n    options: { out: { type: 'string' }, concurrency: { type: 'string' } },\n    allowPositionals: false,\n  })\n  if (values.out === undefined) throw new Error('desktop local pack: --out must name the package staging directory')\n  const concurrency = parsePackConcurrency(values.concurrency)\n  const root = process.cwd()\n  const environment = resolveClientBuildEnvironment(repositoryClientBuildEnvironment(root), 'local')\n  readClientBuildRecord(root, environment)\n  const destination = resolve(root, values.out)\n  const packed = await packFamilyMembers(root, releaseFamily('dsh'), destination, concurrency)\n  console.log(`desktop local pack: ${String(packed.length)} tarball(s) in ${destination}`)\n}",
+          "params": [],
+          "returnType": "Promise<void>",
+          "body": "{\n  const { values } = parseArgs({\n    options: { out: { type: 'string' }, concurrency: { type: 'string' } },\n    allowPositionals: false,\n  })\n  if (values.out === undefined) throw new Error('desktop local pack: --out must name the package staging directory')\n  const concurrency = parsePackConcurrency(values.concurrency)\n  const root = process.cwd()\n  const environment = resolveClientBuildEnvironment(repositoryClientBuildEnvironment(root), 'local')\n  readClientBuildRecord(root, environment)\n  const destination = resolve(root, values.out)\n  const packed = await packFamilyMembers(root, releaseFamily('dsh'), destination, concurrency)\n  console.log(`desktop local pack: ${String(packed.length)} tarball(s) in ${destination}`)\n}",
+          "async": true
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "await main()"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/package-installed-update.ts",
+      "bytes": 1876,
+      "lines": 31,
+      "imports": [
+        {
+          "module": "node:readline/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createInterface",
+                "local": "createInterface"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "stdin",
+                "local": "stdin"
+              },
+              {
+                "imported": "stdout",
+                "local": "stdout"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./installed-update-packaging.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "InstalledUpdateSigningHoldError",
+                "local": "InstalledUpdateSigningHoldError"
+              },
+              {
+                "imported": "packageInstalledUpdate",
+                "local": "packageInstalledUpdate"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "main",
+          "exported": false,
+          "modifiers": [
+            "AsyncKeyword"
+          ],
+          "text": "async function main(): Promise<void> {\n  const [manifest, version, mode, ...extra] = process.argv.slice(2)\n  if (!manifest || !version || extra.length !== 0 || (mode !== undefined && mode !== '--check' && mode !== '--execute')) {\n    throw new Error('invalid invocation')\n  }\n  const result = await packageInstalledUpdate(manifest, version, { execute: mode === '--execute',\n    confirm: async (id, selectedVersion) => {\n      if (!stdin.isTTY || !stdout.isTTY) return false\n      const terminal = createInterface({ input: stdin, output: stdout })\n      try {\n        console.log('仅在管理员已审核并恢复签名保护后继续。确认已注销令牌、剩余 5/5、PIN 正确且无其他签名任务。')\n        console.log('本次打包会有多次签名；不重试失败操作，驱动内部认证次数无法保证。出现密码弹窗请取消，不要补输。')\n        console.log('PIN 只从 .env.windows 读取；签名接口要求它短暂出现在 SignTool 参数中。不会安装或上传。')\n        const expected = `PACKAGE ${selectedVersion} ${id}`\n        return (await terminal.question(`仅授权这个版本，请输入 ${expected}：`)) === expected\n      } finally { terminal.close() }\n    } })\n  console.log(JSON.stringify(result, null, 2))\n}",
+          "params": [],
+          "returnType": "Promise<void>",
+          "body": "{\n  const [manifest, version, mode, ...extra] = process.argv.slice(2)\n  if (!manifest || !version || extra.length !== 0 || (mode !== undefined && mode !== '--check' && mode !== '--execute')) {\n    throw new Error('invalid invocation')\n  }\n  const result = await packageInstalledUpdate(manifest, version, { execute: mode === '--execute',\n    confirm: async (id, selectedVersion) => {\n      if (!stdin.isTTY || !stdout.isTTY) return false\n      const terminal = createInterface({ input: stdin, output: stdout })\n      try {\n        console.log('仅在管理员已审核并恢复签名保护后继续。确认已注销令牌、剩余 5/5、PIN 正确且无其他签名任务。')\n        console.log('本次打包会有多次签名；不重试失败操作，驱动内部认证次数无法保证。出现密码弹窗请取消，不要补输。')\n        console.log('PIN 只从 .env.windows 读取；签名接口要求它短暂出现在 SignTool 参数中。不会安装或上传。')\n        const expected = `PACKAGE ${selectedVersion} ${id}`\n        return (await terminal.question(`仅授权这个版本，请输入 ${expected}：`)) === expected\n      } finally { terminal.close() }\n    } })\n  console.log(JSON.stringify(result, null, 2))\n}",
+          "async": true
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "main().catch((error: unknown) => {\n  console.error(error instanceof InstalledUpdateSigningHoldError ? error.message\n    : 'installed update packaging stopped. Check prepared files and the retained record; do not retry or remove protection automatically.')\n  process.exitCode = 1\n})"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-cli.ts",
+      "bytes": 788,
+      "lines": 18,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "chmodSync",
+                "local": "chmodSync"
+              },
+              {
+                "imported": "copyFileSync",
+                "local": "copyFileSync"
+              },
+              {
+                "imported": "mkdirSync",
+                "local": "mkdirSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "prepareDesktopCli"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareDesktopCli",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function prepareDesktopCli(destination: string, platform: 'darwin' | 'win32'): void {\n  const name = platform === 'win32' ? 'dsh.cmd' : 'dsh'\n  const command = join(destination, 'bin', name)\n  mkdirSync(join(destination, 'bin'), { recursive: true })\n  copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)\n  if (platform === 'darwin') chmodSync(command, 0o755)\n}",
+          "params": [
+            {
+              "name": "destination",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "platform",
+              "type": "'darwin' | 'win32'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const name = platform === 'win32' ? 'dsh.cmd' : 'dsh'\n  const command = join(destination, 'bin', name)\n  mkdirSync(join(destination, 'bin'), { recursive: true })\n  copyFileSync(join(import.meta.dirname, '..', 'cli', name), command)\n  if (platform === 'darwin') chmodSync(command, 0o755)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-command-link.ts",
+      "bytes": 1125,
+      "lines": 22,
+      "imports": [
+        {
+          "module": "node:child_process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "execFileSync",
+                "local": "execFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdirSync",
+                "local": "mkdirSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "prepareCommandLink"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareCommandLink",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function prepareCommandLink(destination: string, arch: 'arm64' | 'x64', minimumVersion: string): void {\n  if (process.platform !== 'darwin' || !/^\\d+\\.\\d+(?:\\.\\d+)?$/u.test(minimumVersion)) {\n    throw new Error('desktop command link: a macOS host and Electron minimum version are required')\n  }\n  mkdirSync(destination, { recursive: true })\n  execFileSync('clang', ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',\n    '-arch', arch === 'arm64' ? 'arm64' : 'x86_64', '-mmacosx-version-min=' + minimumVersion,\n    join(import.meta.dirname, '..', 'cli', 'link-entry.c'), '-o', join(destination, 'link-entry')], { stdio: 'inherit' })\n}",
+          "params": [
+            {
+              "name": "destination",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "arch",
+              "type": "'arm64' | 'x64'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "minimumVersion",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  if (process.platform !== 'darwin' || !/^\\d+\\.\\d+(?:\\.\\d+)?$/u.test(minimumVersion)) {\n    throw new Error('desktop command link: a macOS host and Electron minimum version are required')\n  }\n  mkdirSync(destination, { recursive: true })\n  execFileSync('clang', ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',\n    '-arch', arch === 'arm64' ? 'arm64' : 'x86_64', '-mmacosx-version-min=' + minimumVersion,\n    join(import.meta.dirname, '..', 'cli', 'link-entry.c'), '-o', join(destination, 'link-entry')], { stdio: 'inherit' })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-installed-update-bootstrap.ts",
+      "bytes": 1533,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "copyFile",
+                "local": "copyFile"
+              },
+              {
+                "imported": "constants",
+                "local": "constants"
+              },
+              {
+                "imported": "mkdir",
+                "local": "mkdir"
+              },
+              {
+                "imported": "writeFile",
+                "local": "writeFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./installed-update-qualification.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readInstalledUpdateRun",
+                "local": "readInstalledUpdateRun"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "prepareInstalledUpdateBootstrap"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareInstalledUpdateBootstrap",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function prepareInstalledUpdateBootstrap(manifest: string): Promise<string> {\n  const run = await readInstalledUpdateRun(manifest)\n  const directory = join(run.root, 'bootstrap')\n  await mkdir(directory)\n  await copyFile(join(import.meta.dirname, 'installed-update-identity.mjs'),\n    join(directory, 'installed-update-identity.mjs'), constants.COPYFILE_EXCL)\n  const entry = `import { app } from 'electron'\nimport { readFileSync } from 'node:fs'\nimport { join } from 'node:path'\nimport { configureInstalledUpdateIdentity } from './installed-update-identity.mjs'\n\nconst run = ${JSON.stringify({ id: run.id, versions: run.versions })}\nconst metadata = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'))\nconfigureInstalledUpdateIdentity(app, run, metadata, process.env)\nawait import('./lib/main.js')\n`\n  await writeFile(join(directory, 'qualification-bootstrap.mjs'), entry, { flag: 'wx', mode: 0o600, flush: true })\n  return directory\n}",
+          "params": [
+            {
+              "name": "manifest",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<string>",
+          "body": "{\n  const run = await readInstalledUpdateRun(manifest)\n  const directory = join(run.root, 'bootstrap')\n  await mkdir(directory)\n  await copyFile(join(import.meta.dirname, 'installed-update-identity.mjs'),\n    join(directory, 'installed-update-identity.mjs'), constants.COPYFILE_EXCL)\n  const entry = `import { app } from 'electron'\nimport { readFileSync } from 'node:fs'\nimport { join } from 'node:path'\nimport { configureInstalledUpdateIdentity } from './installed-update-identity.mjs'\n\nconst run = ${JSON.stringify({ id: run.id, versions: run.versions })}\nconst metadata = JSON.parse(readFileSync(join(app.getAppPath(), 'package.json'), 'utf8'))\nconfigureInstalledUpdateIdentity(app, run, metadata, process.env)\nawait import('./lib/main.js')\n`\n  await writeFile(join(directory, 'qualification-bootstrap.mjs'), entry, { flag: 'wx', mode: 0o600, flush: true })\n  return directory\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-macos-ci.mjs",
+      "bytes": 2511,
+      "lines": 29,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "appendFileSync",
+                "local": "appendFileSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:child_process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "execFileSync",
+                "local": "execFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-build-paths.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "desktopTargetPlatform",
+                "local": "desktopTargetPlatform"
+              },
+              {
+                "imported": "resolveDesktopBuildTarget",
+                "local": "resolveDesktopBuildTarget"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-ci-version.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "desktopCiVersion",
+                "local": "desktopCiVersion"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-package-environment.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "loadDesktopPackageEnvironment",
+                "local": "loadDesktopPackageEnvironment"
+              },
+              {
+                "imported": "validateDesktopPackageEnvironment",
+                "local": "validateDesktopPackageEnvironment"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const target = desktopTargetPlatform(resolveDesktopBuildTarget(process.env))",
+          "variables": [
+            {
+              "name": "target",
+              "type": null,
+              "initializer": "desktopTargetPlatform(resolveDesktopBuildTarget(process.env))"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (target.platform !== 'darwin') throw new Error('macOS CI requires a macOS target')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const appRoot = resolve(import.meta.dirname, '..')",
+          "variables": [
+            {
+              "name": "appRoot",
+              "type": null,
+              "initializer": "resolve(import.meta.dirname, '..')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const product = JSON.parse(readFileSync(resolve(appRoot, 'package.json'), 'utf8'))",
+          "variables": [
+            {
+              "name": "product",
+              "type": null,
+              "initializer": "JSON.parse(readFileSync(resolve(appRoot, 'package.json'), 'utf8'))"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const version = desktopCiVersion(process.env, product.version)",
+          "variables": [
+            {
+              "name": "version",
+              "type": null,
+              "initializer": "desktopCiVersion(process.env, product.version)"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (!process.env.DSH_PACKAGING_PRESET) throw new Error('Select a machine preset')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const skipNotarization = process.env.PACKAGE_SKIP_NOTARIZATION === 'true'",
+          "variables": [
+            {
+              "name": "skipNotarization",
+              "type": null,
+              "initializer": "process.env.PACKAGE_SKIP_NOTARIZATION === 'true'"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (!['true', 'false', undefined].includes(process.env.PACKAGE_SKIP_NOTARIZATION)) throw new Error('Invalid skip notarization selection')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const environment = loadDesktopPackageEnvironment('darwin', process.env, appRoot)",
+          "variables": [
+            {
+              "name": "environment",
+              "type": null,
+              "initializer": "loadDesktopPackageEnvironment('darwin', process.env, appRoot)"
+            }
+          ]
+        },
+        {
+          "kind": "ForOfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "for (const [name, value] of Object.entries(environment)) {\n  if (/KEY|TOKEN|PASSWORD|SECRET|APPLE_ID/iu.test(name) && value) {\n    const escaped = value.replaceAll('%', '%25').replaceAll('\\r', '%0D').replaceAll('\\n', '%0A')\n    process.stdout.write(`::add-mask::${escaped}\\n`)\n  }\n}"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "validateDesktopPackageEnvironment(environment, target, { skipNotarization })"
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (!process.env.GITHUB_OUTPUT || !process.env.GITHUB_STEP_SUMMARY) throw new Error('Run this adapter from GitHub Actions')"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\\nartifacts=${skipNotarization ? 'unnotarized-artifacts' : 'artifacts'}\\nmode=${skipNotarization ? 'unnotarized-debug' : 'signed'}\\n`)"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "appendFileSync(process.env.GITHUB_STEP_SUMMARY, `macOS ${target.arch} signed installer\\n\\nVersion: ${version}\\n\\nCommit: ${execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()}\\n\\nChannel: ${process.env.DSH_DESKTOP_UPDATE_CHANNEL}\\n\\nSource: ${process.env.PACKAGE_SOURCE_REF}\\n\\nPreset: ${process.env.DSH_PACKAGING_PRESET}\\n`)"
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (skipNotarization) appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\\nWARNING: signed but NOT notarized or stapled. Internal debugging only; Gatekeeper may block downloaded copies. Not qualified for distribution or update publishing.\\n')"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-runtime-manifests.ts",
+      "bytes": 1278,
+      "lines": 27,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readdir",
+                "local": "readdir"
+              },
+              {
+                "imported": "writeFile",
+                "local": "writeFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:module",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRequire",
+                "local": "createRequire"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "prepareRuntimeManifests"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const { createTransformer } = createRequire(import.meta.url)('app-builder-lib/out/fileTransformer.js') as {\n  createTransformer: (root: string, config: object, extraMetadata: undefined) =>\n  (path: string) => Promise<string | undefined> | null\n}",
+          "variables": [
+            {
+              "name": "{ createTransformer }",
+              "type": null,
+              "initializer": "createRequire(import.meta.url)('app-builder-lib/out/fileTransformer.js') as {\n  createTransformer: (root: string, config: object, extraMetadata: undefined) =>\n  (path: string) => Promise<string | undefined> | null\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "prepareRuntimeManifests",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function prepareRuntimeManifests(root: string): Promise<void> {\n  const transform = createTransformer(root, {}, undefined)\n  const modules = join(root, 'node_modules')\n  for (const entry of await readdir(modules, { recursive: true, withFileTypes: true })) {\n    if (!entry.isFile() || entry.name !== 'package.json') continue\n    const path = join(entry.parentPath, entry.name)\n    const transformed = await transform(path)\n    if (transformed != null) await writeFile(path, transformed)\n  }\n}",
+          "params": [
+            {
+              "name": "root",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<void>",
+          "body": "{\n  const transform = createTransformer(root, {}, undefined)\n  const modules = join(root, 'node_modules')\n  for (const entry of await readdir(modules, { recursive: true, withFileTypes: true })) {\n    if (!entry.isFile() || entry.name !== 'package.json') continue\n    const path = join(entry.parentPath, entry.name)\n    const transformed = await transform(path)\n    if (transformed != null) await writeFile(path, transformed)\n  }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-windows-ci.mjs",
+      "bytes": 2364,
+      "lines": 31,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "appendFileSync",
+                "local": "appendFileSync"
+              },
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolve",
+                "local": "resolve"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:child_process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "execFileSync",
+                "local": "execFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-ci-version.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "desktopCiVersion",
+                "local": "windowsCiVersion"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-package-environment.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "loadDesktopPackageEnvironment",
+                "local": "loadDesktopPackageEnvironment"
+              },
+              {
+                "imported": "validateDesktopPackageEnvironment",
+                "local": "validateDesktopPackageEnvironment"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./windows-package-settings.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveWindowsPackageSettings",
+                "local": "resolveWindowsPackageSettings"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { desktopCiVersion as windowsCiVersion } from './desktop-ci-version.mjs'"
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (process.argv[1] !== undefined && resolve(process.argv[1]) === import.meta.filename) {\n  const appRoot = resolve(import.meta.dirname, '..')\n  const product = JSON.parse(readFileSync(resolve(appRoot, 'package.json'), 'utf8'))\n  const version = windowsCiVersion(process.env, product.version)\n  const mode = process.env.PACKAGE_SIGNING\n  if (mode !== 'unsigned' && mode !== 'signed') throw new Error('Select unsigned or signed packaging')\n  if (!process.env.DSH_PACKAGING_PRESET) throw new Error('Select a machine preset')\n  const environment = loadDesktopPackageEnvironment('win32', process.env, appRoot, { unsigned: mode === 'unsigned' })\n  // Machine-owned secrets are not automatically known to the Actions log masker.\n  for (const [name, value] of Object.entries(environment)) {\n    if (/TOKEN|PASSWORD|SECRET/iu.test(name) && value) {\n      const escaped = value.replaceAll('%', '%25').replaceAll('\\r', '%0D').replaceAll('\\n', '%0A')\n      process.stdout.write(`::add-mask::${escaped}\\n`)\n    }\n  }\n  validateDesktopPackageEnvironment(environment, { platform: 'win32', arch: 'x64' }, { unsigned: mode === 'unsigned' })\n  console.log(`Windows installer compression level: ${resolveWindowsPackageSettings(environment).compressionLevel}`)\n  if (!process.env.GITHUB_OUTPUT || !process.env.GITHUB_STEP_SUMMARY) throw new Error('Run this adapter from GitHub Actions')\n  appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\\n`)\n  appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Windows x64 ${mode} installer\\n\\nVersion: ${version}\\n\\nCommit: ${execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()}\\n\\nChannel: ${process.env.DSH_DESKTOP_UPDATE_CHANNEL}\\n\\nSource: ${process.env.PACKAGE_SOURCE_REF}\\n\\nPreset: ${process.env.DSH_PACKAGING_PRESET}\\n`)\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/read-desktop-app-key.mjs",
+      "bytes": 765,
+      "lines": 15,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFileSync",
+                "local": "readFileSync"
+              },
+              {
+                "imported": "appendFileSync",
+                "local": "appendFileSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:crypto",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "randomUUID",
+                "local": "randomUUID"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "TryStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "try {\n  if (!process.env.APP_KEY_FILE || !process.env.GITHUB_OUTPUT) throw new Error('Actions key file and output are required')\n  const key = readFileSync(process.env.APP_KEY_FILE, 'utf8')\n  console.log('::add-mask::' + key.replaceAll('%', '%25').replaceAll('\\r', '%0D').replaceAll('\\n', '%0A'))\n  const delimiter = randomUUID()\n  appendFileSync(process.env.GITHUB_OUTPUT, `private-key<<${delimiter}\\n${key}\\n${delimiter}\\n`)\n} catch {\n  process.stderr.write('Desktop publication: cannot hand the configured App key to the token action.\\n')\n  process.exitCode = 1\n}"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/runtime-patch-policy.ts",
+      "bytes": 2382,
+      "lines": 30,
+      "imports": [],
+      "exports": [
+        "DesktopRuntimePatch",
+        "FirstStatement",
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DesktopRuntimePatch",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DesktopRuntimePatch =\n  | { scope: 'shared'; reason: string }\n  | { scope: 'workspace-only'; reason: string }\n  | { scope: 'runtime-only'; path: string; reason: string }",
+          "aliasType": "| { scope: 'shared'; reason: string }\n  | { scope: 'workspace-only'; reason: string }\n  | { scope: 'runtime-only'; path: string; reason: string }"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatch>> = {\n  '@botiverse/oar@0.67.0': { scope: 'workspace-only', reason: 'Patched OAR adapters are embedded in the provider bundle.' },\n  '@earendil-works/pi-ai@1.3.0': { scope: 'shared', reason: 'Runtime providers need the streamed argument parsing fix.' },\n  '@electron/osx-sign@1.3.3': { scope: 'workspace-only', reason: 'Signing executes on the build host.' },\n  '@fortune-sheet/core@1.0.4': { scope: 'workspace-only', reason: 'Patched spreadsheet code is embedded in the client bundle.' },\n  '@fortune-sheet/react@1.0.4': { scope: 'workspace-only', reason: 'Patched spreadsheet code is embedded in the client bundle.' },\n  '@yao-pkg/pkg@6.21.0': { scope: 'workspace-only', reason: 'The executable packer executes on the build host.' },\n  'app-builder-lib@26.17.0': { scope: 'workspace-only', reason: 'DMG format validation executes on the build host.' },\n  'exceljs@4.4.0': { scope: 'workspace-only', reason: 'The patched parser is embedded in the client bundle and worker.' },\n  'lexical@0.49.0': { scope: 'workspace-only', reason: 'The patched editor is embedded in the client bundle.' },\n  'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },\n  'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },\n  'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution and Windows worker cleanup.' },\n}",
+          "variables": [
+            {
+              "name": "DESKTOP_RUNTIME_PATCHES",
+              "type": "Readonly<Record<string, DesktopRuntimePatch>>",
+              "initializer": "{\n  '@botiverse/oar@0.67.0': { scope: 'workspace-only', reason: 'Patched OAR adapters are embedded in the provider bundle.' },\n  '@earendil-works/pi-ai@1.3.0': { scope: 'shared', reason: 'Runtime providers need the streamed argument parsing fix.' },\n  '@electron/osx-sign@1.3.3': { scope: 'workspace-only', reason: 'Signing executes on the build host.' },\n  '@fortune-sheet/core@1.0.4': { scope: 'workspace-only', reason: 'Patched spreadsheet code is embedded in the client bundle.' },\n  '@fortune-sheet/react@1.0.4': { scope: 'workspace-only', reason: 'Patched spreadsheet code is embedded in the client bundle.' },\n  '@yao-pkg/pkg@6.21.0': { scope: 'workspace-only', reason: 'The executable packer executes on the build host.' },\n  'app-builder-lib@26.17.0': { scope: 'workspace-only', reason: 'DMG format validation executes on the build host.' },\n  'exceljs@4.4.0': { scope: 'workspace-only', reason: 'The patched parser is embedded in the client bundle and worker.' },\n  'lexical@0.49.0': { scope: 'workspace-only', reason: 'The patched editor is embedded in the client bundle.' },\n  'mdast-util-gfm-autolink-literal@2.0.1': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },\n  'micromark-extension-gfm-autolink-literal@2.1.0': { scope: 'workspace-only', reason: 'The patched Markdown parser is embedded in the client bundle.' },\n  'node-pty@1.2.0-beta.15': { scope: 'shared', reason: 'Runtime terminals need helper resolution and Windows worker cleanup.' },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES: Readonly<Record<string, string>> = {\n  // The provider declares ^1.3.0; its patch is qualified against 1.3.0.\n  '@earendil-works/pi-ai@^1.3.0': '1.3.0',\n}",
+          "variables": [
+            {
+              "name": "DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES",
+              "type": "Readonly<Record<string, string>>",
+              "initializer": "{\n  // The provider declares ^1.3.0; its patch is qualified against 1.3.0.\n  '@earendil-works/pi-ai@^1.3.0': '1.3.0',\n}"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/smoke-packaged-runtime.ts",
+      "bytes": 1695,
+      "lines": 23,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:util",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "parseArgs",
+                "local": "parseArgs"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./desktop-build-paths.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "desktopArtifactOutput",
+                "local": "desktopArtifactOutput"
+              },
+              {
+                "imported": "resolveDesktopBuildTarget",
+                "local": "resolveDesktopBuildTarget"
+              },
+              {
+                "imported": "resolveDesktopTargetBuildPaths",
+                "local": "resolveDesktopTargetBuildPaths"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../src/runtime-tree.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readDesktopRuntime",
+                "local": "readDesktopRuntime"
+              },
+              {
+                "imported": "verifyDesktopRuntime",
+                "local": "verifyDesktopRuntime"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./windows-runtime-signature.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "verifyWindowsCode",
+                "local": "verifyWindowsCode"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./smoke-prepared-runtime.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "smokePreparedRuntime",
+                "local": "smokePreparedRuntime"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./package-target.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveDesktopPackageTarget",
+                "local": "resolveDesktopPackageTarget"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const paths = resolveDesktopTargetBuildPaths()",
+          "variables": [
+            {
+              "name": "paths",
+              "type": null,
+              "initializer": "resolveDesktopTargetBuildPaths()"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: false }, 'skip-notarization': { type: 'boolean', default: false } }, allowPositionals: false })",
+          "variables": [
+            {
+              "name": "{ values }",
+              "type": null,
+              "initializer": "parseArgs({ options: { unsigned: { type: 'boolean', default: false }, 'skip-notarization': { type: 'boolean', default: false } }, allowPositionals: false })"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const target = resolveDesktopBuildTarget()",
+          "variables": [
+            {
+              "name": "target",
+              "type": null,
+              "initializer": "resolveDesktopBuildTarget()"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const windows = target === 'win-x64'",
+          "variables": [
+            {
+              "name": "windows",
+              "type": null,
+              "initializer": "target === 'win-x64'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory",
+          "variables": [
+            {
+              "name": "artifacts",
+              "type": null,
+              "initializer": "desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const application = windows ? join(artifacts, 'win-unpacked')\n  : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')",
+          "variables": [
+            {
+              "name": "application",
+              "type": null,
+              "initializer": "windows ? join(artifacts, 'win-unpacked')\n  : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const resources = join(application, windows ? 'resources' : 'Resources')",
+          "variables": [
+            {
+              "name": "resources",
+              "type": null,
+              "initializer": "join(application, windows ? 'resources' : 'Resources')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const executable = windows ? join(application, 'DeepSeek Harness.exe') : join(application, 'MacOS', 'DeepSeek Harness')",
+          "variables": [
+            {
+              "name": "executable",
+              "type": null,
+              "initializer": "windows ? join(application, 'DeepSeek Harness.exe') : join(application, 'MacOS', 'DeepSeek Harness')"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,\n  resolveDesktopPackageTarget(target))",
+          "variables": [
+            {
+              "name": "descriptor",
+              "type": null,
+              "initializer": "await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,\n  resolveDesktopPackageTarget(target))"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (windows && !values.unsigned) await verifyWindowsCode(application)"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "await smokePreparedRuntime(join(resources, 'app.asar', 'dsh'), executable, join(resources, 'runtime'), descriptor)"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/test-update-channels.mjs",
+      "bytes": 1714,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "mkdtemp",
+                "local": "mkdtemp"
+              },
+              {
+                "imported": "rm",
+                "local": "rm"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:os",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "tmpdir",
+                "local": "tmpdir"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:child_process",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "spawn",
+                "local": "spawn"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:url",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "fileURLToPath",
+                "local": "fileURLToPath"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "electron",
+          "clause": {
+            "default": "electron",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../tests/updates/electron-updater/versions.mjs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "recordVerifiedVersions",
+                "local": "recordVerifiedVersions"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (!['win32', 'darwin'].includes(process.platform)) throw new Error('Qualification requires Windows or macOS')"
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (process.argv.slice(2).some(arg => arg !== '--record')) throw new Error('Usage: test-update-channels.mjs [--record]')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const root = await mkdtemp(join(tmpdir(), 'desktop-channel-'))",
+          "variables": [
+            {
+              "name": "root",
+              "type": null,
+              "initializer": "await mkdtemp(join(tmpdir(), 'desktop-channel-'))"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const environment = { ...process.env, DSH_CHANNEL_TEST_ROOT: root }",
+          "variables": [
+            {
+              "name": "environment",
+              "type": null,
+              "initializer": "{ ...process.env, DSH_CHANNEL_TEST_ROOT: root }"
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "delete environment.ELECTRON_RUN_AS_NODE"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const child = spawn(electron, [fileURLToPath(new URL('../tests/updates/electron-updater/qualification.mjs', import.meta.url))], {\n  env: environment, stdio: 'inherit', windowsHide: true,\n})",
+          "variables": [
+            {
+              "name": "child",
+              "type": null,
+              "initializer": "spawn(electron, [fileURLToPath(new URL('../tests/updates/electron-updater/qualification.mjs', import.meta.url))], {\n  env: environment, stdio: 'inherit', windowsHide: true,\n})"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "let timedOut = false",
+          "variables": [
+            {
+              "name": "timedOut",
+              "type": null,
+              "initializer": "false"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const deadline = setTimeout(() => { timedOut = true; child.kill() }, 30_000)",
+          "variables": [
+            {
+              "name": "deadline",
+              "type": null,
+              "initializer": "setTimeout(() => { timedOut = true; child.kill() }, 30_000)"
+            }
+          ]
+        },
+        {
+          "kind": "TryStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "try {\n  const code = await new Promise((resolve, reject) => {\n    child.once('error', reject)\n    child.once('close', (code, signal) => signal ? reject(new Error(`Channel qualification ended: timedOut=${timedOut}, signal=${signal}`)) : resolve(code))\n  })\n  if (timedOut) throw new Error('Channel qualification timed out after 30000 ms')\n  if (code !== 0) throw new Error(`Channel qualification failed: ${code}`)\n  if (process.argv.includes('--record')) await recordVerifiedVersions()\n} finally { clearTimeout(deadline); await rm(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/scripts/windows-package-settings.mjs",
+      "bytes": 1497,
+      "lines": 24,
+      "imports": [],
+      "exports": [
+        "resolveWindowsPackageSettings"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveWindowsPackageSettings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveWindowsPackageSettings(environment) {\n  const value = environment.DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY ?? '4'\n  if (!/^[1-8]$/u.test(value)) {\n    throw new Error('desktop package: DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY must be an integer from 1 to 8')\n  }\n  const pack = environment.DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY ?? '4'\n  if (!/^[1-9]\\d*$/u.test(pack) || !Number.isSafeInteger(Number(pack))) {\n    throw new Error('desktop package: DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY must be a positive integer')\n  }\n  const compression = environment.DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL ?? environment.ELECTRON_BUILDER_COMPRESSION_LEVEL ?? '3'\n  if (!/^[0-9]$/u.test(compression)) {\n    throw new Error('desktop package: DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL must be an integer from 0 to 9')\n  }\n  return { signatureCacheConcurrency: Number(value), packConcurrency: Number(pack), compressionLevel: Number(compression) }\n}",
+          "params": [
+            {
+              "name": "environment",
+              "type": null,
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": null,
+          "body": "{\n  const value = environment.DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY ?? '4'\n  if (!/^[1-8]$/u.test(value)) {\n    throw new Error('desktop package: DSH_DESKTOP_WINDOWS_SIGNATURE_CACHE_CONCURRENCY must be an integer from 1 to 8')\n  }\n  const pack = environment.DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY ?? '4'\n  if (!/^[1-9]\\d*$/u.test(pack) || !Number.isSafeInteger(Number(pack))) {\n    throw new Error('desktop package: DSH_DESKTOP_WINDOWS_PACK_CONCURRENCY must be a positive integer')\n  }\n  const compression = environment.DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL ?? environment.ELECTRON_BUILDER_COMPRESSION_LEVEL ?? '3'\n  if (!/^[0-9]$/u.test(compression)) {\n    throw new Error('desktop package: DSH_DESKTOP_WINDOWS_COMPRESSION_LEVEL must be an integer from 0 to 9')\n  }\n  return { signatureCacheConcurrency: Number(value), packConcurrency: Number(pack), compressionLevel: Number(compression) }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/client-metadata.ts",
+      "bytes": 1168,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-deepseek-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountClientMetadata",
+                "local": "AccountClientMetadata"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "desktopClientVersion",
+        "desktopClientMetadata"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopClientVersion",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopClientVersion(): string {\n  const version = process.env.DSH_CLIENT_VERSION\n  if (version === undefined || version === '') {\n    throw new Error('desktop account: this application build carries no DSH_CLIENT_VERSION')\n  }\n  return version\n}",
+          "params": [],
+          "returnType": "string",
+          "body": "{\n  const version = process.env.DSH_CLIENT_VERSION\n  if (version === undefined || version === '') {\n    throw new Error('desktop account: this application build carries no DSH_CLIENT_VERSION')\n  }\n  return version\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopClientMetadata",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopClientMetadata(locale: string): AccountClientMetadata {\n  return {\n    version: desktopClientVersion(),\n    locale,\n    // Date.getTimezoneOffset reports minutes west of UTC; Platform wants seconds east.\n    timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,\n  }\n}",
+          "params": [
+            {
+              "name": "locale",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "AccountClientMetadata",
+          "body": "{\n  return {\n    version: desktopClientVersion(),\n    locale,\n    // Date.getTimezoneOffset reports minutes west of UTC; Platform wants seconds east.\n    timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/client/styles.d.ts",
+      "bytes": 86,
+      "lines": 3,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'*.css'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '*.css'",
+          "moduleBody": null
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/client/welcome.tsx",
+      "bytes": 798,
+      "lines": 20,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-client-ui-theme/src/styles/design-platform.css",
+          "clause": {
+            "sideEffectOnly": true
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-ui-theme/src/styles/gradient-shadow-text.css",
+          "clause": {
+            "sideEffectOnly": true
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react-dom/client",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "createRoot",
+                "local": "createRoot"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "react-dom",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "flushSync",
+                "local": "flushSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./WelcomePage.tsx",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Welcome",
+                "local": "Welcome"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "../welcome-api.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WelcomeApi",
+                "local": "WelcomeApi"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ModuleDeclaration",
+          "name": "global",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare global {\n  interface Window {\n    dshWelcome: WelcomeApi\n  }\n}",
+          "moduleBody": "{\n  interface Window {\n    dshWelcome: WelcomeApi\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const container = document.getElementById('root')",
+          "variables": [
+            {
+              "name": "container",
+              "type": null,
+              "initializer": "document.getElementById('root')"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (container === null) throw new Error('desktop welcome: missing React root')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const root = createRoot(container)",
+          "variables": [
+            {
+              "name": "root",
+              "type": null,
+              "initializer": "createRoot(container)"
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "flushSync(() => { root.render(<Welcome api={window.dshWelcome} />) })"
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "window.addEventListener('pagehide', () => { root.unmount() }, { once: true })"
+        }
+      ],
+      "jsxRoots": [
+        {
+          "type": "element",
+          "tag": "Welcome",
+          "props": {
+            "api": "{window.dshWelcome}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "path": "apps/desktop/src/directory-picker.ts",
+      "bytes": 1421,
+      "lines": 31,
+      "imports": [
+        {
+          "module": "electron",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dialog",
+                "local": "dialog"
+              },
+              {
+                "imported": "ipcMain",
+                "local": "ipcMain"
+              },
+              {
+                "imported": "BrowserWindow",
+                "local": "BrowserWindow"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./ipc.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DESKTOP_IPC",
+                "local": "DESKTOP_IPC"
+              },
+              {
+                "imported": "assertDesktopSender",
+                "local": "assertDesktopSender"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "installDesktopDirectoryPicker"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installDesktopDirectoryPicker",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function installDesktopDirectoryPicker(getWindow: () => BrowserWindow | undefined): void {\n  const pending = new WeakMap<BrowserWindow, Promise<string | null>>()\n  ipcMain.handle(DESKTOP_IPC.directoryPick, async (event) => {\n    const window = getWindow()\n    if (window === undefined || window.isDestroyed() || event.sender !== window.webContents\n      || event.senderFrame !== window.webContents.mainFrame) {\n      throw new Error('dsh desktop: rejected directory picker from an unowned renderer')\n    }\n    assertDesktopSender(event, ['app'])\n    const existing = pending.get(window)\n    if (existing !== undefined) return existing\n    if (window.isMinimized()) window.restore()\n    window.show()\n    window.focus()\n    const result = dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] }).then(\n      ({ canceled, filePaths }) => window.isDestroyed() || canceled ? null : filePaths[0] ?? null,\n    ).finally(() => { pending.delete(window) })\n    pending.set(window, result)\n    return result\n  })\n}",
+          "params": [
+            {
+              "name": "getWindow",
+              "type": "() => BrowserWindow | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const pending = new WeakMap<BrowserWindow, Promise<string | null>>()\n  ipcMain.handle(DESKTOP_IPC.directoryPick, async (event) => {\n    const window = getWindow()\n    if (window === undefined || window.isDestroyed() || event.sender !== window.webContents\n      || event.senderFrame !== window.webContents.mainFrame) {\n      throw new Error('dsh desktop: rejected directory picker from an unowned renderer')\n    }\n    assertDesktopSender(event, ['app'])\n    const existing = pending.get(window)\n    if (existing !== undefined) return existing\n    if (window.isMinimized()) window.restore()\n    window.show()\n    window.focus()\n    const result = dialog.showOpenDialog(window, { properties: ['openDirectory', 'createDirectory'] }).then(\n      ({ canceled, filePaths }) => window.isDestroyed() || canceled ? null : filePaths[0] ?? null,\n    ).finally(() => { pending.delete(window) })\n    pending.set(window, result)\n    return result\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/duration-env.ts",
+      "bytes": 703,
+      "lines": 17,
+      "imports": [],
+      "exports": [
+        "resolveDurationMs"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveDurationMs",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveDurationMs(env: NodeJS.ProcessEnv, name: string, fallback: number): number {\n  const value = Number(env[name] ?? fallback)\n  if (!Number.isSafeInteger(value) || value < 1_000 || value > 2_147_483_647) {\n    throw new Error(`${name} must be an integer from 1000 through 2147483647`)\n  }\n  return value\n}",
+          "params": [
+            {
+              "name": "env",
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "fallback",
+              "type": "number",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "number",
+          "body": "{\n  const value = Number(env[name] ?? fallback)\n  if (!Number.isSafeInteger(value) || value < 1_000 || value > 2_147_483_647) {\n    throw new Error(`${name} must be an integer from 1000 through 2147483647`)\n  }\n  return value\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/host-protocol.ts",
+      "bytes": 197,
+      "lines": 5,
+      "imports": [],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const DESKTOP_HOST_PROTOCOL_VERSION = 5 as const",
+          "variables": [
+            {
+              "name": "DESKTOP_HOST_PROTOCOL_VERSION",
+              "type": null,
+              "initializer": "5 as const"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/keybindings.ts",
+      "bytes": 1346,
+      "lines": 28,
+      "imports": [
+        {
+          "module": "node:fs/promises",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "readFile",
+                "local": "readFile"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-atomic-write",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "writeFileAtomic",
+                "local": "writeFileAtomic"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutPersistence",
+                "local": "ShortcutPersistence"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-client-shortcuts/protocol",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShortcutConfigSnapshot",
+                "local": "ShortcutConfigSnapshot"
+              },
+              {
+                "imported": "ShortcutPlatform",
+                "local": "ShortcutPlatform"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "desktopKeybindings"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopKeybindings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopKeybindings(userData: string, platform: ShortcutPlatform,\n  publish: (snapshot: ShortcutConfigSnapshot) => void): ShortcutPersistence {\n  const path = join(userData, 'keybindings.json')\n  return new ShortcutPersistence({\n    read: async () => {\n      try { return await readFile(path, 'utf8') } catch (error) {\n        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null\n        throw error\n      }\n    },\n    write: raw => writeFileAtomic(path, raw, { mode: 0o600, dirMode: 0o700 }),\n  }, 'desktop', platform, false, publish)\n}",
+          "params": [
+            {
+              "name": "userData",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "platform",
+              "type": "ShortcutPlatform",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "publish",
+              "type": "(snapshot: ShortcutConfigSnapshot) => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "ShortcutPersistence",
+          "body": "{\n  const path = join(userData, 'keybindings.json')\n  return new ShortcutPersistence({\n    read: async () => {\n      try { return await readFile(path, 'utf8') } catch (error) {\n        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null\n        throw error\n      }\n    },\n    write: raw => writeFileAtomic(path, raw, { mode: 0o600, dirMode: 0o700 }),\n  }, 'desktop', platform, false, publish)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/mandatory-update-ipc.ts",
+      "bytes": 247,
+      "lines": 5,
+      "imports": [],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const MANDATORY_IPC = {\n  status: 'dsh-desktop:mandatory-status', state: 'dsh-desktop:mandatory-state', action: 'dsh-desktop:mandatory-action',\n} as const",
+          "variables": [
+            {
+              "name": "MANDATORY_IPC",
+              "type": null,
+              "initializer": "{\n  status: 'dsh-desktop:mandatory-status', state: 'dsh-desktop:mandatory-state', action: 'dsh-desktop:mandatory-action',\n} as const"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/microphone-permissions.ts",
+      "bytes": 1825,
+      "lines": 32,
+      "imports": [
+        {
+          "module": "electron",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "systemPreferences",
+                "local": "systemPreferences"
+              },
+              {
+                "imported": "Session",
+                "local": "Session"
+              },
+              {
+                "imported": "WebContents",
+                "local": "WebContents"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "installMicrophonePermissions"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "applicationFrame",
+          "exported": false,
+          "modifiers": [],
+          "text": "function applicationFrame(url: string): boolean {\n  try {\n    const parsed = new URL(url)\n    return parsed.protocol === 'dsh-app:' && parsed.hostname === 'app'\n  } catch (_error) { return false /* Invalid frame URLs cannot request microphone access. */ }\n}",
+          "params": [
+            {
+              "name": "url",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  try {\n    const parsed = new URL(url)\n    return parsed.protocol === 'dsh-app:' && parsed.hostname === 'app'\n  } catch (_error) { return false /* Invalid frame URLs cannot request microphone access. */ }\n}",
+          "async": false
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "installMicrophonePermissions",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function installMicrophonePermissions(session: Pick<Session, 'setPermissionCheckHandler' | 'setPermissionRequestHandler'>, primary: () => WebContents | undefined): void {\n  session.setPermissionCheckHandler((contents, permission, origin, details) => {\n    if (permission !== 'media') return true\n    return contents != null && contents === primary() && details.isMainFrame\n      && applicationFrame(origin) && details.mediaType === 'audio'\n      && (process.platform !== 'darwin' || systemPreferences.getMediaAccessStatus('microphone') === 'granted')\n  })\n  session.setPermissionRequestHandler((contents, permission, callback, details) => {\n    if (permission !== 'media') { callback(true); return }\n    const allowed = contents === primary() && details.isMainFrame && applicationFrame(details.requestingUrl)\n      && 'mediaTypes' in details && details.mediaTypes.length === 1 && details.mediaTypes[0] === 'audio'\n    if (!allowed) { callback(false); return }\n    if (process.platform !== 'darwin') { callback(true); return }\n    void systemPreferences.askForMediaAccess('microphone').then(callback, () => { callback(false) })\n  })\n}",
+          "params": [
+            {
+              "name": "session",
+              "type": "Pick<Session, 'setPermissionCheckHandler' | 'setPermissionRequestHandler'>",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "primary",
+              "type": "() => WebContents | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  session.setPermissionCheckHandler((contents, permission, origin, details) => {\n    if (permission !== 'media') return true\n    return contents != null && contents === primary() && details.isMainFrame\n      && applicationFrame(origin) && details.mediaType === 'audio'\n      && (process.platform !== 'darwin' || systemPreferences.getMediaAccessStatus('microphone') === 'granted')\n  })\n  session.setPermissionRequestHandler((contents, permission, callback, details) => {\n    if (permission !== 'media') { callback(true); return }\n    const allowed = contents === primary() && details.isMainFrame && applicationFrame(details.requestingUrl)\n      && 'mediaTypes' in details && details.mediaTypes.length === 1 && details.mediaTypes[0] === 'audio'\n    if (!allowed) { callback(false); return }\n    if (process.platform !== 'darwin') { callback(true); return }\n    void systemPreferences.askForMediaAccess('microphone').then(callback, () => { callback(false) })\n  })\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/node-environment.ts",
+      "bytes": 820,
+      "lines": 19,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "delimiter",
+                "local": "delimiter"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "desktopNodeEnvironment"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopNodeEnvironment",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopNodeEnvironment(executable: string, bin: string | undefined, environment: NodeJS.ProcessEnv): NodeJS.ProcessEnv {\n  return {\n    ...environment,\n    ELECTRON_RUN_AS_NODE: '1',\n    ...(bin === undefined ? {} : { DSH_DESKTOP_NODE_EXECUTABLE: executable, PATH: `${bin}${delimiter}${environment.PATH ?? ''}` }),\n  }\n}",
+          "params": [
+            {
+              "name": "executable",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "bin",
+              "type": "string | undefined",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "environment",
+              "type": "NodeJS.ProcessEnv",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "NodeJS.ProcessEnv",
+          "body": "{\n  return {\n    ...environment,\n    ELECTRON_RUN_AS_NODE: '1',\n    ...(bin === undefined ? {} : { DSH_DESKTOP_NODE_EXECUTABLE: executable, PATH: `${bin}${delimiter}${environment.PATH ?? ''}` }),\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/owned-directory.ts",
+      "bytes": 1080,
+      "lines": 27,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "lstatSync",
+                "local": "lstatSync"
+              },
+              {
+                "imported": "readdirSync",
+                "local": "readdirSync"
+              },
+              {
+                "imported": "rmdirSync",
+                "local": "rmdirSync"
+              },
+              {
+                "imported": "unlinkSync",
+                "local": "unlinkSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "removeOwnedDirectory"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "removeOwnedDirectory",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function removeOwnedDirectory(path: string): void {\n  const stat = lstatSync(path, { throwIfNoEntry: false })\n  if (stat === undefined) return\n  if (stat.isSymbolicLink()) {\n    unlinkSync(path)\n    return\n  }\n  if (!stat.isDirectory()) throw new Error(`desktop project: owned directory path is not a directory: ${path}`)\n  // Electron's recursive rm follows nested Windows junctions into installed resources.\n  for (const entry of readdirSync(path, { withFileTypes: true })) {\n    const child = join(path, entry.name)\n    if (entry.isDirectory()) removeOwnedDirectory(child)\n    else unlinkSync(child)\n  }\n  rmdirSync(path)\n}",
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const stat = lstatSync(path, { throwIfNoEntry: false })\n  if (stat === undefined) return\n  if (stat.isSymbolicLink()) {\n    unlinkSync(path)\n    return\n  }\n  if (!stat.isDirectory()) throw new Error(`desktop project: owned directory path is not a directory: ${path}`)\n  // Electron's recursive rm follows nested Windows junctions into installed resources.\n  for (const entry of readdirSync(path, { withFileTypes: true })) {\n    const child = join(path, entry.name)\n    if (entry.isDirectory()) removeOwnedDirectory(child)\n    else unlinkSync(child)\n  }\n  rmdirSync(path)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/paths.ts",
+      "bytes": 730,
+      "lines": 23,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-home-paths",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveDshHome",
+                "local": "resolveDshHome"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DesktopPaths",
+        "resolveDesktopPaths"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DesktopPaths {\n  readonly profile: string\n  readonly lock: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "profile",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "lock",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "resolveDesktopPaths",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function resolveDesktopPaths(dshHome: string = resolveDshHome()): DesktopPaths {\n  return {\n    profile: join(dshHome, 'profiles', 'desktop'),\n    lock: join(dshHome, 'profiles', 'desktop', 'lock'),\n  }\n}",
+          "params": [
+            {
+              "name": "dshHome",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": "resolveDshHome()"
+            }
+          ],
+          "returnType": "DesktopPaths",
+          "body": "{\n  return {\n    profile: join(dshHome, 'profiles', 'desktop'),\n    lock: join(dshHome, 'profiles', 'desktop', 'lock'),\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/platform-ipc.ts",
+      "bytes": 509,
+      "lines": 13,
+      "imports": [],
+      "exports": [
+        "FirstStatement",
+        "PlatformLocale"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const PLATFORM_IPC = {\n  bootstrap: 'dsh-platform:bootstrap',\n  localeChanged: 'dsh-platform:locale-changed',\n  open: 'dsh-platform:open',\n  bounds: 'dsh-platform:bounds',\n  close: 'dsh-platform:close',\n} as const",
+          "variables": [
+            {
+              "name": "PLATFORM_IPC",
+              "type": null,
+              "initializer": "{\n  bootstrap: 'dsh-platform:bootstrap',\n  localeChanged: 'dsh-platform:locale-changed',\n  open: 'dsh-platform:open',\n  bounds: 'dsh-platform:bounds',\n  close: 'dsh-platform:close',\n} as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "PlatformLocale",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type PlatformLocale = 'en_US' | 'zh_CN'",
+          "aliasType": "'en_US' | 'zh_CN'"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/preload-mandatory.ts",
+      "bytes": 935,
+      "lines": 17,
+      "imports": [
+        {
+          "module": "electron",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "contextBridge",
+                "local": "contextBridge"
+              },
+              {
+                "imported": "ipcRenderer",
+                "local": "ipcRenderer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./mandatory-update-window.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MandatoryUpdateApi",
+                "local": "MandatoryUpdateApi"
+              },
+              {
+                "imported": "MandatoryUpdateView",
+                "local": "MandatoryUpdateView"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "./mandatory-update-ipc.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "MANDATORY_IPC",
+                "local": "MANDATORY_IPC"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const api: MandatoryUpdateApi = {\n  status: () => ipcRenderer.invoke(MANDATORY_IPC.status) as Promise<MandatoryUpdateView>,\n  action: (action, version, confirmationRevision) =>\n    ipcRenderer.invoke(MANDATORY_IPC.action, action, version, confirmationRevision) as Promise<void>,\n  subscribe(listener) {\n    const handle = (_event: Electron.IpcRendererEvent, state: MandatoryUpdateView): void => { listener(state) }\n    ipcRenderer.on(MANDATORY_IPC.state, handle)\n    return () => { ipcRenderer.off(MANDATORY_IPC.state, handle) }\n  },\n}",
+          "variables": [
+            {
+              "name": "api",
+              "type": "MandatoryUpdateApi",
+              "initializer": "{\n  status: () => ipcRenderer.invoke(MANDATORY_IPC.status) as Promise<MandatoryUpdateView>,\n  action: (action, version, confirmationRevision) =>\n    ipcRenderer.invoke(MANDATORY_IPC.action, action, version, confirmationRevision) as Promise<void>,\n  subscribe(listener) {\n    const handle = (_event: Electron.IpcRendererEvent, state: MandatoryUpdateView): void => { listener(state) }\n    ipcRenderer.on(MANDATORY_IPC.state, handle)\n    return () => { ipcRenderer.off(MANDATORY_IPC.state, handle) }\n  },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (location.href === 'dsh-app://shell/mandatory-update.html') contextBridge.exposeInMainWorld('dshMandatoryUpdate', api)"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/preload-update-dialog.ts",
+      "bytes": 872,
+      "lines": 15,
+      "imports": [
+        {
+          "module": "electron",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "contextBridge",
+                "local": "contextBridge"
+              },
+              {
+                "imported": "ipcRenderer",
+                "local": "ipcRenderer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./update-dialog.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "UPDATE_DIALOG_IPC",
+                "local": "UPDATE_DIALOG_IPC"
+              },
+              {
+                "imported": "UpdateDialogApi",
+                "local": "UpdateDialogApi"
+              },
+              {
+                "imported": "UpdateDialogView",
+                "local": "UpdateDialogView"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const api: UpdateDialogApi = {\n  status: () => ipcRenderer.invoke(UPDATE_DIALOG_IPC.status) as Promise<UpdateDialogView | null>,\n  respond: (revision, index) => ipcRenderer.invoke(UPDATE_DIALOG_IPC.respond, revision, index) as Promise<void>,\n  subscribe: (listener) => {\n    const receive = (_event: Electron.IpcRendererEvent, view: UpdateDialogView | null): void => { listener(view) }\n    ipcRenderer.on(UPDATE_DIALOG_IPC.changed, receive)\n    return () => { ipcRenderer.removeListener(UPDATE_DIALOG_IPC.changed, receive) }\n  },\n}",
+          "variables": [
+            {
+              "name": "api",
+              "type": "UpdateDialogApi",
+              "initializer": "{\n  status: () => ipcRenderer.invoke(UPDATE_DIALOG_IPC.status) as Promise<UpdateDialogView | null>,\n  respond: (revision, index) => ipcRenderer.invoke(UPDATE_DIALOG_IPC.respond, revision, index) as Promise<void>,\n  subscribe: (listener) => {\n    const receive = (_event: Electron.IpcRendererEvent, view: UpdateDialogView | null): void => { listener(view) }\n    ipcRenderer.on(UPDATE_DIALOG_IPC.changed, receive)\n    return () => { ipcRenderer.removeListener(UPDATE_DIALOG_IPC.changed, receive) }\n  },\n}"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (location.href === 'dsh-app://shell/update-dialog.html') contextBridge.exposeInMainWorld('dshUpdateDialog', api)"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/preload-welcome.ts",
+      "bytes": 1814,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-deepseek-account/types",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AccountView",
+                "local": "AccountView"
+              },
+              {
+                "imported": "SignInAttemptId",
+                "local": "SignInAttemptId"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "electron",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "contextBridge",
+                "local": "contextBridge"
+              },
+              {
+                "imported": "ipcRenderer",
+                "local": "ipcRenderer"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./locale.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "resolveDesktopLocale",
+                "local": "resolveDesktopLocale"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./welcome-api.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "WELCOME_IPC",
+                "local": "WELCOME_IPC"
+              },
+              {
+                "imported": "WelcomeApi",
+                "local": "WelcomeApi"
+              },
+              {
+                "imported": "WelcomeNotice",
+                "local": "WelcomeNotice"
+              },
+              {
+                "imported": "WelcomeSaveResult",
+                "local": "WelcomeSaveResult"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const prefix = '--dsh-welcome-locale='",
+          "variables": [
+            {
+              "name": "prefix",
+              "type": null,
+              "initializer": "'--dsh-welcome-locale='"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const locale = process.argv.find(argument => argument.startsWith(prefix))?.slice(prefix.length)",
+          "variables": [
+            {
+              "name": "locale",
+              "type": null,
+              "initializer": "process.argv.find(argument => argument.startsWith(prefix))?.slice(prefix.length)"
+            }
+          ]
+        },
+        {
+          "kind": "IfStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "if (locale === undefined) throw new Error('desktop welcome: missing window locale')"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const api: WelcomeApi = {\n  ...resolveDesktopLocale(locale),\n  analytics: async (eventName, attributes) => {\n    if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)\n  },\n  analyticsEnabled: () => ipcRenderer.invoke(WELCOME_IPC.analyticsEnabled) as Promise<boolean>,\n  takeNotice: () => ipcRenderer.invoke(WELCOME_IPC.takeNotice) as Promise<WelcomeNotice | undefined>,\n  startSignIn: () => ipcRenderer.invoke(WELCOME_IPC.start) as Promise<AccountView>,\n  cancelSignIn: (id: SignInAttemptId) => ipcRenderer.invoke(WELCOME_IPC.cancel, id) as Promise<AccountView>,\n  copySignInLink: (id: SignInAttemptId) => ipcRenderer.invoke(WELCOME_IPC.copyLink, id) as Promise<void>,\n  onAccountState: (listener) => {\n    const receive = (_event: Electron.IpcRendererEvent, state: AccountView): void =>{  listener(state) }\n    ipcRenderer.on(WELCOME_IPC.state, receive)\n    return () => { ipcRenderer.removeListener(WELCOME_IPC.state, receive) }\n  },\n  saveApiKey: (value: string) => ipcRenderer.invoke(WELCOME_IPC.saveApiKey, value) as Promise<WelcomeSaveResult>,\n  skip: () => ipcRenderer.invoke(WELCOME_IPC.skip) as Promise<void>,\n}",
+          "variables": [
+            {
+              "name": "api",
+              "type": "WelcomeApi",
+              "initializer": "{\n  ...resolveDesktopLocale(locale),\n  analytics: async (eventName, attributes) => {\n    if (await api.analyticsEnabled()) await ipcRenderer.invoke(WELCOME_IPC.analytics, eventName, attributes)\n  },\n  analyticsEnabled: () => ipcRenderer.invoke(WELCOME_IPC.analyticsEnabled) as Promise<boolean>,\n  takeNotice: () => ipcRenderer.invoke(WELCOME_IPC.takeNotice) as Promise<WelcomeNotice | undefined>,\n  startSignIn: () => ipcRenderer.invoke(WELCOME_IPC.start) as Promise<AccountView>,\n  cancelSignIn: (id: SignInAttemptId) => ipcRenderer.invoke(WELCOME_IPC.cancel, id) as Promise<AccountView>,\n  copySignInLink: (id: SignInAttemptId) => ipcRenderer.invoke(WELCOME_IPC.copyLink, id) as Promise<void>,\n  onAccountState: (listener) => {\n    const receive = (_event: Electron.IpcRendererEvent, state: AccountView): void =>{  listener(state) }\n    ipcRenderer.on(WELCOME_IPC.state, receive)\n    return () => { ipcRenderer.removeListener(WELCOME_IPC.state, receive) }\n  },\n  saveApiKey: (value: string) => ipcRenderer.invoke(WELCOME_IPC.saveApiKey, value) as Promise<WelcomeSaveResult>,\n  skip: () => ipcRenderer.invoke(WELCOME_IPC.skip) as Promise<void>,\n}"
+            }
+          ]
+        },
+        {
+          "kind": "ExpressionStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "contextBridge.exposeInMainWorld('dshWelcome', api)"
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/settings.ts",
+      "bytes": 1470,
+      "lines": 27,
+      "imports": [
+        {
+          "module": "./settings-file.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopSettingsFile",
+                "local": "DesktopSettingsFile"
+              },
+              {
+                "imported": "DesktopUpdatePreferences",
+                "local": "DesktopUpdatePreferences"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "DesktopSettings",
+        "readDesktopSettings"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopSettings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DesktopSettings {\n  readonly updates: Pick<DesktopUpdatePreferences, 'allowTestAuthPopupWindow'>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "updates",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "Pick<DesktopUpdatePreferences, 'allowTestAuthPopupWindow'>",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "readDesktopSettings",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword",
+            "AsyncKeyword"
+          ],
+          "text": "export async function readDesktopSettings(userData: string): Promise<DesktopSettings> {\n  const file = new DesktopSettingsFile(userData)\n  const result = await file.initialize()\n  const preference = result.kind === 'ready' ? result.fields.allowTestAuthPopupWindow : undefined\n  if (preference?.kind === 'valid') return { updates: { allowTestAuthPopupWindow: preference.value } }\n  const error = result.kind === 'error' ? result.error : preference?.kind === 'invalid' ? preference.error : undefined\n  if (error) {\n    try { console.warn(`desktop settings: ${file.path}: using defaults because settings could not be loaded`, error) } catch (_logError) {\n      // Optional popup settings remain disabled even when diagnostic output is unavailable.\n    }\n  }\n  return { updates: { allowTestAuthPopupWindow: false } }\n}",
+          "params": [
+            {
+              "name": "userData",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Promise<DesktopSettings>",
+          "body": "{\n  const file = new DesktopSettingsFile(userData)\n  const result = await file.initialize()\n  const preference = result.kind === 'ready' ? result.fields.allowTestAuthPopupWindow : undefined\n  if (preference?.kind === 'valid') return { updates: { allowTestAuthPopupWindow: preference.value } }\n  const error = result.kind === 'error' ? result.error : preference?.kind === 'invalid' ? preference.error : undefined\n  if (error) {\n    try { console.warn(`desktop settings: ${file.path}: using defaults because settings could not be loaded`, error) } catch (_logError) {\n      // Optional popup settings remain disabled even when diagnostic output is unavailable.\n    }\n  }\n  return { updates: { allowTestAuthPopupWindow: false } }\n}",
+          "async": true
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/single-instance.ts",
+      "bytes": 929,
+      "lines": 27,
+      "imports": [],
+      "exports": [
+        "DesktopSingleInstanceApplication",
+        "claimDesktopSingleInstance"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "DesktopSingleInstanceApplication",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface DesktopSingleInstanceApplication {\n  requestSingleInstanceLock(): boolean\n  quit(): void\n  on(event: 'second-instance', listener: () => void): unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "MethodSignature",
+              "name": "requestSingleInstanceLock",
+              "modifiers": [],
+              "type": "boolean",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "quit",
+              "modifiers": [],
+              "type": "void",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "on",
+              "modifiers": [],
+              "type": "unknown",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "claimDesktopSingleInstance",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function claimDesktopSingleInstance(\n  application: DesktopSingleInstanceApplication,\n  focusOwner: () => void,\n): boolean {\n  if (!application.requestSingleInstanceLock()) {\n    application.quit()\n    return false\n  }\n  application.on('second-instance', focusOwner)\n  return true\n}",
+          "params": [
+            {
+              "name": "application",
+              "type": "DesktopSingleInstanceApplication",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "focusOwner",
+              "type": "() => void",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "boolean",
+          "body": "{\n  if (!application.requestSingleInstanceLock()) {\n    application.quit()\n    return false\n  }\n  application.on('second-instance', focusOwner)\n  return true\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/startup-error.ts",
+      "bytes": 544,
+      "lines": 14,
+      "imports": [],
+      "exports": [
+        "desktopErrorState"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopErrorState",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopErrorState(error: unknown): { phase: 'error'; message: string } {\n  const message = error instanceof AggregateError\n    ? [error.message, ...error.errors.map(item => desktopErrorState(item).message)].join('\\n')\n    : error instanceof Error ? error.message : String(error)\n  return { phase: 'error', message }\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "{ phase: 'error'; message: string }",
+          "body": "{\n  const message = error instanceof AggregateError\n    ? [error.message, ...error.errors.map(item => desktopErrorState(item).message)].join('\\n')\n    : error instanceof Error ? error.message : String(error)\n  return { phase: 'error', message }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/update-channel.ts",
+      "bytes": 989,
+      "lines": 19,
+      "imports": [
+        {
+          "module": "./settings-file.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdatePreferences",
+                "local": "DesktopUpdatePreferences"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "DesktopUpdateChannel",
+        "desktopUpdateChannel"
+      ],
+      "declarations": [
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "DesktopUpdateChannel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type DesktopUpdateChannel = DesktopUpdatePreferences['channel']",
+          "aliasType": "DesktopUpdatePreferences['channel']"
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "desktopUpdateChannel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function desktopUpdateChannel(manifest: unknown): DesktopUpdateChannel {\n  if (typeof manifest !== 'object' || manifest === null) throw new Error('desktop update: invalid application manifest')\n  if (!('dshDesktopUpdateChannel' in manifest)) return 'nightly'\n  const channel = manifest.dshDesktopUpdateChannel\n  if (channel !== 'nightly' && channel !== 'stable') throw new Error('desktop update: invalid packaged channel')\n  return channel\n}",
+          "params": [
+            {
+              "name": "manifest",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "DesktopUpdateChannel",
+          "body": "{\n  if (typeof manifest !== 'object' || manifest === null) throw new Error('desktop update: invalid application manifest')\n  if (!('dshDesktopUpdateChannel' in manifest)) return 'nightly'\n  const channel = manifest.dshDesktopUpdateChannel\n  if (channel !== 'nightly' && channel !== 'stable') throw new Error('desktop update: invalid packaged channel')\n  return channel\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/update-cleanup-log.ts",
+      "bytes": 1392,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "node:fs",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "appendFileSync",
+                "local": "appendFileSync"
+              },
+              {
+                "imported": "mkdirSync",
+                "local": "mkdirSync"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "join",
+                "local": "join"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "UpdateCleanupFailure",
+        "recordUpdateCleanupFailure"
+      ],
+      "declarations": [
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "UpdateCleanupFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface UpdateCleanupFailure {\n  readonly operation: 'list' | 'remove'\n  readonly path: string\n  readonly error: unknown\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "operation",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "'list' | 'remove'",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "path",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "error",
+              "modifiers": [
+                "ReadonlyKeyword"
+              ],
+              "type": "unknown",
+              "optional": false,
+              "readonly": true
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "recordUpdateCleanupFailure",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function recordUpdateCleanupFailure(directory: string, failure: UpdateCleanupFailure): void {\n  const error = failure.error\n  const entry = { time: new Date().toISOString(), event: 'update-cache-cleanup-failed',\n    operation: failure.operation, path: failure.path,\n    code: error instanceof Error && 'code' in error ? String(error.code) : null,\n    reason: error instanceof Error ? error.message : String(error) }\n  try {\n    mkdirSync(directory, { recursive: true })\n    appendFileSync(join(directory, 'update-cleanup.jsonl'), `${JSON.stringify(entry)}\\n`, { mode: 0o600, flush: true })\n  } catch (logError) {\n    console.error('desktop update: could not persist cleanup warning', entry, logError)\n  }\n}",
+          "params": [
+            {
+              "name": "directory",
+              "type": "string",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "failure",
+              "type": "UpdateCleanupFailure",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  const error = failure.error\n  const entry = { time: new Date().toISOString(), event: 'update-cache-cleanup-failed',\n    operation: failure.operation, path: failure.path,\n    code: error instanceof Error && 'code' in error ? String(error.code) : null,\n    reason: error instanceof Error ? error.message : String(error) }\n  try {\n    mkdirSync(directory, { recursive: true })\n    appendFileSync(join(directory, 'update-cleanup.jsonl'), `${JSON.stringify(entry)}\\n`, { mode: 0o600, flush: true })\n  } catch (logError) {\n    console.error('desktop update: could not persist cleanup warning', entry, logError)\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/update-error.ts",
+      "bytes": 1721,
+      "lines": 30,
+      "imports": [
+        {
+          "module": "./ipc.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DesktopUpdatePreparationFailureKind",
+                "local": "DesktopUpdatePreparationFailureKind"
+              },
+              {
+                "imported": "DesktopUpdateState",
+                "local": "DesktopUpdateState"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "DesktopUpdatePreparationError",
+        "downloadFailureDetails"
+      ],
+      "declarations": [
+        {
+          "kind": "ClassDeclaration",
+          "name": "DesktopUpdatePreparationError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class DesktopUpdatePreparationError extends Error {\n  /**\n   * @param kind - Stable preparation cause shared by native and Web presentations.\n   * @param message - Locale-owned recovery guidance.\n   * @param technicalDetails - Main-owned facts, excluding raw subprocess output and credentials.\n   */\n  constructor(readonly kind: DesktopUpdatePreparationFailureKind, message: string, readonly technicalDetails?: string) { super(message) }\n}",
+          "heritage": [
+            "extends Error"
+          ],
+          "members": [
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "kind",
+                  "type": "DesktopUpdatePreparationFailureKind",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "technicalDetails",
+                  "type": "string",
+                  "optional": true,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{ super(message) }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "downloadFailureDetails",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function downloadFailureDetails(error: unknown): Pick<DesktopUpdateState, 'downloadFailure' | 'technicalDetails'> {\n  if (!(error instanceof Error) || !('code' in error) || typeof error.code !== 'string') return {}\n  const code = error.code\n  const kind = code === 'ENOSPC' ? 'space' : ['EACCES', 'EPERM', 'EROFS'].includes(code) ? 'permission' : code === 'EBUSY' ? 'busy' : undefined\n  const path = 'path' in error && typeof error.path === 'string' ? error.path : undefined\n  const destination = 'dest' in error && typeof error.dest === 'string' ? error.dest : undefined\n  return {\n    ...(kind === undefined ? {} : { downloadFailure: kind }),\n    technicalDetails: [code, error.message, path, destination].filter(value => value !== undefined).join('\\n'),\n  }\n}",
+          "params": [
+            {
+              "name": "error",
+              "type": "unknown",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "Pick<DesktopUpdateState, 'downloadFailure' | 'technicalDetails'>",
+          "body": "{\n  if (!(error instanceof Error) || !('code' in error) || typeof error.code !== 'string') return {}\n  const code = error.code\n  const kind = code === 'ENOSPC' ? 'space' : ['EACCES', 'EPERM', 'EROFS'].includes(code) ? 'permission' : code === 'EBUSY' ? 'busy' : undefined\n  const path = 'path' in error && typeof error.path === 'string' ? error.path : undefined\n  const destination = 'dest' in error && typeof error.dest === 'string' ? error.dest : undefined\n  return {\n    ...(kind === undefined ? {} : { downloadFailure: kind }),\n    technicalDetails: [code, error.message, path, destination].filter(value => value !== undefined).join('\\n'),\n  }\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/updates/electron-updater/channel.ts",
+      "bytes": 579,
+      "lines": 15,
+      "imports": [
+        {
+          "module": "electron-updater",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "AppUpdater",
+                "local": "AppUpdater"
+              }
+            ]
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "selectUpdateChannel"
+      ],
+      "declarations": [
+        {
+          "kind": "FunctionDeclaration",
+          "name": "selectUpdateChannel",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function selectUpdateChannel(updater: AppUpdater, channel: 'nightly' | 'stable'): void {\n  updater.channel = channel\n  // The library channel setter enables downgrades.\n  updater.allowDowngrade = false\n  updater.allowPrerelease = true\n}",
+          "params": [
+            {
+              "name": "updater",
+              "type": "AppUpdater",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "channel",
+              "type": "'nightly' | 'stable'",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  updater.channel = channel\n  // The library channel setter enables downgrades.\n  updater.allowDowngrade = false\n  updater.allowPrerelease = true\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "apps/desktop/src/windows-layout.ts",
+      "bytes": 176,
+      "lines": 5,
+      "imports": [],
+      "exports": [
+        "FirstStatement"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const WINDOWS_TITLEBAR_HEIGHT = 40",
+          "variables": [
+            {
+              "name": "WINDOWS_TITLEBAR_HEIGHT",
+              "type": null,
+              "initializer": "40"
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

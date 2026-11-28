@@ -11,3 +11,12 @@ dsh-llm-llm = { path = "../llm" }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.10"
+thiserror.workspace = true
+regex = "1"
+reqwest.workspace = true
+async-stream = "0.3"
+futures.workspace = true
+tokio-util = "0.7"
+tokio.workspace = true
+base64 = "0.22"
+indexmap = { version = "2", features = ["serde"] }

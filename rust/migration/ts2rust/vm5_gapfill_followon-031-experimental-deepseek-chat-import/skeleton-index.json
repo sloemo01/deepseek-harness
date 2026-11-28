@@ -1,0 +1,141 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/archive.ts",
+      "lines": 313,
+      "bytes": 13293
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/conversation.ts",
+      "lines": 490,
+      "bytes": 22130
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/css-modules.d.ts",
+      "lines": 6,
+      "bytes": 154
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/format.ts",
+      "lines": 148,
+      "bytes": 5924
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/importer.ts",
+      "lines": 600,
+      "bytes": 26403
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/index.ts",
+      "lines": 134,
+      "bytes": 6556
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/protocol.ts",
+      "lines": 11,
+      "bytes": 405
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/types.ts",
+      "lines": 74,
+      "bytes": 2557
+    },
+    {
+      "path": "packages/experimental/deepseek-chat-import/src/upload.ts",
+      "lines": 197,
+      "bytes": 7680
+    }
+  ],
+  "interfaces": [
+    "ExportEntryInfo",
+    "ExportStreamHandler",
+    "ExportArchive",
+    "Inflating",
+    "ConvertConversationOptions",
+    "ConvertedConversation",
+    "ReplyStep",
+    "PendingCall",
+    "DeepseekChatImportDependencies",
+    "DeepseekChatImportWorkspace",
+    "DeepseekChatImportLimits",
+    "DeepseekChatImportRequest",
+    "RankedRow",
+    "PlannedImage",
+    "MetadataReasons",
+    "Config",
+    "DeepseekChatImportSkip",
+    "DeepseekChatImportResult",
+    "DeepseekChatImportLimits",
+    "ImportClaim",
+    "UploadRouteHandler"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Finished",
+    "DistributiveOmit",
+    "EventInput",
+    "ExportSessionIndexRow",
+    "ExportSessionFile",
+    "ExportMessage",
+    "ExportFragmentEnvelope",
+    "KnownFragment",
+    "ExportFileEntry",
+    "ExportSearchResult",
+    "StoredImage",
+    "DeepseekChatImportFailureReason",
+    "DeepseekChatImportResponse",
+    "DeepseekChatImportLine"
+  ],
+  "functions": [
+    "openExportArchive",
+    "streamEntries",
+    "concat",
+    "sizeFailure",
+    "entrySizeError",
+    "unzipAsync",
+    "selectBranch",
+    "messageTime",
+    "convertConversation",
+    "fragmentsOf",
+    "excludedReply",
+    "failure",
+    "syntheticFileRef",
+    "fileDisplayName",
+    "emptyStep",
+    "linkLines",
+    "assistantMessage",
+    "toolResult",
+    "searchCall",
+    "openCall",
+    "nonEmpty",
+    "parseKnownFragment",
+    "parseExportTime",
+    "importDeepseekChatExport",
+    "storeImages",
+    "convertWithStoredImages",
+    "readMetadata",
+    "parseIndex",
+    "compareRanks",
+    "conversationIdOf",
+    "imageConversationIdOf",
+    "imageMediaTypeOf",
+    "imageNameOf",
+    "conversationEntry",
+    "parseConversation",
+    "imagePlan",
+    "referencedImages",
+    "attachSession",
+    "writeSession",
+    "isDirectory",
+    "parseJson",
+    "errorText",
+    "createUploadRoute",
+    "importStream",
+    "readBounded",
+    "encodeLine",
+    "outcomeLine",
+    "failure"
+  ],
+  "jsxRoots": 0
+}

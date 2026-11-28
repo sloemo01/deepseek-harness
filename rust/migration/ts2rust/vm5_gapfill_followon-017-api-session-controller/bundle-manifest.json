@@ -1,0 +1,35 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-017-api-session-controller",
+  "file_count": 21,
+  "files": [
+    "packages/api/session-controller/src/archived-session-gate.ts",
+    "packages/api/session-controller/src/client/contract/snapshot.ts",
+    "packages/api/session-controller/src/client/ordered-baseline.ts",
+    "packages/api/session-controller/src/client/scope.ts",
+    "packages/api/session-controller/src/client/session-wire-event.ts",
+    "packages/api/session-controller/src/client/sessions/buffered-pages.ts",
+    "packages/api/session-controller/src/client/sessions/directories.ts",
+    "packages/api/session-controller/src/client/sessions/facets.ts",
+    "packages/api/session-controller/src/client/sessions/history-records.ts",
+    "packages/api/session-controller/src/client/sessions/lineage.ts",
+    "packages/api/session-controller/src/client/sessions/notifier.ts",
+    "packages/api/session-controller/src/client/sessions/remotes.ts",
+    "packages/api/session-controller/src/client/time-zone.ts",
+    "packages/api/session-controller/src/continuation.ts",
+    "packages/api/session-controller/src/file-references.ts",
+    "packages/api/session-controller/src/history/assistant-stream.ts",
+    "packages/api/session-controller/src/media-references.ts",
+    "packages/api/session-controller/src/remote-events.ts",
+    "packages/api/session-controller/src/session-resource.ts",
+    "packages/api/session-controller/src/web/controller.ts",
+    "packages/api/session-controller/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

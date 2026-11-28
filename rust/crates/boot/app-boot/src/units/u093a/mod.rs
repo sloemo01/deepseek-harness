@@ -45,8 +45,8 @@ pub use patch::{
 pub use profile::{
     LinkedRoot, PROFILE_PATCH_FILENAME, PROFILES_DIR, Profile, ProfileManifest, RuntimeResolution,
     RuntimeResolutionEntry, assert_bundle_platform, bundle_patch_files, bundle_patch_paths,
-    read_profile_manifest, remove_link_projections, report_skipped_bundles, resolve_profile_dir,
-    sanitize_profile, write_profile_manifest,
+    read_profile_manifest, remove_link_projections, report_skipped_bundles, resolve_bundle_dir,
+    resolve_profile_dir, sanitize_profile, write_profile_manifest,
 };
 pub use profile_plugins::{
     ProfilePluginDependency, ProfilePluginInventory, ProfilePluginLocation,

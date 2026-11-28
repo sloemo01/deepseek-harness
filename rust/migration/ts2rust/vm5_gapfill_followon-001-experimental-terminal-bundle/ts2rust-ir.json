@@ -1,0 +1,25 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:46:51.717Z",
+  "fileCount": 1,
+  "files": [
+    {
+      "path": "packages/experimental/terminal-bundle/src/index.ts",
+      "bytes": 103,
+      "lines": 3,
+      "imports": [],
+      "exports": [],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export {}"
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

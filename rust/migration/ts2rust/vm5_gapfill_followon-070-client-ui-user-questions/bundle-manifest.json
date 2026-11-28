@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-070-client-ui-user-questions",
+  "file_count": 8,
+  "files": [
+    "packages/client/ui-user-questions/src/client/PlanReviewPanel.tsx",
+    "packages/client/ui-user-questions/src/client/QuestionComposer.tsx",
+    "packages/client/ui-user-questions/src/client/QuestionReplyView.tsx",
+    "packages/client/ui-user-questions/src/client/contract/slots.ts",
+    "packages/client/ui-user-questions/src/client/draft-store.ts",
+    "packages/client/ui-user-questions/src/client/index.ts",
+    "packages/client/ui-user-questions/src/client/locales.ts",
+    "packages/client/ui-user-questions/src/client/question-reply.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

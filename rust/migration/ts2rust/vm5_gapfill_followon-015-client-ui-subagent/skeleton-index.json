@@ -1,0 +1,60 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-subagent/src/client/locales.ts",
+      "lines": 408,
+      "bytes": 19143
+    },
+    {
+      "path": "packages/client/ui-subagent/src/client/sidebar-chat/SessionDropZone.tsx",
+      "lines": 108,
+      "bytes": 4347
+    },
+    {
+      "path": "packages/client/ui-subagent/src/client/sidebar-chat/index.tsx",
+      "lines": 338,
+      "bytes": 14796
+    },
+    {
+      "path": "packages/client/ui-subagent/src/client/subagents-store.ts",
+      "lines": 39,
+      "bytes": 1299
+    }
+  ],
+  "interfaces": [
+    "SessionDropTarget",
+    "SessionDrag",
+    "SessionDropZoneInjected",
+    "SubagentChatResource",
+    "SidebarChatInjected",
+    "SubagentsSectionState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SubagentKey",
+    "SessionDropZoneProps",
+    "ConversationSlotPanelProps",
+    "SidebarChatTabProps",
+    "SubagentsSectionActions"
+  ],
+  "functions": [
+    "SessionDropZone",
+    "DropTarget",
+    "subagentChatAddress",
+    "sessionChatAddress",
+    "parseSubagentChatAddress",
+    "waitForAbort",
+    "isAbortRequested",
+    "subagentChatResourceProvider",
+    "frameColumnOf",
+    "dropTargets",
+    "trackSessionDrags",
+    "FixedChatConversationView",
+    "ConversationSlotPanel",
+    "SidebarChatTab",
+    "registerSidebarChat",
+    "createSubagentsSectionStore"
+  ],
+  "jsxRoots": 4
+}

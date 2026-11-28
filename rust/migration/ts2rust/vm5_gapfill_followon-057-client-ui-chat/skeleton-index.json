@@ -1,0 +1,85 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/assistant.ts",
+      "lines": 385,
+      "bytes": 13967
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/tool.ts",
+      "lines": 372,
+      "bytes": 15385
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/conversation-nodes/turn-process.ts",
+      "lines": 375,
+      "bytes": 14408
+    },
+    {
+      "path": "packages/client/ui-chat/src/client/locale.ts",
+      "lines": 1720,
+      "bytes": 105820
+    }
+  ],
+  "interfaces": [
+    "AssistantState",
+    "AssistantProjection",
+    "ToolState",
+    "ProjectedBlockCache",
+    "DispatchData",
+    "TurnProcessState",
+    "ProcessEvidenceState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ConversationEvent",
+    "ProcessEvidence",
+    "ChatKey"
+  ],
+  "functions": [
+    "initialState",
+    "compactBlocks",
+    "blockIsVisible",
+    "hasVisibleContent",
+    "hasInterruptionEvidence",
+    "resetForRetry",
+    "updateChunk",
+    "settleMessage",
+    "closedBoundary",
+    "finalNode",
+    "fallbackState",
+    "projectAssistant",
+    "publishedAssistantData",
+    "registerAssistantConversationNode",
+    "jsonArguments",
+    "rootCall",
+    "applyDelta",
+    "preparingBlock",
+    "rootResult",
+    "childCall",
+    "childResult",
+    "locationTurn",
+    "locationStep",
+    "acceptsEdge",
+    "updateDispatch",
+    "projectBlock",
+    "sameReferences",
+    "interruption",
+    "fallbackState",
+    "registerToolConversationNode",
+    "eventTurn",
+    "visibleChunk",
+    "visibleAssistantEvent",
+    "processEvidence",
+    "durableEvidenceStep",
+    "turnLocation",
+    "fallbackState",
+    "isFinalAssistant",
+    "latestAnswer",
+    "processSpec",
+    "updateProcessState",
+    "registerTurnProcess"
+  ],
+  "jsxRoots": 0
+}

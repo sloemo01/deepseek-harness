@@ -1,3 +1,7 @@
-//! Migration unit `u164c`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Shared document zoom viewport and PDF runtime/presentation behavior.
+
+pub mod pdf;
+pub mod zoom;
+
+pub use pdf::*;
+pub use zoom::*;

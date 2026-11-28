@@ -1,0 +1,139 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/desktop/scripts/desktop-package-environment.mjs",
+      "lines": 159,
+      "bytes": 10446
+    },
+    {
+      "path": "apps/desktop/scripts/development-project.ts",
+      "lines": 170,
+      "bytes": 7164
+    },
+    {
+      "path": "apps/desktop/scripts/installed-update-publication.ts",
+      "lines": 218,
+      "bytes": 12900
+    },
+    {
+      "path": "apps/desktop/scripts/packaging-run.mjs",
+      "lines": 181,
+      "bytes": 9303
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-dsh.ts",
+      "lines": 198,
+      "bytes": 10915
+    },
+    {
+      "path": "apps/desktop/scripts/prepare-package-set.ts",
+      "lines": 201,
+      "bytes": 8945
+    },
+    {
+      "path": "apps/desktop/scripts/test-windows-installer.mjs",
+      "lines": 158,
+      "bytes": 9697
+    },
+    {
+      "path": "apps/desktop/scripts/upload-target.ts",
+      "lines": 178,
+      "bytes": 9841
+    },
+    {
+      "path": "apps/desktop/scripts/verify-macos-signature.mjs",
+      "lines": 215,
+      "bytes": 9921
+    },
+    {
+      "path": "apps/desktop/scripts/windows-runtime-signature.mjs",
+      "lines": 199,
+      "bytes": 10606
+    },
+    {
+      "path": "apps/desktop/scripts/windows-signature-cache.mjs",
+      "lines": 221,
+      "bytes": 11314
+    }
+  ],
+  "interfaces": [
+    "PackageManifest",
+    "DevelopmentProjectOptions",
+    "InstalledUpdateRemoteObject",
+    "InstalledUpdatePublicationStore",
+    "PackedDesktopPackage"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "InstalledUpdatePublicationAction"
+  ],
+  "functions": [
+    "localMacOSPackageEnvironment",
+    "loadDesktopPackageEnvironment",
+    "requireReadableFile",
+    "validateDesktopPackageEnvironment",
+    "readManifest",
+    "removeOwnedPath",
+    "linkDirectory",
+    "mirrorDependencyLinks",
+    "mirrorWorkspaceDependencies",
+    "prepareDevelopmentProject",
+    "verifiedInstalledUpdateDistribution",
+    "matches",
+    "verifiedUploadReceipt",
+    "startupEvidence",
+    "executeInstalledUpdatePublication",
+    "recordPackagingEvent",
+    "failPackagingRun",
+    "packagingOutputRedactor",
+    "createPackagingRun",
+    "manifestVersion",
+    "desktopRelease",
+    "runPnpm",
+    "main",
+    "supportsTarget",
+    "dependencyNames",
+    "selectDesktopPackageClosure",
+    "packedManifest",
+    "packedPackages",
+    "assertDesktopHostPackageFiles",
+    "prepareDesktopPackageSet",
+    "main",
+    "targetName",
+    "resolveCredentialUploadEnvironment",
+    "purgeConfig",
+    "uploadDesktopTarget",
+    "recordProductionRelease",
+    "runDesktopUploadCommand",
+    "assertMacOSSignatureDetails",
+    "assertMacOSRuntimeSignatureDetails",
+    "runAppleCommand",
+    "runAppleCommandAsync",
+    "runCodeSign",
+    "signMacOSRuntimeCode",
+    "verifyMacOSRuntimeCode",
+    "verifyMacOSSignature",
+    "verifyMacOSNotarizedApplication",
+    "verifyMacOSDiskImage",
+    "verifyMacOSSignatureAfterSign",
+    "verifyMacOSDiskImageSignature",
+    "inspectWindowsRuntimeSignature",
+    "preserveWindowsRuntimeSignature",
+    "windowsRuntimeCode",
+    "inspectPortableExecutables",
+    "inspectWindowsCode",
+    "inspectWindowsCodeBatch",
+    "signWindowsCode",
+    "verifyWindowsCode",
+    "signatureCacheIdentity",
+    "regularFile",
+    "directory",
+    "validSignature",
+    "readCacheEntry",
+    "migrateSignatureCache",
+    "maintainSignatureCache",
+    "createCachedSigner"
+  ],
+  "jsxRoots": 0
+}

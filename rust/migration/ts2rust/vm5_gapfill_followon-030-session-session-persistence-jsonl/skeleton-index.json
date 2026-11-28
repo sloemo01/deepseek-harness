@@ -1,0 +1,42 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/session/session-persistence-jsonl/src/index.ts",
+      "lines": 1956,
+      "bytes": 80851
+    }
+  ],
+  "interfaces": [
+    "LegacySessionSnapshot",
+    "PreparedLegacySession",
+    "Config",
+    "GenerationHeader",
+    "FrozenStoredEvents",
+    "StoredLogBase",
+    "CurrentStoredLog",
+    "PreparedStoredLog",
+    "ResolvedJsonlGeneration",
+    "ListedHeader",
+    "MigrationPreparation"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "StoredLog"
+  ],
+  "functions": [
+    "assertZstdHeaderFrame",
+    "freezeStoredEvent",
+    "freezeStoredEvents",
+    "fileRevision",
+    "corpusDigest",
+    "isENOENT",
+    "settleLimited",
+    "settledValues",
+    "isErrnoException",
+    "abortError",
+    "waitWithAbort",
+    "apply"
+  ],
+  "jsxRoots": 0
+}

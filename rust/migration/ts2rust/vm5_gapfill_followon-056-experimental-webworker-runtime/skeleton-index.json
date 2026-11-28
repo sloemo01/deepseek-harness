@@ -1,0 +1,102 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/experimental/webworker-runtime/src/client/client.ts",
+      "lines": 585,
+      "bytes": 22993
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/compile/transform.ts",
+      "lines": 914,
+      "bytes": 39813
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/interpret.ts",
+      "lines": 390,
+      "bytes": 15956
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/programs/files.ts",
+      "lines": 294,
+      "bytes": 10076
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/shell/programs/text.ts",
+      "lines": 364,
+      "bytes": 14242
+    },
+    {
+      "path": "packages/experimental/webworker-runtime/src/storage/types.ts",
+      "lines": 293,
+      "bytes": 11602
+    }
+  ],
+  "interfaces": [
+    "BootPayload",
+    "PendingUnary",
+    "UplinkPump",
+    "LogicalStream",
+    "TunnelStreamFailureMarker",
+    "Node",
+    "Edit",
+    "Binding",
+    "ImportedBinding",
+    "ImportCandidate",
+    "TransformedModule",
+    "LoweredModule",
+    "ShellRunOptions",
+    "Sink",
+    "VfsError",
+    "VfsStats",
+    "VfsBigIntStats",
+    "VfsStatOptions",
+    "VfsWriteOptions",
+    "VfsSeedOptions",
+    "VfsDirent",
+    "VfsDir",
+    "VfsFileHandle",
+    "VfsOpenFile",
+    "VfsDeferredFile",
+    "VfsDeferredArchive",
+    "VfsMutationSink",
+    "Vfs"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "TunnelFetch",
+    "LogicalStreamFrame",
+    "VfsEncoding",
+    "VfsReadOptions",
+    "VfsMutation",
+    "VfsMutationListener"
+  ],
+  "functions": [
+    "sourceMapDataUrl",
+    "localizeSourceMap",
+    "toTunnelBody",
+    "countNewlines",
+    "nameOf",
+    "specifierName",
+    "assignRanges",
+    "isBindingPosition",
+    "isReadPosition",
+    "inStatementList",
+    "declaredBindings",
+    "transformDetailed",
+    "lowerModuleSource",
+    "buffer",
+    "runShellCommand",
+    "runShellProgram",
+    "startRun",
+    "assign",
+    "longEntry",
+    "copyTree",
+    "destinationFor",
+    "readInputs",
+    "terminated",
+    "walkFiles",
+    "characterSet"
+  ],
+  "jsxRoots": 0
+}

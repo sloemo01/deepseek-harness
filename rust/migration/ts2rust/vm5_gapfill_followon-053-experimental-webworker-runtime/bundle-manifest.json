@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-053-experimental-webworker-runtime",
+  "file_count": 3,
+  "files": [
+    "packages/experimental/webworker-runtime/src/node/builtin_modules/implemented/fs.ts",
+    "packages/experimental/webworker-runtime/src/storage/memory.ts",
+    "packages/experimental/webworker-runtime/src/transport/tunnel.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

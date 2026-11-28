@@ -1,3 +1,10 @@
-//! Migration unit `u064a`.
+//! Migration unit `u064a`: the page half of the worker tunnel and the
+//! ES-module-to-CommonJS lowering transform.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Oracle files:
+//! - `packages/experimental/webworker-runtime/src/client/client.ts`
+//! - `packages/experimental/webworker-runtime/src/compile/transform.ts`
+
+pub mod client;
+pub mod frames;
+pub mod transform;

@@ -1,0 +1,26 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/connector/linear/src/index.ts",
+      "lines": 68,
+      "bytes": 3247
+    },
+    {
+      "path": "packages/connector/linear/src/locales.ts",
+      "lines": 168,
+      "bytes": 10727
+    }
+  ],
+  "interfaces": [
+    "Config"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ShippedText"
+  ],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}

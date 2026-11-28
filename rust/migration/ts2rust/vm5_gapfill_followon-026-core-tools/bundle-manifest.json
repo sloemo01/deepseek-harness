@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-026-core-tools",
+  "file_count": 3,
+  "files": [
+    "packages/core/tools/src/pipeline.ts",
+    "packages/core/tools/src/presentation.ts",
+    "packages/core/tools/src/schema.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

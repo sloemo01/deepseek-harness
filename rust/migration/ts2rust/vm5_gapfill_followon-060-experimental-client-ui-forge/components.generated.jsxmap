@@ -1,0 +1,713 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.menuRow}",
+    "data-chosen": "{chosen ? '' : undefined}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "text"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "chosen && <IconCheckOutlineRegular size={14} className={css.menuCheck} />"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "IconLayersOutlineRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "IconFlatListOutlineRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "IconFolderCloseRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.menuRow}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.filter.repository')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.menuValue}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "chosen ?? t('reviewPage.filter.allRepositories')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "IconUsersOutlineRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "IconUserOutlineRegular",
+  "props": {},
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "Menu",
+  "props": {
+    "open": "{open}",
+    "onClose": "{() => { setOpen(false) }}",
+    "portal": "true",
+    "dense": "true",
+    "align": "\"end\"",
+    "submenuBackLabel": "{t('reviewPage.filter.back')}",
+    "anchor": "{(\n        <Tooltip label={t('reviewPage.filter')} side=\"bottom\">\n          <button type=\"button\" className={clsx(css.iconButton, active && css.iconButtonActive)} aria-label={t('reviewPage.filter')}\n            aria-haspopup=\"menu\" aria-expanded={open} onClick={() => { setOpen(!open) }}>\n            <IconSlidersTwoOutlineRegular size={16} />\n          </button>\n        </Tooltip>\n      )}",
+    "items": "{items}",
+    "selectedIds": "{[`view:${view}`, `repo:${chosen ?? ''}`, directOnly ? 'requests:direct' : 'requests:all']}",
+    "onSelect": "{(id) => {\n        setOpen(false)\n        if (id === 'view:detailed' || id === 'view:compact') onView(id === 'view:compact' ? 'compact' : 'detailed')\n        else if (id === 'requests:all' || id === 'requests:direct') {\n          if ((id === 'requests:direct') !== directOnly) onToggleDirect()\n        } else {\n          // Menu never selects a submenu parent, so every remaining row is a `repo:` row.\n          const [owner = '', name = ''] = id.slice('repo:'.length).split('/')\n          onScope(id === 'repo:' ? null : { owner, name })\n        }\n      }}"
+  },
+  "children": []
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "text",
+          "text": "·"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.itemIssues}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "aria-hidden": "\"true\""
+          },
+          "children": [
+            {
+              "type": "text",
+              "text": "⊙"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "t('change.number', { number: first.number })"
+        },
+        {
+          "type": "expression",
+          "text": "more > 0 && <span>{t(item.summary.closingIssuesTruncated ? 'reviewPage.issuesMoreTruncated' : 'reviewPage.issuesMore', { count: more })}</span>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.itemMeta}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "name"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "author !== null && <><span aria-hidden=\"true\">·</span><span className={css.ellipsis}>{author.login}</span></>"
+    },
+    {
+      "type": "expression",
+      "text": "ago !== undefined && <><span aria-hidden=\"true\">·</span><span>{ago}</span></>"
+    },
+    {
+      "type": "element",
+      "tag": "Issues",
+      "props": {
+        "item": "{item}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "children"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "span",
+  "props": {
+    "className": "{css.compactCard}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {
+        "className": "{css.compactCardTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "summary.title"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "ItemMeta",
+      "props": {
+        "item": "{item}",
+        "name": "{qualified ? `${repository.owner}/${repository.name}#${number}` : t('change.number', { number })}",
+        "ago": "{ago}",
+        "t": "{t}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "hint !== undefined && <span className={css.itemHint} data-tone={hint.tone}>{t(hint.key, hint.params)}</span>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {},
+  "children": [
+    {
+      "type": "element",
+      "tag": "HoverCard",
+      "props": {
+        "grouped": "true",
+        "openDelayMs": "{800}",
+        "copyText": "{summary.title}",
+        "copyLabel": "{t('reviewPage.copyTitle')}",
+        "copiedLabel": "{t('toast.copied')}",
+        "content": "{<CompactDetails item={item} filter={filter} qualified={qualified} now={now} t={t} />}",
+        "anchor": "{(\n          <button type=\"button\" className={css.compactItem} aria-current={selected ? 'true' : undefined} data-forge-review-item={summary.url}\n            onPointerEnter={marquee.onPointerEnter} onPointerLeave={marquee.onPointerLeave} onClick={() => { onSelect(summary.url) }}>\n            <span className={css.compactGlyph}><ChangeRequestGlyph tone={summaryTone(summary)} checks={checks} size={16} /></span>\n            <MarqueeText ref={title} className={css.compactTitle}>{summary.title}</MarqueeText>\n            {time !== undefined && <span className={css.compactTime}>{time}</span>}\n          </button>\n        )}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "li",
+  "props": {},
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.item}",
+        "aria-current": "{selected ? 'true' : undefined}",
+        "data-forge-review-item": "{summary.url}",
+        "onClick": "{() => { onSelect(summary.url) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.itemGlyph}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "ChangeRequestGlyph",
+              "props": {
+                "tone": "{summaryTone(summary)}",
+                "checks": "{checks}",
+                "size": "{16}"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.itemText}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "span",
+              "props": {
+                "className": "{css.itemTitle}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "summary.title"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "ItemMeta",
+              "props": {
+                "item": "{item}",
+                "name": "{qualified ? `${repository.name}#${number}` : t('change.number', { number })}",
+                "ago": "{ago}",
+                "t": "{t}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "hint !== undefined && <><span aria-hidden=\"true\">·</span><span className={css.itemHint} data-tone={hint.tone}>{t(hint.key, hint.params)}</span></>"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.notice}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.signIn', { host })"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "command !== undefined && (\n          <span className={css.noticeCommand}>\n            <code>{command}</code>\n            <Button size=\"sm\" variant=\"outline\" onClick={() => { copyText(command) }}>{t('signin.copy')}</Button>\n          </span>\n        )"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.notice}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('change.failure.rateLimited')"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.notice}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "t('reviewPage.listFailed', { host, message: failure.message })"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "aria-hidden": "\"true\"",
+    "data-forge-review-skeleton": "{view}"
+  },
+  "children": [
+    {
+      "type": "expression",
+      "text": "SKELETON_ROWS.slice(0, count).map((row, index) => view === 'compact'\n        ? (\n          <div key={index} className={css.skeletonCompact}>\n            <span className={clsx(loading.fill, css.skeletonGlyph)} />\n            <span className={css.skeletonText}>\n              <span className={clsx(loading.fill, css.skeletonBar)} style={{ width: `${row.title}%` }} />\n            </span>\n            <span className={clsx(loading.fill, css.skeletonTime)} />\n          </div>\n        )\n        : (\n          <div key={index} className={css.skeletonItem}>\n            <span className={clsx(loading.fill, css.skeletonGlyph)} />\n            <span className={css.skeletonText}>\n              <span className={clsx(loading.fill, css.skeletonBar)} style={{ width: `${row.title}%` }} />\n              {row.wrapped > 0 && <span className={clsx(loading.fill, css.skeletonBar)} style={{ width: `${row.wrapped}%` }} />}\n              <span className={clsx(loading.fill, css.skeletonBar, css.skeletonMeta)} style={{ width: `${row.meta}%` }} />\n            </span>\n          </div>\n        ))"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.centered}",
+    "role": "\"status\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "span",
+      "props": {},
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.streamFailed')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Button",
+      "props": {
+        "size": "\"sm\"",
+        "variant": "\"outline\"",
+        "onClick": "{onRetry}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('retry')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "aria-busy": "\"true\"",
+    "aria-label": "{t('reviewPage.loading')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.skeletonHeader}",
+        "aria-hidden": "\"true\""
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{clsx(loading.fill, css.skeletonHeading)}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "SkeletonItems",
+      "props": {
+        "view": "{view}",
+        "count": "{SKELETON_ROWS.length}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.empty}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.emptyTitle}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.noHosts')"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "p",
+      "props": {
+        "className": "{css.emptyHint}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "t('reviewPage.noHostsHint')"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "section",
+  "props": {
+    "key": "{section.filter}",
+    "className": "{css.section}",
+    "data-forge-review-section": "{section.filter}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.sectionHeader}",
+        "aria-expanded": "{open}",
+        "onClick": "{() => { onFold(section.filter) }}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "IconChevronDownOutlineRegular",
+          "props": {
+            "size": "{12}",
+            "className": "{clsx(css.chevron, !open && css.chevronClosed)}"
+          },
+          "children": []
+        },
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.sectionTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "title"
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "section.items !== null && <span className={css.sectionCount}>{section.total.toLocaleString()}</span>"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "open && <>\n            <SectionFailure section={section} copyText={copyText} t={t} />\n            {section.items === null\n              ? section.failure === null && <div aria-busy=\"true\"><SkeletonItems view={view} count={3} /></div>\n              : shown.length === 0\n                ? <p className={css.sectionEmpty}>{t(query.trim() === '' ? 'reviewPage.empty.section' : 'reviewPage.empty.search')}</p>\n                : (\n                  <ul className={css.items} data-view={view}>\n                    {shown.map((item) => {\n                      const Row = view === 'compact' ? CompactItem : Item\n                      return <Row key={item.summary.url} item={item} filter={section.filter} selected={item.summary.url === selected}\n                        qualified={qualified} now={now} onSelect={onSelect} t={t} />\n                    })}\n                  </ul>\n                )}\n            {section.truncated && query.trim() === '' && (\n              <p className={css.sectionMore}>{t('reviewPage.truncated', { count: section.total - shown.length })}</p>\n            )}\n          </>"
+    }
+  ]
+}
+
+// source: packages/experimental/client-ui-forge/src/client/review-page/ReviewList.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.list}",
+    "data-forge-review-list": "\"\""
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.listHeader}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "h2",
+          "props": {
+            "className": "{css.listTitle}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "t('reviewPage.title')"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{t('reviewPage.refresh')}",
+            "side": "\"bottom\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.iconButton}",
+                "aria-label": "{t('reviewPage.refresh')}",
+                "aria-disabled": "{refreshing}",
+                "onClick": "{onRefresh}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "RefreshGlyph",
+                  "props": {
+                    "busy": "{refreshing || frame?.reading === true}",
+                    "size": "{16}"
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "FilterMenu",
+          "props": {
+            "...props": "spread"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.search}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "Input",
+          "props": {
+            "icon": "{<IconSearchOutlineRegular size={16} />}",
+            "value": "{query}",
+            "placeholder": "{t('reviewPage.search')}",
+            "aria-label": "{t('reviewPage.search')}",
+            "onChange": "{(event) => { onSearch(event.target.value) }}",
+            "onKeyDown": "{(event) => {\n            if (event.key === 'Enter' && pasted !== undefined) onSelect(pasted)\n            if (event.key === 'Escape' && query !== '') onSearch('')\n          }}"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.listBody}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "pasted !== undefined && (\n          <button type=\"button\" className={css.openUrl} onClick={() => { onSelect(pasted) }}>{t('reviewPage.openUrl', { url: pasted })}</button>\n        )"
+        },
+        {
+          "type": "expression",
+          "text": "body"
+        }
+      ]
+    }
+  ]
+}

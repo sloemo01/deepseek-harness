@@ -1,0 +1,166 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/api/session-controller/src/archived-session-gate.ts",
+      "lines": 60,
+      "bytes": 2691
+    },
+    {
+      "path": "packages/api/session-controller/src/client/contract/snapshot.ts",
+      "lines": 95,
+      "bytes": 4134
+    },
+    {
+      "path": "packages/api/session-controller/src/client/ordered-baseline.ts",
+      "lines": 44,
+      "bytes": 1694
+    },
+    {
+      "path": "packages/api/session-controller/src/client/scope.ts",
+      "lines": 77,
+      "bytes": 2879
+    },
+    {
+      "path": "packages/api/session-controller/src/client/session-wire-event.ts",
+      "lines": 47,
+      "bytes": 2007
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/buffered-pages.ts",
+      "lines": 42,
+      "bytes": 1597
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/directories.ts",
+      "lines": 42,
+      "bytes": 2213
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/facets.ts",
+      "lines": 78,
+      "bytes": 3754
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/history-records.ts",
+      "lines": 50,
+      "bytes": 1708
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/lineage.ts",
+      "lines": 97,
+      "bytes": 3758
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/notifier.ts",
+      "lines": 98,
+      "bytes": 2848
+    },
+    {
+      "path": "packages/api/session-controller/src/client/sessions/remotes.ts",
+      "lines": 45,
+      "bytes": 1626
+    },
+    {
+      "path": "packages/api/session-controller/src/client/time-zone.ts",
+      "lines": 15,
+      "bytes": 514
+    },
+    {
+      "path": "packages/api/session-controller/src/continuation.ts",
+      "lines": 59,
+      "bytes": 2470
+    },
+    {
+      "path": "packages/api/session-controller/src/file-references.ts",
+      "lines": 43,
+      "bytes": 1520
+    },
+    {
+      "path": "packages/api/session-controller/src/history/assistant-stream.ts",
+      "lines": 103,
+      "bytes": 4302
+    },
+    {
+      "path": "packages/api/session-controller/src/media-references.ts",
+      "lines": 85,
+      "bytes": 3843
+    },
+    {
+      "path": "packages/api/session-controller/src/remote-events.ts",
+      "lines": 15,
+      "bytes": 396
+    },
+    {
+      "path": "packages/api/session-controller/src/session-resource.ts",
+      "lines": 39,
+      "bytes": 2080
+    },
+    {
+      "path": "packages/api/session-controller/src/web/controller.ts",
+      "lines": 79,
+      "bytes": 3660
+    },
+    {
+      "path": "packages/api/session-controller/tsdown.config.ts",
+      "lines": 8,
+      "bytes": 165
+    }
+  ],
+  "interfaces": [
+    "PendingSubmissionImage",
+    "PendingSubmissionImageAttachment",
+    "PendingSubmissionFileAttachment",
+    "PendingSubmission",
+    "PromptError",
+    "SessionSnapshot",
+    "ScopeIdentity",
+    "AgentScopeHandle",
+    "PageRule",
+    "RetainedUse",
+    "TitledSessionSummary",
+    "SessionListEntry",
+    "SessionCommandsRemote",
+    "SessionSubagentsRemote",
+    "SessionRemotes",
+    "AssistantItem"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PendingSubmissionAttachment",
+    "PendingSubmissionPlacement",
+    "OpenState",
+    "AgentContext",
+    "FacetCounts",
+    "ContinuationState",
+    "AssistantEntry",
+    "SessionControllerRemoteEvent"
+  ],
+  "functions": [
+    "underArchivedSession",
+    "mergeOrderedBaseline",
+    "agentScope",
+    "createScope",
+    "scopeOf",
+    "scopeIdentityOf",
+    "assertSessionWireEvent",
+    "tailPageStart",
+    "isDurableEntry",
+    "projectedString",
+    "selectSessionDirectory",
+    "sessionDirectory",
+    "heldFacets",
+    "freezeRetainedBy",
+    "shiftRetention",
+    "shiftFacetCounts",
+    "historyEntries",
+    "historyRecords",
+    "historyRecordFirstSeq",
+    "historyRecordLastSeq",
+    "flattenLineage",
+    "resolvedClientTimeZone",
+    "serveFile",
+    "resolveSessionResource"
+  ],
+  "jsxRoots": 0
+}

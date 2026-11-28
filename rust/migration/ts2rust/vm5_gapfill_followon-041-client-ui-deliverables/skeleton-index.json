@@ -1,0 +1,160 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-deliverables/src/client/ChangedFiles.tsx",
+      "lines": 123,
+      "bytes": 6966
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/Deliverables.tsx",
+      "lines": 133,
+      "bytes": 7902
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/FileDiff.tsx",
+      "lines": 259,
+      "bytes": 12785
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/PresentRow.tsx",
+      "lines": 60,
+      "bytes": 3103
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/PresentedFileCard.tsx",
+      "lines": 59,
+      "bytes": 3003
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/ReviewTab.tsx",
+      "lines": 166,
+      "bytes": 10186
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/changes-diff.ts",
+      "lines": 39,
+      "bytes": 1575
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/changes-summary.ts",
+      "lines": 34,
+      "bytes": 1369
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/file-actions.ts",
+      "lines": 28,
+      "bytes": 1108
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/host-read-store.ts",
+      "lines": 82,
+      "bytes": 2975
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/index.ts",
+      "lines": 119,
+      "bytes": 6470
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/locales.ts",
+      "lines": 496,
+      "bytes": 28852
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/present-open.ts",
+      "lines": 154,
+      "bytes": 6914
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/review-definition.ts",
+      "lines": 51,
+      "bytes": 2010
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/review-store.ts",
+      "lines": 93,
+      "bytes": 3702
+    },
+    {
+      "path": "packages/client/ui-deliverables/src/client/turn-deliverables.ts",
+      "lines": 302,
+      "bytes": 12628
+    }
+  ],
+  "interfaces": [
+    "DeliverablesMatch",
+    "DeliverablesInjected",
+    "DiffRow",
+    "SplitRow",
+    "HunkHighlights",
+    "ReviewInjected",
+    "HostReadPolicy",
+    "ChangesReviewParams",
+    "ReviewTabState",
+    "ReviewState",
+    "PresentedPath",
+    "ProducedPath",
+    "ChangesTurnData",
+    "DeliverablesTurnData",
+    "DeliverablesState"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "PreviewProps",
+    "PresentRowProps",
+    "ReviewTabProps",
+    "ChangesDiffState",
+    "ChangesSummaryState",
+    "DeliverablesKey",
+    "PresentedOpenFailure",
+    "PresentedOpenOutcome",
+    "PresentedOpenPhase",
+    "ReviewActions"
+  ],
+  "functions": [
+    "Counts",
+    "ChangedFiles",
+    "ChangedFilePreview",
+    "selectDeliverables",
+    "DeliverablesTail",
+    "Deliverables",
+    "highlightedSide",
+    "hunkHighlights",
+    "DiffText",
+    "hunkRows",
+    "splitRows",
+    "renderedHunks",
+    "noteOf",
+    "FileDiff",
+    "splitRowKind",
+    "hunkHeader",
+    "SplitColumns",
+    "TextDiff",
+    "fileNames",
+    "PresentRow",
+    "PreparingPresentRow",
+    "StartedPresentRow",
+    "cardDescription",
+    "PresentedFileCard",
+    "navigatedIndex",
+    "Counts",
+    "ReviewTab",
+    "apply",
+    "changesReviewDefinition",
+    "bucket",
+    "createReviewStore",
+    "mutationPath",
+    "validEditArgs",
+    "editorMutationPath",
+    "pathValue",
+    "mutationResultPath",
+    "isRecord",
+    "producedForClosing",
+    "selectProducedFiles",
+    "changesForClosing",
+    "presentedForClosing",
+    "producedFileMentions"
+  ],
+  "jsxRoots": 24
+}

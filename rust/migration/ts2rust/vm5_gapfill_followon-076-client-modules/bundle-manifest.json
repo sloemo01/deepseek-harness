@@ -1,0 +1,28 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-076-client-modules",
+  "file_count": 14,
+  "files": [
+    "packages/client/modules/src/assets.ts",
+    "packages/client/modules/src/client/entries.ts",
+    "packages/client/modules/src/client/entry-lifecycle.ts",
+    "packages/client/modules/src/client/index.ts",
+    "packages/client/modules/src/client/main-realm.ts",
+    "packages/client/modules/src/client/manifest.ts",
+    "packages/client/modules/src/client/notify.ts",
+    "packages/client/modules/src/client/release-change.ts",
+    "packages/client/modules/src/client/synced-config.ts",
+    "packages/client/modules/src/client/system.ts",
+    "packages/client/modules/src/config-projection.ts",
+    "packages/client/modules/src/config-sync.ts",
+    "packages/client/modules/src/index.ts",
+    "packages/client/modules/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

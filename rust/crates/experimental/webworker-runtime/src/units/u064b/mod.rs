@@ -1,3 +1,3 @@
-//! Migration unit `u064b`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Migration unit `u064b`: `node:fs` compatibility bridge.
+
+pub mod fs;

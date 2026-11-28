@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-044-experimental-client-ui-forge",
+  "file_count": 15,
+  "files": [
+    "packages/experimental/client-ui-forge/src/branch-name.ts",
+    "packages/experimental/client-ui-forge/src/client/review-page/ReviewChat.tsx",
+    "packages/experimental/client-ui-forge/src/client/review-page/ReviewDetail.tsx",
+    "packages/experimental/client-ui-forge/src/client/review-page/ReviewPage.tsx",
+    "packages/experimental/client-ui-forge/src/client/review-page/ReviewStatus.tsx",
+    "packages/experimental/client-ui-forge/src/client/review-page/review-mount.ts",
+    "packages/experimental/client-ui-forge/src/client/review-queue.ts",
+    "packages/experimental/client-ui-forge/src/client/source.ts",
+    "packages/experimental/client-ui-forge/src/commit-range.ts",
+    "packages/experimental/client-ui-forge/src/css-modules.d.ts",
+    "packages/experimental/client-ui-forge/src/lens-version.ts",
+    "packages/experimental/client-ui-forge/src/patch-cache.ts",
+    "packages/experimental/client-ui-forge/src/review-cache.ts",
+    "packages/experimental/client-ui-forge/src/wildmatch.ts",
+    "packages/experimental/client-ui-forge/tsdown.config.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

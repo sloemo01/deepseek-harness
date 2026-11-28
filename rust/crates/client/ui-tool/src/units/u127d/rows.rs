@@ -1183,12 +1183,9 @@ mod tests {
             call_id: "c1".into(),
             parent_call_id: None,
             name: name.into(),
-            turn: 1,
-            step: 1,
-            time: 0,
             sub_calls: vec![],
             args: ToolArgs::from_text(args),
-            preparing: false,
+            phase: crate::units::u127a::RunningPhase::Start,
             args_raw: Some(args.into()),
         })
     }

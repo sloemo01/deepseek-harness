@@ -1,0 +1,17 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-062-client-ui-conversation",
+  "file_count": 3,
+  "files": [
+    "packages/client/ui-conversation/src/client/conversation/location-index.ts",
+    "packages/client/ui-conversation/src/client/input/facade.ts",
+    "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

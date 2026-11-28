@@ -1,3 +1,8 @@
 //! Migration unit `u053c`.
 //!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Complete Timeline locale dictionaries, typed keys, lookup, and placeholder
+//! interpolation for the native client.
+
+pub mod locales;
+
+pub use locales::*;

@@ -1,0 +1,428 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-user-questions/src/client/PlanReviewPanel.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.frame}",
+    "data-plan-review-key": "{pending.key}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "section",
+      "props": {
+        "className": "{css.card}",
+        "aria-label": "{review.question}",
+        "aria-busy": "{busy}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.strip}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "StateDot",
+              "props": {
+                "state": "{busy ? 'ongoing' : 'warning'}"
+              },
+              "children": []
+            },
+            {
+              "type": "expression",
+              "text": "t('plan.header')"
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.previewActions}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "renderSlot('conversation.plan-review.actions', { review, requestKey: pending.key })"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.summary}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "h3",
+              "props": {
+                "className": "{css.title}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "summary.title"
+                }
+              ]
+            },
+            {
+              "type": "expression",
+              "text": "summary.description !== '' && <p className={css.description}>{summary.description}</p>"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "div",
+          "props": {
+            "className": "{css.footer}"
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.feedback}",
+                "role": "\"status\""
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "error"
+                }
+              ]
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.actions}"
+              },
+              "children": [
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"outline\"",
+                    "className": "{css.discuss}",
+                    "icon": "{<IconEditOutlineRegular size={14} />}",
+                    "disabled": "{busy}",
+                    "onClick": "{() => { settle(() => pending.dismiss()) }}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('plan.discuss')"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "Button",
+                  "props": {
+                    "variant": "\"primary\"",
+                    "...tooltip(review.approve.description)": "spread",
+                    "disabled": "{busy}",
+                    "onClick": "{() => { decide(review.approve.label) }}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "t('plan.approve')"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{clsx(css.field, props.variant === 'inline' ? css.customInline : css.customBlock)}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "aria-hidden": "true",
+        "className": "{css.fieldMirror}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "`${props.value}\\n`"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "textarea",
+      "props": {
+        "autoFocus": "{props.autoFocus}",
+        "className": "{css.fieldInput}",
+        "value": "{props.value}",
+        "disabled": "{props.disabled}",
+        "rows": "{1}",
+        "placeholder": "{props.placeholder}",
+        "onFocus": "{props.onFocus}",
+        "onChange": "{props.onChange}",
+        "onKeyDown": "{props.onKeyDown}"
+      },
+      "children": []
+    }
+  ]
+}
+
+// source: packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+{
+  "type": "element",
+  "tag": "QuestionFlow",
+  "props": {
+    "key": "{question.key}",
+    "pending": "{question}",
+    "t": "{props.t}",
+    "useStore": "{props.useStore}",
+    "useQuestionCard": "{props.useQuestionCard}",
+    "actions": "{props.actions}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+{
+  "type": "element",
+  "tag": "PlanReviewPanel",
+  "props": {
+    "key": "{question.key}",
+    "pending": "{question}",
+    "review": "{review}",
+    "t": "{props.t}",
+    "renderSlot": "{props.renderSlot}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-user-questions/src/client/QuestionComposer.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.frame}",
+    "data-question-key": "{pending.key}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "section",
+      "props": {
+        "className": "{clsx(css.card, minimized && css.cardMinimized)}",
+        "aria-labelledby": "{`question-${pending.key}-${String(index)}`}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "header",
+          "props": {
+            "className": "{css.header}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "(question.header !== undefined || minimized) && (\n            <div className={css.headingBlock}>\n              {question.header !== undefined && <div className={css.eyebrow}>{question.header}</div>}\n              {minimized && (\n                <h2 className={css.title} id={`question-${pending.key}-${String(index)}`}>\n                  {question.question}\n                </h2>\n              )}\n            </div>\n          )"
+            },
+            {
+              "type": "element",
+              "tag": "div",
+              "props": {
+                "className": "{css.headerActions}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "countdown !== undefined && card.waitState !== 'waiting' && card.waitState !== 'editing' && card.waitState !== 'continued' && (\n              <span className={css.waitStatus}>\n                {t(countdown.running ? 'wait.countdown' : 'wait.paused', {\n                  seconds: Math.ceil(countdown.remainingMs / 1000),\n                })}\n              </span>\n            )"
+                },
+                {
+                  "type": "expression",
+                  "text": "countdown !== undefined && card.waitState !== 'waiting' && card.waitState !== 'editing' && card.waitState !== 'continued' && (\n              <Button variant=\"outline\" className={css.waitButton} onClick={takeTime}>\n                {t('wait.takeTime')}\n              </Button>\n            )"
+                },
+                {
+                  "type": "expression",
+                  "text": "card.state === 'continued' && <span className={css.waitStatus}>{t('wait.continued')}</span>"
+                },
+                {
+                  "type": "expression",
+                  "text": ""
+                },
+                {
+                  "type": "expression",
+                  "text": "countdown !== undefined && (card.waitState === 'waiting' || card.waitState === 'editing') && (\n              <span className={css.waitStatus}>{t('wait.held')}</span>\n            )"
+                },
+                {
+                  "type": "expression",
+                  "text": "review !== undefined && <span className={css.waitStatus}>{t('review.status')}</span>"
+                },
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconButton}",
+                    "aria-label": "{t(minimized ? 'nav.maximize' : 'nav.minimize')}",
+                    "title": "{t(minimized ? 'nav.maximize' : 'nav.minimize')}",
+                    "aria-expanded": "{!minimized}",
+                    "disabled": "{busy !== null}",
+                    "onClick": "{() => { setMinimized(current => !current) }}"
+                  },
+                  "children": [
+                    {
+                      "type": "expression",
+                      "text": "minimized ? <IconChevronUpOutlineRegular size={18} /> : <IconChevronDownOutlineRegular size={18} />"
+                    }
+                  ]
+                },
+                {
+                  "type": "element",
+                  "tag": "button",
+                  "props": {
+                    "type": "\"button\"",
+                    "className": "{css.iconButton}",
+                    "aria-label": "{t(pending.dismissal === 'hide' ? 'nav.close' : 'nav.cancel')}",
+                    "title": "{t(pending.dismissal === 'hide' ? 'nav.close' : 'nav.cancel')}",
+                    "disabled": "{busy !== null}",
+                    "onClick": "{dismissFlow}"
+                  },
+                  "children": [
+                    {
+                      "type": "element",
+                      "tag": "IconCloseOutlineRegular",
+                      "props": {
+                        "size": "{15}"
+                      },
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "expression",
+          "text": "!minimized && (\n          <>\n            <div\n              ref={answerSurface}\n              className={css.body}\n              data-question-scroll\n              onFocusCapture={focusAnswerSurface}\n              onBlurCapture={blurAnswerSurface}\n            >\n              <div className={css.questionTitle} data-expanded={expanded.has('question') || undefined}>\n                <h2\n                  className={clsx(css.title, css.titlePreview)}\n                  id={`question-${pending.key}-${String(index)}`}\n                >\n                  {question.question}\n                </h2>\n                <Tooltip label={questionToggleLabel} side=\"top\" portal>\n                  <button\n                    type=\"button\"\n                    className={clsx(css.iconButton, css.copyToggle, css.questionToggle)}\n                    aria-label={questionToggleLabel}\n                    aria-expanded={expanded.has('question')}\n                    aria-controls={`question-${pending.key}-${String(index)}`}\n                    aria-describedby={`question-${pending.key}-${String(index)}`}\n                    onClick={() => { toggleCopy('question') }}\n                  >\n                    {expanded.has('question') ? <IconChevronUpOutlineRegular /> : <IconChevronDownOutlineRegular />}\n                  </button>\n                </Tooltip>\n              </div>\n              {question.detail !== undefined && (\n                <div className={css.detail}><MarkdownText text={question.detail} labels={markdownLabels} /></div>\n              )}\n              <div className={css.options} role={question.multiSelect === true ? 'group' : 'radiogroup'}>\n                {(question.options ?? []).map((option, optionIndex) => {\n                  const selected = draft.selected.includes(option.label)\n                  const display = parseRecommendedLabel(option.label)\n                  const hasDescription = option.description !== undefined && option.description.trim() !== ''\n                  const descriptionExpanded = expanded.has(optionIndex)\n                  const descriptionToggleLabel = t(descriptionExpanded ? 'text.collapse' : 'text.expand')\n                  const descriptionId = `${descriptionIdPrefix}-question-${String(index)}-option-${String(optionIndex)}-description`\n                  return (\n                    <div\n                      key={`${option.label}-${String(optionIndex)}`}\n                      className={clsx(\n                        css.optionRow,\n                        !locked && css.optionRowInteractive,\n                        selected && question.multiSelect !== true && css.optionSelected,\n                      )}\n                      data-option-row\n                      data-expanded={descriptionExpanded || undefined}\n                    >\n                      <button\n                        type=\"button\"\n                        className={css.option}\n                        role={question.multiSelect === true ? 'checkbox' : 'radio'}\n                        aria-checked={selected}\n                        aria-label={display.label}\n                        aria-describedby={hasDescription ? descriptionId : undefined}\n                        disabled={locked}\n                        onClick={() => { choose(option.label) }}\n                        onKeyDown={(event) => {\n                          if (event.key !== 'Enter') return\n                          event.preventDefault()\n                          submitDrafts(drafts)\n                        }}\n                      >\n                        {question.multiSelect === true\n                          ? (\n                            <span className={clsx(css.checkbox, selected && css.checkboxChecked)} aria-hidden=\"true\">\n                              {selected && <IconCheckOutlineRegular size={12} />}\n                            </span>\n                          )\n                          : <span className={css.number}>{optionIndex + 1}</span>}\n                        <span className={css.optionCopy}>\n                          <span className={css.optionLine} data-option-line>\n                            <span className={css.optionLabel}>{display.label}</span>\n                            {display.recommended && (\n                              <span className={css.badge}>{t('option.recommended')}</span>\n                            )}\n                          </span>\n                          {hasDescription && (\n                            <span id={descriptionId} className={css.description} data-option-description>\n                              {option.description}\n                            </span>\n                          )}\n                        </span>\n                      </button>\n                      {hasDescription && (\n                        <Tooltip label={descriptionToggleLabel} side=\"top\" portal>\n                          <button\n                            type=\"button\"\n                            className={clsx(css.iconButton, css.copyToggle, css.descriptionToggle)}\n                            aria-label={descriptionToggleLabel}\n                            aria-expanded={descriptionExpanded}\n                            aria-controls={descriptionId}\n                            aria-describedby={descriptionId}\n                            onClick={() => { toggleCopy(optionIndex) }}\n                          >\n                            {descriptionExpanded ? <IconChevronUpOutlineRegular /> : <IconChevronDownOutlineRegular />}\n                          </button>\n                        </Tooltip>\n                      )}\n                    </div>\n                  )\n                })}\n\n                {review !== undefined && draft.skipped && (\n                  <p className={css.reviewNote}>{t('review.skipped')}</p>\n                )}\n\n                {/* A review card keeps the free-text field only when the\n                    recorded answer used it; an empty disabled box with a\n                    placeholder would read as somewhere to type. */}\n                {(review === undefined || draft.custom !== '') && (hasOptions\n                  ? (\n                    <div\n                      className={clsx(\n                        css.customRow,\n                        draft.custom !== '' && css.customRowActive,\n                        question.multiSelect !== true && draft.selected.length > 0 && css.customRowYielded,\n                      )}\n                    >\n                      {question.multiSelect === true\n                        ? (\n                          <span\n                            className={clsx(css.checkbox, draft.custom !== '' && css.checkboxChecked)}\n                            aria-hidden=\"true\"\n                          >\n                            {draft.custom !== '' && <IconCheckOutlineRegular size={12} />}\n                          </span>\n                        )\n                        : (\n                          <span className={css.number} aria-hidden=\"true\">\n                            <IconEditOutlineRegular size={12} />\n                          </span>\n                        )}\n                      <AnswerField\n                        variant=\"inline\"\n                        value={draft.custom}\n                        disabled={locked}\n                        placeholder={t('custom.placeholder')}\n                        onChange={draftCustom}\n                        onKeyDown={continueFromCustom}\n                      />\n                    </div>\n                  )\n                  : (\n                    <AnswerField\n                      // A missing countdown does not imply an indefinite request:\n                      // a timed request can still be awaiting its claim's first frame.\n                      autoFocus={canSubmit && countdown === undefined && !locked && !focusedQuestions.current.has(index)}\n                      variant=\"block\"\n                      value={draft.custom}\n                      disabled={locked}\n                      placeholder={t('custom.placeholder')}\n                      onFocus={() => { focusedQuestions.current.add(index) }}\n                      onChange={draftCustom}\n                      onKeyDown={continueFromCustom}\n                    />\n                  ))}\n              </div>\n            </div>\n\n            <footer className={css.footer}>\n              <div className={css.pager}>\n                <button\n                  type=\"button\" className={css.iconButton} aria-label={t('nav.prev')}\n                  disabled={index === 0 || busy !== null}\n                  onClick={() => { replaceProgress(index - 1, drafts); setError(null) }}\n                >\n                  <IconChevronLeftOutlineRegular />\n                </button>\n                <span className={css.progress}>{index + 1} / {questions.length}</span>\n                <button\n                  type=\"button\" className={css.iconButton} aria-label={t('nav.next')}\n                  disabled={index === questions.length - 1 || busy !== null}\n                  onClick={() => { replaceProgress(index + 1, drafts); setError(null) }}\n                >\n                  <IconChevronRightOutlineRegular />\n                </button>\n              </div>\n              <div className={css.feedback} role=\"status\">\n                {error === null ? null : 'key' in error ? t(error.key) : error.text}\n              </div>\n              {/* A review card has nothing to send: the pager alone walks the record. */}\n              {review === undefined && (\n                <div className={css.footerActions}>\n                  <Button variant=\"outline\" disabled={busy !== null} onClick={skipQuestion}>\n                    {t('action.skip')}\n                  </Button>\n                  <Button\n                    variant=\"primary\"\n                    disabled={busy !== null || !answered(draft) || (index === questions.length - 1 && !canSubmit)}\n                    onClick={continueFlow}\n                  >\n                    {busy === 'answer'\n                      ? t('submitting')\n                      : index === questions.length - 1 ? t('submit') : t('action.next')}\n                  </Button>\n                </div>\n              )}\n            </footer>\n          </>\n        )"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-user-questions/src/client/QuestionReplyView.tsx
+{
+  "type": "element",
+  "tag": "QuestionReplyBubble",
+  "props": {
+    "data": "{node.data}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-user-questions/src/client/QuestionReplyView.tsx
+{
+  "type": "element",
+  "tag": "div",
+  "props": {
+    "className": "{css.row}",
+    "data-question-reply": "{data.callId}",
+    "data-reply-outcome": "{data.outcome}",
+    "role": "\"group\"",
+    "aria-label": "{t('reply.label')}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.bubbleWidth}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "UserMessageBubble",
+          "props": {
+            "className": "{css.bubble}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "data.questions.length === 0\n            ? <p className={css.text}>{data.text}</p>\n            : <dl className={css.details}>\n              {data.questions.map((question) => {\n                const values = replyAnswerValues(data, question.id)\n                return <div key={question.id}>\n                  <dt className={css.question}>\n                    {question.header && question.header !== question.question && <span className={css.header}>{question.header}</span>}\n                    <span>{question.question}</span>\n                  </dt>\n                  <dd className={css.answer}>{values.length === 0 ? t('reply.skipped') : values.join(', ')}</dd>\n                </div>\n              })}\n            </dl>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "div",
+      "props": {
+        "className": "{css.actions}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "span",
+          "props": {
+            "className": "{css.time}"
+          },
+          "children": [
+            {
+              "type": "expression",
+              "text": "new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', hour12: false }).format(data.time)"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "tag": "Tooltip",
+          "props": {
+            "label": "{copied ? t('copied') : t('copy')}",
+            "side": "\"bottom\""
+          },
+          "children": [
+            {
+              "type": "element",
+              "tag": "button",
+              "props": {
+                "type": "\"button\"",
+                "className": "{css.action}",
+                "aria-label": "{copied ? t('copied') : t('copy')}",
+                "onClick": "{onCopy}"
+              },
+              "children": [
+                {
+                  "type": "expression",
+                  "text": "copied ? <IconCheckOutlineRegular /> : <IconCopyOutlineRegular />"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,248 @@
+// GENERATED UI MIGRATION MAP — exact JSX/component structure for GPUI porting.
+
+// source: packages/client/ui-workspace/src/client/rows/WorkspaceDialogs.tsx
+{
+  "type": "fragment",
+  "children": [
+    {
+      "type": "element",
+      "tag": "Modal",
+      "props": {
+        "open": "{renameTarget !== null}",
+        "onClose": "{closeRename}",
+        "closeLabel": "{t('close')}",
+        "title": "{t('rename.workspace.title')}",
+        "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={closeRename}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={renameBlocked} onClick={confirmRename}>{t('rename')}</Button>\n        </>\n      )}"
+      },
+      "children": [
+        {
+          "type": "element",
+          "tag": "input",
+          "props": {
+            "className": "{css.renameInput}",
+            "value": "{renameDraft}",
+            "aria-label": "{t('field.workspaceName')}",
+            "data-modal-autofocus": "true",
+            "disabled": "{renaming}",
+            "onFocus": "{(e) => { e.target.select() }}",
+            "onChange": "{(e) => { setRenameDraft(e.target.value); setRenameError(null) }}",
+            "onCompositionStart": "{() => { composingRef.current = true }}",
+            "onCompositionEnd": "{() => { composingRef.current = false }}",
+            "onKeyDown": "{(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirmRename()\n          }\n        }}"
+          },
+          "children": []
+        },
+        {
+          "type": "expression",
+          "text": "renameDuplicate && (\n        <div className={css.renameError} role=\"alert\">{t('conflict.named', { name: renameTrimmed })}</div>\n      )"
+        },
+        {
+          "type": "expression",
+          "text": "renameError !== null && <div className={css.renameError} role=\"alert\">{renameError}</div>"
+        }
+      ]
+    },
+    {
+      "type": "element",
+      "tag": "Modal",
+      "props": {
+        "open": "{deleteTarget !== null}",
+        "onClose": "{closeDelete}",
+        "closeLabel": "{t('close')}",
+        "title": "{t('delete.workspace')}",
+        "...deleteTarget === null\n        ? {}\n        : { description: t('delete.desc', { name: deleteTarget.displayTitle }) }": "spread",
+        "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={deleting} onClick={closeDelete}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={css.deleteAction}\n            disabled={deleting}\n            onClick={confirmDelete}\n          >\n            {t('delete.workspace')}\n          </Button>\n        </>\n      )}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "deleting && <div className={css.deleteStatus} role=\"status\">{t('delete.pending')}</div>"
+        },
+        {
+          "type": "expression",
+          "text": "deleteError !== null && <div className={css.renameError} role=\"alert\">{deleteError}</div>"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/session-actions/ArchiveSession.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{t(archived ? 'actions.unarchive' : 'actions.archive')}",
+    "side": "\"bottom\"",
+    "align": "\"end\"",
+    "delayMs": "{500}",
+    "portal": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{css.iconButton}",
+        "aria-label": "{t(archived ? 'menu.unarchiveSession' : 'menu.archiveSession')}",
+        "onClick": "{() => { (archived ? unarchiveSession : archiveSession)(sessionId) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "archived ? <IconUnarchiveOutlineRegular size={14} /> : <IconArchiveOutlineRegular size={14} />"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/session-actions/ArchiveSession.tsx
+{
+  "type": "element",
+  "tag": "ArchiveConfirmForm",
+  "props": {
+    "key": "{request.sessionId}",
+    "request": "{request}",
+    "stopAndArchiveSession": "{stopAndArchiveSession}",
+    "onSettle": "{settleSessionArchive}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/session-actions/ArchiveSession.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "true",
+    "onClose": "{close}",
+    "closeLabel": "{t('close')}",
+    "title": "{t('archive.confirm.title')}",
+    "description": "{t('archive.confirm.desc', { title: request.displayTitle })}",
+    "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={archiving} onClick={close}>{t('cancel')}</Button>\n          <Button\n            variant=\"outline\"\n            className={browserCss.deleteAction}\n            disabled={archiving}\n            onClick={confirm}\n          >\n            {t('archive.confirm.action')}\n          </Button>\n        </>\n      )}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "ul",
+      "props": {
+        "className": "{browserCss.archiveActivity}",
+        "aria-label": "{t('archive.confirm.activity')}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "request.activity.map((entry, index) => (\n          <li key={`${entry.kind}-${String(index)}`}>{activityLine(entry, t)}</li>\n        ))"
+        }
+      ]
+    },
+    {
+      "type": "expression",
+      "text": "archiving && <div className={browserCss.deleteStatus} role=\"status\">{t('archive.confirm.pending')}</div>"
+    },
+    {
+      "type": "expression",
+      "text": "error !== null && <div className={browserCss.renameError} role=\"alert\">{error}</div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/session-actions/PinSession.tsx
+{
+  "type": "element",
+  "tag": "Tooltip",
+  "props": {
+    "label": "{t(pinned ? 'actions.unpin' : 'actions.pin')}",
+    "side": "\"bottom\"",
+    "align": "\"end\"",
+    "delayMs": "{500}",
+    "portal": "true"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "button",
+      "props": {
+        "type": "\"button\"",
+        "className": "{clsx(css.iconButton, pinned && css.pinnedAction)}",
+        "aria-label": "{t(pinned ? 'menu.unpinSession' : 'menu.pinSession')}",
+        "onClick": "{() => { (pinned ? unpinSession : pinSession)(sessionId) }}"
+      },
+      "children": [
+        {
+          "type": "expression",
+          "text": "pinned ? <IconPinFillRegular size={14} /> : <IconPinOutlineRegular size={14} />"
+        }
+      ]
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/session-actions/RenameSession.tsx
+{
+  "type": "element",
+  "tag": "RenameForm",
+  "props": {
+    "key": "{request.sessionId}",
+    "request": "{request}",
+    "renameSession": "{renameSession}",
+    "onSettle": "{settleSessionRename}",
+    "t": "{t}"
+  },
+  "children": []
+}
+
+// source: packages/client/ui-workspace/src/client/session-actions/RenameSession.tsx
+{
+  "type": "element",
+  "tag": "Modal",
+  "props": {
+    "open": "true",
+    "onClose": "{close}",
+    "closeLabel": "{t('close')}",
+    "title": "{t('rename.session.title')}",
+    "footer": "{(\n        <>\n          <Button variant=\"outline\" disabled={renaming} onClick={close}>{t('cancel')}</Button>\n          <Button variant=\"primary\" disabled={blocked} onClick={confirm}>{t('rename')}</Button>\n        </>\n      )}"
+  },
+  "children": [
+    {
+      "type": "element",
+      "tag": "input",
+      "props": {
+        "className": "{css.renameInput}",
+        "value": "{draft}",
+        "aria-label": "{t('field.sessionName')}",
+        "data-modal-autofocus": "true",
+        "disabled": "{renaming}",
+        "onFocus": "{(e) => { e.target.select() }}",
+        "onChange": "{(e) => { setDraft(e.target.value); setError(null) }}",
+        "onCompositionStart": "{() => { composingRef.current = true }}",
+        "onCompositionEnd": "{() => { composingRef.current = false }}",
+        "onKeyDown": "{(e) => {\n          if (e.key === 'Enter' && !composingRef.current) {\n            e.preventDefault()\n            confirm()\n          }\n        }}"
+      },
+      "children": []
+    },
+    {
+      "type": "expression",
+      "text": "error !== null && <div className={css.renameError} role=\"alert\">{error}</div>"
+    }
+  ]
+}
+
+// source: packages/client/ui-workspace/src/client/toast/Toast.tsx
+{
+  "type": "element",
+  "tag": "Toast",
+  "props": {
+    "key": "{seq}",
+    "text": "{text}",
+    "onDone": "{onDone}",
+    "...tone === 'success' ? { tone: 'success' as const } : {}": "spread",
+    "...tone === 'warning' ? { icon: <IconWarningOutlineRegular /> } : {}": "spread",
+    "...holdMs === undefined ? {} : { holdMs }": "spread",
+    "...actions === undefined ? {} : { actions }": "spread"
+  },
+  "children": []
+}

@@ -1,0 +1,43 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "apps/desktop/src/locale.ts",
+      "lines": 1615,
+      "bytes": 120953
+    },
+    {
+      "path": "apps/desktop/src/main.ts",
+      "lines": 1634,
+      "bytes": 82920
+    }
+  ],
+  "interfaces": [
+    "DesktopLocale",
+    "RuntimeResources"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "DesktopMessages"
+  ],
+  "functions": [
+    "resolveDesktopLocale",
+    "resolveDesktopStartupLocale",
+    "formatDesktopMessage",
+    "desktopUpdateReadyConfirmation",
+    "currentDesktopLocale",
+    "quitWithoutConfirmation",
+    "stopOperationReports",
+    "waitForOperationReports",
+    "persistCrashReport",
+    "reportFatal",
+    "runtimeResources",
+    "developmentPrimaryRuntime",
+    "developmentHostInspectPort",
+    "chromeFallbackFill",
+    "platformLoginUrl",
+    "createWindow",
+    "main"
+  ],
+  "jsxRoots": 0
+}

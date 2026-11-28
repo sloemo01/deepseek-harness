@@ -1,0 +1,150 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/document/contract.ts",
+      "lines": 108,
+      "bytes": 4646
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/document/registry.ts",
+      "lines": 134,
+      "bytes": 5578
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/excel/locales.ts",
+      "lines": 113,
+      "bytes": 9393
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/excel/xls.ts",
+      "lines": 100,
+      "bytes": 5254
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/excel/xlsx-archive.ts",
+      "lines": 111,
+      "bytes": 5391
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/excel/xlsx.ts",
+      "lines": 238,
+      "bytes": 12040
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/html/HtmlBody.tsx",
+      "lines": 104,
+      "bytes": 4951
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/image/ImageBody.tsx",
+      "lines": 181,
+      "bytes": 7332
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/office/cache.ts",
+      "lines": 194,
+      "bytes": 8887
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/office/index.ts",
+      "lines": 132,
+      "bytes": 6289
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/office/locales.ts",
+      "lines": 155,
+      "bytes": 12188
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/pdf/locales.ts",
+      "lines": 124,
+      "bytes": 5594
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/pdf/pdf.tsx",
+      "lines": 214,
+      "bytes": 10393
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/pdf/runtime.ts",
+      "lines": 113,
+      "bytes": 4346
+    },
+    {
+      "path": "packages/client/ui-sidebar-documentpreview/src/client/zoom/ZoomViewport.tsx",
+      "lines": 216,
+      "bytes": 10256
+    }
+  ],
+  "interfaces": [
+    "DocumentTextPage",
+    "DocumentBodyOwner",
+    "DocumentPreviewDefinition",
+    "HtmlBodyInjected",
+    "ImageBodyInjected",
+    "Pending",
+    "PdfBodyInjected",
+    "PointerAnchor",
+    "ZoomViewportProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "DocumentContent",
+    "DocumentPreviewProps",
+    "DocumentLoadMode",
+    "ExcelPreviewKey",
+    "RichTextRun",
+    "HtmlBodyProps",
+    "FrameInput",
+    "FrameState",
+    "ImageMediaType",
+    "ImageBodyProps",
+    "ImageSource",
+    "OfficeFileBytes",
+    "ReadOfficeDocument",
+    "ReadOfficeBytes",
+    "Result",
+    "Success",
+    "Stat",
+    "OfficePreviewKey",
+    "PdfLocaleKey",
+    "PdfBodyProps",
+    "LoadState"
+  ],
+  "functions": [
+    "matchingDocumentPreviews",
+    "binaryDocumentPath",
+    "convertXls",
+    "mapXlsWorkbook",
+    "partKey",
+    "decodeXml",
+    "resolvePart",
+    "convertXlsx",
+    "convertCell",
+    "richTextOf",
+    "setRichText",
+    "withinBounds",
+    "fontStyle",
+    "columnPixels",
+    "colorOf",
+    "themeColors",
+    "record",
+    "HtmlFrame",
+    "HtmlBody",
+    "BasicHtmlFrame",
+    "imageMediaType",
+    "ImageBody",
+    "LoadedImage",
+    "apply",
+    "conversionErrorKey",
+    "PdfBody",
+    "PdfPage",
+    "failureText",
+    "openPdf",
+    "pointerAnchor",
+    "fitWidthZoom",
+    "ZoomViewport"
+  ],
+  "jsxRoots": 18
+}

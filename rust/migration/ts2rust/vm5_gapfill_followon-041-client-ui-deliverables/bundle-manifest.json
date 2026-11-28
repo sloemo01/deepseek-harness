@@ -1,0 +1,30 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-041-client-ui-deliverables",
+  "file_count": 16,
+  "files": [
+    "packages/client/ui-deliverables/src/client/ChangedFiles.tsx",
+    "packages/client/ui-deliverables/src/client/Deliverables.tsx",
+    "packages/client/ui-deliverables/src/client/FileDiff.tsx",
+    "packages/client/ui-deliverables/src/client/PresentRow.tsx",
+    "packages/client/ui-deliverables/src/client/PresentedFileCard.tsx",
+    "packages/client/ui-deliverables/src/client/ReviewTab.tsx",
+    "packages/client/ui-deliverables/src/client/changes-diff.ts",
+    "packages/client/ui-deliverables/src/client/changes-summary.ts",
+    "packages/client/ui-deliverables/src/client/file-actions.ts",
+    "packages/client/ui-deliverables/src/client/host-read-store.ts",
+    "packages/client/ui-deliverables/src/client/index.ts",
+    "packages/client/ui-deliverables/src/client/locales.ts",
+    "packages/client/ui-deliverables/src/client/present-open.ts",
+    "packages/client/ui-deliverables/src/client/review-definition.ts",
+    "packages/client/ui-deliverables/src/client/review-store.ts",
+    "packages/client/ui-deliverables/src/client/turn-deliverables.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

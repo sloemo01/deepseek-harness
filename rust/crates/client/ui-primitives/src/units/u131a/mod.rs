@@ -1,3 +1,11 @@
-//! Migration unit `u131a`.
-//!
-//! Replace this placeholder with the Rust implementation owned by this unit.
+//! Shared atoms, menus, modal surfaces, and confirmation primitives.
+
+pub mod behavior;
+pub mod inline_editor;
+pub mod render;
+pub mod styles;
+
+pub use behavior::*;
+pub use inline_editor::*;
+pub use render::*;
+pub use styles::*;

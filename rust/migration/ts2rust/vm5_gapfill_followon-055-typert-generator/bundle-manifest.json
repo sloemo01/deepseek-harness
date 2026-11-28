@@ -1,0 +1,22 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-055-typert-generator",
+  "file_count": 8,
+  "files": [
+    "packages/typert/generator/src/emitter.ts",
+    "packages/typert/generator/src/index.ts",
+    "packages/typert/generator/src/model.ts",
+    "packages/typert/generator/src/renderer.ts",
+    "packages/typert/generator/src/tool-schema.ts",
+    "packages/typert/generator/src/tsdown-plugin.ts",
+    "packages/typert/generator/src/worker.ts",
+    "packages/typert/generator/src/workspace.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

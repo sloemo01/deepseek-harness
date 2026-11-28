@@ -1,0 +1,169 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/llm/llm-pi-ai/src/config.ts",
+      "lines": 576,
+      "bytes": 27480
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/context.ts",
+      "lines": 381,
+      "bytes": 16753
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/discovery.ts",
+      "lines": 420,
+      "bytes": 18036
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/image-policy.ts",
+      "lines": 37,
+      "bytes": 1895
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/index.ts",
+      "lines": 362,
+      "bytes": 16878
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/login.ts",
+      "lines": 173,
+      "bytes": 7514
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/models.ts",
+      "lines": 93,
+      "bytes": 3694
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/prefix-binding.ts",
+      "lines": 111,
+      "bytes": 5089
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/provider-data.generated.ts",
+      "lines": 53,
+      "bytes": 5290
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/provider-data.ts",
+      "lines": 20,
+      "bytes": 1091
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/provider.ts",
+      "lines": 194,
+      "bytes": 9532
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/replay.ts",
+      "lines": 279,
+      "bytes": 13283
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/stream.ts",
+      "lines": 255,
+      "bytes": 12165
+    },
+    {
+      "path": "packages/llm/llm-pi-ai/src/types.ts",
+      "lines": 11,
+      "bytes": 444
+    }
+  ],
+  "interfaces": [
+    "PiAiProviderProfile",
+    "ResolvedPiAiProviderProfile",
+    "Config",
+    "SystemPromptSplit",
+    "PiImageRequestContext",
+    "PiImageRequestBudget",
+    "ListingLimit",
+    "ListingTopProvider",
+    "ListingEntry",
+    "GeminiListingEntry",
+    "StoredModelDiscoveryProfile",
+    "StaticProviderOptions",
+    "PrefixBoundContext",
+    "ProviderSpec",
+    "PiAiReplayResponse",
+    "PiAiReplayState",
+    "PiAiRequestHeaderContext"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "Options",
+    "PrefixDigests",
+    "ProviderData",
+    "PiAiReplayBlock"
+  ],
+  "functions": [
+    "assertServiceable",
+    "rejectRemovedFields",
+    "assertValidHeaders",
+    "resolveProfiles",
+    "textBlocks",
+    "systemText",
+    "toolResultOf",
+    "assertSupportedHistory",
+    "userContent",
+    "piTool",
+    "toolsOf",
+    "splitSystemPrompt",
+    "piContext",
+    "appendDeveloper",
+    "appendAssistant",
+    "appendSharedHistory",
+    "textOnlyContext",
+    "requestImageTarget",
+    "toPiContext",
+    "toPiContext",
+    "toPiContext",
+    "toPiContextWithImages",
+    "capacity",
+    "label",
+    "listingUrl",
+    "readBounded",
+    "readListing",
+    "readGeminiListing",
+    "usableProbeKey",
+    "discoverModels",
+    "resolveImageRequestBudget",
+    "registrationFacts",
+    "directoryEntries",
+    "apply",
+    "loginMethods",
+    "relay",
+    "restate",
+    "registerPiAiFlows",
+    "createModels",
+    "createProvider",
+    "getSupportedThinkingLevels",
+    "conversationUpdates",
+    "chain",
+    "openToolRoundAssistant",
+    "signed",
+    "withoutSignedThinking",
+    "bindThinkingToPrefix",
+    "providerDefaultsOf",
+    "supportedProtocols",
+    "harnessApiKeyAuth",
+    "routeAuth",
+    "reuseCatalogProvider",
+    "buildProvider",
+    "parseArguments",
+    "emptyPiUsage",
+    "toPiReplayState",
+    "invalidReplay",
+    "readReplayState",
+    "foreignAssistant",
+    "replayedAssistant",
+    "toPiAssistant",
+    "mapUsage",
+    "classifyPiAiError",
+    "mapStopReason",
+    "toStreamChunks"
+  ],
+  "jsxRoots": 0
+}

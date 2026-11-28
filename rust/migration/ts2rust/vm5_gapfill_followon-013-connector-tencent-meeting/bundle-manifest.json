@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5_gapfill_followon-013-connector-tencent-meeting",
+  "file_count": 7,
+  "files": [
+    "packages/connector/tencent-meeting/src/account.ts",
+    "packages/connector/tencent-meeting/src/directory.ts",
+    "packages/connector/tencent-meeting/src/index.ts",
+    "packages/connector/tencent-meeting/src/locales.ts",
+    "packages/connector/tencent-meeting/src/presentation.ts",
+    "packages/connector/tencent-meeting/src/skills.ts",
+    "packages/connector/tencent-meeting/src/types.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
