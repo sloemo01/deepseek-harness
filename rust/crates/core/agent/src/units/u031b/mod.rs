@@ -126,25 +126,29 @@ impl ModelSelectionProjectionState {
                 }
             }
             "request/header" => {
-                let cfg = event.data.get("config").unwrap_or(&event.data);
+                let header = event.data.get("header").unwrap_or(&event.data);
+                let cfg = header.get("config").unwrap_or(header);
                 if let (Some(provider), Some(model)) = (
                     cfg.get("provider").and_then(Value::as_str),
                     cfg.get("model").and_then(Value::as_str),
                 ) {
+                    let adapter_defaulted_effort = header
+                        .get("adapterDefaults")
+                        .and_then(|defaults| defaults.get("reasoningEffort"))
+                        .and_then(Value::as_bool)
+                        == Some(true);
                     let used = ModelSelection {
                         provider: provider.to_owned(),
                         model: model.to_owned(),
-                        reasoning_effort: cfg
-                            .get("reasoningEffort")
-                            .and_then(Value::as_str)
-                            .map(ToOwned::to_owned),
+                        reasoning_effort: if adapter_defaulted_effort {
+                            None
+                        } else {
+                            cfg.get("reasoningEffort")
+                                .and_then(Value::as_str)
+                                .map(ToOwned::to_owned)
+                        },
                     };
-                    if self.pending.as_ref().is_some_and(|p| {
-                        p.provider == used.provider
-                            && p.model == used.model
-                            && (p.reasoning_effort.is_none()
-                                || p.reasoning_effort == used.reasoning_effort)
-                    }) {
+                    if self.pending.as_ref() == Some(&used) {
                         self.pending = None;
                     }
                     self.last_used = Some(used);
@@ -173,14 +177,30 @@ impl ModelSelectionProjectionState {
     }
 }
 
+/// Latest step boundary recorded in the session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct StepBoundary {
+    pub kind: StepBoundaryKind,
+    pub seq: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "kebab-case")]
+pub enum StepBoundaryKind {
+    Start,
+    End,
+}
+
 /// Turn-boundary projection readable without a live Agent (`turnBoundaryOf(session)`).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
 pub struct TurnBoundaryProjection {
     pub open_turn_start_seq: Option<u64>,
     pub last_step_start_seq: Option<u64>,
-    pub last_step_boundary: Option<u64>,
-    pub last_turn: Option<u64>,
+    pub last_step_boundary: Option<StepBoundary>,
+    /// Zero until a turn is recorded; this is a nonnegative counter, not an Option.
+    pub last_turn: u64,
 }
 
 impl TurnBoundaryProjection {
@@ -197,7 +217,7 @@ impl TurnBoundaryProjection {
             "turn/start" => {
                 self.open_turn_start_seq = Some(event.seq.get());
                 if let Some(turn) = event.data.get("turn").and_then(Value::as_u64) {
-                    self.last_turn = Some(turn);
+                    self.last_turn = turn;
                 }
             }
             "turn/end" => {
@@ -205,9 +225,16 @@ impl TurnBoundaryProjection {
             }
             "step/start" => {
                 self.last_step_start_seq = Some(event.seq.get());
+                self.last_step_boundary = Some(StepBoundary {
+                    kind: StepBoundaryKind::Start,
+                    seq: event.seq.get(),
+                });
             }
             "step/end" => {
-                self.last_step_boundary = Some(event.seq.get());
+                self.last_step_boundary = Some(StepBoundary {
+                    kind: StepBoundaryKind::End,
+                    seq: event.seq.get(),
+                });
             }
             _ => {}
         }
@@ -348,7 +375,7 @@ mod tests {
             kind: "request/header".into(),
             seq: SessionSeq::try_from(1).unwrap(),
             time: 2,
-            data: json!({ "config": { "provider": "deepseek", "model": "deepseek-reasoner" } }),
+            data: json!({ "header": { "config": { "provider": "deepseek", "model": "deepseek-reasoner" } } }),
             surface_op: None,
             source_event_seqs: None,
             ignorable: None,
