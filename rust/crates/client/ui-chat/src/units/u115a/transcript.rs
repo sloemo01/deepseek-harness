@@ -288,7 +288,15 @@ pub fn render_row_with_action(
                     c.alias_label_tertiary
                 })
                 .child(dsh_ui_prelude::icon("api-outline").size(14.0))
-                .child(t(lang, "message.compaction", &[]))
+                .child(t(
+                    lang,
+                    if progress.is_some() {
+                        "message.compaction.commandTitle"
+                    } else {
+                        "message.compaction"
+                    },
+                    &[],
+                ))
                 .child(
                     div()
                         .min_w_0()

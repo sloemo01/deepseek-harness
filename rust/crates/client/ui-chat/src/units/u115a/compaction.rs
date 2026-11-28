@@ -104,8 +104,7 @@ pub fn compact_checkpoint_source(event: &CompactionEventInput) -> Option<(String
     }
     let compaction_id = source
         .get("compactionId")
-        .and_then(Value::as_str)
-        .filter(|id| !id.is_empty())?
+        .and_then(Value::as_str)?
         .to_owned();
     let source_command_id = source
         .get("sourceCommandId")
@@ -382,6 +381,40 @@ mod tests {
                 error: Some("failed".into())
             })
         );
+    }
+
+    #[test]
+    fn end_without_loaded_start_is_still_terminal_progress() {
+        let rows = project_automatic_compactions(&[event(
+            3,
+            "compaction/end",
+            json!({"compactionId":"windowed","turn":1,"error":"failed"}),
+            None,
+        )]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].seq, 3);
+        assert_eq!(
+            rows[0].progress,
+            Some(AutomaticCompactionProgress::Ended {
+                error: Some("failed".into())
+            })
+        );
+    }
+
+    #[test]
+    fn checkpoint_identity_accepts_empty_string_like_the_oracle_source_reader() {
+        let rows = project_automatic_compactions(&[event(
+            4,
+            "user/message",
+            json!({"source":{"kind":"compact-checkpoint","compactionId":""}}),
+            Some(CompactionSurfaceOp::Replace {
+                start_seq: 1,
+                end_seq: 2,
+            }),
+        )]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].compaction_id, "");
+        assert!(rows[0].landed());
     }
 
     #[test]

@@ -473,6 +473,10 @@ fn install_session_runtime(
                 runtime.reference = Some(reference);
                 runtime.session = Some(binding.session.clone());
                 runtime.sessions = Some(sessions.clone());
+                runtime.compactions.clear();
+                runtime.navigator = TurnNavigatorChrome::default();
+                runtime.navigator_active_turn = None;
+                runtime.navigator_generation = runtime.navigator_generation.wrapping_add(1);
                 runtime.replace_entries(initial);
                 cx.notify();
             });
@@ -1996,6 +2000,9 @@ impl HarnessShell {
     }
 
     fn reset_session(&mut self, cx: &mut Context<Self>) {
+        for (_, cancellation) in self.compaction_cancellations.drain() {
+            cancellation.cancel();
+        }
         self.composer.update(cx, |input, cx| {
             input.set_draft(Draft::new(""), cx);
             input.set_placeholder(cx.t(ns::CONVERSATION, "placeholder.hero"), cx);
@@ -2247,19 +2254,22 @@ impl HarnessShell {
         let Some(session) = self.runtime.read(cx).session.clone() else {
             return;
         };
-        if let Some(cancellation) = self.compaction_cancellations.remove(&row_key) {
-            cancellation.cancel();
-        }
         let identity = format!("{row_key}:{summary_seq}");
         let mut epoch = None;
+        let mut retire_previous = false;
         self.runtime.update(cx, |runtime, _| {
             let state = runtime
                 .compactions
                 .entry(row_key.clone())
                 .or_insert_with(|| CompactionInteractionState::new(identity.clone()));
-            let _ = state.reset_identity(identity.clone());
+            retire_previous = state.reset_identity(identity.clone()).is_some();
             epoch = state.begin(true);
         });
+        if retire_previous
+            && let Some(cancellation) = self.compaction_cancellations.remove(&row_key)
+        {
+            cancellation.cancel();
+        }
         let Some(epoch) = epoch else {
             return;
         };
