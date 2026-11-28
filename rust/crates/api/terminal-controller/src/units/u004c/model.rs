@@ -3,7 +3,6 @@
 use super::inventory::TerminalInventory;
 use super::reconnect::{is_carrier_failure, wait_for_replacement};
 use super::remote::{TerminalAttachmentStream, TerminalRemote};
-use super::remote::{TerminalAttachmentStream, TerminalRemote, is_carrier_failure};
 use super::shell_preference::{preferred_shell, remember_shell};
 use super::storage::KeyValueStorage;
 use super::store::SnapshotStore;
@@ -793,22 +792,6 @@ impl TerminalView {
                         .is_some_and(|info| info.state == TerminalProcessState::Exited)
                     {
                         return AttachmentOutcome::Ended;
-                        self.patch(TerminalViewState {
-                            phase: TerminalViewPhase::Closed,
-                            writable: false,
-                            ..self.state.get_snapshot()
-                        });
-                    } else if is_carrier_failure(&error) {
-                        self.patch(TerminalViewState {
-                            phase: TerminalViewPhase::Disconnected,
-                            writable: false,
-                            error: None,
-                            issue: None,
-                            ..self.state.get_snapshot()
-                        });
-                        self.schedule_reconnect(&attachment);
-                    } else {
-                        self.fail(&error);
                     }
                     return AttachmentOutcome::Failed(error);
                 }
@@ -867,9 +850,6 @@ impl TerminalView {
                             "Terminal input acknowledgement is out of order",
                         );
                         return AttachmentOutcome::Invalidated;
-                    };
-                    if *acknowledged != accounting.acknowledged + 1 {
-                        return;
                     }
                     let Some(cost) = accounting.pending.remove(acknowledged) else {
                         self.fail_issue(
@@ -877,8 +857,6 @@ impl TerminalView {
                             "Terminal input acknowledgement is out of order",
                         );
                         return AttachmentOutcome::Invalidated;
-                    }
-                        return;
                     };
                     accounting.acknowledged = *acknowledged;
                     accounting.bytes = accounting.bytes.saturating_sub(cost.input_bytes);
@@ -896,7 +874,7 @@ impl TerminalView {
                         drop(accounting);
                         self.fail(&error);
                         self.detach();
-                        return;
+                        return AttachmentOutcome::Invalidated;
                     }
                     continue;
                 }
@@ -949,70 +927,6 @@ impl TerminalView {
             }
         }
         AttachmentOutcome::Ended
-        if self
-            .attachment
-            .lock()
-            .expect("terminal view attachment poisoned")
-            .as_ref()
-            .is_some_and(|current| Arc::ptr_eq(current, &attachment))
-        {
-            if self
-                .state
-                .get_snapshot()
-                .info
-                .as_ref()
-                .is_some_and(|info| info.state == TerminalProcessState::Exited)
-            {
-                self.patch(TerminalViewState {
-                    phase: TerminalViewPhase::Closed,
-                    writable: false,
-                    ..self.state.get_snapshot()
-                });
-            } else {
-                self.fail_issue(TerminalViewIssue::AttachmentEnded, "attachmentEnded");
-            }
-        }
-    }
-
-    fn schedule_reconnect(self: &Arc<Self>, expected: &Arc<ActiveAttachment>) {
-        let view = Arc::clone(self);
-        let expected = Arc::clone(expected);
-        self.runtime.spawn(async move {
-            dsh_prelude::tokio::select! {
-                _ = dsh_prelude::tokio::time::sleep(std::time::Duration::from_millis(200)) => {}
-                _ = view.lifetime.cancelled() => return,
-            }
-            if !*view.mounted.lock().expect("terminal view mounted poisoned") || view.stopped() {
-                return;
-            }
-            if view.state.get_snapshot().phase != TerminalViewPhase::Disconnected {
-                return;
-            }
-            let current = view
-                .attachment
-                .lock()
-                .expect("terminal view attachment poisoned")
-                .as_ref()
-                .is_some_and(|current| Arc::ptr_eq(current, &expected));
-            if current {
-                let retain = Arc::clone(&view.retain);
-                match retain(view.lifetime.clone()).await {
-                    Ok(()) => {
-                        if *view.mounted.lock().expect("terminal view mounted poisoned")
-                            && !view.stopped()
-                            && view.state.get_snapshot().phase == TerminalViewPhase::Disconnected
-                        {
-                            view.connect();
-                        }
-                    }
-                    Err(error) => {
-                        if !view.stopped() {
-                            view.fail(&error);
-                        }
-                    }
-                }
-            }
-        });
     }
 
     fn stopped(&self) -> bool {
