@@ -100,11 +100,203 @@ struct ModelRequestScrubOptions {
 }
 
 fn parse_json_line(line: &str) -> NormalizeResult<Value> {
-    serde_json::from_str(line).map_err(|error| error.to_string())
+    let mut parser = JsonLineParser {
+        text: line,
+        position: 0,
+    };
+    let value = parser.parse_value()?;
+    parser.skip_whitespace();
+    if parser.position != line.len() {
+        return Err(format!("trailing characters at offset {}", parser.position));
+    }
+    Ok(value)
 }
 
-fn compact(value: &Value) -> String {
-    serde_json::to_string(value).unwrap_or_else(|_| "null".to_string())
+struct JsonLineParser<'a> {
+    text: &'a str,
+    position: usize,
+}
+
+impl JsonLineParser<'_> {
+    fn skip_whitespace(&mut self) {
+        while self
+            .text
+            .as_bytes()
+            .get(self.position)
+            .is_some_and(|byte| matches!(byte, b' ' | b'\t' | b'\r' | b'\n'))
+        {
+            self.position += 1;
+        }
+    }
+
+    fn parse_value(&mut self) -> NormalizeResult<Value> {
+        self.skip_whitespace();
+        match self.text.as_bytes().get(self.position).copied() {
+            Some(b'{') => self.parse_object(),
+            Some(b'[') => self.parse_array(),
+            Some(b'"') => self.parse_string().map(Value::String),
+            Some(b't') => self.parse_literal("true", Value::Bool(true)),
+            Some(b'f') => self.parse_literal("false", Value::Bool(false)),
+            Some(b'n') => self.parse_literal("null", Value::Null),
+            Some(b'-' | b'0'..=b'9') => self.parse_number().map(Value::Number),
+            _ => Err(format!("unexpected token at offset {}", self.position)),
+        }
+    }
+
+    fn parse_literal(&mut self, literal: &str, value: Value) -> NormalizeResult<Value> {
+        if self.text[self.position..].starts_with(literal) {
+            self.position += literal.len();
+            Ok(value)
+        } else {
+            Err(format!("unexpected token at offset {}", self.position))
+        }
+    }
+
+    fn parse_string(&mut self) -> NormalizeResult<String> {
+        let start = self.position;
+        let Some(end) = scan_json_string_end(self.text, start) else {
+            return Err(format!("unterminated string at offset {start}"));
+        };
+        let parsed = serde_json::from_str::<String>(&self.text[start..end])
+            .map_err(|error| error.to_string())?;
+        self.position = end;
+        Ok(parsed)
+    }
+
+    fn parse_object(&mut self) -> NormalizeResult<Value> {
+        self.position += 1;
+        let mut object = serde_json::Map::new();
+        self.skip_whitespace();
+        if self.text.as_bytes().get(self.position) == Some(&b'}') {
+            self.position += 1;
+            return Ok(Value::Object(object));
+        }
+        loop {
+            self.skip_whitespace();
+            if self.text.as_bytes().get(self.position) != Some(&b'"') {
+                return Err(format!("expected object key at offset {}", self.position));
+            }
+            let key = self.parse_string()?;
+            self.skip_whitespace();
+            if self.text.as_bytes().get(self.position) != Some(&b':') {
+                return Err(format!("expected ':' at offset {}", self.position));
+            }
+            self.position += 1;
+            let value = self.parse_value()?;
+            object.insert(key, value);
+            self.skip_whitespace();
+            match self.text.as_bytes().get(self.position) {
+                Some(b',') => self.position += 1,
+                Some(b'}') => {
+                    self.position += 1;
+                    return Ok(Value::Object(object));
+                }
+                _ => {
+                    return Err(format!(
+                        "expected object separator at offset {}",
+                        self.position
+                    ));
+                }
+            }
+        }
+    }
+
+    fn parse_array(&mut self) -> NormalizeResult<Value> {
+        self.position += 1;
+        let mut items = Vec::new();
+        self.skip_whitespace();
+        if self.text.as_bytes().get(self.position) == Some(&b']') {
+            self.position += 1;
+            return Ok(Value::Array(items));
+        }
+        loop {
+            items.push(self.parse_value()?);
+            self.skip_whitespace();
+            match self.text.as_bytes().get(self.position) {
+                Some(b',') => self.position += 1,
+                Some(b']') => {
+                    self.position += 1;
+                    return Ok(Value::Array(items));
+                }
+                _ => {
+                    return Err(format!(
+                        "expected array separator at offset {}",
+                        self.position
+                    ));
+                }
+            }
+        }
+    }
+
+    fn parse_number(&mut self) -> NormalizeResult<serde_json::Number> {
+        let start = self.position;
+        let bytes = self.text.as_bytes();
+        if bytes.get(self.position) == Some(&b'-') {
+            self.position += 1;
+        }
+        match bytes.get(self.position) {
+            Some(b'0') => self.position += 1,
+            Some(b'1'..=b'9') => {
+                while bytes.get(self.position).is_some_and(u8::is_ascii_digit) {
+                    self.position += 1;
+                }
+            }
+            _ => return Err(format!("invalid number at offset {start}")),
+        }
+        if bytes.get(self.position) == Some(&b'.') {
+            self.position += 1;
+            let digits = self.position;
+            while bytes.get(self.position).is_some_and(u8::is_ascii_digit) {
+                self.position += 1;
+            }
+            if self.position == digits {
+                return Err(format!("invalid number at offset {start}"));
+            }
+        }
+        if matches!(bytes.get(self.position), Some(b'e' | b'E')) {
+            self.position += 1;
+            if matches!(bytes.get(self.position), Some(b'+' | b'-')) {
+                self.position += 1;
+            }
+            let digits = self.position;
+            while bytes.get(self.position).is_some_and(u8::is_ascii_digit) {
+                self.position += 1;
+            }
+            if self.position == digits {
+                return Err(format!("invalid number at offset {start}"));
+            }
+        }
+        let source = &self.text[start..self.position];
+        let float = source
+            .parse::<f64>()
+            .map_err(|error| format!("invalid number at offset {start}: {error}"))?;
+        if !float.is_finite() {
+            return serde_json::Number::from_f64(0.0)
+                .ok_or_else(|| format!("invalid number at offset {start}"));
+        }
+        serde_json::Number::from_f64(float)
+            .ok_or_else(|| format!("invalid number at offset {start}"))
+    }
+}
+
+/// Split like JavaScript's `/\r?\n/` rather than treating a lone carriage
+/// return as a line ending.
+fn split_crlf_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for (index, byte) in text.bytes().enumerate() {
+        if byte != b'\n' {
+            continue;
+        }
+        let mut end = index;
+        if end > start && text.as_bytes()[end - 1] == b'\r' {
+            end -= 1;
+        }
+        lines.push(&text[start..end]);
+        start = index + 1;
+    }
+    lines.push(&text[start..]);
+    lines
 }
 
 /// Object key order recovered from one source JSON line.
@@ -235,28 +427,85 @@ fn write_ordered_string(value: &str, output: &mut String) {
     output.push_str(&serde_json::to_string(value).unwrap_or_else(|_| "\"\"".to_string()));
 }
 
+fn js_number_string(number: &serde_json::Number) -> String {
+    let Some(float) = number.as_f64() else {
+        return number.to_string();
+    };
+    if float == 0.0 {
+        return "0".to_string();
+    }
+    if !float.is_finite() {
+        return "null".to_string();
+    }
+
+    let negative = float.is_sign_negative();
+    let scientific = format!("{:e}", float.abs());
+    let Some((mantissa, exponent)) = scientific.split_once('e') else {
+        return number.to_string();
+    };
+    let digits = mantissa.replace('.', "");
+    let digit_count = digits.len() as i32;
+    let decimal_position = exponent.parse::<i32>().unwrap_or(0) + 1;
+    let mut body = if decimal_position >= digit_count && decimal_position <= 21 {
+        let mut value = digits.clone();
+        value.push_str(&"0".repeat((decimal_position - digit_count) as usize));
+        value
+    } else if decimal_position > 0 && decimal_position <= 21 {
+        let split = decimal_position as usize;
+        format!("{}.{}", &digits[..split], &digits[split..])
+    } else if decimal_position > -6 && decimal_position <= 0 {
+        format!("0.{}{}", "0".repeat((-decimal_position) as usize), digits)
+    } else {
+        let exponent_sign = if decimal_position - 1 >= 0 { '+' } else { '-' };
+        let exponent_magnitude = (decimal_position - 1).abs();
+        if digits.len() == 1 {
+            format!("{digits}e{exponent_sign}{exponent_magnitude}")
+        } else {
+            format!(
+                "{}.{}e{}{}",
+                &digits[..1],
+                &digits[1..],
+                exponent_sign,
+                exponent_magnitude
+            )
+        }
+    };
+    if negative {
+        body.insert(0, '-');
+    }
+    body
+}
+
+fn js_object_key_order<'a>(keys: impl IntoIterator<Item = &'a String>) -> Vec<&'a String> {
+    fn array_index(key: &str) -> Option<u32> {
+        if key.is_empty() || (key.len() > 1 && key.starts_with('0')) {
+            return None;
+        }
+        let index = key.parse::<u32>().ok()?;
+        if index == u32::MAX || index.to_string() != key {
+            return None;
+        }
+        Some(index)
+    }
+    let keys = keys.into_iter().collect::<Vec<_>>();
+    let mut indexed = keys
+        .iter()
+        .copied()
+        .filter_map(|key| array_index(key).map(|index| (index, key)))
+        .collect::<Vec<_>>();
+    indexed.sort_by_key(|(index, _)| *index);
+    indexed
+        .into_iter()
+        .map(|(_, key)| key)
+        .chain(keys.into_iter().filter(|key| array_index(key).is_none()))
+        .collect()
+}
+
 fn write_ordered_json(value: &Value, order: Option<&KeyOrderNode>, output: &mut String) {
     match value {
         Value::Null => output.push_str("null"),
         Value::Bool(boolean) => output.push_str(if *boolean { "true" } else { "false" }),
-        Value::Number(number) => {
-            if let Some(float) = number.as_f64() {
-                if float == 0.0 {
-                    output.push('0');
-                } else if number.as_u64().is_none()
-                    && number.as_i64().is_none()
-                    && float.is_finite()
-                    && float.fract() == 0.0
-                    && float.abs() < 1e21
-                {
-                    output.push_str(&format!("{float:.0}"));
-                } else {
-                    output.push_str(&number.to_string());
-                }
-            } else {
-                output.push_str(&number.to_string());
-            }
-        }
+        Value::Number(number) => output.push_str(&js_number_string(number)),
         Value::String(text) => write_ordered_string(text, output),
         Value::Array(items) => {
             output.push('[');
@@ -277,7 +526,10 @@ fn write_ordered_json(value: &Value, order: Option<&KeyOrderNode>, output: &mut 
             let mut written = HashSet::<&str>::new();
             let mut first = true;
             if let Some(node) = order {
-                for key in &node.object_keys {
+                for key in js_object_key_order(node.object_keys.iter()) {
+                    if written.contains(key.as_str()) {
+                        continue;
+                    }
                     let Some(item) = object.get(key) else {
                         continue;
                     };
@@ -310,6 +562,12 @@ fn write_ordered_json(value: &Value, order: Option<&KeyOrderNode>, output: &mut 
             output.push('}');
         }
     }
+}
+
+fn compact_with_order(value: &Value, order: Option<&KeyOrderNode>) -> String {
+    let mut output = String::new();
+    write_ordered_json(value, order, &mut output);
+    output
 }
 
 fn compact_ordered(value: &Value, source_line: &str) -> String {
@@ -370,13 +628,30 @@ fn consume_exact_hex(bytes: &[u8], mut position: usize, count: usize) -> Option<
     Some(position)
 }
 
+fn is_js_whitespace_at(bytes: &[u8], position: usize) -> bool {
+    if position >= bytes.len() {
+        return false;
+    }
+    if bytes[position].is_ascii() {
+        return bytes[position].is_ascii_whitespace();
+    }
+    std::str::from_utf8(&bytes[position..])
+        .ok()
+        .and_then(|text| text.chars().next())
+        .is_some_and(|character| character.is_whitespace() || character == '\u{feff}')
+}
+
+fn is_js_whitespace_character(character: char) -> bool {
+    character.is_whitespace() || character == '\u{feff}'
+}
+
 fn spill_capture_end(bytes: &[u8], start: usize) -> Option<usize> {
     fn allowed(byte: u8) -> bool {
         byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'~' | b'-')
     }
     fn valid_lookahead(bytes: &[u8], position: usize) -> bool {
         if position == bytes.len()
-            || bytes[position].is_ascii_whitespace()
+            || is_js_whitespace_at(bytes, position)
             || matches!(bytes[position], b')' | b'"')
             || bytes[position..].starts_with(b". Use read with offset/limit")
         {
@@ -399,15 +674,15 @@ fn spill_capture_end(bytes: &[u8], start: usize) -> Option<usize> {
     if end == start {
         return None;
     }
-    if valid_lookahead(bytes, end) {
-        return Some(end);
-    }
     if end > start
         && bytes[end - 1] == b'.'
         && bytes[end..].starts_with(b" Use read with offset/limit")
         && valid_lookahead(bytes, end - 1)
     {
         return Some(end - 1);
+    }
+    if valid_lookahead(bytes, end) {
+        return Some(end);
     }
     None
 }
@@ -652,15 +927,24 @@ fn file_uri_path_prefix(prefix: &str) -> bool {
 fn is_cwd_match(value: &str, start: usize, length: usize) -> bool {
     let bytes = value.as_bytes();
     let end = start + length;
-    let starts_at_boundary =
-        start == 0 || path_text_boundary(bytes[start - 1]) || file_uri_path_prefix(&value[..start]);
+    let starts_at_boundary = start == 0
+        || path_text_boundary(bytes[start - 1])
+        || value[..start]
+            .chars()
+            .next_back()
+            .is_some_and(is_js_whitespace_character)
+        || file_uri_path_prefix(&value[..start]);
     let after = bytes.get(end).copied();
-    let after_punctuation = bytes.get(end + 1).copied();
     let ends_at_boundary = after.is_none()
         || matches!(after, Some(b'/' | b'\\'))
         || after.is_some_and(path_text_boundary)
-        || after == Some(b'.')
-            && (after_punctuation.is_none() || after_punctuation.is_some_and(path_text_boundary));
+        || is_js_whitespace_at(bytes, end)
+        || after == Some(b'.') && {
+            let punctuation_end = end + 1;
+            punctuation_end == bytes.len()
+                || path_text_boundary(bytes[punctuation_end])
+                || is_js_whitespace_at(bytes, punctuation_end)
+        };
     starts_at_boundary && ends_at_boundary
 }
 
@@ -718,7 +1002,7 @@ fn canonicalize_cwd_rooted_paths(value: &str) -> String {
         {
             let mut end = token_end;
             while end < bytes.len()
-                && !bytes[end].is_ascii_whitespace()
+                && !is_js_whitespace_at(bytes, end)
                 && !matches!(bytes[end], b'<' | b'>' | b'"' | b'\'' | b'`')
             {
                 end += 1;
@@ -761,8 +1045,9 @@ fn replace_uuids(value: &str, replacement: &str) -> String {
             output.push_str(replacement);
             cursor += 36;
         } else {
-            output.push_str(&value[cursor..cursor + 1]);
-            cursor += 1;
+            let character = value[cursor..].chars().next().unwrap();
+            output.push(character);
+            cursor += character.len_utf8();
         }
     }
     output
@@ -830,7 +1115,13 @@ fn event_read_target_region(value: &str) -> Option<(usize, usize)> {
     for (index, _) in value[cursor..].match_indices("```") {
         let absolute = cursor + index;
         if absolute > cursor && value.as_bytes()[absolute - 1] == b'\n' {
-            end = Some(absolute - 1);
+            let terminator_len = if absolute > cursor + 1 && value.as_bytes()[absolute - 2] == b'\r'
+            {
+                2
+            } else {
+                1
+            };
+            end = Some(absolute - terminator_len);
             break;
         }
     }
@@ -1005,7 +1296,7 @@ fn absolute_cwd_match_at(bytes: &[u8], position: usize, basename: &str) -> Optio
     fn valid_end(bytes: &[u8], position: usize) -> bool {
         position == bytes.len()
             || is_separator(bytes[position])
-            || bytes[position].is_ascii_whitespace()
+            || is_js_whitespace_at(bytes, position)
             || matches!(
                 bytes[position],
                 b'<' | b'>'
@@ -1033,7 +1324,7 @@ fn absolute_cwd_match_at(bytes: &[u8], position: usize, basename: &str) -> Optio
         let segment_start = cursor;
         while cursor < bytes.len()
             && !is_separator(bytes[cursor])
-            && !bytes[cursor].is_ascii_whitespace()
+            && !is_js_whitespace_at(bytes, cursor)
             && !matches!(bytes[cursor], b'<' | b'>' | b'"')
         {
             cursor += 1;
@@ -1058,8 +1349,9 @@ fn tokenize_fixture_string(value: &str, ctx: &NormalizeContext, basename: &str) 
             replaced.push_str(CWD);
             cursor = end;
         } else {
-            replaced.push_str(&output[cursor..cursor + 1]);
-            cursor += 1;
+            let character = output[cursor..].chars().next().unwrap();
+            replaced.push(character);
+            cursor += character.len_utf8();
         }
     }
     output = replaced;
@@ -1137,7 +1429,8 @@ pub fn normalize_stdout(
             && object.contains_key("id")
             && !object.get("id").is_none_or(Value::is_null)
         {
-            let key = compact(&object["id"]);
+            let key_order = key_order_for_line(line);
+            let key = compact_with_order(&object["id"], key_order.object_children.get("id"));
             let next = id_seq.len() as u64 + 1;
             let stable = *id_seq.entry(key).or_insert(next);
             object.insert("id".to_string(), json!(stable));
@@ -1559,8 +1852,8 @@ pub fn normalize_session_format_metadata(
 }
 
 fn has_session_format_version(raw_log: &str) -> NormalizeResult<bool> {
-    let first_line = raw_log
-        .split(['\r', '\n'])
+    let first_line = split_crlf_lines(raw_log)
+        .into_iter()
         .find(|line| !line.trim().is_empty())
         .ok_or_else(|| "session snapshot must start with a session header".to_string())?;
     let header = parse_json_line(first_line)?;
@@ -1587,11 +1880,19 @@ struct MissingMigrationHook;
 
 impl SessionFixtureMigrationHook for MissingMigrationHook {
     fn prepare_for_comparison(&self, text: &str) -> NormalizeResult<String> {
-        let version = text
-            .split(['\r', '\n'])
+        let version = split_crlf_lines(text)
+            .into_iter()
             .find(|line| !line.trim().is_empty())
-            .and_then(|line| serde_json::from_str::<Value>(line).ok())
-            .and_then(|header| header.get("version").and_then(Value::as_u64));
+            .and_then(|line| parse_json_line(line).ok())
+            .and_then(|header| {
+                header.get("version").and_then(|version| {
+                    version.as_u64().or_else(|| {
+                        let float = version.as_f64()?;
+                        (float.is_finite() && float.fract() == 0.0 && float >= 0.0)
+                            .then_some(float as u64)
+                    })
+                })
+            });
         if version == Some(CURRENT_SESSION_FORMAT_VERSION) {
             Ok(text.to_string())
         } else {
@@ -2048,7 +2349,7 @@ fn replace_identity_value(
 
 fn parse_identity_log(log: &str) -> NormalizeResult<(Vec<(Value, String)>, bool)> {
     let mut records = Vec::new();
-    for line in log.split(['\r', '\n']) {
+    for line in split_crlf_lines(log) {
         if !line.trim().is_empty() {
             records.push((parse_json_line(line)?, line.to_string()));
         }

@@ -189,9 +189,29 @@ pub fn session_fixture_names(names: &[impl AsRef<str>]) -> SessionFilesResult<Ve
         .collect())
 }
 
+/// Split like JavaScript's `/\r?\n/` rather than treating a lone carriage
+/// return as a line ending.
+fn split_crlf_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for (index, byte) in text.bytes().enumerate() {
+        if byte != b'\n' {
+            continue;
+        }
+        let mut end = index;
+        if end > start && text.as_bytes()[end - 1] == b'\r' {
+            end -= 1;
+        }
+        lines.push(&text[start..end]);
+        start = index + 1;
+    }
+    lines.push(&text[start..]);
+    lines
+}
+
 fn first_nonempty_line(content: &str) -> Option<&str> {
-    content
-        .split(['\r', '\n'])
+    split_crlf_lines(content)
+        .into_iter()
         .find(|candidate| !candidate.trim().is_empty())
 }
 
@@ -280,9 +300,10 @@ pub fn persisted_session_filename(
     version: u64,
     compression: SessionCompression,
 ) -> SessionFilesResult<String> {
-    non_negative_safe_integer(version, "Session format version")?;
-    let base = canonical_session_format_name(version)
-        .ok_or_else(|| "Session format version must be a non-negative safe integer".to_string())?;
+    non_negative_safe_integer(version, "Session log generation version")?;
+    let base = canonical_session_format_name(version).ok_or_else(|| {
+        "Session log generation version must be a non-negative safe integer".to_string()
+    })?;
     Ok(if compression == SessionCompression::Zstd {
         format!("{base}.zstd")
     } else {
@@ -313,18 +334,22 @@ pub fn parse_persisted_session_filename(name: &str) -> Option<PersistedSessionFi
     })
 }
 
+fn is_path_separator(character: char) -> bool {
+    character == '/' || (cfg!(windows) && character == '\\')
+}
+
 fn basename(path: &str) -> &str {
-    let trimmed = path.trim_end_matches(['/', '\\']);
+    let trimmed = path.trim_end_matches(is_path_separator);
     let end = if trimmed.is_empty() { path } else { trimmed };
-    end.rsplit(['/', '\\']).next().unwrap_or(end)
+    end.rsplit(is_path_separator).next().unwrap_or(end)
 }
 
 fn dirname(path: &str) -> String {
-    let trimmed = path.trim_end_matches(['/', '\\']);
+    let trimmed = path.trim_end_matches(is_path_separator);
     let end = if trimmed.is_empty() { path } else { trimmed };
-    match end.rfind(['/', '\\']) {
+    match end.rfind(is_path_separator) {
         Some(0) => end[..1].to_string(),
-        Some(index) => end[..index].trim_end_matches(['/', '\\']).to_string(),
+        Some(index) => end[..index].trim_end_matches(is_path_separator).to_string(),
         None => ".".to_string(),
     }
 }
