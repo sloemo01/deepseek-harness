@@ -1,0 +1,140 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/client/ui-workspace/src/client/contract/slots.ts",
+      "lines": 584,
+      "bytes": 27110
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/contract/toast.ts",
+      "lines": 65,
+      "bytes": 3006
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/rows/WorkspaceDialogs.tsx",
+      "lines": 142,
+      "bytes": 5856
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/ArchiveSession.tsx",
+      "lines": 143,
+      "bytes": 5811
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/PinSession.tsx",
+      "lines": 46,
+      "bytes": 2140
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/RenameSession.tsx",
+      "lines": 96,
+      "bytes": 3437
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/RowActionToast.tsx",
+      "lines": 15,
+      "bytes": 680
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/SessionMenu.tsx",
+      "lines": 14,
+      "bytes": 814
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/context-menus.tsx",
+      "lines": 87,
+      "bytes": 5103
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/session-actions/derived.ts",
+      "lines": 27,
+      "bytes": 974
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/toast/Toast.tsx",
+      "lines": 45,
+      "bytes": 2199
+    },
+    {
+      "path": "packages/client/ui-workspace/src/client/toast/register.ts",
+      "lines": 104,
+      "bytes": 5588
+    }
+  ],
+  "interfaces": [
+    "DirectoryFlowOwnerProps",
+    "SessionRowOwnerProps",
+    "SessionRowScheduleOwnerProps",
+    "SessionRowTrailingOwnerProps",
+    "PinSessionInjected",
+    "ArchiveSessionInjected",
+    "SessionArchiveConfirmRequest",
+    "SessionArchiveConfirmInjected",
+    "ForkSessionInjected",
+    "RenameSessionInjected",
+    "SessionIdInjected",
+    "SessionRenameTarget",
+    "SessionRenameDialogInjected",
+    "RowToastInjected",
+    "RowToastActions",
+    "ToastDisplay",
+    "ToastOccurrence",
+    "ToastDisplayInjected",
+    "ArchiveToastInjected",
+    "WorkspaceToastOwnerProps"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "WorkspaceActionRequest",
+    "SessionDragType",
+    "MenuOpenState",
+    "UseMenuOpenState",
+    "DirectoryFlowSlotName",
+    "DirectoryPickingInjected",
+    "DirectoryPickingHooks",
+    "WorkspaceBrowserInjected",
+    "WorkspaceViewStoreHandle",
+    "SessionMenuItemProps",
+    "SessionRowActionProps",
+    "RowToast",
+    "RowToastState",
+    "SessionRenameDialogProps",
+    "SessionArchiveConfirmProps",
+    "RowToastProps",
+    "WorkspaceBrowserProps",
+    "WorkspacePickerInjected",
+    "WorkspacePickerProps",
+    "WorkspacePickerInput",
+    "WorkspacePickerFactoryProps",
+    "ToastKind",
+    "ToastNotice",
+    "ToastEntryProps",
+    "ArchiveToastEntryProps",
+    "WorkspaceToastProps",
+    "Props",
+    "PinState",
+    "Props",
+    "Actions"
+  ],
+  "functions": [
+    "WorkspaceDialogs",
+    "ArchiveSessionRowButton",
+    "SessionArchiveConfirmDialog",
+    "ArchiveConfirmForm",
+    "activityLine",
+    "usePinState",
+    "PinSessionRowButton",
+    "SessionRenameDialog",
+    "RenameForm",
+    "RowActionToast",
+    "SessionMenu",
+    "registerSessionMenus",
+    "derive",
+    "ToastEntry",
+    "ArchiveToastEntry",
+    "WorkspaceToast",
+    "registerToasts"
+  ],
+  "jsxRoots": 8
+}
