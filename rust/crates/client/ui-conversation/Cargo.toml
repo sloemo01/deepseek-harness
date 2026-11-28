@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
+dsh-client-ui-core = { path = "../ui-core" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
 dsh-cordis = { path = "../../cordis" }
 dsh-util-values = { path = "../../util/values" }
@@ -15,4 +16,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+dsh-client-store = { path = "../store" }
+dsh-attachment-attachment = { path = "../../attachment/attachment" }
+dsh-client-ui-primitives = { path = "../ui-primitives" }
 tracing = { workspace = true }

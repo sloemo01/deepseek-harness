@@ -7,5 +7,11 @@ publish = false
 
 [dependencies]
 dsh-core = { path = ".." }
+dsh-core-scope = { path = "../scope" }
+dsh-core-session = { path = "../session" }
 dsh-prelude = { path = "../../prelude" }
 serde = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order"] }
+
+[dev-dependencies]
+tokio = { workspace = true }

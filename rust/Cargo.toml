@@ -57,10 +57,13 @@ members = [
     "crates/client/ui-attachment",
     "crates/client/ui-brand-official",
     "crates/client/ui-chat",
+    "crates/client/ui-core",
+    "crates/client/ui-leptos",
     "crates/client/ui-commands",
     "crates/client/ui-connector-account",
     "crates/client/ui-context-menu",
     "crates/client/ui-conversation",
+    "crates/client/ui-core",
     "crates/client/ui-creation-recommendations",
     "crates/client/ui-deliverables",
     "crates/client/ui-directory-picker-browse",
@@ -73,6 +76,8 @@ members = [
     "crates/client/ui-input-trigger",
     "crates/client/ui-jobs",
     "crates/client/ui-layout",
+    "crates/client/ui-core",
+    "crates/client/ui-leptos",
     "crates/client/ui-message-feedback",
     "crates/client/ui-model-selection",
     "crates/client/ui-open-in-app",
@@ -453,3 +458,9 @@ tokio-tungstenite = "0.27"
 reqwest = { version = "0.12", features = ["json", "multipart", "stream"] }
 rusqlite = { version = "0.36", features = ["bundled"] }
 yaml-rust2 = "0.10"
+leptos = { version = "0.8.23", features = ["csr"] }
+pulldown-cmark = { version = "0.13.6", default-features = false }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = "0.3"

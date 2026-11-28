@@ -9,12 +9,13 @@ publish = false
 default = ["server"]
 # The HTTP Host. Without it the crate carries only the shell-side lifecycle:
 # control protocol, child supervision, and shutdown escalation.
-server = ["dep:axum", "dep:tower", "dep:tower-http", "dep:tokio-tungstenite", "dep:dsh-core"]
+server = ["dep:axum", "dep:tower", "dep:tower-http", "dep:tokio-tungstenite", "dep:dsh-core", "dep:dsh-api-gateway"]
 
 [dependencies]
 dsh-prelude = { path = "../prelude" }
 dsh-util-byte-queue = { path = "../util/byte-queue" }
 dsh-core = { path = "../core", optional = true }
+dsh-api-gateway = { path = "../api/gateway", optional = true }
 axum = { workspace = true, optional = true }
 tokio = { workspace = true }
 tower = { workspace = true, optional = true }

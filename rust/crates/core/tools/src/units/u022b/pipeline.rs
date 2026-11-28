@@ -1217,7 +1217,7 @@ mod tests {
     #[dsh_prelude::tokio::test]
     async fn pre_cancellation_uses_before_dispatch_identity() {
         let pipeline = ToolExecutionPipeline::new(ResolvedToolSet::new([echo_tool()]));
-        let signal = ToolSignal::aborted(HarnessError::abort("aborted", TOOL_ABORTED));
+        let signal = ToolSignal::new_aborted(HarnessError::abort("aborted", TOOL_ABORTED));
         let input = ToolExecutionInput::root("call-1", "echo", json!({}), signal);
         let preparation = pipeline.prepare(input).await;
         let ScheduledToolPreparation::FinalResult { exec, result } = preparation else {

@@ -8,9 +8,38 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
-image = { version = "0.25.10", default-features = false, features = ["png"] }
-resvg = "0.45.1"
-usvg = "0.45.1"
+dsh-api-gateway = { path = "../../crates/api/gateway" }
+dsh-bundle-web-app = { path = "../../crates/bundle/web-app" }
+dsh-client-connection = { path = "../../crates/client/connection" }
+dsh-host = { path = "../../crates/host" }
+dsh-host-authentication-token = { path = "../../crates/host/authentication-token" }
+dsh-host-frontend-static = { path = "../../crates/host/frontend-static" }
+dsh-host-webserver = { path = "../../crates/host/webserver" }
+dsh-core = { path = "../../crates/core" }
+dsh-api-session-controller = { path = "../../crates/api/session-controller" }
+dsh-api-workspace-controller = { path = "../../crates/api/workspace-controller" }
+dsh-session-session-persistence = { path = "../../crates/session/session-persistence" }
+dsh-session-session-persistence-jsonl = { path = "../../crates/session/session-persistence-jsonl" }
+dsh-workspace-workspace = { path = "../../crates/workspace/workspace" }
+async-stream = "0.3"
+axum = { workspace = true, features = ["ws"] }
+bytes = { workspace = true }
+futures = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tokio-util = { version = "0.7", features = ["rt"] }
+tower = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+async-trait = { workspace = true }
+thiserror = { workspace = true }
+url = "2.5"
+uuid = { workspace = true }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+resvg = "0.45.1"
+usvg = "0.45.1"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

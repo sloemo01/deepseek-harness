@@ -136,7 +136,7 @@ where
     fn default() -> Self {
         Self {
             pending: Arc::new(Mutex::new(HashMap::new())),
-            _key: PhantomData,
+            _key: std::marker::PhantomData,
         }
     }
 }

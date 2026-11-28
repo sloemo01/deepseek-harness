@@ -171,6 +171,7 @@ impl TerminalRosters {
         let mut receiver = self.remote.watch(session, cancellation);
         let session = session.clone();
         let entry = Arc::clone(entry);
+        let task_entry = Arc::clone(&entry);
         let received = Arc::clone(&self.received);
         let failed = Arc::clone(&self.failed);
         let task = dsh_prelude::tokio::spawn(async move {
@@ -179,12 +180,12 @@ impl TerminalRosters {
                 match item {
                     Ok(terminals) => {
                         accepted = true;
-                        *entry
+                        *task_entry
                             .latest
                             .lock()
                             .expect("terminal roster latest poisoned") = Some(terminals.clone());
                         received(&session, &terminals);
-                        let listeners: Vec<_> = entry
+                        let listeners: Vec<_> = task_entry
                             .listeners
                             .lock()
                             .expect("terminal roster listeners poisoned")
@@ -201,7 +202,7 @@ impl TerminalRosters {
                     }
                 }
             }
-            if !*entry
+            if !*task_entry
                 .stopped
                 .lock()
                 .expect("terminal roster entry poisoned")
@@ -213,7 +214,7 @@ impl TerminalRosters {
                     format!("{name} ended before its first frame")
                 });
             }
-            entry
+            task_entry
                 .cancellation
                 .lock()
                 .expect("terminal roster entry poisoned")

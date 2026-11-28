@@ -6,6 +6,8 @@ use std::sync::{Arc, RwLock};
 
 use gpui::{App, AssetSource, Result, SharedString};
 
+use dsh_client_ui_core::theme::assets;
+
 use crate::icons::{
     FISH_LOGO_ASSET, FISH_LOGO_SVG, ICON_ARTWORK, IconWeight, artwork, icon_asset_path,
 };
@@ -13,15 +15,15 @@ use crate::icons::{
 /// Montserrat faces from `ui-theme/src/styles/brand-font.css` (300/400/500).
 pub const BRAND_FONTS: &[(&str, &[u8])] = &[
     (
-        "fonts/montserrat-light.woff2",
+        assets::BRAND_FONT_MONTSERRAT_LIGHT,
         include_bytes!("../assets/fonts/montserrat-light.woff2"),
     ),
     (
-        "fonts/montserrat-regular.woff2",
+        assets::BRAND_FONT_MONTSERRAT_REGULAR,
         include_bytes!("../assets/fonts/montserrat-regular.woff2"),
     ),
     (
-        "fonts/montserrat-medium.woff2",
+        assets::BRAND_FONT_MONTSERRAT_MEDIUM,
         include_bytes!("../assets/fonts/montserrat-medium.woff2"),
     ),
 ];
@@ -31,67 +33,67 @@ pub const BRAND_FONTS: &[(&str, &[u8])] = &[
 /// TypeScript client packages.
 pub const STATIC_ASSETS: &[(&str, &[u8])] = &[
     (
-        "assets/ui-brand-official/breach-atlas.webp",
+        assets::STATIC_ASSET_BREACH_ATLAS,
         include_bytes!("../assets/ui-brand-official/breach-atlas.webp"),
     ),
     (
-        "assets/ui-chat/running-whale@2x.png",
+        assets::STATIC_ASSET_RUNNING_WHALE_2X,
         include_bytes!("../assets/ui-chat/running-whale@2x.png"),
     ),
     (
-        "assets/ui-settings-account/onboarding-back.svg",
+        assets::STATIC_ASSET_ONBOARDING_BACK,
         include_bytes!("../assets/ui-settings-account/onboarding-back.svg"),
     ),
     (
-        "assets/ui-settings-account/onboarding-code.svg",
+        assets::STATIC_ASSET_ONBOARDING_CODE,
         include_bytes!("../assets/ui-settings-account/onboarding-code.svg"),
     ),
     (
-        "assets/ui-settings-account/onboarding-compact.svg",
+        assets::STATIC_ASSET_ONBOARDING_COMPACT,
         include_bytes!("../assets/ui-settings-account/onboarding-compact.svg"),
     ),
     (
-        "assets/ui-settings-account/onboarding-detailed.svg",
+        assets::STATIC_ASSET_ONBOARDING_DETAILED,
         include_bytes!("../assets/ui-settings-account/onboarding-detailed.svg"),
     ),
     (
-        "assets/ui-settings-account/onboarding-office.svg",
+        assets::STATIC_ASSET_ONBOARDING_OFFICE,
         include_bytes!("../assets/ui-settings-account/onboarding-office.svg"),
     ),
     (
-        "assets/ui-settings-account/onboarding-recharge.webp",
+        assets::STATIC_ASSET_ONBOARDING_RECHARGE,
         include_bytes!("../assets/ui-settings-account/onboarding-recharge.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-recharge-dark.webp",
+        assets::STATIC_ASSET_ONBOARDING_RECHARGE_DARK,
         include_bytes!("../assets/ui-settings-account/onboarding-recharge-dark.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-recharge-zh.webp",
+        assets::STATIC_ASSET_ONBOARDING_RECHARGE_ZH,
         include_bytes!("../assets/ui-settings-account/onboarding-recharge-zh.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-recharge-zh-dark.webp",
+        assets::STATIC_ASSET_ONBOARDING_RECHARGE_ZH_DARK,
         include_bytes!("../assets/ui-settings-account/onboarding-recharge-zh-dark.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-standard.svg",
+        assets::STATIC_ASSET_ONBOARDING_STANDARD,
         include_bytes!("../assets/ui-settings-account/onboarding-standard.svg"),
     ),
     (
-        "assets/ui-settings-account/onboarding-welcome.webp",
+        assets::STATIC_ASSET_ONBOARDING_WELCOME,
         include_bytes!("../assets/ui-settings-account/onboarding-welcome.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-welcome-dark.webp",
+        assets::STATIC_ASSET_ONBOARDING_WELCOME_DARK,
         include_bytes!("../assets/ui-settings-account/onboarding-welcome-dark.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-welcome-zh.webp",
+        assets::STATIC_ASSET_ONBOARDING_WELCOME_ZH,
         include_bytes!("../assets/ui-settings-account/onboarding-welcome-zh.webp"),
     ),
     (
-        "assets/ui-settings-account/onboarding-welcome-zh-dark.webp",
+        assets::STATIC_ASSET_ONBOARDING_WELCOME_ZH_DARK,
         include_bytes!("../assets/ui-settings-account/onboarding-welcome-zh-dark.webp"),
     ),
 ];

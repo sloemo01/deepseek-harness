@@ -10,6 +10,7 @@ pub mod client;
 pub mod error;
 pub mod host;
 pub mod http;
+pub mod live_agent;
 pub mod metadata;
 pub mod protocol;
 pub mod stream;
@@ -33,6 +34,10 @@ pub use host::{
     resolve_command_file_receipt,
 };
 pub use http::{UploadHttpRequest, UploadHttpResponse, handle_file_upload_http};
+pub use live_agent::{
+    LiveAgentFacade, LiveAgentRegistryFacade, LiveAgentResolver, MaterializedSessionMap,
+    MaterializedSessionProvider,
+};
 pub use metadata::{
     CLIENT_IMMEDIATELY, CLIENT_PACKAGE_INJECT, CLIENT_PLATFORM, PACKAGE_NAME, PLUGIN_ID,
     PLUGIN_LOCALE_METADATA, PluginLocaleMetadata,

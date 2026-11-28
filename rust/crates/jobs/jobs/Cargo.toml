@@ -10,3 +10,7 @@ dsh-cordis = { path = "../../cordis" }
 dsh-core = { path = "../../core" }
 dsh-prelude = { path = "../../prelude" }
 dsh-util-error = { path = "../../util/error" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+async-trait = { workspace = true }

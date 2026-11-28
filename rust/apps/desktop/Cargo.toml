@@ -6,14 +6,32 @@ license = "MIT"
 publish = false
 
 [dependencies]
-serde = { workspace = true }
+dsh-account-deepseek-account = { path = "../../crates/account/deepseek-account" }
+dsh-api-gateway = { path = "../../crates/api/gateway" }
 dsh-prelude = { path = "../../crates/prelude" }
 dsh-ui-prelude = { path = "../../crates/ui-prelude" }
 dsh-host = { path = "../../crates/host", default-features = false }
 dsh-util-atomic-write = { path = "../../crates/util/atomic-write" }
+dsh-util-file-drag = { path = "../../crates/util/file-drag" }
 dsh-client-shortcuts = { path = "../../crates/client/shortcuts" }
+futures = { workspace = true }
+image = "0.25"
+md5 = "0.7"
+resvg = { version = "0.45", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+rustix = { version = "1", features = ["process"] }
+sysinfo = "0.31"
+tiny-skia = "0.11"
+tokio = { workspace = true }
+tokio-util = { version = "0.7", features = ["rt"] }
+usvg = { version = "0.45", default-features = false }
 url = "2"
-serde_json = { workspace = true }
 sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+regex = "1"
 semver = "1"
+libc = "0.2"
+hex = "0.4"
+serde = { workspace = true }
+serde_json = { version = "1", features = ["preserve_order"] }
 reqwest = { version = "0.12", features = ["json"] }

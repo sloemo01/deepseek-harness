@@ -148,6 +148,8 @@ pub trait WebhookRule: Send + Sync {
 // index.ts — the fire-and-forget rule runtime.
 // ---------------------------------------------------------------------------
 
+pub mod live_factory;
+
 /// Errors thrown by the public runtime operations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WebhookError {

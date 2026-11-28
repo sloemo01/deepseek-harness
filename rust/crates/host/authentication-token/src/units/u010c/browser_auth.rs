@@ -1003,6 +1003,16 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn expired_browser_cookie_is_rejected_even_when_signature_and_audience_match() {
+        let (auth, _, _, time) = fixture_with_clock(1).await;
+        let (pair, _) = exchange(&auth, "harness.example", false, None);
+        let request = ConnectionTrustRequest::new("GET", "/", "harness.example").with_cookie(pair);
+        assert!(auth.is_authenticated(&request, false));
+        time.fetch_add(86_400_001, Ordering::SeqCst);
+        assert!(!auth.is_authenticated(&request, false));
+    }
+
+    #[tokio::test]
     async fn process_owner_reuses_launch_token_and_tls_audience_is_distinct() {
         let (auth, credentials, owner, _) = fixture_with_clock(30).await;
         let reloaded = BrowserAuth::create_with_clock(&owner, &credentials, 30, Arc::new(now))

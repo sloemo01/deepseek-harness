@@ -1,0 +1,909 @@
+//! Native live-Agent adapters for API Session activation.
+//!
+//! The adapter preserves the oracle's object-identity contract: one live
+//! registry entry yields one `Arc<Agent>`, and this module's cache yields one
+//! `Arc<LiveAgentFacade>` for that exact allocation. Creation and resume use
+//! `LiveAgentRegistry::activate` only after a `LiveSession` has already been
+//! materialized. Durable persistence load, write leases, cross-process
+//! ownership, projection-registry computation, and Cordis scoped-world setup
+//! are not simulated here; they remain explicit neighboring-lane gaps.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex, RwLock, Weak};
+
+use dsh_core::events::{EventEnvelope, SESSION_FORMAT_VERSION};
+use dsh_core::ids::{MAX_SAFE_INTEGER, SessionId as CoreSessionId, SessionLogOffset, SessionSeq};
+use dsh_core::session_header::{
+    SessionHeader as CoreSessionHeader, SessionOrigin as CoreSessionOrigin,
+    needs_inherited_seed_marker, validate_inherited_cut,
+};
+use dsh_core_agent::units::u031b::{AgentOptions, AgentRuntimeStatus};
+use dsh_core_agent::{Agent, AgentError, AgentLifecycleEdge, LiveAgentRegistry};
+use dsh_core_session::units::u023a::{LiveSession, SessionStore};
+use dsh_fs_fs::FileSystem;
+use dsh_prelude::async_trait;
+use dsh_prelude::serde_json::{Value, json};
+
+use crate::units::u002::agent::{
+    AgentCompositionRequest, AgentFacade, AgentHostFacade, AgentServiceFailure, ObserveFailure,
+    SessionObservation,
+};
+use crate::units::u002::wire::{
+    JsonMap, ModelSelection, SessionOrigin, SessionProjectionBaseline, SessionWireEvent,
+    SessionWireHeader,
+};
+
+/// Convert a core Session header into the exact browser wire shape.
+pub fn core_header_to_wire(header: &CoreSessionHeader) -> SessionWireHeader {
+    SessionWireHeader {
+        version: i64::from(header.version),
+        id: header.id.as_str().to_owned(),
+        created_at: header.created_at as i64,
+        cwd: header.cwd.clone(),
+        parent_session: header
+            .parent_session
+            .as_ref()
+            .map(|id| id.as_str().to_owned()),
+        is_seeded: header.is_seeded,
+        origin: header.origin.map(|origin| match origin {
+            CoreSessionOrigin::Subagent => SessionOrigin::Subagent,
+        }),
+        delegation_depth: header.delegation_depth.map(|depth| depth as i64),
+        agent_preset: header.agent_preset.clone(),
+    }
+}
+
+/// Convert a core event envelope into the exact browser wire shape.
+pub fn core_event_to_wire(event: &EventEnvelope) -> SessionWireEvent {
+    SessionWireEvent {
+        event_type: event.kind.clone(),
+        seq: event.seq.get() as i64,
+        time: event.time,
+        data: event.data.clone(),
+        ignorable: event.ignorable,
+        source_event_seqs: event.source_event_seqs.clone(),
+        surface_op: event.surface_op.clone(),
+    }
+}
+
+/// Convert one wire event back into the core envelope, validating the numeric
+/// boundary without interpreting owner-domain payload data.
+pub fn wire_event_to_core(event: &SessionWireEvent) -> Result<EventEnvelope, String> {
+    if event.seq < 0 {
+        return Err(format!(
+            "session event seq {} must be non-negative",
+            event.seq
+        ));
+    }
+    if event.time.unsigned_abs() > MAX_SAFE_INTEGER {
+        return Err("session event time must be a safe integer".into());
+    }
+    let seq = SessionSeq::try_from(event.seq as u64).map_err(str::to_owned)?;
+    Ok(EventEnvelope {
+        kind: event.event_type.clone(),
+        seq,
+        time: event.time,
+        data: event.data.clone(),
+        ignorable: event.ignorable,
+        surface_op: event.surface_op.clone(),
+        source_event_seqs: event.source_event_seqs.clone(),
+    })
+}
+
+/// API Session facade over the identity-bearing live Agent object.
+pub struct LiveAgentFacade {
+    agent: Arc<Agent>,
+}
+
+impl LiveAgentFacade {
+    fn new(agent: Arc<Agent>) -> Self {
+        Self { agent }
+    }
+
+    /// The exact underlying live Agent object.
+    pub fn agent(&self) -> Arc<Agent> {
+        self.agent.clone()
+    }
+}
+
+#[async_trait]
+impl AgentFacade for LiveAgentFacade {
+    fn id(&self) -> String {
+        self.agent.id().as_str().to_owned()
+    }
+
+    fn header(&self) -> SessionWireHeader {
+        core_header_to_wire(&self.agent.header())
+    }
+
+    fn events(&self) -> Vec<SessionWireEvent> {
+        self.agent.events().iter().map(core_event_to_wire).collect()
+    }
+
+    fn inherited_event_count(&self) -> usize {
+        self.agent.inherited_event_count().get() as usize
+    }
+
+    fn status(&self) -> String {
+        match self.agent.status() {
+            AgentRuntimeStatus::Idle => "idle",
+            AgentRuntimeStatus::Running => "running",
+        }
+        .to_owned()
+    }
+
+    async fn append_event(&self, event_type: &str, data: Value) -> Result<(), String> {
+        self.agent
+            .append_event(event_type, data)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
+}
+
+#[derive(Default)]
+struct FacadeCache {
+    by_agent: Mutex<HashMap<usize, Weak<LiveAgentFacade>>>,
+}
+
+impl FacadeCache {
+    fn facade_for(&self, agent: Arc<Agent>) -> Arc<LiveAgentFacade> {
+        let key = Arc::as_ptr(&agent) as *const () as usize;
+        let mut cache = self.by_agent.lock().expect("agent facade cache poisoned");
+        if let Some(existing) = cache.get(&key).and_then(Weak::upgrade) {
+            return existing;
+        }
+        let facade = Arc::new(LiveAgentFacade::new(agent));
+        cache.insert(key, Arc::downgrade(&facade));
+        facade
+    }
+}
+
+/// Source of already-materialized live Sessions.
+///
+/// This trait is deliberately not a persistence interface. It cannot read a
+/// durable log, acquire a writer, or repair a cold tail; implementors return a
+/// `LiveSession` after those operations have already happened elsewhere.
+pub trait MaterializedSessionProvider: Send + Sync {
+    fn materialized_session(&self, session_id: &CoreSessionId) -> Option<LiveSession>;
+}
+
+/// Process-local materialized-session index used by composition tests and by
+/// integrators that materialize sessions outside the missing persistence lane.
+#[derive(Default)]
+pub struct MaterializedSessionMap {
+    sessions: RwLock<HashMap<CoreSessionId, LiveSession>>,
+}
+
+impl MaterializedSessionMap {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn insert(&self, session: LiveSession) -> Option<LiveSession> {
+        self.sessions
+            .write()
+            .expect("materialized session map poisoned")
+            .insert(session.id(), session)
+    }
+
+    pub fn remove(&self, session_id: &CoreSessionId) -> Option<LiveSession> {
+        self.sessions
+            .write()
+            .expect("materialized session map poisoned")
+            .remove(session_id)
+    }
+}
+
+impl MaterializedSessionProvider for MaterializedSessionMap {
+    fn materialized_session(&self, session_id: &CoreSessionId) -> Option<LiveSession> {
+        self.sessions
+            .read()
+            .expect("materialized session map poisoned")
+            .get(session_id)
+            .cloned()
+    }
+}
+
+/// Live default-model provider. Unlike a copied value, this seam preserves the
+/// oracle's getter semantics: an unconfigured Session follows default changes.
+pub trait DefaultModelProvider: Send + Sync {
+    fn current_model(&self) -> ModelSelection;
+}
+
+impl<F> DefaultModelProvider for F
+where
+    F: Fn() -> ModelSelection + Send + Sync,
+{
+    fn current_model(&self) -> ModelSelection {
+        self()
+    }
+}
+
+/// Static default model useful for tests and fixed-profile deployments.
+pub struct StaticDefaultModel(pub ModelSelection);
+
+impl DefaultModelProvider for StaticDefaultModel {
+    fn current_model(&self) -> ModelSelection {
+        self.0.clone()
+    }
+}
+
+fn options_from_model(model: &ModelSelection) -> AgentOptions {
+    AgentOptions {
+        provider: Some(model.provider.clone()),
+        model: Some(model.model.clone()),
+        reasoning_effort: model.reasoning_effort.clone(),
+        max_tokens: None,
+    }
+}
+
+fn writer_held(session_id: &str) -> AgentServiceFailure {
+    AgentServiceFailure::AlreadyOwned(format!(
+        "session \"{session_id}\" is already owned by an active write handle"
+    ))
+}
+
+fn activation_error(session_id: &str, error: AgentError) -> AgentServiceFailure {
+    match error {
+        AgentError::AlreadyRegistered(_) => writer_held(session_id),
+        other => AgentServiceFailure::Internal(other.to_string()),
+    }
+}
+
+fn inherited_count(value: usize) -> Result<SessionLogOffset, String> {
+    let value = u64::try_from(value).map_err(|_| "inherited event count exceeds u64".to_owned())?;
+    SessionLogOffset::try_from(value).map_err(str::to_owned)
+}
+
+fn now_ms() -> i64 {
+    dsh_prelude::chrono::Utc::now().timestamp_millis()
+}
+
+fn append_constructor_end_seed(
+    events: &mut Vec<EventEnvelope>,
+    inherited: bool,
+) -> Result<(), String> {
+    let seq = SessionSeq::try_from(events.len() as u64).map_err(str::to_owned)?;
+    events.push(EventEnvelope {
+        kind: "session/end-seed".into(),
+        seq,
+        time: now_ms(),
+        data: if inherited {
+            json!({ "inherited": true })
+        } else {
+            json!({})
+        },
+        ignorable: None,
+        surface_op: None,
+        source_event_seqs: None,
+    });
+    Ok(())
+}
+
+/// Validate a constructor seed and append the constructor-owned end-seed
+/// marker exactly as the oracle `Session.create` snapshot mode does.
+fn prepare_constructor_seed(
+    header: &CoreSessionHeader,
+    seed_events: Option<Vec<EventEnvelope>>,
+    supplied_inherited_count: Option<SessionLogOffset>,
+) -> Result<Vec<EventEnvelope>, String> {
+    header
+        .validate(Some(&header.id))
+        .map_err(|error| error.to_string())?;
+    let has_seed = seed_events.is_some();
+    let mut events = seed_events.unwrap_or_default();
+    let inherited =
+        validate_inherited_cut(header, has_seed, supplied_inherited_count, &events, true)
+            .map_err(|error| error.to_string())?;
+    if has_seed {
+        if needs_inherited_seed_marker(header, &events, inherited) {
+            append_constructor_end_seed(&mut events, true)?;
+        } else if !header.is_seeded
+            && events
+                .last()
+                .is_none_or(|event| event.kind != "session/end-seed")
+        {
+            append_constructor_end_seed(&mut events, false)?;
+        }
+    }
+    Ok(events)
+}
+
+fn agent_preset_projection(
+    header: &CoreSessionHeader,
+    events: &[EventEnvelope],
+) -> Result<Value, String> {
+    let mut preset = header.agent_preset.clone();
+    for event in events {
+        if event.kind != "agent-preset/selected" {
+            continue;
+        }
+        let Some(selected) = event.data.get("agentPreset").and_then(Value::as_str) else {
+            return Err(format!(
+                "agent-preset/selected at seq {} requires a string agentPreset",
+                event.seq.get()
+            ));
+        };
+        preset = Some(selected.to_owned());
+    }
+    Ok(preset.map_or(Value::Null, Value::String))
+}
+
+fn projection_baseline(
+    header: &CoreSessionHeader,
+    events: &[EventEnvelope],
+    cursor: i64,
+) -> Result<SessionProjectionBaseline, String> {
+    let mut values = JsonMap::new();
+    values.insert(
+        "agentPreset".to_owned(),
+        agent_preset_projection(header, events)?,
+    );
+    Ok(SessionProjectionBaseline {
+        as_of_seq: cursor,
+        values,
+    })
+}
+
+/// Host adapter over the live Agent registry, a live Session store, and
+/// already-materialized cold Sessions.
+#[derive(Clone)]
+pub struct LiveAgentHost {
+    registry: LiveAgentRegistry,
+    sessions: SessionStore,
+    materialized: Arc<dyn MaterializedSessionProvider>,
+    default_model: Arc<dyn DefaultModelProvider>,
+    fs: Option<Arc<dyn FileSystem>>,
+    facades: Arc<FacadeCache>,
+}
+
+impl LiveAgentHost {
+    pub fn new(
+        registry: LiveAgentRegistry,
+        materialized: Arc<dyn MaterializedSessionProvider>,
+        default_model: Arc<dyn DefaultModelProvider>,
+        fs: Option<Arc<dyn FileSystem>>,
+    ) -> Self {
+        Self::with_session_store(
+            registry,
+            SessionStore::new(),
+            materialized,
+            default_model,
+            fs,
+        )
+    }
+
+    pub fn with_session_store(
+        registry: LiveAgentRegistry,
+        sessions: SessionStore,
+        materialized: Arc<dyn MaterializedSessionProvider>,
+        default_model: Arc<dyn DefaultModelProvider>,
+        fs: Option<Arc<dyn FileSystem>>,
+    ) -> Self {
+        let disposal_sessions = sessions.clone();
+        registry.observe_lifecycle(move |agent, edge| {
+            if edge == AgentLifecycleEdge::Disposed {
+                disposal_sessions.remove(&agent.id());
+            }
+        });
+        Self {
+            registry,
+            sessions,
+            materialized,
+            default_model,
+            fs,
+            facades: Arc::new(FacadeCache::default()),
+        }
+    }
+
+    /// The underlying identity-preserving registry.
+    pub fn live_registry(&self) -> LiveAgentRegistry {
+        self.registry.clone()
+    }
+
+    /// The live Session store this host enters activated Sessions into.
+    pub fn session_store(&self) -> SessionStore {
+        self.sessions.clone()
+    }
+
+    /// Wrap one exact live Agent through the canonical facade cache.
+    pub fn facade_for(&self, agent: Arc<Agent>) -> Arc<LiveAgentFacade> {
+        self.facades.facade_for(agent)
+    }
+
+    fn attach_session(&self, session: &LiveSession) -> Result<bool, AgentServiceFailure> {
+        let id = session.id();
+        if let Some(existing) = self.sessions.get(&id) {
+            if existing.object_id() == session.object_id() {
+                return Ok(false);
+            }
+            return Err(writer_held(id.as_str()));
+        }
+        self.sessions
+            .register(session.clone())
+            .map_err(|_| writer_held(id.as_str()))?;
+        Ok(true)
+    }
+
+    fn activate_session(
+        &self,
+        session: LiveSession,
+        options: AgentOptions,
+    ) -> Result<Arc<LiveAgentFacade>, AgentServiceFailure> {
+        let id = session.id();
+        if self.registry.get(&id).is_some() {
+            return Err(writer_held(id.as_str()));
+        }
+        let inserted = self.attach_session(&session)?;
+        match self.registry.activate(session, options) {
+            Ok(agent) => Ok(self.facade_for(agent)),
+            Err(error) => {
+                if inserted {
+                    self.sessions.remove(&id);
+                }
+                Err(activation_error(id.as_str(), error))
+            }
+        }
+    }
+
+    fn observe_materialized(
+        &self,
+        session: LiveSession,
+        source: crate::units::u002::agent::ObservationSource,
+    ) -> Result<SessionObservation, ObserveFailure> {
+        let header = session.header();
+        let events = session.events();
+        let wire_events = events.iter().map(core_event_to_wire).collect::<Vec<_>>();
+        let cursor = events
+            .last()
+            .map(|event| event.seq.get() as i64)
+            .unwrap_or(-1);
+        let projections =
+            projection_baseline(&header, &events, cursor).map_err(ObserveFailure::Internal)?;
+        let persisted_event_count = match source {
+            crate::units::u002::agent::ObservationSource::Live => None,
+            crate::units::u002::agent::ObservationSource::Cold => Some(events.len()),
+        };
+        Ok(SessionObservation {
+            header: core_header_to_wire(&header),
+            events: wire_events,
+            cursor,
+            inherited_event_count: session.inherited_event_count().get() as usize,
+            persisted_event_count,
+            projections: Some(projections),
+            source,
+        })
+    }
+}
+
+#[async_trait]
+impl AgentHostFacade for LiveAgentHost {
+    fn live_agent(&self, session_id: &str) -> Option<Arc<dyn AgentFacade>> {
+        let id = CoreSessionId::from(session_id);
+        self.registry
+            .get(&id)
+            .map(|agent| self.facade_for(agent) as Arc<dyn AgentFacade>)
+    }
+
+    fn attached_header(&self, session_id: &str) -> Option<SessionWireHeader> {
+        let id = CoreSessionId::from(session_id);
+        if let Some(session) = self.sessions.get(&id) {
+            return Some(core_header_to_wire(&session.header()));
+        }
+        self.registry
+            .get(&id)
+            .map(|agent| core_header_to_wire(&agent.header()))
+    }
+
+    async fn observe_session(
+        &self,
+        session_id: &str,
+    ) -> Result<SessionObservation, ObserveFailure> {
+        let id = CoreSessionId::from(session_id);
+        if let Some(session) = self.sessions.get(&id) {
+            return self
+                .observe_materialized(session, crate::units::u002::agent::ObservationSource::Live);
+        }
+        if let Some(agent) = self.registry.get(&id) {
+            return self.observe_materialized(
+                agent.session(),
+                crate::units::u002::agent::ObservationSource::Live,
+            );
+        }
+        let Some(session) = self.materialized.materialized_session(&id) else {
+            return Err(ObserveFailure::NotFound(format!(
+                "session \"{session_id}\" not found"
+            )));
+        };
+        self.observe_materialized(session, crate::units::u002::agent::ObservationSource::Cold)
+    }
+
+    async fn create_agent(
+        &self,
+        request: AgentCompositionRequest,
+    ) -> Result<Arc<dyn AgentFacade>, AgentServiceFailure> {
+        let id = CoreSessionId::from(request.session_id.as_str());
+        if self.registry.get(&id).is_some() || self.sessions.get(&id).is_some() {
+            return Err(writer_held(&request.session_id));
+        }
+        if self.materialized.materialized_session(&id).is_some() {
+            return Err(AgentServiceFailure::Internal(format!(
+                "session \"{}\" already exists",
+                request.session_id
+            )));
+        }
+        if let (Some((_, parent_end)), Some(inherited)) =
+            (&request.parent_source, request.inherited_event_count)
+            && *parent_end != inherited
+        {
+            return Err(AgentServiceFailure::Internal(format!(
+                "parent source end {parent_end} does not match inherited event count {inherited}"
+            )));
+        }
+        let seed_events = request
+            .seed_events
+            .as_ref()
+            .map(|events| {
+                events
+                    .iter()
+                    .map(wire_event_to_core)
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .transpose()
+            .map_err(AgentServiceFailure::Internal)?;
+        let inherited = request
+            .inherited_event_count
+            .map(inherited_count)
+            .transpose()
+            .map_err(AgentServiceFailure::Internal)?;
+        let header = CoreSessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: id.clone(),
+            created_at: now_ms().max(0) as u64,
+            is_seeded: request.is_seeded,
+            cwd: request.cwd.clone(),
+            // `parentSource` is persistence lineage, not Session header
+            // metadata. Ordinary API forks do not become subagent children.
+            parent_session: None,
+            origin: None,
+            delegation_depth: None,
+            agent_preset: request.agent_preset.clone(),
+        };
+        let events = prepare_constructor_seed(&header, seed_events, inherited)
+            .map_err(AgentServiceFailure::Internal)?;
+        let session = LiveSession::new(header, events)
+            .map_err(|error| AgentServiceFailure::Internal(error.to_string()))?;
+        let facade = self.activate_session(session, options_from_model(&request.model))?;
+        Ok(facade as Arc<dyn AgentFacade>)
+    }
+
+    async fn resume_agent(
+        &self,
+        request: AgentCompositionRequest,
+    ) -> Result<Arc<dyn AgentFacade>, AgentServiceFailure> {
+        let id = CoreSessionId::from(request.session_id.as_str());
+        if self.registry.get(&id).is_some() {
+            return Err(writer_held(&request.session_id));
+        }
+        let Some(session) = self.materialized.materialized_session(&id) else {
+            return Err(AgentServiceFailure::NotFound(format!(
+                "session \"{}\" not found",
+                request.session_id
+            )));
+        };
+        if session.id() != id {
+            return Err(AgentServiceFailure::Internal(format!(
+                "materialized session id \"{}\" does not match requested id \"{}\"",
+                session.id(),
+                request.session_id
+            )));
+        }
+        let facade = self.activate_session(session, options_from_model(&request.model))?;
+        Ok(facade as Arc<dyn AgentFacade>)
+    }
+
+    fn current_default_model(&self) -> ModelSelection {
+        self.default_model.current_model()
+    }
+
+    fn is_blank(&self, agent: &Arc<dyn AgentFacade>) -> bool {
+        let events = agent.events();
+        let mut open_turn = false;
+        let mut last_turn = 0_u64;
+        for event in events {
+            match event.event_type.as_str() {
+                "turn/start" => {
+                    open_turn = true;
+                    if let Some(turn) = event.data.get("turn").and_then(Value::as_u64) {
+                        last_turn = turn;
+                    }
+                }
+                "turn/end" => open_turn = false,
+                _ => {}
+            }
+        }
+        !open_turn && last_turn == 0
+    }
+
+    async fn canonical_path(&self, path: &str) -> Result<String, String> {
+        let Some(fs) = &self.fs else {
+            return Ok(path.to_owned());
+        };
+        fs.resolve(Path::new(path))
+            .map(|target| target.key.to_string_lossy().into_owned())
+            .map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::units::u002::agent::{
+        AgentHostFacade, ApiSessionAgentController, ApiSessionCreateRequest,
+    };
+    use dsh_core_session::units::u023a::{SessionEventInput, build_fork_seed_events};
+
+    fn model() -> ModelSelection {
+        ModelSelection {
+            provider: "fixture".into(),
+            model: "fixture-model".into(),
+            reasoning_effort: None,
+        }
+    }
+
+    fn harness() -> (LiveAgentHost, Arc<MaterializedSessionMap>) {
+        let sessions = Arc::new(MaterializedSessionMap::new());
+        let host = LiveAgentHost::new(
+            LiveAgentRegistry::new(),
+            sessions.clone(),
+            Arc::new(StaticDefaultModel(model())),
+            None,
+        );
+        (host, sessions)
+    }
+
+    fn core_header(id: &str) -> CoreSessionHeader {
+        CoreSessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: CoreSessionId::from(id),
+            created_at: 1,
+            is_seeded: false,
+            cwd: Some("/tmp".into()),
+            parent_session: None,
+            origin: None,
+            delegation_depth: None,
+            agent_preset: None,
+        }
+    }
+
+    fn composition(id: &str) -> AgentCompositionRequest {
+        AgentCompositionRequest {
+            session_id: id.into(),
+            cwd: Some("/tmp".into()),
+            seed_events: None,
+            parent_source: None,
+            inherited_event_count: None,
+            agent_preset: None,
+            model: model(),
+            is_seeded: false,
+        }
+    }
+
+    #[tokio::test]
+    async fn create_agent_preserves_identity_header_events_and_blankness() {
+        let (host, _) = harness();
+        let created = host.create_agent(composition("created")).await.unwrap();
+        assert_eq!(created.id(), "created");
+        assert_eq!(created.header().cwd.as_deref(), Some("/tmp"));
+        assert_eq!(created.status(), "idle");
+        assert!(host.is_blank(&created));
+        created
+            .append_event(
+                "agent-preset/selected",
+                json!({ "agentPreset": "standard" }),
+            )
+            .await
+            .unwrap();
+        let events = created.events();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].event_type, "agent-preset/selected");
+        assert_eq!(events[0].seq, 0);
+
+        let again = host.live_agent("created").unwrap();
+        assert!(Arc::ptr_eq(&created, &again));
+        assert_eq!(host.attached_header("created").unwrap().id, "created");
+    }
+
+    #[tokio::test]
+    async fn turn_start_makes_agent_non_blank() {
+        let (host, _) = harness();
+        let agent = host.create_agent(composition("started")).await.unwrap();
+        agent
+            .append_event("turn/start", json!({ "turn": 1 }))
+            .await
+            .unwrap();
+        assert!(!host.is_blank(&agent));
+    }
+
+    #[tokio::test]
+    async fn absent_filesystem_preserves_requested_spelling_and_model_provider_is_live() {
+        let current = Arc::new(Mutex::new(model()));
+        let read_current = current.clone();
+        let sessions = Arc::new(MaterializedSessionMap::new());
+        let host = LiveAgentHost::new(
+            LiveAgentRegistry::new(),
+            sessions,
+            Arc::new(move || read_current.lock().unwrap().clone()),
+            None,
+        );
+        assert_eq!(
+            host.canonical_path("relative/request-spelling")
+                .await
+                .unwrap(),
+            "relative/request-spelling"
+        );
+        current.lock().unwrap().model = "changed".into();
+        assert_eq!(host.current_default_model().model, "changed");
+    }
+
+    #[tokio::test]
+    async fn cold_observation_projects_exact_agent_preset_and_resume_recovers_inbox() {
+        let (host, sessions) = harness();
+        let session = LiveSession::new(core_header("cold"), vec![]).unwrap();
+        let warm = Agent::compose(session.clone(), AgentOptions::default()).unwrap();
+        warm.inject_user_message("pending", "user").unwrap();
+        warm.append_event(
+            "agent-preset/selected",
+            json!({ "agentPreset": "standard" }),
+        )
+        .unwrap();
+        drop(warm);
+        sessions.insert(session);
+
+        let observation = host.observe_session("cold").await.unwrap();
+        assert_eq!(
+            observation.source,
+            crate::units::u002::agent::ObservationSource::Cold
+        );
+        assert_eq!(observation.persisted_event_count, Some(2));
+        assert_eq!(
+            observation.projections.unwrap().values["agentPreset"],
+            Value::String("standard".into())
+        );
+
+        let resumed = host.resume_agent(composition("cold")).await.unwrap();
+        let again = host.live_agent("cold").unwrap();
+        assert!(Arc::ptr_eq(&resumed, &again));
+        let live = host
+            .live_registry()
+            .get(&CoreSessionId::from("cold"))
+            .unwrap();
+        assert_eq!(live.inbox_state().next_step.len(), 1);
+        let live_observation = host.observe_session("cold").await.unwrap();
+        assert_eq!(
+            live_observation.source,
+            crate::units::u002::agent::ObservationSource::Live
+        );
+        assert_eq!(live_observation.persisted_event_count, None);
+    }
+
+    #[tokio::test]
+    async fn resume_missing_session_is_not_found() {
+        let (host, _) = harness();
+        let error = match host.resume_agent(composition("missing")).await {
+            Ok(_) => panic!("missing session unexpectedly resumed"),
+            Err(error) => error,
+        };
+        assert!(matches!(error, AgentServiceFailure::NotFound(_)));
+        assert_eq!(error.to_string(), "session \"missing\" not found");
+    }
+
+    #[tokio::test]
+    async fn duplicate_activation_maps_to_writer_held() {
+        let (host, _) = harness();
+        host.create_agent(composition("owned")).await.unwrap();
+        let error = match host.resume_agent(composition("owned")).await {
+            Ok(_) => panic!("owned session unexpectedly resumed"),
+            Err(error) => error,
+        };
+        assert!(matches!(error, AgentServiceFailure::AlreadyOwned(_)));
+        assert_eq!(
+            error.to_string(),
+            "session \"owned\" is already owned by an active write handle"
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_inbox_history_fails_resume_loudly_without_attachment() {
+        let (host, sessions) = harness();
+        let session = LiveSession::new(core_header("invalid"), vec![]).unwrap();
+        session
+            .append(SessionEventInput {
+                kind: "agent/inbox/spliced".into(),
+                data: json!({ "target": "next-turn", "start": 4, "inserted": [] }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: None,
+            })
+            .unwrap();
+        sessions.insert(session);
+        let error = match host.resume_agent(composition("invalid")).await {
+            Ok(_) => panic!("invalid inbox unexpectedly resumed"),
+            Err(error) => error,
+        };
+        assert!(matches!(error, AgentServiceFailure::Internal(_)));
+        assert!(error.to_string().contains("invalid persisted inbox splice"));
+        assert!(host.live_agent("invalid").is_none());
+        assert!(host.attached_header("invalid").is_none());
+    }
+
+    #[tokio::test]
+    async fn seeded_creation_preserves_inherited_cut_and_parent_lineage() {
+        let (host, _) = harness();
+        let parent = LiveSession::new(core_header("parent"), vec![]).unwrap();
+        parent
+            .append(SessionEventInput {
+                kind: "turn/start".into(),
+                data: json!({ "turn": 1 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(10),
+            })
+            .unwrap();
+        parent
+            .append(SessionEventInput {
+                kind: "turn/end".into(),
+                data: json!({ "turn": 1 }),
+                surface_op: None,
+                source_event_seqs: None,
+                ignorable: None,
+                time: Some(11),
+            })
+            .unwrap();
+        let seed = build_fork_seed_events(&parent.events(), 1).unwrap();
+        let inherited = parent.events().len();
+        let wire_seed = seed.iter().map(core_event_to_wire).collect::<Vec<_>>();
+        let mut request = composition("child");
+        request.seed_events = Some(wire_seed);
+        request.parent_source = Some(("parent".into(), inherited));
+        request.inherited_event_count = Some(inherited);
+        request.is_seeded = true;
+
+        let child = host.create_agent(request).await.unwrap();
+        assert_eq!(child.inherited_event_count(), inherited);
+        assert_eq!(child.header().parent_session, None);
+        assert!(child.header().is_seeded);
+        assert_eq!(child.events()[inherited].event_type, "session/end-seed");
+    }
+
+    #[tokio::test]
+    async fn controller_create_and_resolve_share_one_facade_object() {
+        let (host, _) = harness();
+        let controller = ApiSessionAgentController::new(Arc::new(host), None);
+        let created = controller
+            .create_session(ApiSessionCreateRequest {
+                session_id: Some("reuse-me".into()),
+                cwd: "/tmp".into(),
+                agent_preset: None,
+                reusable: |_| true,
+            })
+            .await
+            .unwrap();
+        let resolved = controller.resolve_agent("reuse-me").await.unwrap();
+        assert!(Arc::ptr_eq(&created.agent, &resolved));
+
+        let reused = controller
+            .create_session(ApiSessionCreateRequest {
+                session_id: Some("reuse-me".into()),
+                cwd: "/tmp".into(),
+                agent_preset: None,
+                reusable: |_| true,
+            })
+            .await
+            .unwrap();
+        assert!(Arc::ptr_eq(&created.agent, &reused.agent));
+    }
+}

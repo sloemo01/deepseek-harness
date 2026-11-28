@@ -35,10 +35,25 @@ pub struct ToolContextUnavailableError {
 }
 
 impl ToolContextUnavailableError {
+    /// Stable Harness-style error code.
+    pub const CODE: &'static str = "TOOL_CONTEXT_UNAVAILABLE";
+
     pub fn new(message: impl Into<String>) -> Self {
         Self {
             message: message.into(),
         }
+    }
+
+    /// The Harness wire code of this failure.
+    pub const fn code(&self) -> &'static str {
+        Self::CODE
+    }
+}
+
+impl ToolArgsError {
+    /// The Harness wire code of this failure.
+    pub const fn code(&self) -> &'static str {
+        Self::CODE
     }
 }
 

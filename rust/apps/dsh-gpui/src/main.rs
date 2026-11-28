@@ -96,8 +96,8 @@ use dsh_ui_prelude::window::{
     leading_chrome_clearance, main_window_options, windows_caption_controls,
 };
 use dsh_ui_prelude::{
-    ActiveTheme, Appearance, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality,
-    Locale, Localize, Platform, Theme, WindowDragRegion, icon,
+    ActiveTheme, Catalog, DshAssets, Elevation, FishLogo, FocusRing, InputModality, Locale,
+    Localize, Platform, Theme, WindowDragRegion, icon,
 };
 use resilience::ResidencyLimits;
 use serde_json::{Value, json};
@@ -125,12 +125,33 @@ actions!(
 );
 
 #[derive(Default)]
+struct SessionRuntimeOwner {
+    generation: u64,
+    install_task: Option<gpui::Task<()>>,
+    poll_task: Option<gpui::Task<()>>,
+}
+
+impl SessionRuntimeOwner {
+    fn cancel_and_next_generation(&mut self) -> u64 {
+        self.install_task = None;
+        self.poll_task = None;
+        self.generation = self.generation.saturating_add(1);
+        self.generation
+    }
+
+    fn is_current(&self, generation: u64) -> bool {
+        self.generation == generation
+    }
+}
+
+#[derive(Default)]
 struct ChatRuntime {
     assembler: ConversationAssembler,
     entries: Vec<api::SessionEventLikeEntry>,
     session: Option<std::sync::Arc<api::Session>>,
     sessions: Option<std::sync::Arc<ClientSessions>>,
     reference: Option<SessionReference>,
+    owner: SessionRuntimeOwner,
     error: Option<String>,
     revision: u64,
 }
@@ -232,20 +253,32 @@ fn install_session_runtime(
         });
         return;
     };
+    let generation =
+        runtime_entity.update(cx, |runtime, _| runtime.owner.cancel_and_next_generation());
     let entity = runtime_entity.clone();
-    cx.spawn(async move |cx| match reference.ready().await {
+    let install_task = cx.spawn(async move |cx| match reference.ready().await {
         Ok(binding) => {
             let source = binding.event_source.clone();
             let initial = source.snapshot().entries.clone();
-            let _ = entity.update(cx, |runtime, cx| {
-                runtime.reference = Some(reference);
-                runtime.session = Some(binding.session.clone());
-                runtime.sessions = Some(sessions.clone());
-                runtime.replace_entries(initial);
-                cx.notify();
-            });
+            let installed = entity
+                .update(cx, |runtime, cx| {
+                    if !runtime.owner.is_current(generation) {
+                        return false;
+                    }
+                    runtime.reference = Some(reference);
+                    runtime.session = Some(binding.session.clone());
+                    runtime.sessions = Some(sessions.clone());
+                    runtime.replace_entries(initial);
+                    cx.notify();
+                    true
+                })
+                .unwrap_or(false);
+            if !installed {
+                return;
+            }
             let source = binding.event_source.clone();
-            cx.spawn(async move |cx| {
+            let poll_entity = entity.clone();
+            let poll_task = cx.spawn(async move |cx| {
                 let mut revision = 0;
                 loop {
                     gpui::Timer::after(std::time::Duration::from_millis(100)).await;
@@ -255,27 +288,41 @@ fn install_session_runtime(
                     }
                     revision = window.revision;
                     let entries = window.entries.clone();
-                    if entity
+                    let current = poll_entity
                         .update(cx, |runtime, cx| {
+                            if !runtime.owner.is_current(generation) {
+                                return false;
+                            }
                             runtime.replace_entries(entries);
                             cx.notify();
+                            true
                         })
-                        .is_err()
-                    {
+                        .unwrap_or(false);
+                    if !current {
                         break;
                     }
                 }
-            })
-            .detach();
+            });
+            let _ = entity.update(cx, |runtime, _| {
+                if runtime.owner.is_current(generation) {
+                    runtime.owner.poll_task = Some(poll_task);
+                }
+            });
         }
         Err(error) => {
             let _ = entity.update(cx, |runtime, cx| {
-                runtime.error = Some(error);
-                cx.notify();
+                if runtime.owner.is_current(generation) {
+                    runtime.error = Some(error);
+                    cx.notify();
+                }
             });
         }
-    })
-    .detach();
+    });
+    let _ = runtime_entity.update(cx, |runtime, _| {
+        if runtime.owner.is_current(generation) {
+            runtime.owner.install_task = Some(install_task);
+        }
+    });
 }
 
 fn row_resident_bytes(row: &Row) -> usize {
@@ -478,7 +525,7 @@ impl HarnessShell {
     ) -> Self {
         let runtime_handle = host_bridge.runtime.clone();
         let appearance = cx.observe_window_appearance(window, |_, window, cx| {
-            let system = Appearance::from_window(window.appearance());
+            let system = dsh_ui_prelude::theme::appearance_from_window(window.appearance());
             cx.update_global::<Theme, _>(|theme, _| theme.set_system_appearance(system));
             cx.notify();
         });
@@ -3276,20 +3323,16 @@ impl HarnessShell {
             ),
         );
 
-        col.child(
-            self.settings_row(
-                settings_shell::copy(locale, "version.label"),
-                None,
-                Some(
-                    div()
-                        .text_size(px(13.0))
-                        .text_color(p.alias_label_secondary)
-                        .child(env!("CARGO_PKG_VERSION"))
-                        .into_any_element(),
-                ),
-                cx,
+        col.child(self.settings_row(
+            settings_shell::copy_with(
+                locale,
+                "general.currentVersion",
+                &[("version", env!("CARGO_PKG_VERSION"))],
             ),
-        )
+            None,
+            None,
+            cx,
+        ))
     }
 
     fn simple_settings_body(&self, active: &str, cx: &mut Context<Self>) -> Div {
@@ -4297,7 +4340,7 @@ fn main() {
     application.run(move |cx: &mut App| {
         let runtime = cx.new(|_| ChatRuntime::default());
         *runtime_slot.borrow_mut() = Some(runtime.clone());
-        let system = Appearance::from_window(cx.window_appearance());
+        let system = dsh_ui_prelude::theme::appearance_from_window(cx.window_appearance());
         dsh_ui_prelude::init(cx, system, Locale::detect());
         cx.bind_keys([
             KeyBinding::new("secondary-b", ToggleSidebar, None),

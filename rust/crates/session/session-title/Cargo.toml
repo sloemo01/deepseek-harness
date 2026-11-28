@@ -12,3 +12,9 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
+
+dsh-core = { path = "../../core" }
+dsh-core-agent = { path = "../../core/agent" }
+
+[dev-dependencies]
+dsh-core-session = { path = "../../core/session" }

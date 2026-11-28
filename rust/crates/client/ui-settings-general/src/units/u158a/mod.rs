@@ -46,6 +46,14 @@ pub fn copy(locale: Locale, key: &str) -> &'static str {
     locales::lookup(locale, key).expect("owned settings shell copy")
 }
 
+pub fn copy_with(locale: Locale, key: &str, args: &[(&str, &str)]) -> String {
+    let mut text = copy(locale, key).to_owned();
+    for (name, value) in args {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    text
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Gesture {
     Open,
@@ -426,8 +434,9 @@ pub fn render_settings_modal(
         .child(panel)
 }
 
-/// Render the General section column containing feature-owned items + Developer Tools,
-/// optional Desktop Channel row, and Current Version row.
+/// Test-quarantined migration renderer for the obsolete General section column;
+/// the production GPUI shell owns the current General rows.
+#[cfg(test)]
 pub fn render_general_section(
     feature_items: impl IntoIterator<Item = AnyElement>,
     developer_tools_enabled: bool,
@@ -486,7 +495,7 @@ pub fn render_general_section(
                             .text_size(px(14.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(p.alias_label_primary)
-                            .child(copy(locale, "developerTools.label")),
+                            .child(copy(locale, "developerTools.title")),
                     )
                     .child(
                         div()
@@ -511,19 +520,15 @@ pub fn render_general_section(
             .or_else(|| ch_snap.state.as_ref().map(|s| s.channel))
             .unwrap_or(DesktopUpdateChannel::Stable);
         let mut pills = div().flex().gap(px(6.0));
-        for (idx, ch, label_key) in [
-            (
-                0usize,
-                DesktopUpdateChannel::Stable,
-                "desktopChannel.stable",
-            ),
-            (
-                1usize,
-                DesktopUpdateChannel::Nightly,
-                "desktopChannel.nightly",
-            ),
+        for (idx, ch) in [
+            (0usize, DesktopUpdateChannel::Stable),
+            (1usize, DesktopUpdateChannel::Nightly),
         ] {
             let selected = active_channel == ch;
+            let label = match ch {
+                DesktopUpdateChannel::Stable => copy(locale, "desktop.channel.stable"),
+                DesktopUpdateChannel::Nightly => copy(locale, "desktop.channel.nightly"),
+            };
             pills = pills.child(interactive_row(
                 ("desktop-channel", idx),
                 div()
@@ -543,7 +548,7 @@ pub fn render_general_section(
                     })
                     .text_size(px(12.0))
                     .text_color(p.alias_label_primary)
-                    .child(copy(locale, label_key)),
+                    .child(label),
                 Gesture::SelectDesktopChannel(ch),
                 dispatch,
                 cx,
@@ -563,7 +568,7 @@ pub fn render_general_section(
                         .text_size(px(14.0))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(p.alias_label_primary)
-                        .child(copy(locale, "desktopChannel.label")),
+                        .child(copy(locale, "desktop.channel.title")),
                 )
                 .child(pills),
         );
@@ -584,13 +589,11 @@ pub fn render_general_section(
                     .text_size(px(14.0))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(p.alias_label_primary)
-                    .child(copy(locale, "version.label")),
-            )
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .text_color(p.alias_label_secondary)
-                    .child(current_version.to_string()),
+                    .child(copy_with(
+                        locale,
+                        "general.currentVersion",
+                        &[("version", current_version)],
+                    )),
             ),
     );
 
@@ -639,7 +642,7 @@ pub fn render_host_release_prompt(
                             .text_size(px(13.0))
                             .line_height(px(20.0))
                             .text_color(p.alias_label_secondary)
-                            .child(copy(locale, "hostRelease.body")),
+                            .child(copy(locale, "hostRelease.description")),
                     )
                     .child(
                         div()
@@ -682,6 +685,87 @@ pub fn render_host_release_prompt(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
+
+    fn copy_key_literals(source: &str) -> BTreeSet<String> {
+        fn identifier(byte: u8) -> bool {
+            byte.is_ascii_alphanumeric() || byte == b'_'
+        }
+
+        let bytes = source.as_bytes();
+        let mut keys = BTreeSet::new();
+        for (index, _) in source.match_indices("copy") {
+            if index > 0 && identifier(bytes[index - 1]) {
+                continue;
+            }
+            let mut cursor = index + "copy".len();
+            if source[cursor..].starts_with("_with") {
+                cursor += "_with".len();
+            }
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if bytes.get(cursor) != Some(&b'(') {
+                continue;
+            }
+            cursor += 1;
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if !source[cursor..].starts_with("locale") {
+                continue;
+            }
+            cursor += "locale".len();
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if bytes.get(cursor) != Some(&b',') {
+                continue;
+            }
+            cursor += 1;
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            if bytes.get(cursor) != Some(&b'"') {
+                continue;
+            }
+            cursor += 1;
+            let Some(end) = source[cursor..].find('"') else {
+                continue;
+            };
+            keys.insert(source[cursor..cursor + end].to_owned());
+        }
+        keys
+    }
+
+    #[test]
+    fn copy_references_are_static_locale_keys() {
+        let mut keys = copy_key_literals(include_str!("mod.rs"));
+        let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let shell_source =
+            std::fs::read_to_string(manifest.join("../../../apps/dsh-gpui/src/main.rs"))
+                .expect("settings static key check reads the GPUI shell source");
+        keys.extend(copy_key_literals(&shell_source));
+        assert!(keys.contains("general.currentVersion"));
+        for key in keys {
+            assert!(
+                locales::KEYS.contains(&key.as_str()),
+                "undeclared settings locale key {key}"
+            );
+        }
+    }
+
+    #[test]
+    fn copy_with_interpolates_current_version() {
+        assert_eq!(
+            copy_with(
+                Locale::En,
+                "general.currentVersion",
+                &[("version", "1.2.3")]
+            ),
+            "Current version: 1.2.3"
+        );
+    }
 
     #[test]
     fn all_eight_locales_cover_all_65_keys() {

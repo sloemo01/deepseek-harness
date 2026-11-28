@@ -200,7 +200,7 @@ impl ToolSignal {
         }
     }
 
-    pub fn aborted(reason: HarnessError) -> Self {
+    pub fn new_aborted(reason: HarnessError) -> Self {
         let signal = Self::new();
         signal.abort(reason);
         signal

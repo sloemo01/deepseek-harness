@@ -9,3 +9,4 @@ publish = false
 dsh-session-session-format = { path = "../session-format" }
 dsh-session-session-format-v1-to-v2 = { path = "../session-format-v1-to-v2" }
 dsh-prelude = { path = "../../prelude" }
+serde_json = { workspace = true, features = ["preserve_order"] }

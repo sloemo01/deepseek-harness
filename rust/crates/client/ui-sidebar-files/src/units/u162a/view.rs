@@ -102,7 +102,7 @@ impl FilesNavigatorView {
                 }
                 cx.notify();
             }))
-            .child(icon("search").size(13.0))
+            .child(icon("search-outline").size(13.0))
             .child(if query.is_empty() {
                 SharedString::from(files_copy(cx, "searchPlaceholder", &[]))
             } else {

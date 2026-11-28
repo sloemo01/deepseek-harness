@@ -2554,7 +2554,7 @@ impl SourceMap {
         let mappings = serde_json::to_string(&lines.join(";"))
             .map_err(|error| emit_error(error.to_string()))?;
         Ok(format!(
-            "{{"version":3,"file":{file},"names":{names},"sources":{sources},"sourcesContent":{sources_content},"mappings":{mappings},"ignoreList":[]}}"
+            r#"{{"version":3,"file":{file},"names":{names},"sources":{sources},"sourcesContent":{sources_content},"mappings":{mappings},"ignoreList":[]}}"#
         ))
     }
 }

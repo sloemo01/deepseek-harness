@@ -20,7 +20,9 @@ impl Default for CancelToken {
 
 impl CancelToken {
     pub fn new() -> Self {
-        Self(watch::Sender::new(None))
+        Self {
+            sender: watch::Sender::new(None),
+        }
     }
 
     /// Create an already-aborted token.
