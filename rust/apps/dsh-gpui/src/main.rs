@@ -5002,15 +5002,6 @@ impl HarnessShell {
         );
         let _ = toggle_label;
 
-        let channel_snapshot = self.settings_desktop_channel.snapshot().clone();
-        col = col.child(desktop_shell::views::render_desktop_channel_row(
-            &channel_snapshot,
-            self.desktop_channel_menu_open,
-            locale,
-            &self.settings_dispatch,
-            cx,
-        ));
-
         col = col.child(
             self.settings_row(
                 permission_copy::settings(locale, "title"),
@@ -5062,6 +5053,15 @@ impl HarnessShell {
                 cx,
             ),
         );
+
+        let channel_snapshot = self.settings_desktop_channel.snapshot().clone();
+        col = col.child(desktop_shell::views::render_desktop_channel_row(
+            &channel_snapshot,
+            self.desktop_channel_menu_open,
+            locale,
+            &self.settings_dispatch,
+            cx,
+        ));
 
         if let Some(version) = client_build_version() {
             col = col.child(desktop_shell::views::render_current_version_row(
