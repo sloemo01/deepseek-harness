@@ -112,6 +112,8 @@ impl Launch {
         self.backend.clone()
     }
 
+    /// Host-capable runtime used by verified native services whose public APIs
+    /// are async tokio operations (notably open-in-app resolution/launching).
     pub fn runtime_handle(&self) -> tokio::runtime::Handle {
         self.runtime.handle().clone()
     }

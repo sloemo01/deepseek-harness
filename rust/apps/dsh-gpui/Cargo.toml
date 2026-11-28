@@ -29,6 +29,16 @@ reqwest = { workspace = true }
 tokio-tungstenite = { workspace = true }
 uuid = { workspace = true }
 chrono = { workspace = true }
+dsh-api-workspace-files = { path = "../../crates/api/workspace-files" }
+dsh-client-ui-sidebar-files = { path = "../../crates/client/ui-sidebar-files" }
+dsh-client-ui-sidebar-documentpreview = { path = "../../crates/client/ui-sidebar-documentpreview" }
+dsh-client-ui-open-in-app = { path = "../../crates/client/ui-open-in-app" }
+dsh-client-ui-reference = { path = "../../crates/client/ui-reference" }
+dsh-client-ui-file-drag = { path = "../../crates/client/ui-file-drag" }
+dsh-workspace-workspace = { path = "../../crates/workspace/workspace" }
+dsh-fs-fs = { path = "../../crates/fs/fs" }
+dsh-fs-fs-local = { path = "../../crates/fs/fs-local" }
+dsh-host-open-in-app = { path = "../../crates/host/open-in-app" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 cocoa = "0.26.0"
