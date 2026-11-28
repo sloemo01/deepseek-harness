@@ -13,6 +13,7 @@ use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
+use dsh_api_session_controller::units::u003::wire::SessionForkRequest;
 use dsh_api_session_controller::units::u003::{
     self as api, BeginSubmissionInput, ClientSessions, PromptMode, SessionReference, SessionTarget,
 };
@@ -3436,6 +3437,55 @@ impl HarnessShell {
         .detach();
     }
 
+    /// Fork the active Session at a completed-turn boundary and switch to the
+    /// child. The shell installs the child runtime exactly like an explicit
+    /// session switch; the render pass then re-syncs the workspace selection
+    /// from the runtime reference.
+    fn fork_active_session_at(&mut self, at_seq: u64, cx: &mut Context<Self>) {
+        let (sessions, source_session_id, terminals) = {
+            let runtime = self.runtime.read(cx);
+            (
+                runtime.sessions.clone(),
+                runtime.active_session_id.clone(),
+                runtime.terminals.clone(),
+            )
+        };
+        let (Some(sessions), Some(source_session_id), Some(terminals)) =
+            (sessions, source_session_id, terminals)
+        else {
+            self.runtime.update(cx, |runtime, cx| {
+                runtime.error = Some("Host session is not connected".into());
+                cx.notify();
+            });
+            return;
+        };
+        let runtime_entity = self.runtime.clone();
+        cx.spawn(async move |_, cx| {
+            let result = sessions
+                .fork(SessionForkRequest {
+                    session_id: source_session_id,
+                    at_seq: Some(at_seq as i64),
+                    allow_migration: Some(true),
+                })
+                .await;
+            match result {
+                Ok(value) => {
+                    let child_id = value.session_id;
+                    let _ = cx.update(|cx| {
+                        install_session_runtime(runtime_entity, sessions, terminals, child_id, cx);
+                    });
+                }
+                Err(error) => {
+                    let _ = runtime_entity.update(cx, |runtime, cx| {
+                        runtime.error = Some(error.to_string());
+                        cx.notify();
+                    });
+                }
+            }
+        })
+        .detach();
+    }
+
     fn new_session(&mut self, _: &NewSession, window: &mut Window, cx: &mut Context<Self>) {
         self.reset_session(cx);
         let focus = self.composer.read(cx).focus_handle(cx);
@@ -5942,6 +5992,7 @@ impl HarnessShell {
         let snapshot = runtime_state.snapshot();
         let runtime_error = runtime_state.error.clone();
         let turn_tail_events = runtime_state.turn_tail_events();
+        let fork_service_available = runtime_state.sessions.is_some();
         let workflow_nodes = self.central_engine.view_nodes("chat");
         let blank =
             snapshot.rows.is_empty() && workflow_nodes.is_empty() && runtime_error.is_none();
@@ -6177,15 +6228,17 @@ impl HarnessShell {
                             });
                         })
                             as Rc<dyn Fn(&mut Window, &mut App)>;
-                        // Forking is controlled by the session transport lane. The
-                        // accounting surface remains correct without exposing an
-                        // inert branch action here.
-                        let branch_action = Rc::new(|_: &mut Window, _: &mut App| {})
+                        let branch_entity = shell_entity.clone();
+                        let at_seq = data.seq;
+                        let branch_action = Rc::new(move |_: &mut Window, cx: &mut App| {
+                            let _ = branch_entity
+                                .update(cx, |this, cx| this.fork_active_session_at(at_seq, cx));
+                        })
                             as Rc<dyn Fn(&mut Window, &mut App)>;
                         Some(TurnTailInteraction {
                             view: TurnTailViewModel {
                                 detailed_usage,
-                                fork_allowed: false,
+                                fork_allowed: fork_service_available,
                                 has_later_chat_node: *has_later_chat_node,
                                 ends_with_response: true,
                                 usage_open: detailed_usage && usage_open_turns.contains(&data.turn),
