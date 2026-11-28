@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-050-win32-process-u114b",
+  "file_count": 7,
+  "files": [
+    "packages/subprocess/win32-process/src/abi.ts",
+    "packages/subprocess/win32-process/src/control-stdio.ts",
+    "packages/subprocess/win32-process/src/errors.ts",
+    "packages/subprocess/win32-process/src/ffi.ts",
+    "packages/subprocess/win32-process/src/index.ts",
+    "packages/subprocess/win32-process/src/koffi.ts",
+    "packages/subprocess/win32-process/src/process.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
