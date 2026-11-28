@@ -1,11 +1,22 @@
-//! Rust/WASM browser client for DeepSeek Harness.
+//! Rust migration crate for `packages/client/web`.
 //!
-//! The browser product mounts the Leptos composition root in `webclient`.
-//! Legacy generated migration units remain in the source tree for migration
-//! evidence, but they are not linked into the browser client because their
-//! native boot adapter depends on GPUI.
+//! Implementation ownership during the migration is split by generated unit
+//! directories. Integration passes are expected to replace this compatibility
+//! layout with idiomatic crate modules after the behavior is available.
 
-pub mod webclient;
-
-#[cfg(all(not(target_arch = "wasm32"), feature = "native-boot"))]
+pub mod boot_adapter;
+pub mod chat_composition;
+pub mod composition;
+pub mod manifest;
+pub mod renderer;
+pub mod shell_manifest;
+pub mod slots;
 pub mod units;
+
+pub use boot_adapter::*;
+pub use chat_composition::*;
+pub use composition::*;
+pub use manifest::*;
+pub use renderer::*;
+pub use shell_manifest::*;
+pub use slots::*;

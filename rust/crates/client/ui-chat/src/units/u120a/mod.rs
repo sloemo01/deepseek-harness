@@ -18,7 +18,9 @@ use crate::units::u115a::settings::{
     TranscriptViewMode,
 };
 
-use dsh_util_workspace_path as workspace_path;
+mod locale_rows;
+pub mod slot_plan;
+mod workspace_path;
 /// Exact service injection list exported by `apply.ts`.
 pub const INJECT: [&str; 12] = [
     "slots",
@@ -40,10 +42,9 @@ pub const LINK_OPENING_SETTINGS_ID: &str = "link-opening";
 pub const TRANSCRIPT_VIEW_SETTINGS_ID: &str = "transcript-view";
 pub const PERFORMANCE_USAGE_SETTINGS_ID: &str = "performance-usage";
 
-/// All Chat-owned locale rows in `(language,key,message)` form, re-exported
-/// from the canonical generated tables in [`crate::units::u115a::locales`].
+/// All Chat-owned locale rows in `(language,key,message)` form.
 pub fn locale_messages() -> &'static [(&'static str, &'static str, &'static str)] {
-    crate::units::u115a::locales::MESSAGES.as_slice()
+    locale_rows::MESSAGES
 }
 
 /// Static declaration of one slot registration. Registrations are effects in
@@ -579,74 +580,9 @@ impl ChatApply {
     }
 }
 
-/// Runtime-facing composer dock entry. Cordis list-slot shadowing is keyed by
-/// `id`; the lowest priority entry wins each id cell, and display order is the
-/// winning entry's `order`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ComposerDockEntry {
-    pub id: &'static str,
-    pub order: i32,
-    pub priority: i32,
-    pub component: &'static str,
-}
-
-/// Built-in registrations exactly matching `apply.ts`: activity first, usage
-/// second, both session scoped and injected with performance usage hooks.
-pub fn builtin_composer_dock_entries() -> Vec<ComposerDockEntry> {
-    vec![
-        ComposerDockEntry {
-            id: "activity",
-            order: 0,
-            priority: 0,
-            component: "ActivityPill",
-        },
-        ComposerDockEntry {
-            id: "usage",
-            order: 1,
-            priority: 0,
-            component: "UsagePill",
-        },
-    ]
-}
-
-/// Resolve replacement-compatible winners for `conversation.composer.dock`.
-/// A plugin registering the same id at a lower priority replaces the built-in
-/// component without disturbing the other id; disposing that replacement lets
-/// the next live priority winner surface again.
-pub fn resolve_composer_dock_entries(
-    entries: impl IntoIterator<Item = ComposerDockEntry>,
-) -> Vec<ComposerDockEntry> {
-    let mut ordered: Vec<(usize, ComposerDockEntry)> = entries.into_iter().enumerate().collect();
-    ordered.sort_by_key(|(sequence, entry)| (entry.priority, entry.order, *sequence));
-    let mut occupied = HashSet::new();
-    let mut winners = Vec::new();
-    for (_, entry) in ordered {
-        if occupied.insert(entry.id) {
-            winners.push(entry);
-        }
-    }
-    winners.sort_by_key(|entry| entry.order);
-    winners
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn lower_priority_entry_replaces_only_the_matching_composer_pill_id() {
-        let mut entries = builtin_composer_dock_entries();
-        entries.push(ComposerDockEntry {
-            id: "activity",
-            order: 0,
-            priority: -1,
-            component: "PluginActivity",
-        });
-        let winners = resolve_composer_dock_entries(entries);
-        assert_eq!(winners[0].component, "PluginActivity");
-        assert_eq!(winners[1].component, "UsagePill");
-        assert_eq!(winners.len(), 2);
-    }
 
     #[test]
     fn stale_quota_hold_release_leaves_newer_hold() {
