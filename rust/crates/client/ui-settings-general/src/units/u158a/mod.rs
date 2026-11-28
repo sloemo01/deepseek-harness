@@ -13,10 +13,10 @@ pub mod types;
 use std::rc::Rc;
 
 use dsh_ui_prelude::gpui::{
-    prelude::*, AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window,
+    AnyElement, App, Div, FontWeight, MouseButton, ScrollHandle, Window, prelude::*,
 };
 use dsh_ui_prelude::metrics::{radius, sidebar};
-use dsh_ui_prelude::{components, div, icon, px, ActiveTheme, Elevation, FocusRing, Locale};
+use dsh_ui_prelude::{ActiveTheme, Elevation, FocusRing, Locale, components, div, icon, px};
 
 pub use stores::*;
 
