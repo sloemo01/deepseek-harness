@@ -1,3 +1,4 @@
+use dsh_prelude::serde::{Deserialize, Serialize};
 use dsh_shell_shell::units::u109b::{DSH_ENV_PREFIX, ManagedEnvironment};
 use std::{
     collections::BTreeMap,
@@ -7,14 +8,33 @@ use std::{
     sync::{Arc, Mutex, Weak},
 };
 
+/// Plugin export name of the TypeScript oracle.
+pub const NAME: &str = "shell-env";
+/// The oracle plugin has no injected services.
+pub const INJECT: &[&str] = &[];
+/// Environment variable that overrides the default harness home.
+pub const DSH_HOME_ENV: &str = "DSH_HOME";
+/// Built-in managed shell marker key.
+pub const DSH_SHELL_KEY: &str = "DSH_SHELL";
+/// Built-in session identifier key.
+pub const DSH_SESSION_ID_KEY: &str = "DSH_SESSION_ID";
+/// Built-in profile-name key.
+pub const DSH_PROFILE_KEY: &str = "DSH_PROFILE";
+/// Built-in profile-directory key.
+pub const DSH_PROFILE_DIR_KEY: &str = "DSH_PROFILE_DIR";
+/// Built-in installation-directory key.
+pub const DSH_INSTALL_DIR_KEY: &str = "DSH_INSTALL_DIR";
+/// Built-in Node executable key.
+pub const DSH_NODE_EXECUTABLE_KEY: &str = "DSH_NODE_EXECUTABLE";
+
 const RESERVED: &[&str] = &[
-    "DSH_HOME",
-    "DSH_SHELL",
-    "DSH_SESSION_ID",
-    "DSH_PROFILE",
-    "DSH_PROFILE_DIR",
-    "DSH_INSTALL_DIR",
-    "DSH_NODE_EXECUTABLE",
+    DSH_HOME_ENV,
+    DSH_SHELL_KEY,
+    DSH_SESSION_ID_KEY,
+    DSH_PROFILE_KEY,
+    DSH_PROFILE_DIR_KEY,
+    DSH_INSTALL_DIR_KEY,
+    DSH_NODE_EXECUTABLE_KEY,
 ];
 
 pub fn resolve_home(
@@ -31,10 +51,7 @@ pub fn resolve_home(
                 .map(PathBuf::from)
         })
         .unwrap_or_else(|| home.join(".dsh"));
-    let path = match path.strip_prefix("~") {
-        Ok(rest) => home.join(rest),
-        Err(_) => path,
-    };
+    let path = expand_home_path(&path, home);
     let path = cwd.join(path);
     let mut normalized = PathBuf::new();
     for component in path.components() {
@@ -48,6 +65,77 @@ pub fn resolve_home(
     }
     normalized
 }
+
+/// Expand exactly the tilde prefixes supported by the oracle: `~`, `~/`, and
+/// `~\`. Other strings beginning with `~` remain ordinary relative paths.
+fn expand_home_path(path: &Path, home: &Path) -> PathBuf {
+    let text = path.as_os_str().to_string_lossy();
+    if text == "~" {
+        home.to_path_buf()
+    } else if let Some(rest) = text.strip_prefix("~/").or_else(|| text.strip_prefix("~\\")) {
+        home.join(rest)
+    } else {
+        path.to_path_buf()
+    }
+}
+
+/// Compare the ASCII key alphabet as Node's default ICU `localeCompare` does:
+/// `_` sorts before digits, digits before uppercase letters. Registration
+/// restricts keys to exactly this alphabet, making the comparator total for
+/// every legal environment key.
+fn compare_env_keys(left: &str, right: &str) -> std::cmp::Ordering {
+    fn rank(byte: u8) -> u8 {
+        match byte {
+            b'_' => 0,
+            b'0'..=b'9' => byte - b'0' + 1,
+            b'A'..=b'Z' => byte - b'A' + 11,
+            _ => u8::MAX,
+        }
+    }
+    left.bytes().map(rank).cmp(right.bytes().map(rank))
+}
+
+/// Runtime configuration of the shell-env plugin.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde", rename_all = "camelCase")]
+pub struct Config {
+    /// Harness home override exposed as `DSH_HOME`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dsh_home: Option<String>,
+}
+
+/// Model-visible metadata for one managed `DSH_*` environment variable.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct BashEnvVariable {
+    /// Concise description of the environment fact represented by the variable.
+    pub description: String,
+}
+
+/// One complete plugin contribution: stable name, declared keys, and resolver.
+pub struct BashEnvContributor {
+    /// Stable contributor name used in diagnostics and duplicate detection.
+    pub name: String,
+    /// Complete set of `DSH_*` keys this contributor may return, mapped to metadata.
+    pub variables: BTreeMap<String, BashEnvVariable>,
+    /// Per-execution resolver. It may return only keys declared in `variables`.
+    pub resolver: Arc<dyn Contributor>,
+}
+
+/// An enumerable declaration returned by [`ShellEnvironment::list`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(crate = "dsh_prelude::serde")]
+pub struct BashEnvVariableInfo {
+    /// Contributor that owns the variable.
+    pub contributor: String,
+    /// Declared `DSH_*` environment variable name.
+    pub key: String,
+    /// Concise description of the environment fact represented by the variable.
+    pub description: String,
+}
+
+/// Back-compatible concise name for [`BashEnvVariableInfo`].
+pub type Variable = BashEnvVariableInfo;
 
 #[derive(Default)]
 pub struct ExecutionFacts<'a> {
@@ -66,25 +154,73 @@ pub trait Contributor: Send + Sync {
     fn resolve(&self, facts: &ExecutionFacts<'_>) -> BTreeMap<String, String>;
 }
 
+/// Every `ShellEnvError` code of the TypeScript oracle.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ShellEnvErrorCode {
+    /// A contributor returned an undeclared key; the shell command must not run.
+    ContributionInvalid,
+}
+
+impl ShellEnvErrorCode {
+    /// Stable machine-routable code spelling.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::ContributionInvalid => "SHELL_ENV_CONTRIBUTION_INVALID",
+        }
+    }
+}
+
+/// Shell environment failure carrying a stable [`ShellEnvErrorCode`].
 #[derive(Debug, PartialEq, Eq)]
-pub struct EnvironmentError {
-    pub code: &'static str,
+pub struct ShellEnvError {
+    /// Stable machine-routable failure class.
+    pub code: ShellEnvErrorCode,
+    /// Error type name of the oracle, retained because consumers quote it.
+    pub name: &'static str,
+    /// Human-readable message naming the contributor and offending key.
     pub message: String,
 }
 
-impl fmt::Display for EnvironmentError {
+impl ShellEnvError {
+    /// Construct one coded shell-env failure.
+    pub fn new(message: impl Into<String>, code: ShellEnvErrorCode) -> Self {
+        Self {
+            code,
+            name: "ShellEnvError",
+            message: message.into(),
+        }
+    }
+}
+
+impl fmt::Display for ShellEnvError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.message)
     }
 }
-impl std::error::Error for EnvironmentError {}
+impl std::error::Error for ShellEnvError {}
 
+/// Ordinary registration failure. In TypeScript these validation failures are
+/// plain `Error`s; unlike resolver drift they deliberately carry no `code`.
 #[derive(Debug, PartialEq, Eq)]
-pub struct Variable {
-    pub key: String,
-    pub contributor: String,
-    pub description: String,
+pub struct RegistrationError {
+    /// Validation failure message.
+    pub message: String,
 }
+
+impl RegistrationError {
+    fn new(message: impl Into<String>) -> Self {
+        Self {
+            message: message.into(),
+        }
+    }
+}
+
+impl fmt::Display for RegistrationError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+impl std::error::Error for RegistrationError {}
 
 struct Contribution {
     variables: BTreeMap<String, String>,
@@ -125,11 +261,8 @@ impl ShellEnvironment {
         name: String,
         variables: BTreeMap<String, String>,
         resolver: Arc<dyn Contributor>,
-    ) -> Result<Registration, EnvironmentError> {
-        let invalid = |message| EnvironmentError {
-            code: "SHELL_ENV_CONTRIBUTION_INVALID",
-            message,
-        };
+    ) -> Result<Registration, RegistrationError> {
+        let invalid = RegistrationError::new;
         let mut contributions = self
             .contributors
             .lock()
@@ -182,26 +315,39 @@ impl ShellEnvironment {
         })
     }
 
-    pub fn collect(
+    /// Register one complete contributor, mirroring the object-shaped oracle API.
+    pub fn register_contributor(
         &self,
-        facts: &ExecutionFacts<'_>,
-    ) -> Result<ManagedEnvironment, EnvironmentError> {
+        contributor: BashEnvContributor,
+    ) -> Result<Registration, RegistrationError> {
+        self.register(
+            contributor.name,
+            contributor
+                .variables
+                .into_iter()
+                .map(|(key, variable)| (key, variable.description))
+                .collect(),
+            contributor.resolver,
+        )
+    }
+
+    pub fn collect(&self, facts: &ExecutionFacts<'_>) -> Result<ManagedEnvironment, ShellEnvError> {
         let contributions = self
             .contributors
             .lock()
             .expect("shell environment registry")
             .clone();
         let mut values = ManagedEnvironment::from([
-            ("DSH_HOME".into(), self.home.as_os_str().into()),
-            ("DSH_SHELL".into(), "1".into()),
+            (DSH_HOME_ENV.into(), self.home.as_os_str().into()),
+            (DSH_SHELL_KEY.into(), "1".into()),
         ]);
         if let Some(session_id) = facts.session_id {
-            values.insert("DSH_SESSION_ID".into(), session_id.into());
+            values.insert(DSH_SESSION_ID_KEY.into(), session_id.into());
         }
         if let Some(profile) = &facts.profile {
-            values.insert("DSH_PROFILE".into(), profile.name.into());
+            values.insert(DSH_PROFILE_KEY.into(), profile.name.into());
             values.insert(
-                "DSH_PROFILE_DIR".into(),
+                DSH_PROFILE_DIR_KEY.into(),
                 profile.directory.as_os_str().into(),
             );
             let install_dir = profile
@@ -209,20 +355,20 @@ impl ShellEnvironment {
                 .parent()
                 .filter(|path| !path.as_os_str().is_empty())
                 .unwrap_or(Path::new("."));
-            values.insert("DSH_INSTALL_DIR".into(), install_dir.as_os_str().into());
+            values.insert(DSH_INSTALL_DIR_KEY.into(), install_dir.as_os_str().into());
         }
         if let Some(node) = facts.node_executable {
-            values.insert("DSH_NODE_EXECUTABLE".into(), node.as_os_str().into());
+            values.insert(DSH_NODE_EXECUTABLE_KEY.into(), node.as_os_str().into());
         }
         for (name, contribution) in contributions {
             for (key, value) in contribution.resolver.resolve(facts) {
                 if !contribution.variables.contains_key(&key) {
-                    return Err(EnvironmentError {
-                        code: "SHELL_ENV_CONTRIBUTION_INVALID",
-                        message: format!(
+                    return Err(ShellEnvError::new(
+                        format!(
                             "bash env contributor \"{name}\" returned undeclared key \"{key}\""
                         ),
-                    });
+                        ShellEnvErrorCode::ContributionInvalid,
+                    ));
                 }
                 values.insert(OsString::from(key), value.into());
             }
@@ -248,9 +394,29 @@ impl ShellEnvironment {
                     })
             })
             .collect();
-        values.sort_by(|left, right| left.key.cmp(&right.key));
+        values.sort_by(|left, right| compare_env_keys(&left.key, &right.key));
         values
     }
+}
+
+/// Load the shell-env plugin core with process ambient home settings.
+///
+/// Cordis service installation is an integration hook outside this unit; this
+/// function performs the oracle `apply` behavior that is platform-neutral:
+/// resolve the configured/ambient/default home and construct the registry.
+pub fn apply(config: Config) -> ShellEnvironment {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("~"));
+    let environment = std::env::var(DSH_HOME_ENV).ok();
+    ShellEnvironment::new(resolve_home(
+        config.dsh_home.as_deref().map(Path::new),
+        environment.as_deref(),
+        &home,
+        &cwd,
+    ))
 }
 
 fn valid_key(key: &str) -> bool {
@@ -337,10 +503,53 @@ mod tests {
             .ok()
             .unwrap();
         let error = registry.collect(&facts).unwrap_err();
-        assert_eq!(error.code, "SHELL_ENV_CONTRIBUTION_INVALID");
+        assert_eq!(error.code, ShellEnvErrorCode::ContributionInvalid);
+        assert_eq!(error.name, "ShellEnvError");
         assert_eq!(
             error.message,
             "bash env contributor \"broken\" returned undeclared key \"DSH_OTHER\""
         );
+    }
+    #[test]
+    fn tilde_expansion_matches_the_oracle_prefixes() {
+        let home = Path::new("/root/home");
+        let cwd = Path::new("/root/workspace");
+        assert_eq!(resolve_home(Some(Path::new("~")), None, home, cwd), home);
+        assert_eq!(
+            resolve_home(Some(Path::new("~/data")), None, home, cwd),
+            home.join("data")
+        );
+        assert_eq!(
+            resolve_home(Some(Path::new("~\\data")), None, home, cwd),
+            home.join("data")
+        );
+        assert_eq!(
+            resolve_home(Some(Path::new("~other/data")), None, home, cwd),
+            cwd.join("~other/data")
+        );
+    }
+
+    #[test]
+    fn list_uses_node_locale_order_for_legal_ascii_keys() {
+        let registry = ShellEnvironment::new("home".into());
+        struct Empty;
+        impl Contributor for Empty {
+            fn resolve(&self, _: &ExecutionFacts<'_>) -> BTreeMap<String, String> {
+                BTreeMap::new()
+            }
+        }
+        let _handle = registry
+            .register(
+                "facts".into(),
+                BTreeMap::from([
+                    ("DSH_AB".into(), "letters".into()),
+                    ("DSH_A_B".into(), "underscore".into()),
+                    ("DSH_A0B".into(), "digit".into()),
+                ]),
+                Arc::new(Empty),
+            )
+            .unwrap();
+        let keys: Vec<_> = registry.list().into_iter().map(|item| item.key).collect();
+        assert_eq!(keys, ["DSH_A_B", "DSH_A0B", "DSH_AB"]);
     }
 }

@@ -1,0 +1,707 @@
+{
+  "schema": "dsh-ts2rust-ir-v1",
+  "root": "/Users/devin/repos/deepseek-harness",
+  "generatedAt": "2026-11-28T04:10:08.797Z",
+  "fileCount": 2,
+  "files": [
+    {
+      "path": "packages/shell/shell-env/src/error.ts",
+      "bytes": 1013,
+      "lines": 29,
+      "imports": [
+        {
+          "module": "@deepseek-ai/dsh-error",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "HarnessError",
+                "local": "HarnessError"
+              }
+            ]
+          },
+          "typeOnly": false
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "ShellEnvErrorCode",
+        "ShellEnvError"
+      ],
+      "declarations": [
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const SHELL_ENV_ERROR_CODES = ['SHELL_ENV_CONTRIBUTION_INVALID'] as const",
+          "variables": [
+            {
+              "name": "SHELL_ENV_ERROR_CODES",
+              "type": null,
+              "initializer": "['SHELL_ENV_CONTRIBUTION_INVALID'] as const"
+            }
+          ]
+        },
+        {
+          "kind": "TypeAliasDeclaration",
+          "name": "ShellEnvErrorCode",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export type ShellEnvErrorCode = typeof SHELL_ENV_ERROR_CODES[number]",
+          "aliasType": "typeof SHELL_ENV_ERROR_CODES[number]"
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ShellEnvError",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ShellEnvError extends HarnessError {\n  override readonly code: ShellEnvErrorCode\n\n  /**\n   * @param message - names the contributor and the offending key.\n   * @param code - the failure class consumers route on.\n   */\n  constructor(message: string, code: ShellEnvErrorCode) {\n    super(message, code)\n    this.name = 'ShellEnvError'\n    this.code = code\n  }\n}",
+          "heritage": [
+            "extends HarnessError"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "code",
+              "modifiers": [
+                "OverrideKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "ShellEnvErrorCode",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "message",
+                  "type": "string",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "code",
+                  "type": "ShellEnvErrorCode",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(message, code)\n    this.name = 'ShellEnvError'\n    this.code = code\n  }",
+              "async": false
+            }
+          ]
+        }
+      ],
+      "jsxRoots": []
+    },
+    {
+      "path": "packages/shell/shell-env/src/index.ts",
+      "bytes": 9702,
+      "lines": 228,
+      "imports": [
+        {
+          "module": "node:path",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "dirname",
+                "local": "dirname"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/cordis",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "Service",
+                "local": "Service"
+              },
+              {
+                "imported": "Context",
+                "local": "Context"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/schemastery",
+          "clause": {
+            "default": "z",
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-shell",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DSH_ENV_PREFIX",
+                "local": "DSH_ENV_PREFIX"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-shell",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DshEnvironment",
+                "local": "DshEnvironment"
+              },
+              {
+                "imported": "DshEnvironmentKey",
+                "local": "DshEnvironmentKey"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-home-paths",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "DSH_HOME_ENV",
+                "local": "DSH_HOME_ENV"
+              },
+              {
+                "imported": "resolveDshHome",
+                "local": "resolveDshHome"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "./error.ts",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ShellEnvError",
+                "local": "ShellEnvError"
+              }
+            ]
+          },
+          "typeOnly": false
+        },
+        {
+          "module": "@deepseek-ai/dsh-tools",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": [
+              {
+                "imported": "ToolExecution",
+                "local": "ToolExecution"
+              }
+            ]
+          },
+          "typeOnly": true
+        },
+        {
+          "module": "@deepseek-ai/dsh-app-boot",
+          "clause": {
+            "default": null,
+            "namespace": null,
+            "named": []
+          },
+          "typeOnly": true
+        }
+      ],
+      "exports": [
+        "FirstStatement",
+        "FirstStatement",
+        "Config",
+        "FirstStatement",
+        "BashEnvVariable",
+        "BashEnvContributor",
+        "BashEnvVariableInfo",
+        "ShellEnvRegistry",
+        "apply"
+      ],
+      "declarations": [
+        {
+          "kind": "ExportDeclaration",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "export { ShellEnvError, type ShellEnvErrorCode } from './error.ts'"
+        },
+        {
+          "kind": "ModuleDeclaration",
+          "name": "'@deepseek-ai/cordis'",
+          "exported": false,
+          "modifiers": [
+            "DeclareKeyword"
+          ],
+          "text": "declare module '@deepseek-ai/cordis' {\n  interface Context {\n    shellEnv: ShellEnvRegistry\n  }\n}",
+          "moduleBody": "{\n  interface Context {\n    shellEnv: ShellEnvRegistry\n  }\n}"
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const name = 'shell-env'",
+          "variables": [
+            {
+              "name": "name",
+              "type": null,
+              "initializer": "'shell-env'"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const inject: string[] = []",
+          "variables": [
+            {
+              "name": "inject",
+              "type": "string[]",
+              "initializer": "[]"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "Config",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface Config {\n  /** DeepSeek Harness home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */\n  dshHome?: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "dshHome",
+              "modifiers": [],
+              "type": "string",
+              "optional": true,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export const Config: z<Config> = z.object({\n  dshHome: z.string(),\n})",
+          "variables": [
+            {
+              "name": "Config",
+              "type": "z<Config>",
+              "initializer": "z.object({\n  dshHome: z.string(),\n})"
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BashEnvVariable",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface BashEnvVariable {\n  /** Concise description of the environment fact represented by the variable. */\n  description: string\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "description",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BashEnvContributor",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface BashEnvContributor {\n  /** Stable contributor name used in diagnostics and duplicate detection. */\n  name: string\n  /** Complete set of `DSH_*` keys this contributor may return. */\n  variables: Readonly<Record<DshEnvironmentKey, BashEnvVariable>>\n  /**\n   * Resolve this contributor's available values for one tool execution.\n   * @param execution - the shell tool execution and its optional calling agent.\n   * @returns a partial map containing only keys declared in {@link variables}.\n   */\n  resolve(execution: ToolExecution): Readonly<Partial<Record<DshEnvironmentKey, string>>>\n}",
+          "interfaceKind": "interface",
+          "heritage": [],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "name",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "variables",
+              "modifiers": [],
+              "type": "Readonly<Record<DshEnvironmentKey, BashEnvVariable>>",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "MethodSignature",
+              "name": "resolve",
+              "modifiers": [],
+              "type": "Readonly<Partial<Record<DshEnvironmentKey, string>>>",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "InterfaceDeclaration",
+          "name": "BashEnvVariableInfo",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export interface BashEnvVariableInfo extends BashEnvVariable {\n  /** Contributor that owns the variable. */\n  contributor: string\n  /** Declared `DSH_*` environment variable name. */\n  key: DshEnvironmentKey\n}",
+          "interfaceKind": "interface",
+          "heritage": [
+            "extends BashEnvVariable"
+          ],
+          "members": [
+            {
+              "kind": "PropertySignature",
+              "name": "contributor",
+              "modifiers": [],
+              "type": "string",
+              "optional": false,
+              "readonly": false
+            },
+            {
+              "kind": "PropertySignature",
+              "name": "key",
+              "modifiers": [],
+              "type": "DshEnvironmentKey",
+              "optional": false,
+              "readonly": false
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DSH_SHELL_KEY = `${DSH_ENV_PREFIX}SHELL` as const",
+          "variables": [
+            {
+              "name": "DSH_SHELL_KEY",
+              "type": null,
+              "initializer": "`${DSH_ENV_PREFIX}SHELL` as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DSH_SESSION_ID_KEY = `${DSH_ENV_PREFIX}SESSION_ID` as const",
+          "variables": [
+            {
+              "name": "DSH_SESSION_ID_KEY",
+              "type": null,
+              "initializer": "`${DSH_ENV_PREFIX}SESSION_ID` as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DSH_PROFILE_KEY = `${DSH_ENV_PREFIX}PROFILE` as const",
+          "variables": [
+            {
+              "name": "DSH_PROFILE_KEY",
+              "type": null,
+              "initializer": "`${DSH_ENV_PREFIX}PROFILE` as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DSH_PROFILE_DIR_KEY = `${DSH_ENV_PREFIX}PROFILE_DIR` as const",
+          "variables": [
+            {
+              "name": "DSH_PROFILE_DIR_KEY",
+              "type": null,
+              "initializer": "`${DSH_ENV_PREFIX}PROFILE_DIR` as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DSH_INSTALL_DIR_KEY = `${DSH_ENV_PREFIX}INSTALL_DIR` as const",
+          "variables": [
+            {
+              "name": "DSH_INSTALL_DIR_KEY",
+              "type": null,
+              "initializer": "`${DSH_ENV_PREFIX}INSTALL_DIR` as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const DSH_NODE_EXECUTABLE_KEY = `${DSH_ENV_PREFIX}NODE_EXECUTABLE` as const",
+          "variables": [
+            {
+              "name": "DSH_NODE_EXECUTABLE_KEY",
+              "type": null,
+              "initializer": "`${DSH_ENV_PREFIX}NODE_EXECUTABLE` as const"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const RESERVED_BASH_ENV_KEYS = new Set<DshEnvironmentKey>([\n  DSH_HOME_ENV,\n  DSH_SHELL_KEY,\n  DSH_SESSION_ID_KEY,\n  DSH_PROFILE_KEY,\n  DSH_PROFILE_DIR_KEY,\n  DSH_INSTALL_DIR_KEY,\n  DSH_NODE_EXECUTABLE_KEY,\n])",
+          "variables": [
+            {
+              "name": "RESERVED_BASH_ENV_KEYS",
+              "type": null,
+              "initializer": "new Set<DshEnvironmentKey>([\n  DSH_HOME_ENV,\n  DSH_SHELL_KEY,\n  DSH_SESSION_ID_KEY,\n  DSH_PROFILE_KEY,\n  DSH_PROFILE_DIR_KEY,\n  DSH_INSTALL_DIR_KEY,\n  DSH_NODE_EXECUTABLE_KEY,\n])"
+            }
+          ]
+        },
+        {
+          "kind": "FirstStatement",
+          "name": null,
+          "exported": false,
+          "modifiers": [],
+          "text": "const BASH_ENV_KEY_SUFFIX = /^[A-Z][A-Z0-9_]*$/",
+          "variables": [
+            {
+              "name": "BASH_ENV_KEY_SUFFIX",
+              "type": null,
+              "initializer": "/^[A-Z][A-Z0-9_]*$/"
+            }
+          ]
+        },
+        {
+          "kind": "ClassDeclaration",
+          "name": "ShellEnvRegistry",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export class ShellEnvRegistry extends Service {\n  private readonly contributors = new Map<string, BashEnvContributor>()\n  private readonly keyOwners = new Map<DshEnvironmentKey, string>()\n  private readonly dshHome: string\n\n  /**\n   * Create and install the `ctx.shellEnv` service.\n   * @param ctx - Cordis context that owns the service and registrations.\n   * @param config - home-directory configuration for the built-in variables.\n   */\n  constructor(ctx: Context, config: Config = {}) {\n    super(ctx, 'shellEnv')\n    this.dshHome = resolveDshHome(config.dshHome)\n  }\n\n  /**\n   * Register one environment contributor. Names and keys are unique; built-in\n   * keys are reserved. Registration is disposed with the calling plugin fiber.\n   * @param contributor - declared key ownership and per-execution resolver.\n   * @returns the disposer that unregisters the contribution.\n   */\n  register(contributor: BashEnvContributor): () => void {\n    const dispose = this.ctx.effect(function* (this: ShellEnvRegistry) {\n      if (contributor.name.trim().length === 0) {\n        throw new Error('bash env contributor name must be non-empty')\n      }\n      if (this.contributors.has(contributor.name)) {\n        throw new Error(`bash env contributor \"${contributor.name}\" is already registered`)\n      }\n\n      const variables = Object.entries(contributor.variables) as [DshEnvironmentKey, BashEnvVariable][]\n      for (const [key, variable] of variables) {\n        if (!key.startsWith(DSH_ENV_PREFIX)\n          || !BASH_ENV_KEY_SUFFIX.test(key.slice(DSH_ENV_PREFIX.length))) {\n          throw new Error(`bash env contributor \"${contributor.name}\" declared invalid key \"${key}\"`)\n        }\n        if (RESERVED_BASH_ENV_KEYS.has(key)) {\n          throw new Error(`bash env contributor \"${contributor.name}\" cannot own reserved key \"${key}\"`)\n        }\n        if (variable.description.trim().length === 0) {\n          throw new Error(`bash env contributor \"${contributor.name}\" must describe \"${key}\"`)\n        }\n        const owner = this.keyOwners.get(key)\n        if (owner !== undefined) {\n          throw new Error(`bash env key \"${key}\" is already owned by contributor \"${owner}\"; contributor \"${contributor.name}\" cannot also own it`)\n        }\n      }\n\n      this.contributors.set(contributor.name, contributor)\n      for (const [key] of variables) this.keyOwners.set(key, contributor.name)\n      yield () => {\n        this.contributors.delete(contributor.name)\n        for (const [key] of variables) this.keyOwners.delete(key)\n      }\n    }.bind(this), 'bashEnv.register()')\n    return () => void dispose()\n  }\n\n  /**\n   * Build the trusted `DSH_*` snapshot for one shell tool execution.\n   * @param execution - the current tool execution.\n   * @returns an immutable environment overlay containing built-ins and current contributions.\n   */\n  collect(execution: ToolExecution): DshEnvironment {\n    const values: Record<DshEnvironmentKey, string> = {\n      [DSH_HOME_ENV]: this.dshHome,\n      [DSH_SHELL_KEY]: '1',\n    }\n    // A single-executable application runs its embedded entry instead of a script argument. The\n    // browser worker image answers no `node:sea`, so the module is looked up at run time.\n    const sea = process.getBuiltinModule('node:sea') as typeof import('node:sea') | undefined\n    if (sea === undefined || !sea.isSea()) values[DSH_NODE_EXECUTABLE_KEY] = process.execPath\n    if (execution.agent !== undefined) {\n      values[DSH_SESSION_ID_KEY] = execution.agent.session.header.id\n    }\n    const profile = this.ctx.get('profileContext')\n    if (profile !== undefined) {\n      values[DSH_PROFILE_KEY] = profile.name\n      values[DSH_PROFILE_DIR_KEY] = profile.dir\n      values[DSH_INSTALL_DIR_KEY] = dirname(profile.installAnchor)\n    }\n\n    for (const contributor of [...this.contributors.values()].sort((left, right) => left.name.localeCompare(right.name))) {\n      const resolved = contributor.resolve(execution)\n      for (const [rawKey, value] of Object.entries(resolved)) {\n        const key = rawKey as DshEnvironmentKey\n        if (!Object.hasOwn(contributor.variables, key)) {\n          throw new ShellEnvError(`bash env contributor \"${contributor.name}\" returned undeclared key \"${key}\"`, 'SHELL_ENV_CONTRIBUTION_INVALID')\n        }\n        if (typeof value !== 'string') {\n          throw new ShellEnvError(\n            `bash env contributor \"${contributor.name}\" returned a non-string value for \"${key}\"`,\n            'SHELL_ENV_CONTRIBUTION_INVALID',\n          )\n        }\n        values[key] = value\n      }\n    }\n\n    return Object.freeze(Object.fromEntries(Object.entries(values).sort(([left], [right]) => left.localeCompare(right))))\n  }\n\n  // TODO(bash-env-list-builtins): Include registry-owned built-ins before diagnostics,\n  // prompt, or UI code treats list() as an exhaustive environment catalog.\n  /**\n   * Enumerate plugin-contributed variables without executing their resolvers.\n   * @returns declarations sorted by environment variable name.\n   */\n  list(): BashEnvVariableInfo[] {\n    return [...this.contributors.values()]\n      .flatMap(contributor => Object.entries(contributor.variables).map(([key, variable]) => ({\n        contributor: contributor.name,\n        description: variable.description,\n        key: key as DshEnvironmentKey,\n      })))\n      .sort((left, right) => left.key.localeCompare(right.key))\n  }\n}",
+          "heritage": [
+            "extends Service"
+          ],
+          "members": [
+            {
+              "kind": "PropertyDeclaration",
+              "name": "contributors",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<string, BashEnvContributor>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "keyOwners",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": null,
+              "optional": false,
+              "readonly": true,
+              "initializer": "new Map<DshEnvironmentKey, string>()"
+            },
+            {
+              "kind": "PropertyDeclaration",
+              "name": "dshHome",
+              "modifiers": [
+                "PrivateKeyword",
+                "ReadonlyKeyword"
+              ],
+              "type": "string",
+              "optional": false,
+              "readonly": true
+            },
+            {
+              "kind": "Constructor",
+              "name": null,
+              "modifiers": [],
+              "type": null,
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "ctx",
+                  "type": "Context",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                },
+                {
+                  "name": "config",
+                  "type": "Config",
+                  "optional": false,
+                  "variadic": false,
+                  "default": "{}"
+                }
+              ],
+              "returnType": null,
+              "body": "{\n    super(ctx, 'shellEnv')\n    this.dshHome = resolveDshHome(config.dshHome)\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "register",
+              "modifiers": [],
+              "type": "() => void",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "contributor",
+                  "type": "BashEnvContributor",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "() => void",
+              "body": "{\n    const dispose = this.ctx.effect(function* (this: ShellEnvRegistry) {\n      if (contributor.name.trim().length === 0) {\n        throw new Error('bash env contributor name must be non-empty')\n      }\n      if (this.contributors.has(contributor.name)) {\n        throw new Error(`bash env contributor \"${contributor.name}\" is already registered`)\n      }\n\n      const variables = Object.entries(contributor.variables) as [DshEnvironmentKey, BashEnvVariable][]\n      for (const [key, variable] of variables) {\n        if (!key.startsWith(DSH_ENV_PREFIX)\n          || !BASH_ENV_KEY_SUFFIX.test(key.slice(DSH_ENV_PREFIX.length))) {\n          throw new Error(`bash env contributor \"${contributor.name}\" declared invalid key \"${key}\"`)\n        }\n        if (RESERVED_BASH_ENV_KEYS.has(key)) {\n          throw new Error(`bash env contributor \"${contributor.name}\" cannot own reserved key \"${key}\"`)\n        }\n        if (variable.description.trim().length === 0) {\n          throw new Error(`bash env contributor \"${contributor.name}\" must describe \"${key}\"`)\n        }\n        const owner = this.keyOwners.get(key)\n        if (owner !== undefined) {\n          throw new Error(`bash env key \"${key}\" is already owned by contributor \"${owner}\"; contributor \"${contributor.name}\" cannot also own it`)\n        }\n      }\n\n      this.contributors.set(contributor.name, contributor)\n      for (const [key] of variables) this.keyOwners.set(key, contributor.name)\n      yield () => {\n        this.contributors.delete(contributor.name)\n        for (const [key] of variables) this.keyOwners.delete(key)\n      }\n    }.bind(this), 'bashEnv.register()')\n    return () => void dispose()\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "collect",
+              "modifiers": [],
+              "type": "DshEnvironment",
+              "optional": false,
+              "readonly": false,
+              "params": [
+                {
+                  "name": "execution",
+                  "type": "ToolExecution",
+                  "optional": false,
+                  "variadic": false,
+                  "default": null
+                }
+              ],
+              "returnType": "DshEnvironment",
+              "body": "{\n    const values: Record<DshEnvironmentKey, string> = {\n      [DSH_HOME_ENV]: this.dshHome,\n      [DSH_SHELL_KEY]: '1',\n    }\n    // A single-executable application runs its embedded entry instead of a script argument. The\n    // browser worker image answers no `node:sea`, so the module is looked up at run time.\n    const sea = process.getBuiltinModule('node:sea') as typeof import('node:sea') | undefined\n    if (sea === undefined || !sea.isSea()) values[DSH_NODE_EXECUTABLE_KEY] = process.execPath\n    if (execution.agent !== undefined) {\n      values[DSH_SESSION_ID_KEY] = execution.agent.session.header.id\n    }\n    const profile = this.ctx.get('profileContext')\n    if (profile !== undefined) {\n      values[DSH_PROFILE_KEY] = profile.name\n      values[DSH_PROFILE_DIR_KEY] = profile.dir\n      values[DSH_INSTALL_DIR_KEY] = dirname(profile.installAnchor)\n    }\n\n    for (const contributor of [...this.contributors.values()].sort((left, right) => left.name.localeCompare(right.name))) {\n      const resolved = contributor.resolve(execution)\n      for (const [rawKey, value] of Object.entries(resolved)) {\n        const key = rawKey as DshEnvironmentKey\n        if (!Object.hasOwn(contributor.variables, key)) {\n          throw new ShellEnvError(`bash env contributor \"${contributor.name}\" returned undeclared key \"${key}\"`, 'SHELL_ENV_CONTRIBUTION_INVALID')\n        }\n        if (typeof value !== 'string') {\n          throw new ShellEnvError(\n            `bash env contributor \"${contributor.name}\" returned a non-string value for \"${key}\"`,\n            'SHELL_ENV_CONTRIBUTION_INVALID',\n          )\n        }\n        values[key] = value\n      }\n    }\n\n    return Object.freeze(Object.fromEntries(Object.entries(values).sort(([left], [right]) => left.localeCompare(right))))\n  }",
+              "async": false
+            },
+            {
+              "kind": "MethodDeclaration",
+              "name": "list",
+              "modifiers": [],
+              "type": "BashEnvVariableInfo[]",
+              "optional": false,
+              "readonly": false,
+              "params": [],
+              "returnType": "BashEnvVariableInfo[]",
+              "body": "{\n    return [...this.contributors.values()]\n      .flatMap(contributor => Object.entries(contributor.variables).map(([key, variable]) => ({\n        contributor: contributor.name,\n        description: variable.description,\n        key: key as DshEnvironmentKey,\n      })))\n      .sort((left, right) => left.key.localeCompare(right.key))\n  }",
+              "async": false
+            }
+          ]
+        },
+        {
+          "kind": "FunctionDeclaration",
+          "name": "apply",
+          "exported": true,
+          "modifiers": [
+            "ExportKeyword"
+          ],
+          "text": "export function apply(ctx: Context, config: Config = {}): void {\n  new ShellEnvRegistry(ctx, config)\n}",
+          "params": [
+            {
+              "name": "ctx",
+              "type": "Context",
+              "optional": false,
+              "variadic": false,
+              "default": null
+            },
+            {
+              "name": "config",
+              "type": "Config",
+              "optional": false,
+              "variadic": false,
+              "default": "{}"
+            }
+          ],
+          "returnType": "void",
+          "body": "{\n  new ShellEnvRegistry(ctx, config)\n}",
+          "async": false
+        }
+      ],
+      "jsxRoots": []
+    }
+  ]
+}

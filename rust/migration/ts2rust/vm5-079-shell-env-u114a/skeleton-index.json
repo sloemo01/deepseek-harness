@@ -1,0 +1,29 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/shell/shell-env/src/error.ts",
+      "lines": 29,
+      "bytes": 1013
+    },
+    {
+      "path": "packages/shell/shell-env/src/index.ts",
+      "lines": 228,
+      "bytes": 9702
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "BashEnvVariable",
+    "BashEnvContributor",
+    "BashEnvVariableInfo"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "ShellEnvErrorCode"
+  ],
+  "functions": [
+    "apply"
+  ],
+  "jsxRoots": 0
+}
