@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-005-session-snapshot-u043a",
+  "file_count": 7,
+  "files": [
+    "packages/test-support/session-snapshot/src/harness.ts",
+    "packages/test-support/session-snapshot/src/identity.ts",
+    "packages/test-support/session-snapshot/src/index.ts",
+    "packages/test-support/session-snapshot/src/launcher.ts",
+    "packages/test-support/session-snapshot/src/manifest.ts",
+    "packages/test-support/session-snapshot/src/suite.ts",
+    "packages/test-support/session-snapshot/src/workspace.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}
