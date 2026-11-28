@@ -822,5 +822,5 @@ impl TerminalView {
 }
 
 fn encoded_input_bytes(command: &TerminalInput) -> usize {
-    dsh_prelude::serde_json::to_vec(command).map_or(usize::MAX, Vec::len)
+    dsh_prelude::serde_json::to_vec(command).map_or(usize::MAX, |bytes| bytes.len())
 }

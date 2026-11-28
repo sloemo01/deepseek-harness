@@ -204,7 +204,7 @@ impl TerminalInventory {
         }
         state.items.insert(info.id.clone(), info.clone());
         if let Some(loading) = state.loading.as_mut() {
-            loading.updates.insert(info.id, Some(info));
+            loading.updates.insert(info.id.clone(), Some(info));
         }
     }
 

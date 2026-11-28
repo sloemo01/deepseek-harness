@@ -642,12 +642,12 @@ impl BrowserTerminal {
                 .closing = false;
             return Err(error);
         }
-        if let Some(task) = self
+        let consume_task = self
             .consume_task
             .lock()
             .expect("browser terminal consume task poisoned")
-            .take()
-        {
+            .take();
+        if let Some(task) = consume_task {
             let _ = task.await;
         }
         (self.release)().await;

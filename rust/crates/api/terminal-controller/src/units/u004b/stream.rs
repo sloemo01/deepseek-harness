@@ -157,7 +157,7 @@ impl TerminalFollower {
 
 /// Exact compact JSON encoded byte size for one frame.
 pub fn encoded_frame_bytes(frame: &TerminalFrame) -> usize {
-    dsh_prelude::serde_json::to_vec(frame).map_or(usize::MAX, Vec::len)
+    dsh_prelude::serde_json::to_vec(frame).map_or(usize::MAX, |bytes| bytes.len())
 }
 
 #[cfg(test)]
