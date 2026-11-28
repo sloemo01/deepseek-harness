@@ -14,7 +14,7 @@ use crate::units::u105a::{
 };
 use dsh_prelude::uuid::Uuid;
 use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::fmt;
 
 /// Runtime error carrying the public stable code used by the TypeScript service.
@@ -56,8 +56,19 @@ pub struct PtcRunSpec {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PtcBindingNamespace {
     pub global: String,
-    pub functions: BTreeMap<String, String>,
+    /// Function names in host insertion order. Object-key order is part of the
+    /// child boot data even though the function payloads stay host-local.
+    pub functions: Vec<(String, String)>,
     pub error_class: Option<crate::units::u105a::BindingErrorClassDecl>,
+}
+
+impl PtcBindingNamespace {
+    pub fn function(&self, name: &str) -> Option<&str> {
+        self.functions
+            .iter()
+            .find(|(candidate, _)| candidate == name)
+            .map(|(_, function)| function.as_str())
+    }
 }
 
 /// Sandbox facts surfaced beside every completed run.
@@ -167,7 +178,11 @@ pub fn build_program_boot_data(
             .iter()
             .map(|binding| ProgramNamespace {
                 global: binding.global.clone(),
-                names: binding.functions.keys().cloned().collect(),
+                names: binding
+                    .functions
+                    .iter()
+                    .map(|(name, _)| name.clone())
+                    .collect(),
                 error_class: binding.error_class.clone(),
             })
             .collect(),
@@ -266,7 +281,7 @@ pub fn validate_binding_invocation(
         return Err("binding call arrived without an active PTC evaluation".into());
     }
     let function_known = namespace
-        .and_then(|namespace| namespace.functions.get(name))
+        .and_then(|namespace| namespace.function(name))
         .is_some();
     if !retains_state && !function_known {
         return Err("program requested an undeclared binding".into());
@@ -315,7 +330,7 @@ impl WorkerImages {
 /// control-channel failure.
 pub fn worker_exit_message(
     exit_code: Option<i32>,
-    signal: Option<i32>,
+    signal: Option<&str>,
     stderr: &str,
     control_failure: Option<&str>,
 ) -> String {
@@ -324,9 +339,7 @@ pub fn worker_exit_message(
         exit_code
             .map(|code| code.to_string())
             .unwrap_or_else(|| "null".into()),
-        signal
-            .map(|signal| signal.to_string())
-            .unwrap_or_else(|| "null".into()),
+        signal.unwrap_or("null"),
         if stderr.is_empty() {
             String::new()
         } else {
@@ -502,7 +515,7 @@ impl ProgramWorker {
         if spec.aborted {
             finish_running(self);
             let message = if self.retains_state {
-                "execution canceled".into()
+                interrupted_retention_message("execution canceled", false)
             } else {
                 spec.abort_reason
                     .unwrap_or_else(|| "execution canceled".into())
@@ -523,12 +536,13 @@ impl ProgramWorker {
             self.pending_initialization.clone(),
             format,
             self.retains_state,
-            spec.discard_completion,
+            Some(spec.discard_completion.unwrap_or(false)),
             max_output_bytes,
             bindings,
         );
         let run = channel.run(&spec.cwd, &data);
         tokio::pin!(run);
+        let mut timeout_preserved = false;
         let outcome = match spec.timeout_ms {
             Some(timeout_ms) => {
                 match tokio::time::timeout(std::time::Duration::from_millis(timeout_ms), &mut run)
@@ -536,16 +550,20 @@ impl ProgramWorker {
                 {
                     Ok(outcome) => Ok(outcome),
                     Err(_) => {
-                        let _ = channel.revoke().await;
-                        match tokio::time::timeout(
-                            std::time::Duration::from_millis(stop_grace_ms),
-                            &mut run,
-                        )
-                        .await
-                        {
-                            Ok(outcome) => Ok(outcome),
-                            Err(_) => Err(timeout_message(timeout_ms, true)),
+                        // Only a retained process attempts an interruption grace period;
+                        // temporary workers are terminated by process integration at once.
+                        if self.retains_state {
+                            let _ = channel.revoke().await;
+                            timeout_preserved = matches!(
+                                tokio::time::timeout(
+                                    std::time::Duration::from_millis(stop_grace_ms),
+                                    &mut run,
+                                )
+                                .await,
+                                Ok(Ok(_))
+                            );
                         }
+                        Err(timeout_message(timeout_ms, true))
                     }
                 }
             }
@@ -600,7 +618,7 @@ impl ProgramWorker {
                 PtcRunFailure {
                     kind: PtcRunFailureKind::Timeout,
                     message: if self.retains_state {
-                        interrupted_retention_message(&message, false)
+                        interrupted_retention_message(&message, timeout_preserved)
                     } else {
                         message
                     },
