@@ -8,6 +8,7 @@
 
 pub mod assistant;
 pub mod compaction;
+mod compaction_preview;
 pub mod format;
 pub mod l10n;
 pub mod locale;

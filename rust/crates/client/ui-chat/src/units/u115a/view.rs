@@ -1495,7 +1495,7 @@ fn running_status(chrome: &ChatChrome, cx: &App) -> AnyElement {
 
 fn turn_mark(
     item: &TurnRailItem,
-    index: usize,
+    _index: usize,
     active: bool,
     chrome: &TurnNavigatorChrome,
     dispatch: &ChatDispatch,
@@ -1592,28 +1592,21 @@ fn navigator_impl(
     }
 
     let total = turn_rail_total_size(items.len());
-    let first_start = marks.first().map_or(0.0, |mark| mark.start);
-    let covered_end = marks.last().map_or(0.0, |mark| mark.start + mark.size);
-    let bottom = (total - covered_end).max(0.0);
-    let mut virtualized = div().flex().flex_col().w(px(28.0)).h(px(total));
-    if first_start > 0.0 {
-        virtualized = virtualized.child(div().flex_none().h(px(first_start)));
-    }
+    let mut virtualized = div().relative().w(px(28.0)).h(px(total));
     for mark in marks {
         let Some(item) = items.get(mark.index) else {
             continue;
         };
-        virtualized = virtualized.child(turn_mark(
-            item,
-            mark.index,
-            active_turn == Some(item.turn),
-            chrome,
-            dispatch,
-            cx,
+        virtualized = virtualized.child(div().absolute().left(px(0.0)).top(px(mark.start)).child(
+            turn_mark(
+                item,
+                mark.index,
+                active_turn == Some(item.turn),
+                chrome,
+                dispatch,
+                cx,
+            ),
         ));
-    }
-    if bottom > 0.0 {
-        virtualized = virtualized.child(div().flex_none().h(px(bottom)));
     }
 
     let pointer_dispatch = dispatch.clone();
@@ -1625,6 +1618,7 @@ fn navigator_impl(
         .overflow_y_scroll()
         .track_scroll(scroll)
         .child(virtualized)
+        .relative()
         .on_hover(move |inside, window, cx| {
             pointer_dispatch(ChatGesture::TurnRailPointerInside(*inside), window, cx);
             if !*inside {

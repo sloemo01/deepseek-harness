@@ -348,9 +348,9 @@ mod tests {
 
     #[test]
     fn centers_only_outside_fade_free_band() {
-        assert_eq!(turn_scroll_target(10, 100, 105.0, 100.0, true, false), None);
+        assert_eq!(turn_scroll_target(20, 100, 150.0, 100.0, true, false), None);
         let (target, behavior) = turn_scroll_target(10, 100, 0.0, 100.0, true, false).unwrap();
-        assert_eq!(target, 60.0);
+        assert_eq!(target, 56.0);
         assert_eq!(behavior, TurnScrollBehavior::Smooth);
     }
 

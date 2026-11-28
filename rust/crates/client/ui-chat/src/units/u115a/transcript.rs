@@ -47,6 +47,7 @@ pub enum Row {
         text: String,
     },
     Compaction {
+        key: String,
         seq: u64,
         text: String,
         summary_event_seq: Option<u64>,
@@ -197,6 +198,7 @@ pub fn rows_with_compactions(
     let locale = dsh_ui_prelude::Locale::detect();
     for compaction in project_automatic_compactions(events) {
         out.push(Row::Compaction {
+            key: compaction.compaction_id.clone(),
             seq: compaction.seq,
             text: automatic_compaction_text(&compaction, locale),
             summary_event_seq: compaction.summary_event_seq,
@@ -211,7 +213,7 @@ pub fn rows_with_compactions(
 
 /// Open one landed compaction summary. Arguments are the visible checkpoint
 /// row seq followed by its summary event seq.
-pub type CompactionOpenAction = Rc<dyn Fn(u64, u64, &mut Window, &mut App)>;
+pub type CompactionOpenAction = Rc<dyn Fn(String, u64, &mut Window, &mut App)>;
 
 /// Render one row with the chat column geometry (16px gaps, 12px bubble padding).
 pub fn render_row_with_action(
@@ -255,7 +257,8 @@ pub fn render_row_with_action(
             .child(text.clone())
             .into_any_element(),
         Row::Compaction {
-            seq,
+            key,
+            seq: _,
             text,
             summary_event_seq,
             progress,
@@ -298,12 +301,12 @@ pub fn render_row_with_action(
                 (open_compaction, *summary_event_seq)
                 && !*opening
             {
-                let row_seq = *seq;
+                let row_key = key.clone();
                 body.id(dsh_ui_prelude::gpui::ElementId::Name(
-                    format!("transcript-compaction-{row_seq}").into(),
+                    format!("transcript-compaction-{row_key}").into(),
                 ))
                 .cursor_pointer()
-                .on_click(move |_, window, cx| open(row_seq, summary_seq, window, cx))
+                .on_click(move |_, window, cx| open(row_key.clone(), summary_seq, window, cx))
                 .into_any_element()
             } else {
                 body.into_any_element()

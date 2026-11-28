@@ -9,14 +9,14 @@ use std::collections::BTreeMap;
 
 use dsh_prelude::serde_json::Value;
 
-use crate::units::u115a::format::format_tokens;
-use crate::units::u115a::locale::{t, t_with};
-pub use crate::units::u116b::compaction::{
+pub use crate::units::u115a::compaction_preview::{
     CompactionCancellation, CompactionEventRecord, CompactionEventsFailure,
     CompactionInteractionState, CompactionPreviewAvailability, CompactionPreviewBackend,
     CompactionSessionAddress, SubagentSessionAddress, compaction_inline_summary,
     compaction_preview_key, compaction_summary_text, open_compaction_summary,
 };
+use crate::units::u115a::format::format_tokens;
+use crate::units::u115a::locale::{t, t_with};
 use dsh_ui_prelude::Locale;
 
 /// Surface placement carried by a session event at the client boundary.

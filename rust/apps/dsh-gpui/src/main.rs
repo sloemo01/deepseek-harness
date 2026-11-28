@@ -138,7 +138,7 @@ struct ChatRuntime {
     reference: Option<SessionReference>,
     error: Option<String>,
     revision: u64,
-    compactions: HashMap<u64, CompactionInteractionState>,
+    compactions: HashMap<String, CompactionInteractionState>,
 }
 
 fn runtime_event(entry: &api::SessionEventLikeEntry) -> Event {
@@ -348,7 +348,7 @@ fn row_resident_bytes(row: &Row) -> usize {
             failure: Some(failure),
             ..
         } => text.len() + failure.len(),
-        Row::Compaction { text, .. } => text.len(),
+        Row::Compaction { key, text, .. } => key.len() + text.len(),
     };
     std::mem::size_of::<Row>() + text_bytes
 }
@@ -526,7 +526,7 @@ struct HarnessShell {
     open_path_cell: Rc<RefCell<Option<String>>>,
     open_execute: Execute,
     open_report: Report,
-    compaction_cancellations: HashMap<u64, api::CancelToken>,
+    compaction_cancellations: HashMap<String, api::CancelToken>,
     runtime_handle: tokio::runtime::Handle,
     _subscriptions: Vec<Subscription>,
 }
@@ -1954,19 +1954,19 @@ impl HarnessShell {
         cx.notify();
     }
 
-    fn open_compaction(&mut self, row_seq: u64, summary_seq: u64, cx: &mut Context<Self>) {
+    fn open_compaction(&mut self, row_key: String, summary_seq: u64, cx: &mut Context<Self>) {
         let Some(session) = self.runtime.read(cx).session.clone() else {
             return;
         };
-        if let Some(cancellation) = self.compaction_cancellations.remove(&row_seq) {
+        if let Some(cancellation) = self.compaction_cancellations.remove(&row_key) {
             cancellation.cancel();
         }
-        let identity = format!("{row_seq}:{summary_seq}");
+        let identity = format!("{row_key}:{summary_seq}");
         let mut epoch = None;
         self.runtime.update(cx, |runtime, _| {
             let state = runtime
                 .compactions
-                .entry(row_seq)
+                .entry(row_key.clone())
                 .or_insert_with(|| CompactionInteractionState::new(identity.clone()));
             let _ = state.reset_identity(identity.clone());
             epoch = state.begin(true);
@@ -1976,7 +1976,7 @@ impl HarnessShell {
         };
         let cancellation = api::CancelToken::new();
         self.compaction_cancellations
-            .insert(row_seq, cancellation.clone());
+            .insert(row_key.clone(), cancellation.clone());
         let snapshot = session.snapshot();
         let address = snapshot.subagent.as_ref().map_or(
             api::SessionAddress::Session {
@@ -2001,25 +2001,17 @@ impl HarnessShell {
         identity_values.push(Value::from(summary_seq));
         let preview_key = serde_json::to_string(&Value::Array(identity_values))
             .unwrap_or_else(|_| "[]".to_owned());
-        let request = api::SessionPageRequest {
-            address,
-            through_seq: Some(summary_seq as i64),
-            before_seq: None,
-            max_messages: Some(1),
-            turn_window: None,
-        };
         let sidebar = self.right_sidebar.clone();
         cx.spawn(async move |this, cx| {
-            cx.background_executor()
-                .timer(Duration::from_millis(0))
-                .await;
+            session.load_through(summary_seq as i64).await;
+            let read_failed =
+                session.snapshot().history_load_status == api::HistoryLoadStatus::Error;
             let entries = session.event_source.snapshot().entries;
             let result = if cancellation.is_cancelled() {
                 None
             } else {
-                Some(entries)
+                Some((entries, read_failed))
             };
-            let _ = request;
             let _ = this.update(cx, |this, cx| {
                 let locale = cx
                     .try_global::<Catalog>()
@@ -2029,13 +2021,25 @@ impl HarnessShell {
                 if cancellation.is_cancelled() {
                     return;
                 }
-                if let Some(entries) = result {
-                    let markdown = entries.iter().find_map(|entry| {
-                        let event = entry.as_event()?;
-                        (event.seq == summary_seq as i64)
-                            .then(|| compaction_summary_text(&event.event_type, &event.data))
-                            .flatten()
-                    });
+                if let Some((entries, read_failed)) = result {
+                    if read_failed {
+                        failure = Some(dsh_client_ui_chat::units::u115a::locale::t(
+                            locale,
+                            "message.compaction.readFailed",
+                        ));
+                    }
+                    let markdown = (!read_failed)
+                        .then(|| {
+                            entries.iter().find_map(|entry| {
+                                let event = entry.as_event()?;
+                                (event.seq == summary_seq as i64)
+                                    .then(|| {
+                                        compaction_summary_text(&event.event_type, &event.data)
+                                    })
+                                    .flatten()
+                            })
+                        })
+                        .flatten();
                     if let Some(markdown) = markdown {
                         let key = preview_key.clone();
                         let title = dsh_client_ui_chat::units::u115a::locale::t(
@@ -2053,16 +2057,16 @@ impl HarnessShell {
                             cx.notify();
                         });
                         opened = true;
-                    } else {
+                    } else if !read_failed {
                         failure = Some(dsh_client_ui_chat::units::u115a::locale::t(
                             locale,
                             "message.compaction.notFound",
                         ));
                     }
                 }
-                this.compaction_cancellations.remove(&row_seq);
+                this.compaction_cancellations.remove(&row_key);
                 this.runtime.update(cx, |runtime, _| {
-                    if let Some(state) = runtime.compactions.get_mut(&row_seq) {
+                    if let Some(state) = runtime.compactions.get_mut(&row_key) {
                         state.finish(epoch, failure);
                     }
                 });
@@ -4117,12 +4121,12 @@ impl HarnessShell {
                 rows_with_compactions(&snapshot, &compaction_events, chat_language);
             for row in &mut projected_rows {
                 if let Row::Compaction {
-                    seq,
+                    key,
                     opening,
                     failure,
                     ..
                 } = row
-                    && let Some(state) = compaction_states.get(seq)
+                    && let Some(state) = compaction_states.get(key)
                 {
                     *opening = state.opening;
                     *failure = state.failure.clone();
@@ -4158,9 +4162,9 @@ impl HarnessShell {
             }
             let shell_entity = cx.entity();
             let open_compaction: CompactionOpenAction =
-                Rc::new(move |row_seq, summary_seq, _window, cx| {
+                Rc::new(move |row_key, summary_seq, _window, cx| {
                     let _ = shell_entity.update(cx, |this, cx| {
-                        this.open_compaction(row_seq, summary_seq, cx);
+                        this.open_compaction(row_key, summary_seq, cx);
                     });
                 });
             let transcript_list = gpui::list(self.transcript_list.clone(), move |index, _, cx| {
