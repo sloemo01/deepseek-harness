@@ -28,6 +28,8 @@ pub const TRIGGER_HEIGHT_WIDE: f32 = 42.0;
 pub const TRIGGER_SIZE_RAIL: f32 = 36.0;
 pub const RECOVERY_CONFIRMATION_MS: u64 = 2_000;
 pub const CONNECTING_MIN_VISIBLE_MS: u64 = 800;
+/// Time the web indicator spends fading after the confirmation window.
+pub const CONNECTION_RECOVERY_FADE_MS: u64 = 150;
 
 /// Map a settings section id to its sidebar navigation glyph.
 pub fn nav_icon_glyph(section_id: &str) -> &'static str {

@@ -162,6 +162,11 @@ mod tests {
     use crate::units::u158a::{CONNECTING_MIN_VISIBLE_MS, RECOVERY_CONFIRMATION_MS};
 
     #[test]
+    fn timing_tuple_preserves_oracle_milliseconds() {
+        assert_eq!(TIMING, (800, 2_000, 150));
+    }
+
+    #[test]
     fn instant_recovery_waits_for_the_connecting_minimum_then_confirms() {
         let mut runtime = ConnectionIndicatorRuntime::new(ConnectionState::Connected);
         runtime.transition(ConnectionState::Disconnected, 100);
