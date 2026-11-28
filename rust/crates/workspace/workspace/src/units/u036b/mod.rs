@@ -3027,6 +3027,15 @@ impl Plugin for WorkspaceRegistryPlugin {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use dsh_cordis::{EventPlaneProvider, Runtime, SharedNext, SharedWaterfallListener};
+    use dsh_core_session::SESSION_FORMAT_VERSION;
+    use dsh_session_session_persistence::{
+        SessionAccess, SessionHandle, SessionPersistenceCreateOptions, SessionPersistenceError,
+        SessionPersistenceRevision, SessionPersistenceSnapshot,
+    };
+    use dsh_storage_storage::units::u034c::Storage;
+    use dsh_storage_storage_domain::units::u032c::Config as StorageDomainConfig;
+    use dsh_storage_storage_json::units::u029b::{Config as JsonStorageConfig, JsonStorageBackend};
 
     fn catalog(headers: Vec<SessionHeader>) -> Arc<MemorySessionCatalog> {
         Arc::new(MemorySessionCatalog::new(headers))
@@ -3097,6 +3106,198 @@ mod tests {
             .expect("canonical temp directory")
             .to_string_lossy()
             .into_owned()
+    }
+
+    struct RefusingActivity;
+
+    impl SharedWaterfallListener<SessionActivityRequest, WorkspaceActivityResult> for RefusingActivity {
+        fn call(
+            &self,
+            _input: SessionActivityRequest,
+            next: SharedNext<SessionActivityRequest, WorkspaceActivityResult>,
+        ) -> CordisBoxFuture<'static, WorkspaceActivityResult> {
+            Box::pin(async move {
+                let mut rest = next.run().await?;
+                rest.insert(
+                    0,
+                    SessionActivity {
+                        kind: "turn".to_owned(),
+                        items: None,
+                    },
+                );
+                Ok(rest)
+            })
+        }
+    }
+
+    fn recording_parallel_callback(
+        label: &'static str,
+        calls: Arc<Mutex<Vec<&'static str>>>,
+        fail: bool,
+    ) -> WorkspaceParallelCallback {
+        Arc::new(move |_request| {
+            let calls = calls.clone();
+            Box::pin(async move {
+                calls.lock().expect("parallel calls poisoned").push(label);
+                if fail {
+                    Err(WorkspaceError::internal(format!("{label} failed")))
+                } else {
+                    Ok(())
+                }
+            })
+        })
+    }
+
+    struct ArchiveEventPlugin {
+        events: WorkspaceEvents,
+        calls: Arc<Mutex<Vec<&'static str>>>,
+        fail_unarchiving: Arc<AtomicBool>,
+    }
+
+    #[async_trait]
+    impl Plugin for ArchiveEventPlugin {
+        fn name(&self) -> &'static str {
+            "archive-event-test"
+        }
+
+        async fn apply(&self, ctx: &CordisContext) -> dsh_prelude::anyhow::Result<()> {
+            self.events
+                .activity_waterfall()
+                .on(ctx, false, RefusingActivity)?;
+            self.events.stop_event().on(
+                ctx,
+                false,
+                recording_parallel_callback("stop", self.calls.clone(), false),
+            )?;
+            self.events.archived_event().on(
+                ctx,
+                false,
+                recording_parallel_callback("archived", self.calls.clone(), false),
+            )?;
+            let fail = self.fail_unarchiving.clone();
+            self.events.unarchiving_event().on(
+                ctx,
+                false,
+                Arc::new(move |_request| {
+                    let fail = fail.clone();
+                    Box::pin(async move {
+                        if fail.load(Ordering::SeqCst) {
+                            Err(WorkspaceError::internal("unarchiving failed"))
+                        } else {
+                            Ok(())
+                        }
+                    })
+                }),
+            )?;
+            Ok(())
+        }
+    }
+
+    struct StaticPersistence {
+        headers: Vec<CoreSessionHeader>,
+    }
+
+    impl StaticPersistence {
+        fn new(headers: Vec<CoreSessionHeader>) -> Self {
+            Self { headers }
+        }
+
+        fn unavailable<T>(&self) -> Result<T, SessionPersistenceError> {
+            Err(SessionPersistenceError::InvalidArgument(
+                "static persistence test double only implements list/stat".into(),
+            ))
+        }
+    }
+
+    #[async_trait]
+    impl SessionPersistence for StaticPersistence {
+        async fn create(
+            &self,
+            _header: CoreSessionHeader,
+            _options: SessionPersistenceCreateOptions,
+        ) -> Result<Box<dyn SessionHandle>, SessionPersistenceError> {
+            self.unavailable()
+        }
+
+        async fn open(
+            &self,
+            _id: &CoreSessionId,
+            _access: SessionAccess,
+        ) -> Result<Box<dyn SessionHandle>, SessionPersistenceError> {
+            self.unavailable()
+        }
+
+        async fn flush(&self) -> Result<(), SessionPersistenceError> {
+            Ok(())
+        }
+
+        async fn stat(
+            &self,
+            id: &CoreSessionId,
+        ) -> Result<Option<SessionPersistenceSnapshot>, SessionPersistenceError> {
+            Ok(self
+                .headers
+                .iter()
+                .find(|header| &header.id == id)
+                .map(|header| SessionPersistenceSnapshot {
+                    header: header.clone(),
+                    format_status: None,
+                    revision: SessionPersistenceRevision::from("static"),
+                    event_count: Some(0),
+                    size_bytes: Some(0),
+                    location: None,
+                }))
+        }
+
+        async fn list(&self) -> Result<Vec<SessionPersistenceSnapshot>, SessionPersistenceError> {
+            Ok(self
+                .headers
+                .iter()
+                .map(|header| SessionPersistenceSnapshot {
+                    header: header.clone(),
+                    format_status: None,
+                    revision: SessionPersistenceRevision::from("static"),
+                    event_count: Some(0),
+                    size_bytes: Some(0),
+                    location: None,
+                })
+                .collect())
+        }
+    }
+
+    fn core_header(id: &str, created_at: u64, cwd: Option<String>) -> CoreSessionHeader {
+        CoreSessionHeader {
+            version: SESSION_FORMAT_VERSION,
+            id: CoreSessionId::from(id),
+            created_at,
+            is_seeded: false,
+            cwd,
+            parent_session: None,
+            origin: None,
+            delegation_depth: None,
+            agent_preset: None,
+        }
+    }
+
+    struct CompositionProviders {
+        storage_domain: Arc<DomainFacility>,
+        session_persistence: Arc<SessionPersistenceService>,
+    }
+
+    #[async_trait]
+    impl Plugin for CompositionProviders {
+        fn name(&self) -> &'static str {
+            "workspace-composition-providers"
+        }
+
+        async fn apply(&self, ctx: &CordisContext) -> dsh_prelude::anyhow::Result<()> {
+            ctx.provide(STORAGE_DOMAIN_SERVICE_KEY, self.storage_domain.clone())?;
+            ctx.provide(
+                SESSION_PERSISTENCE_SERVICE_KEY,
+                self.session_persistence.clone(),
+            )?;
+            Ok(())
+        }
     }
 
     #[test]
@@ -3529,6 +3730,153 @@ mod tests {
             let error = workspace.attach_session("other").await.unwrap_err();
             assert!(error.to_string().contains("its cwd resolves to"));
             assert!(workspace.session_ids().is_empty());
+        });
+    }
+
+    #[test]
+    fn archive_events_refuse_dispatch_and_are_effect_scoped() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let events = WorkspaceEvents::isolated();
+            let registry = WorkspaceRegistry::with_persistence_and_events(
+                catalog(vec![SessionHeader::new("s1", 1, None)]),
+                Arc::new(NoopWorkspacePersistence),
+                events.clone(),
+            );
+            registry.start().await.unwrap();
+            let calls = Arc::new(Mutex::new(Vec::new()));
+            let fail_unarchiving = Arc::new(AtomicBool::new(false));
+            let plugin = ArchiveEventPlugin {
+                events: events.clone(),
+                calls: calls.clone(),
+                fail_unarchiving: fail_unarchiving.clone(),
+            };
+            let mut runtime = Runtime::new();
+            runtime.mount(&plugin).await.unwrap();
+
+            let error = registry
+                .archive_session("s1", ArchiveSessionOptions::default())
+                .await
+                .unwrap_err();
+            assert!(matches!(error, WorkspaceError::ActiveSession(_)));
+            assert!(calls.lock().unwrap().is_empty());
+
+            registry
+                .archive_session(
+                    "s1",
+                    ArchiveSessionOptions {
+                        stop_activity: true,
+                    },
+                )
+                .await
+                .unwrap();
+            assert_eq!(*calls.lock().unwrap(), vec!["stop", "archived"]);
+
+            fail_unarchiving.store(true, Ordering::SeqCst);
+            assert!(registry.unarchive_session("s1").await.is_err());
+            assert_eq!(
+                registry
+                    .archived_session_ids()
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>(),
+                vec!["s1"]
+            );
+
+            fail_unarchiving.store(false, Ordering::SeqCst);
+            registry.unarchive_session("s1").await.unwrap();
+            assert!(registry.archived_session_ids().is_empty());
+
+            runtime.shutdown().await;
+            assert_eq!(events.stop_event().listener_count(), 0);
+            assert_eq!(events.archived_event().listener_count(), 0);
+            assert_eq!(events.unarchiving_event().listener_count(), 0);
+            registry
+                .archive_session(
+                    "s1",
+                    ArchiveSessionOptions {
+                        stop_activity: true,
+                    },
+                )
+                .await
+                .unwrap();
+            assert_eq!(*calls.lock().unwrap(), vec!["stop", "archived"]);
+        });
+    }
+
+    #[test]
+    fn plugin_composes_storage_session_persistence_and_workspace_services() {
+        let runtime = dsh_prelude::tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("test runtime");
+        runtime.block_on(async {
+            let workspace_dir = temp_dir("composed-workspace");
+            let storage_root = std::path::PathBuf::from(temp_dir("workspace-storage"));
+            let storage = Storage::default();
+            let json_backend = Arc::new(JsonStorageBackend::new(JsonStorageConfig {
+                root: storage_root.clone(),
+            }));
+            let _registration = storage.backend.register("json", json_backend).unwrap();
+            let facility = Arc::new(DomainFacility::new(
+                storage,
+                StorageDomainConfig {
+                    backend: "json".to_owned(),
+                    routes: HashMap::new(),
+                },
+            ));
+            let persistence = Arc::new(SessionPersistenceService::new(Arc::new(
+                StaticPersistence::new(vec![core_header(
+                    "persisted",
+                    10,
+                    Some(workspace_dir.clone()),
+                )]),
+            )));
+            let plane = Arc::new(EventPlane::new());
+            let plane_provider = EventPlaneProvider::new(plane.clone());
+            let providers = CompositionProviders {
+                storage_domain: facility.clone(),
+                session_persistence: persistence,
+            };
+            let workspace_plugin = WorkspaceRegistryPlugin::new();
+            let mut runtime = Runtime::new();
+            runtime.mount(&plane_provider).await.unwrap();
+            runtime.mount(&providers).await.unwrap();
+            runtime.mount(&workspace_plugin).await.unwrap();
+
+            let registry = runtime
+                .get::<WorkspaceRegistry>(WORKSPACE_REGISTRY_SERVICE_KEY)
+                .expect("workspace registry service is published");
+            let published_events = runtime
+                .get::<WorkspaceEvents>(WORKSPACE_EVENTS_SERVICE_KEY)
+                .expect("workspace events service is published");
+            assert_eq!(published_events.stop_event().listener_count(), 0);
+            assert_eq!(registry.list().len(), 1);
+            assert_eq!(registry.list()[0].path(), workspace_dir);
+            assert_eq!(
+                registry.list()[0]
+                    .session_ids()
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>(),
+                vec!["persisted"]
+            );
+            assert!(storage_root.join("workspace.json").exists());
+
+            runtime.shutdown().await;
+
+            let reopened = facility
+                .open(workspace_storage_domain_spec())
+                .await
+                .expect("workspace domain reopens after plugin teardown");
+            let snapshot =
+                workspace_snapshot_from_domain(&reopened).expect("read durable workspace snapshot");
+            assert!(snapshot.state.initialized);
+            assert_eq!(snapshot.records.len(), 1);
+            reopened.close().await.unwrap();
         });
     }
 }
