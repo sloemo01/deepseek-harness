@@ -8,4 +8,7 @@ publish = false
 [dependencies]
 dsh-prelude = { path = "../../prelude" }
 dsh-ui-prelude = { path = "../../ui-prelude" }
+dsh-llm-token-meter = { path = "../../llm/token-meter" }
+dsh-session-session-projection = { path = "../../session/session-projection" }
+dsh-session-session-stats = { path = "../../session/session-stats" }
 serde = { workspace = true, features = ["derive"] }

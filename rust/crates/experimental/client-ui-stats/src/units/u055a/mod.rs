@@ -8,14 +8,18 @@
 pub mod format;
 pub mod logic;
 pub mod model;
+pub mod projection;
 pub mod rows;
+pub mod totals;
 pub mod tree;
 pub mod view;
 
 pub use format::*;
 pub use logic::*;
 pub use model::*;
+pub use projection::*;
 pub use rows::*;
+pub use totals::*;
 pub use tree::*;
 pub use view::*;
 
