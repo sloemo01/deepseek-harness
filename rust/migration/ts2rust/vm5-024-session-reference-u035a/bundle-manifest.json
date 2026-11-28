@@ -1,0 +1,21 @@
+{
+  "schema": "dsh-ts2rust-bundle-v1",
+  "lane": "vm5-024-session-reference-u035a",
+  "file_count": 7,
+  "files": [
+    "packages/context/session-reference/src/config.ts",
+    "packages/context/session-reference/src/index.ts",
+    "packages/context/session-reference/src/projection.ts",
+    "packages/context/session-reference/src/serialization.ts",
+    "packages/context/session-reference/src/spill.ts",
+    "packages/context/session-reference/src/types.ts",
+    "packages/context/session-reference/src/uri.ts"
+  ],
+  "ir": "ts2rust-ir.json",
+  "skeletons": [
+    "types.generated.rs",
+    "functions.generated.rs",
+    "components.generated.jsxmap",
+    "skeleton-index.json"
+  ]
+}

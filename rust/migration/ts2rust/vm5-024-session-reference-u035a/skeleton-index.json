@@ -1,0 +1,86 @@
+{
+  "schema": "dsh-ts2rust-skeleton-index-v1",
+  "sources": [
+    {
+      "path": "packages/context/session-reference/src/config.ts",
+      "lines": 44,
+      "bytes": 1746
+    },
+    {
+      "path": "packages/context/session-reference/src/index.ts",
+      "lines": 508,
+      "bytes": 22539
+    },
+    {
+      "path": "packages/context/session-reference/src/projection.ts",
+      "lines": 179,
+      "bytes": 7329
+    },
+    {
+      "path": "packages/context/session-reference/src/serialization.ts",
+      "lines": 13,
+      "bytes": 584
+    },
+    {
+      "path": "packages/context/session-reference/src/spill.ts",
+      "lines": 82,
+      "bytes": 3685
+    },
+    {
+      "path": "packages/context/session-reference/src/types.ts",
+      "lines": 89,
+      "bytes": 3123
+    },
+    {
+      "path": "packages/context/session-reference/src/uri.ts",
+      "lines": 104,
+      "bytes": 4191
+    }
+  ],
+  "interfaces": [
+    "Config",
+    "PreparedSource",
+    "RenderedSource",
+    "LabelledCandidate",
+    "ProjectedItem",
+    "ReferencedSessionData",
+    "ReferenceRetentionStats",
+    "SessionReferenceSource",
+    "SessionReferenceInput",
+    "SessionReferenceCandidate",
+    "SessionReferenceMentionCandidate",
+    "PreparedReferencedMessage",
+    "ReferencedConversationItem",
+    "ParsedSessionReferenceText"
+  ],
+  "enums": [],
+  "typeAliases": [
+    "SessionReferenceErrorCode",
+    "FullSnapshot"
+  ],
+  "functions": [
+    "candidateKeys",
+    "normalizeReferences",
+    "renderPrompt",
+    "titleOf",
+    "candidateRank",
+    "assertNotCancelled",
+    "settleWithCancellation",
+    "cancelled",
+    "projectSessionConversation",
+    "retainReferencedSession",
+    "truncateWithNotice",
+    "stringifyTagSafeJson",
+    "prepareReferenceOmission",
+    "omission",
+    "renderTranscript",
+    "encodeSessionReferenceUri",
+    "decodeSessionReferenceUri",
+    "formatSessionReferenceMention",
+    "parseSessionReferenceText",
+    "escapeLabel",
+    "unescapeLabel",
+    "invalidUri"
+  ],
+  "jsxRoots": 0
+}
