@@ -3405,8 +3405,12 @@ name = "dsh-core-agent"
 version = "0.0.0"
 dependencies = [
  "dsh-core",
+ "dsh-core-scope",
+ "dsh-core-session",
  "dsh-prelude",
  "serde",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]

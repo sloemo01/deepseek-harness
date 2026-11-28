@@ -34,6 +34,16 @@ impl CancelSource {
             true
         })
     }
+
+    /// Whether any cause has been set.
+    pub fn is_cancelled(&self) -> bool {
+        self.0.borrow().is_some()
+    }
+
+    /// The first cause supplied, while the signal is settled.
+    pub fn cause(&self) -> Option<CancelCause> {
+        self.0.borrow().clone()
+    }
 }
 
 impl Cancellation {

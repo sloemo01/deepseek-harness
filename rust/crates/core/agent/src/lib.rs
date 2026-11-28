@@ -7,5 +7,10 @@
 pub mod units;
 
 mod cancellation;
+pub mod live;
 
 pub use cancellation::{CancelCause, CancelSource, Cancellation};
+pub use live::{
+    Agent, AgentError, AgentLifecycleEdge, InboxNotification, InboxState, InboxTarget,
+    LiveAgentRegistry, UserMessage, fold_inbox_events,
+};
