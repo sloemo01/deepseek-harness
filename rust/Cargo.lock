@@ -4721,6 +4721,8 @@ dependencies = [
  "async-trait",
  "dsh-core",
  "dsh-prelude",
+ "dsh-session-session-format",
+ "dsh-session-session-format-v3-to-v4",
  "dsh-session-session-persistence",
  "libc",
  "rusqlite",

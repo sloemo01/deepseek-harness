@@ -8,12 +8,12 @@
 //! public methods remain async at the persistence boundary.
 
 use async_trait::async_trait;
-use dsh_core::events::{EventEnvelope, validate_event_sequence};
+use dsh_core::events::{EventEnvelope, is_known_session_event_type, validate_event_sequence};
 use dsh_core::ids::{MAX_SAFE_INTEGER, SessionId, SessionLogOffset};
 use dsh_core::session_header::{SessionHeader, SessionSeedEventState};
 use dsh_session_session_persistence::{
     ParentForkSource, SessionAccess, SessionFormatStatus, SessionHandle, SessionHandleReadResult,
-    SessionPersistence, SessionPersistenceCreateOptions, SessionPersistenceError,
+    SessionLocation, SessionPersistence, SessionPersistenceCreateOptions, SessionPersistenceError,
     SessionPersistenceRevision, SessionPersistenceSnapshot, assert_contiguous,
 };
 use rusqlite::{Connection, OptionalExtension, params};
@@ -1228,6 +1228,7 @@ impl SqliteStore {
             lease: Mutex::new(lease),
             write_lock: tokio::sync::Mutex::new(()),
             drain_lock: tokio::sync::Mutex::new(()),
+            close_lock: tokio::sync::Mutex::new(()),
         });
         {
             let mut state = self.lock_state();
@@ -1239,6 +1240,127 @@ impl SqliteStore {
         Ok(SqliteSessionHandle { shared })
     }
 
+    fn location(&self) -> SessionLocation {
+        SessionLocation {
+            kind: "sqlite".into(),
+            path: self.inner.options.path.clone(),
+        }
+    }
+
+    /// Apply the common stored-event refusal rules before adopting a decoded window.
+    /// This intentionally stays local rather than using the persistence crate's
+    /// whole-log sequence helper: SQLite supports nonzero offset windows, while
+    /// that helper currently assumes a complete prefix.
+    fn validate_stored_vocabulary(
+        &self,
+        header: &SessionHeader,
+        events: &[EventEnvelope],
+    ) -> Result<(), SessionPersistenceError> {
+        for event in events {
+            if !is_known_session_event_type(&event.kind) && event.ignorable != Some(true) {
+                return Err(SessionPersistenceError::format_unsupported(
+                    format!(
+                        "session \"{}\" contains event type \"{}\" (seq {}) unknown to this harness and not marked ignorable; refusing to interpret the log — it was likely written by a newer harness",
+                        header.id,
+                        event.kind,
+                        event.seq.get()
+                    ),
+                    Some(self.location()),
+                ));
+            }
+            if event.kind == "request/header"
+                && event
+                    .data
+                    .as_object()
+                    .and_then(|data| data.get("reason"))
+                    .and_then(|reason| reason.as_str())
+                    == Some("fallback")
+            {
+                return Err(SessionPersistenceError::format_unsupported(
+                    format!(
+                        "session \"{}\" contains a request/header event (seq {}) with the unsupported legacy reason \"fallback\"; refusing to interpret the log — it was written by a retired pre-release harness",
+                        header.id,
+                        event.seq.get()
+                    ),
+                    Some(self.location()),
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Validate a complete restored V4 artifact through the format crate. Keeping
+    /// this behind the cross-crate API lets the owning v3-to-v4 unit strengthen
+    /// lifecycle validation without a storage API change.
+    fn validate_complete_v4_artifact(
+        header: &SessionHeader,
+        inherited_count: u64,
+        events: &[EventEnvelope],
+    ) -> Result<(), SessionPersistenceError> {
+        use dsh_session_session_format::SessionFormatError;
+        use dsh_session_session_format::units::u034a::SessionFormatArtifact;
+
+        let header_value = serde_json::to_value(header).map_err(|error| {
+            corruption(format!(
+                "session \"{}\": stored header cannot be restored as JSON: {error}",
+                header.id
+            ))
+        })?;
+        let mut header_object = header_value.as_object().cloned().ok_or_else(|| {
+            corruption(format!(
+                "session \"{}\": stored header cannot be restored as JSON object",
+                header.id
+            ))
+        })?;
+        header_object.insert(
+            "delegationDepth".into(),
+            serde_json::Value::from(header.delegation_depth.unwrap_or(0)),
+        );
+        let mut event_objects = Vec::with_capacity(events.len());
+        for event in events {
+            let value = serde_json::to_value(event).map_err(|error| {
+                corruption(format!(
+                    "session \"{}\": stored event at seq {} cannot be restored as JSON: {error}",
+                    header.id,
+                    event.seq.get()
+                ))
+            })?;
+            let object = value.as_object().cloned().ok_or_else(|| {
+                corruption(format!(
+                    "session \"{}\": stored event at seq {} cannot be restored as JSON object",
+                    header.id,
+                    event.seq.get()
+                ))
+            })?;
+            event_objects.push(object);
+        }
+        let known = dsh_core::events::KNOWN_SESSION_EVENT_TYPES
+            .iter()
+            .map(|kind| (*kind).to_owned())
+            .collect::<HashSet<String>>();
+        let artifact = SessionFormatArtifact {
+            header: header_object,
+            inherited_event_count: inherited_count,
+            events: event_objects,
+        };
+        dsh_session_session_format_v3_to_v4::units::u034b::restore_released_v4_artifact(
+            artifact, &known,
+        )
+        .map(|_| ())
+        .map_err(|error| match error {
+            SessionFormatError::UnsupportedMigration(message) => {
+                SessionPersistenceError::FormatUnsupported {
+                    message,
+                    location: None,
+                }
+            }
+            other => corruption(format!(
+                "session \"{}\": stored V4 relationships are invalid: {other}",
+                header.id
+            )),
+        })
+    }
+
     /// Read only the requested indexed list slice, validating the decoded event vocabulary.
     pub async fn read_events(
         &self,
@@ -1246,6 +1368,18 @@ impl SqliteStore {
         offset: u64,
         length: usize,
     ) -> Result<Vec<EventEnvelope>, SessionPersistenceError> {
+        struct StoredFrameSlice {
+            codec: i32,
+            payload: Vec<u8>,
+            skip: usize,
+            take: usize,
+        }
+        struct StoredReadWindow {
+            frames: Vec<StoredFrameSlice>,
+            inherited_count: u64,
+            complete: bool,
+        }
+
         if offset > MAX_SAFE_INTEGER {
             return Err(SessionPersistenceError::InvalidArgument(
                 "read offset must be a non-negative safe integer".into(),
@@ -1259,7 +1393,7 @@ impl SqliteStore {
         {
             return Ok(Vec::new());
         }
-        self.with_connection(|conn, state| {
+        let stored = self.with_connection(|conn, state| {
             Self::transaction(conn, state, "DEFERRED", |_state| {
                 let meta = Self::row(conn, &header.id)?.ok_or_else(|| {
                     SessionPersistenceError::NotFound {
@@ -1297,7 +1431,10 @@ impl SqliteStore {
                         None => Self::segment(conn, &parent_id)?,
                     };
                     nodes.insert(current.segment_uuid.clone(), current.clone());
-                    end = child.parent_end_seq.ok_or_else(|| corruption("Invalid Trace segment chain"))? as i128;
+                    end = child
+                        .parent_end_seq
+                        .ok_or_else(|| corruption("Invalid Trace segment chain"))?
+                        as i128;
                     if current.base_seq as i128 + end != child.base_seq as i128 {
                         return Err(corruption("Invalid segment offset"));
                     }
@@ -1306,7 +1443,7 @@ impl SqliteStore {
                 let available = meta.event_count.saturating_sub(offset);
                 let take = available.min(length as u64);
                 let stop = offset.saturating_add(take);
-                let mut decoded = Vec::new();
+                let mut frames = Vec::new();
                 for (segment, visible_end) in ranges {
                     let start = offset.saturating_sub(segment.base_seq);
                     let finish = if stop <= segment.base_seq {
@@ -1348,51 +1485,97 @@ impl SqliteStore {
                         if until <= expected {
                             continue;
                         }
-                        let skip = usize::try_from(expected - frame_start).map_err(|_| corruption("SQLite frame offset overflows usize"))?;
-                        let take = usize::try_from(until - expected).map_err(|_| corruption("SQLite frame length overflows usize"))?;
-                        let lines = decode_frame(codec, &payload, Some(&NativeZstdFrameCodec))
-                            .map_err(|error| corruption(format!(
-                                "session \"{}\": stored frame holding event {} cannot be decoded: {error}",
-                                header.id,
-                                offset + decoded.len() as u64
-                            )))?;
-                        if lines.len() < skip + take {
-                            return Err(corruption("SQLite frame is shorter than its recorded range"));
-                        }
-                        for text in lines.iter().skip(skip).take(take) {
-                            let index = offset + decoded.len() as u64;
-                            let event = decode_event_json(text).map_err(|error| match error {
-                                unsupported @ SessionPersistenceError::FormatUnsupported { .. } => unsupported,
-                                other => corruption(format!(
-                                    "session \"{}\": stored event at index {index} is invalid: {other}",
-                                    header.id
-                                )),
-                            })?;
-                            decoded.push(event);
-                        }
+                        let skip = usize::try_from(expected - frame_start).map_err(|_| {
+                            corruption("SQLite frame offset overflows usize")
+                        })?;
+                        let take = usize::try_from(until - expected).map_err(|_| {
+                            corruption("SQLite frame length overflows usize")
+                        })?;
+                        frames.push(StoredFrameSlice {
+                            codec,
+                            payload,
+                            skip,
+                            take,
+                        });
                         expected = until;
                     }
                     if expected != finish {
                         return Err(corruption("SQLite segment is incomplete"));
                     }
                 }
-                if let Some(first) = decoded.first() {
-                    validate_event_sequence(&decoded, first.seq).map_err(|error| {
+                Ok(StoredReadWindow {
+                    frames,
+                    inherited_count: meta.inherited_count,
+                    complete: offset == 0 && stop == meta.event_count,
+                })
+            })
+        })?;
+
+        // Frame bytes were selected in one synchronous transaction. Decode them
+        // in groups of eight and yield between groups so very long histories do
+        // not monopolize the executor, matching the oracle's event-loop shape.
+        let mut decoded = Vec::new();
+        for group_start in (0..stored.frames.len()).step_by(READ_DECODE_GROUP_FRAMES) {
+            if group_start > 0 {
+                tokio::task::yield_now().await;
+            }
+            let group_end = (group_start + READ_DECODE_GROUP_FRAMES).min(stored.frames.len());
+            let group = &stored.frames[group_start..group_end];
+            let group_decoded_base = decoded.len();
+            let mut texts = Vec::with_capacity(group.len());
+            for (index, frame) in group.iter().enumerate() {
+                let lines = decode_frame(frame.codec, &frame.payload, Some(&NativeZstdFrameCodec))
+                    .map_err(|error| {
                         corruption(format!(
-                            "stored session \"{}\" failed validation: {error}",
-                            header.id
+                            "session \"{}\": stored frame holding event {} cannot be decoded: {error}",
+                            header.id,
+                            offset + (group_decoded_base + index) as u64
                         ))
                     })?;
+                if lines.len() < frame.skip + frame.take {
+                    return Err(corruption(
+                        "SQLite frame is shorter than its recorded range",
+                    ));
                 }
-                assert_contiguous(
-                    &header.id,
-                    &decoded,
-                    SessionLogOffset::try_from(offset)
-                        .map_err(|error| SessionPersistenceError::InvalidArgument(error.to_owned()))?,
-                )?;
-                Ok(decoded)
-            })
-        })
+                texts.push(lines);
+            }
+            for (index, lines) in texts.iter().enumerate() {
+                let frame = &group[index];
+                for text in lines.iter().skip(frame.skip).take(frame.take) {
+                    let event_index = offset + decoded.len() as u64;
+                    let event = decode_event_json(text).map_err(|error| match error {
+                        unsupported @ SessionPersistenceError::FormatUnsupported { .. } => {
+                            unsupported
+                        }
+                        other => corruption(format!(
+                            "session \"{}\": stored event at index {event_index} is invalid: {other}",
+                            header.id
+                        )),
+                    })?;
+                    decoded.push(event);
+                }
+            }
+        }
+
+        self.validate_stored_vocabulary(header, &decoded)?;
+        if stored.complete {
+            Self::validate_complete_v4_artifact(header, stored.inherited_count, &decoded)?;
+        }
+        if let Some(first) = decoded.first() {
+            validate_event_sequence(&decoded, first.seq).map_err(|error| {
+                corruption(format!(
+                    "stored session \"{}\" failed validation: {error}",
+                    header.id
+                ))
+            })?;
+        }
+        assert_contiguous(
+            &header.id,
+            &decoded,
+            SessionLogOffset::try_from(offset)
+                .map_err(|error| SessionPersistenceError::InvalidArgument(error.to_owned()))?,
+        )?;
+        Ok(decoded)
     }
 
     /// Queue a new suffix for the next atomic group commit. The yield before each
@@ -1480,8 +1663,12 @@ impl SqliteStore {
                         self.lock_state()
                             .shared
                             .pending_remove(entry.header.id.as_str());
-                        let routed = self.route(&entry.header.id).await;
-                        let _ = entry.resolve.send(routed);
+                        let store = self.clone();
+                        let id = entry.header.id.clone();
+                        tokio::spawn(async move {
+                            let routed = store.route(&id).await;
+                            let _ = entry.resolve.send(routed);
+                        });
                     }
                 }
                 Err(error) => {
@@ -1806,6 +1993,7 @@ struct SqliteSessionHandleShared {
     lease: Mutex<Option<OwnedWriteLease>>,
     write_lock: tokio::sync::Mutex<()>,
     drain_lock: tokio::sync::Mutex<()>,
+    close_lock: tokio::sync::Mutex<()>,
 }
 
 /// One SessionHandle over a logical SQLite event stream.
@@ -1975,6 +2163,9 @@ impl SqliteSessionHandle {
     /// Drain admitted live records without forcing an unused empty Session to materialize.
     pub async fn drain_live(&self) -> Result<(), SessionPersistenceError> {
         let _drain = self.shared.drain_lock.lock().await;
+        // An explicit drain is the retry barrier: it clears automatic-write pause
+        // before committing retained events, as in LiveWriteBuffer.drain().
+        self.lock_handle_state().paused = false;
         loop {
             let batch: Vec<EventEnvelope> = {
                 let mut live = self.shared.live.lock().expect("sqlite live mutex poisoned");
@@ -2088,6 +2279,9 @@ impl SqliteSessionHandle {
 
     /// Close the handle: drain admitted events, release in-process ownership and kernel leases.
     pub async fn close(&self) -> Result<(), SessionPersistenceError> {
+        // Serialize close so concurrent callers join the same drain/release
+        // critical section instead of observing a half-closed handle.
+        let _close = self.shared.close_lock.lock().await;
         {
             let mut state = self.lock_handle_state();
             if state.closed {
@@ -2282,6 +2476,18 @@ mod tests {
         }
     }
 
+    fn inherited_marker(seq: u64) -> EventEnvelope {
+        EventEnvelope {
+            kind: "session/end-seed".into(),
+            seq: SessionSeq::try_from(seq).unwrap(),
+            time: 100 + seq as i64,
+            data: json!({"inherited": true}),
+            ignorable: None,
+            surface_op: None,
+            source_event_seqs: None,
+        }
+    }
+
     #[tokio::test]
     async fn creates_appends_reads_stats_scans_and_reopens() {
         let root = temp_root("basic");
@@ -2373,7 +2579,7 @@ mod tests {
                     parent_source: Some(ParentForkSource {
                         session_id: parent_header.id.clone(),
                         end_seq: SessionLogOffset::try_from(3).unwrap(),
-                        events: vec![event(0), event(1), event(2), event(3)],
+                        events: vec![event(0), event(1), event(2), inherited_marker(3)],
                     }),
                 },
             )
@@ -2382,6 +2588,7 @@ mod tests {
         child.flush().await.unwrap();
         let child_events = child.read(0, None).await.unwrap().events;
         assert_eq!(child_events.len(), 4);
+        assert_eq!(child_events[3].kind, "session/end-seed");
         assert_eq!(child_events[3].seq.get(), 3);
         assert_eq!(parent.read(0, None).await.unwrap().events.len(), 5);
         child.close().await.unwrap();
