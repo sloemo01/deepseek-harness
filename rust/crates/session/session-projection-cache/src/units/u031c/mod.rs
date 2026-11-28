@@ -392,12 +392,13 @@ mod tests {
         };
         table.put("s1", &record(4)).expect("put");
         let cache = SessionProjectionCache::new(table);
+        let _ = &cache;
         let snapshot = cache
             .cached_predecessor_title("s1", &lifecycle(5), &|_, row| Some(row.val.clone()))
             .expect("predecessor title");
         assert_eq!(snapshot.values["title"], json!({ "title": "hello" }));
         // Same-generation records are not predecessors.
-        table.put("s1", &record(5)).expect("put");
+        cache.write_checkpoint("s1", &record(5)).expect("put");
         assert!(cache
             .cached_predecessor_title("s1", &lifecycle(5), &|_, row| Some(row.val.clone()))
             .is_none());
