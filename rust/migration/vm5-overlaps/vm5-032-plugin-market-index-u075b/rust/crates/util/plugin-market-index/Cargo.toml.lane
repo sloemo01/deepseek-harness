@@ -1,0 +1,11 @@
+[package]
+name = "dsh-util-plugin-market-index"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+dsh-prelude = { path = "../../prelude" }
+dsh-util-package-manifest = { path = "../package-manifest" }
+url = "2"
